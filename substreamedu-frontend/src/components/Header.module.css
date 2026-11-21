@@ -133,10 +133,13 @@
 
 /* === NAVIGATION === */
 .navigation {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 0;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     order: 2;
 }
 
@@ -425,6 +428,9 @@
     }
 
     .navigation {
+        position: relative;
+        left: auto;
+        transform: none;
         margin-left: auto;
         order: 10;
     }
