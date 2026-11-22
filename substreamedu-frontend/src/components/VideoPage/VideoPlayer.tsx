@@ -190,6 +190,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         setSelectedSubtitle,
         fileName,
         setFileName,
+        videoFileName,
         delay,
         handleDelayChange,
         showSubtitles,
@@ -950,7 +951,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 }}
                 isLessonStudioOpen={isLessonStudioOpen}
                 isMobile={isMobile}
-                videoTitle={selectedSubtitle || videoId || 'English Video Lesson'}
+                videoTitle={videoFileName || fileName || videoId || 'English Video Lesson'}
                 mediaSource={videoId ? 'youtube' : 'upload'}
                 youtubeId={videoId || ''}
                 lessonSubtitles={Array.isArray(subtitlesForVideo) ? subtitlesForVideo.map(s => ({

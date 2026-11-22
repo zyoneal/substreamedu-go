@@ -1025,23 +1025,20 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 	if level == "" {
 		level = "B1"
 	}
+	req.Title = SanitizeLessonTitle(req.Title)
 
 	var transcriptBuilder strings.Builder
 	if len(req.Subtitles) > 0 {
-		limit := len(req.Subtitles)
-		if limit > 60 {
-			limit = 60
-		}
-		for i := 0; i < limit; i++ {
-			cue := req.Subtitles[i]
+		sampled := SampleSubtitlesEvenly(req.Subtitles, 90)
+		for _, cue := range sampled {
 			mins := int(cue.Start) / 60
 			secs := int(cue.Start) % 60
 			transcriptBuilder.WriteString(fmt.Sprintf("[%02d:%02d] %s\n", mins, secs, strings.TrimSpace(cue.Text)))
 		}
 	} else if req.Transcript != "" {
 		t := req.Transcript
-		if len(t) > 3500 {
-			t = t[:3500] + "..."
+		if len(t) > 5000 {
+			t = t[:5000] + "..."
 		}
 		transcriptBuilder.WriteString(t)
 	}
@@ -1111,31 +1108,39 @@ Rules:
 			{Role: "system", Content: systemPrompt},
 			{Role: "user", Content: userPrompt},
 		},
-		MaxTokens:   2000,
+		MaxTokens:   3500,
 		Temperature: 0.4,
 	}
 
 	respStr, err := s.callWithFallback(ctx, dsReq)
 	if err == nil {
 		clean := strings.TrimSpace(respStr)
-		if strings.HasPrefix(clean, "```json") {
-			clean = strings.TrimPrefix(clean, "```json")
-		} else if strings.HasPrefix(clean, "```") {
-			clean = strings.TrimPrefix(clean, "```")
+		if startIdx := strings.Index(clean, "{"); startIdx != -1 {
+			if endIdx := strings.LastIndex(clean, "}"); endIdx > startIdx {
+				clean = clean[startIdx : endIdx+1]
+			}
 		}
-		clean = strings.TrimSuffix(clean, "```")
-		clean = strings.TrimSpace(clean)
 
 		var plan dto.LessonPlan
 		if unmarshalErr := json.Unmarshal([]byte(clean), &plan); unmarshalErr == nil && len(plan.Vocabulary) > 0 {
 			if plan.Level == "" {
 				plan.Level = level
 			}
-			if plan.Title == "" {
+			plan.Title = SanitizeLessonTitle(plan.Title)
+			if plan.Title == "Video English Immersion Lesson" && req.Title != "" {
 				plan.Title = req.Title
 			}
+			for i := range plan.ComprehensionQuestions {
+				if plan.ComprehensionQuestions[i].CorrectIndex < 0 || plan.ComprehensionQuestions[i].CorrectIndex >= len(plan.ComprehensionQuestions[i].Options) {
+					plan.ComprehensionQuestions[i].CorrectIndex = 0
+				}
+			}
 			return &plan, nil
+		} else if unmarshalErr != nil && s.logger != nil {
+			s.logger.Warn("Failed to unmarshal AI lesson plan JSON, falling back to transcript-grounded generator", zap.Error(unmarshalErr))
 		}
+	} else if s.logger != nil {
+		s.logger.Warn("AI providers unavailable for GenerateLessonPlan, falling back to transcript-grounded generator", zap.Error(err))
 	}
 
 	return s.generateAlgorithmicLessonPlan(req), nil

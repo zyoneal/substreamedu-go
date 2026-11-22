@@ -69,6 +69,60 @@ export interface LessonResponse {
   updated_at: string;
 }
 
+const FILE_EXT_REGEX = /\.(srt|vtt|mp4|mkv|avi|mov|wmv|flv|webm|sub|ass)$/i;
+const RELEASE_TAG_REGEX = /\b(1080p|720p|2160p|480p|4k|bluray|brrip|webrip|web-dl|hdrip|dvdrip|x264|x265|h264|h265|hevc|aac|ac3|dts|proper|repack|yify|yts|rarbg)\b.*$/i;
+
+export function sanitizeLessonTitle(rawTitle?: string | null): string {
+  const trimmed = (rawTitle || "").trim();
+  if (!trimmed) {
+    return "Video English Lesson";
+  }
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith("blob:") ||
+    lower.startsWith("http://") ||
+    lower.startsWith("https://") ||
+    lower.startsWith("data:")
+  ) {
+    return "Video English Lesson";
+  }
+  const cleaned = trimmed
+    .replace(FILE_EXT_REGEX, "")
+    .replace(/[._-]+/g, " ")
+    .replace(RELEASE_TAG_REGEX, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return cleaned.length >= 2 ? cleaned : "Video English Lesson";
+}
+
+export function sampleSubtitlesForLesson(
+  subtitles: Array<{ start: number; end: number; text: string }> | undefined | null,
+  maxCues: number = 100
+): Array<{ start: number; end: number; text: string }> {
+  if (!Array.isArray(subtitles) || subtitles.length === 0 || maxCues <= 0) {
+    return [];
+  }
+  const substantive = subtitles.filter(
+    (c) => typeof c.text === "string" && c.text.trim().length >= 10
+  );
+  const pool = substantive.length > 0 ? substantive : subtitles;
+  if (pool.length <= maxCues) {
+    return pool;
+  }
+  const sampled: Array<{ start: number; end: number; text: string }> = [];
+  const step = (pool.length - 1) / (maxCues - 1);
+  let lastIdx = -1;
+  for (let i = 0; i < maxCues; i++) {
+    const idx = Math.min(pool.length - 1, Math.round(i * step));
+    if (idx !== lastIdx) {
+      sampled.push(pool[idx]);
+      lastIdx = idx;
+    }
+  }
+  return sampled;
+}
+
 export const LessonService = {
   async generateLesson(req: GenerateLessonRequest): Promise<LessonPlan> {
     const response = await axiosService.post(

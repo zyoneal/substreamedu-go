@@ -21,6 +21,8 @@ import {
   LessonPlan,
   LessonVocabularyItem,
   LessonQuestion,
+  sanitizeLessonTitle,
+  sampleSubtitlesForLesson,
 } from "../../../services/LessonService";
 import styles from "./LessonStudioModal.module.css";
 
@@ -78,13 +80,14 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
+      const cleanTitle = sanitizeLessonTitle(videoTitle);
       const generatedPlan = await LessonService.generateLesson({
-        title: videoTitle || "Video English Lesson",
+        title: cleanTitle,
         language: learningLanguage,
         target_level: targetLevel,
         media_source: mediaSource,
         youtube_id: youtubeId,
-        subtitles: subtitles.slice(0, 70),
+        subtitles: sampleSubtitlesForLesson(subtitles, 100),
         custom_focus: customFocus.trim() || undefined,
       });
       setPlan(generatedPlan);
@@ -103,7 +106,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
     setIsSaving(true);
     try {
       const saved = await LessonService.saveLesson({
-        title: plan.title || videoTitle,
+        title: sanitizeLessonTitle(plan.title || videoTitle),
         target_level: targetLevel,
         media_source: mediaSource,
         youtube_id: youtubeId,

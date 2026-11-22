@@ -7,7 +7,13 @@ jest.mock('./AxiosService', () => ({
   },
 }));
 
-import { LessonService, LessonPlan, LessonResponse } from './LessonService';
+import {
+  LessonService,
+  LessonPlan,
+  LessonResponse,
+  sanitizeLessonTitle,
+  sampleSubtitlesForLesson,
+} from './LessonService';
 import { axiosService } from './AxiosService';
 
 describe('LessonService', () => {
@@ -115,5 +121,26 @@ describe('LessonService', () => {
     expect(result.title).toBe('Test English Lesson');
     expect(result.content.comprehension_questions).toHaveLength(1);
     expect(result.content.comprehension_questions[0].correct_index).toBe(0);
+  });
+
+  it('sanitizeLessonTitle strips blob URLs, extensions, and release tags', () => {
+    expect(
+      sanitizeLessonTitle('blob:https://substreamedu.com/d8ce3d92-d6fc-49bd-ba3c-6ccd81f7c123')
+    ).toBe('Video English Lesson');
+    expect(
+      sanitizeLessonTitle('500_Days_of_Summer.2009.1080p.BluRay.x264.srt')
+    ).toBe('500 Days of Summer 2009');
+  });
+
+  it('sampleSubtitlesForLesson samples evenly across the full video timeline instead of head-only slice', () => {
+    const cues = Array.from({ length: 300 }, (_, i) => ({
+      start: i * 10,
+      end: i * 10 + 4,
+      text: `Dialogue sentence number ${i + 1} with meaningful words.`,
+    }));
+    const sampled = sampleSubtitlesForLesson(cues, 60);
+    expect(sampled.length).toBeLessThanOrEqual(60);
+    expect(sampled[0].start).toBe(0);
+    expect(sampled[sampled.length - 1].start).toBeGreaterThan(2000);
   });
 });
