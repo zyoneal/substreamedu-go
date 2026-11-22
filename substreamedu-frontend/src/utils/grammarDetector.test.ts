@@ -179,7 +179,7 @@ describe('grammarDetector', () => {
   test('classifies "must not have been looking" as Modal Perfect Continuous, not Present Perfect Continuous', () => {
     const result = detectGrammarInText('You must not have been looking.');
     expect(result?.tag).toBe('modal_perfect_continuous');
-    expect(result?.cefrLevel).toBe('C1');
+    expect(result?.cefrLevel).toBe('B2');
     expect(result?.matchedText).toBe('must not have been looking');
     expect(detectGrammarInText("She should've been working on it all day.")?.tag).toBe('modal_perfect_continuous');
     expect(detectGrammarInText("They mustn't have been listening to me.")?.tag).toBe('modal_perfect_continuous');

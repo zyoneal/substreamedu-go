@@ -223,7 +223,7 @@ const GRAMMAR_RULES: GrammarRuleDefinition[] = [
     tag: 'modal_perfect_continuous',
     name: 'Modal Perfect Continuous',
     shortLabel: 'Modal Perf Cont',
-    cefrLevel: 'C1',
+    cefrLevel: 'B2',
     formula: 'Modal (+ not) + have been + V-ing',
     formulaNote: 'CEFR B2–C1. Common forms: must (not) have been, should have been, might have been, can\'t have been',
     explanation: 'Speculates about, or criticises, an activity that was in progress at some point in the past.',
