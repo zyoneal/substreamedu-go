@@ -137,11 +137,18 @@ export const renderHighlightedSubtitle = (
                     (!isPhrase && !overlapping.isPhrase) ||
                     (isPhrase && overlapping.isPhrase && overlapping.start === start && overlapping.end === end)
                 ) {
-                    const prepend = isExact && !overlapping.isExact;
-                    overlapping.translations = mergeTranslations(overlapping.translations, uniqueTranslations, prepend);
-                    if (prepend) overlapping.isExact = true;
-                    if (entry.srsTier === 'mastered' || (entry.srsTier === 'learning' && overlapping.srsTier === 'new')) {
+                    if (isExact && !overlapping.isExact) {
+                        overlapping.start = start;
+                        overlapping.end = end;
+                        overlapping.originalText = originalWord;
+                        overlapping.translations = uniqueTranslations;
                         overlapping.srsTier = entry.srsTier;
+                        overlapping.isExact = true;
+                    } else if (isExact === overlapping.isExact) {
+                        overlapping.translations = mergeTranslations(overlapping.translations, uniqueTranslations);
+                        if (entry.srsTier === 'mastered' || (entry.srsTier === 'learning' && overlapping.srsTier === 'new')) {
+                            overlapping.srsTier = entry.srsTier;
+                        }
                     }
                 }
             }

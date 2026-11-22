@@ -544,7 +544,11 @@ function isFormOfBase(candidate: string, base: string, allowDerivational: boolea
  * Returns true if a subtitle/text word token matches a saved dictionary word,
  * taking English inflectional and derivational morphology into account.
  */
-export function matchesEnglishWord(candidateRaw: string, savedRaw: string): boolean {
+export function matchesEnglishWord(
+    candidateRaw: string,
+    savedRaw: string,
+    allowDerivational: boolean = false
+): boolean {
     const candidateLower = candidateRaw.toLowerCase();
     const savedLower = savedRaw.toLowerCase();
 
@@ -562,8 +566,9 @@ export function matchesEnglishWord(candidateRaw: string, savedRaw: string): bool
         return false;
     }
 
-    // Forward match: saved is base form, candidate is inflected or derived form
-    if (isFormOfBase(candidate, saved, true)) {
+    // Forward match: saved is base form, candidate is inflected form (strictly inflectional by default
+    // so derivational forms with different meanings like dispose -> disposition do not false-match)
+    if (isFormOfBase(candidate, saved, allowDerivational)) {
         return true;
     }
 

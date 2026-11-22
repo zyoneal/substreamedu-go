@@ -105,25 +105,26 @@ describe('subtitleHighlightUtils', () => {
             expect(span?.getAttribute('data-translation')).toBe('походити з');
         });
 
-        it('merges comma-separated translations across duplicate and inflected entries without polluting phrases', () => {
+        it('merges duplicate translations, prefers exact matches over inflections, and rejects derivational false matches', () => {
             const items: DictionaryItem[] = [
-                { id: 1, resourceName: 'v1', highlightedText: 'run', translatedText: 'бежать', context: '', definition: '' },
-                { id: 2, resourceName: 'v2', highlightedText: 'run,', translatedText: 'управлять', context: '', definition: '' },
-                { id: 3, resourceName: 'v3', highlightedText: 'running', translatedText: 'бег', context: '', definition: '' },
-                { id: 4, resourceName: 'v4', highlightedText: 'stem from', translatedText: 'походити з', context: '', definition: '' },
-                { id: 5, resourceName: 'v5', highlightedText: 'stem', translatedText: 'стебель', context: '', definition: '' },
+                { id: 1, resourceName: 'v1', highlightedText: 'look up', translatedText: 'искать', context: '', definition: '' },
+                { id: 2, resourceName: 'v2', highlightedText: 'Look up,', translatedText: 'подними взгляд', context: '', definition: '' },
+                { id: 3, resourceName: 'v3', highlightedText: 'looking up', translatedText: 'налаживаются', context: '', definition: '' },
+                { id: 4, resourceName: 'v4', highlightedText: 'dispose', translatedText: 'избавляться', context: '', definition: '' },
+                { id: 5, resourceName: 'v5', highlightedText: 'stem from', translatedText: 'походити з', context: '', definition: '' },
+                { id: 6, resourceName: 'v6', highlightedText: 'stem', translatedText: 'стебель', context: '', definition: '' },
             ];
             const node = renderHighlightedSubtitle(
-                'Let us run while issues stemmed from running.',
+                'you look up — Sweet Disposition — things are looking up, stemmed from here.',
                 items,
                 'testWord'
             );
             const { container } = render(<>{node}</>);
             const spans = Array.from(container.querySelectorAll('.testWord'));
             expect(spans.map(el => [el.textContent, el.getAttribute('data-translation')])).toEqual([
-                ['run', 'бежать, управлять, бег'],
+                ['look up', 'искать, подними взгляд'],
+                ['looking up', 'налаживаются'],
                 ['stemmed from', 'походити з'],
-                ['running', 'бег, бежать, управлять'],
             ]);
         });
 
