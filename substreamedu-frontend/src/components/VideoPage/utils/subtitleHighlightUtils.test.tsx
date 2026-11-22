@@ -105,6 +105,28 @@ describe('subtitleHighlightUtils', () => {
             expect(span?.getAttribute('data-translation')).toBe('походити з');
         });
 
+        it('merges comma-separated translations across duplicate and inflected entries without polluting phrases', () => {
+            const items: DictionaryItem[] = [
+                { id: 1, resourceName: 'v1', highlightedText: 'run', translatedText: 'бежать', context: '', definition: '' },
+                { id: 2, resourceName: 'v2', highlightedText: 'run,', translatedText: 'управлять', context: '', definition: '' },
+                { id: 3, resourceName: 'v3', highlightedText: 'running', translatedText: 'бег', context: '', definition: '' },
+                { id: 4, resourceName: 'v4', highlightedText: 'stem from', translatedText: 'походити з', context: '', definition: '' },
+                { id: 5, resourceName: 'v5', highlightedText: 'stem', translatedText: 'стебель', context: '', definition: '' },
+            ];
+            const node = renderHighlightedSubtitle(
+                'Let us run while issues stemmed from running.',
+                items,
+                'testWord'
+            );
+            const { container } = render(<>{node}</>);
+            const spans = Array.from(container.querySelectorAll('.testWord'));
+            expect(spans.map(el => [el.textContent, el.getAttribute('data-translation')])).toEqual([
+                ['run', 'бежать, управлять, бег'],
+                ['stemmed from', 'походити з'],
+                ['running', 'бег, бежать, управлять'],
+            ]);
+        });
+
         it('returns null if text is empty', () => {
             expect(renderHighlightedSubtitle('', mockItems)).toBeNull();
         });

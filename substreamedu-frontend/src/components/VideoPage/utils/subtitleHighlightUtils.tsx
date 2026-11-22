@@ -41,6 +41,21 @@ export function isRangeOverlapping(
     return existingRanges.some(range => start < range.end && end > range.start);
 }
 
+const EDGE_PUNCT_RE = /^[.,!?;:"'()[\]{}«»„“”…—–\s]+|[.,!?;:"'()[\]{}«»„“”…—–\s]+$/g;
+
+function mergeTranslations(existing: string[], incoming: string[], prepend = false): string[] {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of prepend ? [...incoming, ...existing] : [...existing, ...incoming]) {
+        const trimmed = raw.trim();
+        if (trimmed && !seen.has(trimmed.toLowerCase())) {
+            seen.add(trimmed.toLowerCase());
+            result.push(trimmed);
+        }
+    }
+    return result;
+}
+
 /**
  * Highlights dictionary words within subtitle text with tooltips and styling.
  */
@@ -55,7 +70,7 @@ export const renderHighlightedSubtitle = (
     const wordMap = new Map<string, { translations: string[]; srsTier: SrsTier }>();
 
     for (const item of highlightedWords) {
-        const searchTerm = item.highlightedText.trim().toLowerCase();
+        const searchTerm = item.highlightedText.trim().replace(EDGE_PUNCT_RE, '').toLowerCase();
         if (!searchTerm) continue;
 
         const tier = getSrsTier(item.status, item.repetitionLevel);
@@ -84,19 +99,17 @@ export const renderHighlightedSubtitle = (
     const allMatches: Array<{
         start: number;
         end: number;
-        translation: string;
+        translations: string[];
         definition: string;
         originalText: string;
         srsTier: SrsTier;
+        isPhrase: boolean;
+        isExact: boolean;
     }> = [];
 
     for (const searchTerm of sortedSearchTerms) {
         const entry = wordMap.get(searchTerm)!;
-        const filteredTranslations = (Array.isArray(entry.translations) ? entry.translations : []).filter(
-            t => t && t.trim().length > 0
-        );
-        const uniqueTranslations = Array.from(new Set(filteredTranslations));
-        const translations = uniqueTranslations.join(', ');
+        const uniqueTranslations = mergeTranslations([], entry.translations);
 
         const isPhrase = searchTerm.includes(' ');
         let searchIndex = 0;
@@ -108,16 +121,29 @@ export const renderHighlightedSubtitle = (
 
             if (!matchResult.found) break;
 
-            if (matchResult.isValid && !isRangeOverlapping(matchResult.start!, matchResult.end!, allMatches)) {
-                const originalWord = text.slice(matchResult.start!, matchResult.end!);
-                allMatches.push({
-                    start: matchResult.start!,
-                    end: matchResult.end!,
-                    translation: translations,
-                    definition: '',
-                    originalText: originalWord,
-                    srsTier: entry.srsTier,
-                });
+            if (matchResult.isValid) {
+                const start = matchResult.start!;
+                const end = matchResult.end!;
+                const originalWord = text.slice(start, end);
+                const isExact = originalWord.toLowerCase() === searchTerm;
+                const overlapping = allMatches.find(r => start < r.end && end > r.start);
+
+                if (!overlapping) {
+                    allMatches.push({
+                        start, end, translations: uniqueTranslations, definition: '',
+                        originalText: originalWord, srsTier: entry.srsTier, isPhrase, isExact,
+                    });
+                } else if (
+                    (!isPhrase && !overlapping.isPhrase) ||
+                    (isPhrase && overlapping.isPhrase && overlapping.start === start && overlapping.end === end)
+                ) {
+                    const prepend = isExact && !overlapping.isExact;
+                    overlapping.translations = mergeTranslations(overlapping.translations, uniqueTranslations, prepend);
+                    if (prepend) overlapping.isExact = true;
+                    if (entry.srsTier === 'mastered' || (entry.srsTier === 'learning' && overlapping.srsTier === 'new')) {
+                        overlapping.srsTier = entry.srsTier;
+                    }
+                }
             }
 
             searchIndex = matchResult.nextSearchIndex;
@@ -174,7 +200,7 @@ export const renderHighlightedSubtitle = (
     }> = [];
 
     for (const match of allMatches) {
-        const escapedTranslation = escapeHtmlAttribute(match.translation);
+        const escapedTranslation = escapeHtmlAttribute(match.translations.join(', '));
         const escapedDefinition = escapeHtmlAttribute(match.definition);
         const escapedOriginalText = match.originalText
             .replace(/&/g, '&amp;')
