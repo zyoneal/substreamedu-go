@@ -176,6 +176,26 @@ describe('grammarDetector', () => {
     expect(result?.cefrLevel).toBe('B1');
   });
 
+  test('classifies "must not have been looking" as Modal Perfect Continuous, not Present Perfect Continuous', () => {
+    const result = detectGrammarInText('You must not have been looking.');
+    expect(result?.tag).toBe('modal_perfect_continuous');
+    expect(result?.cefrLevel).toBe('C1');
+    expect(result?.matchedText).toBe('must not have been looking');
+    expect(detectGrammarInText("She should've been working on it all day.")?.tag).toBe('modal_perfect_continuous');
+    expect(detectGrammarInText("They mustn't have been listening to me.")?.tag).toBe('modal_perfect_continuous');
+  });
+
+  test('does not misread "could have been something" as Modal Perfect Continuous', () => {
+    expect(detectGrammarInText('Honestly, it could have been something else.')?.tag).toBe('modal_perfect');
+  });
+
+  test('classifies "had been invited" as Past Perfect Passive (B2), not generic Passive (B1)', () => {
+    const result = detectGrammarInText('He took us to a place few had been invited.');
+    expect(result?.tag).toBe('past_perfect_passive');
+    expect(result?.cefrLevel).toBe('B2');
+    expect(result?.matchedText).toBe('had been invited');
+  });
+
   test('detects Be supposed to', () => {
     const text = "You're supposed to wear a hard hat on the construction site.";
     const result = detectGrammarInText(text);

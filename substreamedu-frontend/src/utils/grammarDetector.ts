@@ -60,6 +60,8 @@ export const GRAMMAR_EXPLANATIONS_BY_LANG: Record<string, Record<string, string>
     participle_clause: 'Дієприкметниковий зворот: компактне поєднання причини, умови або часової послідовності дій.',
     first_conditional: 'Реальна умова в теперішньому або майбутньому з високою ймовірністю результату.',
     present_perfect_continuous: 'Тривала дія, що розпочалася в минулому і триває дотепер або щойно закінчилася з видимим результатом.',
+    modal_perfect_continuous: 'Модальне дієслово + have been + V-ing: припущення або висновок про тривалу дію в минулому (мабуть, не дивився; мав би працювати).',
+    past_perfect_passive: 'Пасив у Past Perfect (had been + V3): дія над об\'єктом завершилася раніше іншого моменту в минулому.',
     be_supposed_to: 'Конструкція be supposed to: передбачається, належить або слід зробити за правилами чи домовленістю.',
     modal_deduction: 'Модальне дієслово логічного висновку: висока впевненість або неможливість (має бути, не може бути).',
     concession: 'Підрядне речення допусту (Even though / Although): з\'єднує факти всупереч перешкодам або несподіванкам.',
@@ -79,6 +81,8 @@ export const GRAMMAR_EXPLANATIONS_BY_LANG: Record<string, Record<string, string>
     participle_clause: 'Причастный оборот: компактное объединение причины или последовательности действий.',
     first_conditional: 'Реальное условие в настоящем или будущем с вероятным результатом.',
     present_perfect_continuous: 'Длительное действие, начавшееся в прошлом и продолжающееся в настоящий момент или только что завершившееся.',
+    modal_perfect_continuous: 'Модальный глагол + have been + V-ing: предположение или вывод о длительном действии в прошлом (наверное, не смотрел; должен был работать).',
+    past_perfect_passive: 'Пассив в Past Perfect (had been + V3): действие над объектом завершилось раньше другого момента в прошлом.',
     be_supposed_to: 'Конструкция be supposed to: предполагается, должен по правилам или договорённости.',
     modal_deduction: 'Модальный глагол логической дедукции: уверенность или вывод (должно быть, не может быть).',
     concession: 'Придаточное предложение уступки: связывает факты вопреки трудностям или неожиданным обстоятельствам.',
@@ -98,6 +102,8 @@ export const GRAMMAR_EXPLANATIONS_BY_LANG: Record<string, Record<string, string>
     participle_clause: 'Cláusula de participio: estructura concisa para expresar causa, tiempo o condición.',
     first_conditional: 'Primer condicional: condición real o probable en el presente o futuro con un resultado predecible.',
     present_perfect_continuous: 'Presente perfecto continuo: acción prolongada iniciada en el pasado que continúa en el presente.',
+    modal_perfect_continuous: 'Modal + have been + V-ing: suposición o deducción sobre una acción prolongada en el pasado.',
+    past_perfect_passive: 'Pasiva en pluscuamperfecto (had been + V3): la acción sobre el objeto terminó antes de otro momento del pasado.',
     be_supposed_to: 'Estructura "be supposed to": deber o tener previsto hacer algo según normas o planes.',
     modal_deduction: 'Deducción modal: certeza lógica o imposibilidad basada en evidencias (must be / can\'t be).',
     concession: 'Oración concesiva (Even though / Although): conecta dos hechos con un contraste superado.',
@@ -117,6 +123,8 @@ export const GRAMMAR_EXPLANATIONS_BY_LANG: Record<string, Record<string, string>
     participle_clause: 'Imiesłowowy równoważnik zdania: zwięzłe wyrażenie przyczyny lub następstwa zdarzeń.',
     first_conditional: 'Pierwszy okres warunkowy: realny warunek z prawdopodobnym skutkiem w przyszłości.',
     present_perfect_continuous: 'Czynność rozpoczęta w przeszłości i trwająca do chwili obecnej.',
+    modal_perfect_continuous: 'Czasownik modalny + have been + V-ing: przypuszczenie lub wniosek o czynności trwającej w przeszłości.',
+    past_perfect_passive: 'Strona bierna w Past Perfect (had been + V3): czynność zakończona przed innym momentem w przeszłości.',
     be_supposed_to: 'Konstrukcja "be supposed to": powinność wynikająca z zasad, ustaleń lub oczekiwań.',
     modal_deduction: 'Czasowniki modalne dedukcji: logiczna pewność lub niemożliwość (must be / can\'t be).',
     concession: 'Zdanie podrzędne przyzwalające (Even though / Although): łączenie faktów wbrew okolicznościom.',
@@ -136,6 +144,8 @@ export const GRAMMAR_EXPLANATIONS_BY_LANG: Record<string, Record<string, string>
     participle_clause: 'Ortaç cümleciği (Participle Clause): Neden veya zaman sırasını kompakt şekilde bağlar.',
     first_conditional: 'First Conditional: Şu an veya gelecek için gerçekleşmesi muhtemel koşullar ve sonuçları.',
     present_perfect_continuous: 'Geçmişte başlayıp halen devam eden veya etkisi süren uzun süreli eylemler.',
+    modal_perfect_continuous: 'Modal + have been + V-ing: geçmişte süregelen bir eylem hakkında tahmin veya çıkarım.',
+    past_perfect_passive: 'Past Perfect edilgen (had been + V3): nesneye yapılan eylem geçmişteki başka bir andan önce tamamlanmıştır.',
     be_supposed_to: '"Be supposed to" yapısı: Kurallara veya plana göre yapılması beklenen eylemler.',
     modal_deduction: 'Mantıksal çıkarım modalları: Güçlü kesinlik veya imkansızlık belirtir (must be / can\'t be).',
     concession: 'Zıtlık / Karşıtlık bağlacı (Even though / Although): Beklenmeyen durumlara rağmen gerçekleşen olaylar.',
@@ -207,6 +217,27 @@ const GRAMMAR_RULES: GrammarRuleDefinition[] = [
     })
   },
 
+  // 3a. Modal Perfect Continuous — must run before Modal Perfect and Present Perfect Continuous,
+  // otherwise "must not have been looking" is reduced to the bare "have been looking".
+  {
+    tag: 'modal_perfect_continuous',
+    name: 'Modal Perfect Continuous',
+    shortLabel: 'Modal Perf Cont',
+    cefrLevel: 'C1',
+    formula: 'Modal (+ not) + have been + V-ing',
+    formulaNote: 'CEFR B2–C1. Common forms: must (not) have been, should have been, might have been, can\'t have been',
+    explanation: 'Speculates about, or criticises, an activity that was in progress at some point in the past.',
+    nativeExplanation: 'Модальный глагол + have been + V-ing: предположение или вывод о длительном действии в прошлом.',
+    pattern: /\b(?:must|should|could|might|may|would|can|will|mustn['’]t|shouldn['’]t|couldn['’]t|wouldn['’]t|can['’]t|won['’]t)(?:\s+not)?(?:\s+have|['’]ve)\s+been\s+(?!(?:some|any|no|every)thing\b)[a-z]{3,}ing\b/i,
+    generateQuiz: () => ({
+      question: "The lights were off when I passed. They ___ TV at that moment.",
+      options: ["can't have been watching", "can't have watched", "haven't been watching"],
+      answer: "can't have been watching",
+      hint: "Deduction about an action in progress in the past: modal + have been + V-ing",
+      explanation: "Modal + have been + V-ing speculates about an activity that was ongoing at a past moment."
+    })
+  },
+
   // 3. Modal Perfects (should have / could have / must have / would have)
   {
     tag: 'modal_perfect',
@@ -217,7 +248,7 @@ const GRAMMAR_RULES: GrammarRuleDefinition[] = [
     formulaNote: 'Common forms: should have, could have, would have, might have, must have, can\'t have',
     explanation: 'Modal + have + V3 is used to talk about past situations, including expectations, possibilities, deductions, regrets, and criticism.',
     nativeExplanation: 'Модальный глагол + перфектный инфинитив для выражения предположения, возможности, сожаления, критики или упрёка относительно прошлого действия.',
-    pattern: /\b(?:should|shouldn't|could|couldn't|must|might|can't|would|wouldn't)\s+have\s+(?:been|seen|done|known|gone|made|told|thought|taken|given|said|come|heard|felt|left|found|respected|slowed|called|[a-z]{3,}ed)\b/i,
+    pattern: /\b(?:should|shouldn['’]t|could|couldn['’]t|must|mustn['’]t|might|may|can['’]t|would|wouldn['’]t)(?:\s+not)?\s+have\s+(?:been|seen|done|known|gone|made|told|thought|taken|given|said|come|heard|felt|left|found|respected|slowed|called|[a-z]{3,}ed)\b/i,
     generateQuiz: () => ({
       question: "You were driving through a school zone yesterday. You ___ the speed limit.",
       options: ["should have respected", "must have respected", "should respect"],
@@ -281,6 +312,25 @@ const GRAMMAR_RULES: GrammarRuleDefinition[] = [
       answer: "serviced",
       hint: "Causative pattern: have + object + V3",
       explanation: "The structure 'have + object + past participle' denotes professional service."
+    })
+  },
+
+  // 7a. Past Perfect Passive (B2) — narrower and higher-level than the generic Passive Voice below.
+  {
+    tag: 'past_perfect_passive',
+    name: 'Past Perfect Passive',
+    shortLabel: 'Past Perf Passive',
+    cefrLevel: 'B2',
+    formula: 'had been + Past Participle (V3)',
+    explanation: 'Passive action completed before another moment in the past; the focus is on who or what received it.',
+    nativeExplanation: 'Пассив в Past Perfect (had been + V3): действие над объектом завершилось раньше другого момента в прошлом.',
+    pattern: /\b(?:had|['’]d)\s+(?:not\s+|never\s+|already\s+|just\s+)?been\s+(?:built|written|given|taken|seen|told|shown|known|made|done|found|left|kept|held|brought|sent|chosen|forgotten|[a-z]{3,}ed)\b/i,
+    generateQuiz: () => ({
+      question: "When we arrived, the tickets ___ already.",
+      options: ["had been sold", "had sold", "were selling"],
+      answer: "had been sold",
+      hint: "Passive completed before a past moment: had been + V3",
+      explanation: "Past Perfect Passive uses 'had been + past participle'."
     })
   },
 
@@ -418,7 +468,7 @@ const GRAMMAR_RULES: GrammarRuleDefinition[] = [
     formula: 'have / has + been + V-ing',
     explanation: 'Emphasizes an ongoing activity that started in the past and continues to the present moment or just finished.',
     nativeExplanation: 'Длительное действие, начавшееся в прошлом и продолжающееся в настоящий момент или только что завершившееся.',
-    pattern: /\b(?:have|has|'ve|'s)\s+been\s+(?:thinking|waiting|looking|trying|working|learning|living|doing|watching|studying|talking|playing|using|running|getting|[a-z]{3,}ing)\b/i,
+    pattern: /(?<!\b(?:must|should|could|might|may|would|will|can|not)\s+)(?<!n['’]t\s+)(?<!\b(?:must|should|could|might|would))\b(?:have|has|'ve|'s)\s+been\s+(?:thinking|waiting|looking|trying|working|learning|living|doing|watching|studying|talking|playing|using|running|getting|[a-z]{3,}ing)\b/i,
     generateQuiz: () => ({
       question: "She ___ for over an hour and her presentation is almost ready.",
       options: ["has been working", "has worked", "is working"],
