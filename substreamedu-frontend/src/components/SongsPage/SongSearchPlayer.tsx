@@ -822,8 +822,8 @@ export default function SongSearchPlayer() {
     const queryClient = useQueryClient();
 
     const saveWordMutation = useSaveWord({
-        onMutate: async (newData: SaveWordData) => {
-            await queryClient.cancelQueries({ queryKey: ['dictionaryItems', 'user'] });
+        onMutate: (newData: SaveWordData) => {
+            void queryClient.cancelQueries({ queryKey: ['dictionaryItems', 'user'] });
 
             const previousItems = dictionaryItems;
             const previousHighlightedWords = highlightedWords;
@@ -838,11 +838,10 @@ export default function SongSearchPlayer() {
                 normalizedText: newData.highlightedText.toLowerCase().trim()
             };
 
-            setDictionaryItems((prevItems) => [...prevItems, optimisticItem]);
-            setHighlightedWords((prev) => [...prev, newData.highlightedText]);
-
-            setIsPopoverOpen(false);
-            resetPopoverState();
+            React.startTransition(() => {
+                setDictionaryItems((prevItems) => [...prevItems, optimisticItem]);
+                setHighlightedWords((prev) => [...prev, newData.highlightedText]);
+            });
 
             return { previousItems, previousHighlightedWords };
         },
@@ -875,23 +874,22 @@ export default function SongSearchPlayer() {
             return;
         }
 
-        const translationData = {
-            translation: translation,
-            definition: definition,
-            transcription: transcription,
-            imageUrl: showImage ? imageUrl : null
-        };
-
-        saveWordMutation.mutate({
+        const payload: SaveWordData = {
             resourceName: track?.name || 'Unknown Song',
             highlightedText: selectedText,
             context: selectedSentence,
-            translation: translationData.translation || '',
+            translation: translation || '',
             note: note,
-            transcription: translationData.transcription || '',
-            definition: translationData.definition || '',
-            imageUrl: translationData.imageUrl || ''
-        });
+            transcription: transcription || '',
+            definition: definition || '',
+            imageUrl: (showImage ? imageUrl : null) || ''
+        };
+
+        // Close popover immediately on the current frame before running optimistic lyric re-highlighting
+        setIsPopoverOpen(false);
+        resetPopoverState();
+
+        saveWordMutation.mutate(payload);
     };
 
     useEffect(() => {
@@ -947,7 +945,7 @@ export default function SongSearchPlayer() {
     useEffect(() => {
         if (lyrics && lyricsContainerRef.current) {
             const lyricsDiv = lyricsContainerRef.current.querySelector(`.${styles.lyrics}`);
-            if (lyricsDiv) {
+            if (lyricsDiv && lyricsDiv.innerHTML !== highlightedLyricsHtml) {
                 lyricsDiv.innerHTML = highlightedLyricsHtml;
             }
         }

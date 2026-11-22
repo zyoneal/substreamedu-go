@@ -136,6 +136,7 @@
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
+    width: max-content;
     display: flex;
     align-items: center;
     gap: 0;
@@ -166,6 +167,7 @@
     align-items: center;
     letter-spacing: 0;
     line-height: 16px;
+    white-space: nowrap;
     user-select: none;
 }
 
@@ -431,6 +433,7 @@
         position: relative;
         left: auto;
         transform: none;
+        width: auto;
         margin-left: auto;
         order: 10;
     }
@@ -640,6 +643,7 @@
         position: relative;
         left: auto;
         transform: none;
+        width: auto;
         margin-left: auto;
         order: 10;
     }
