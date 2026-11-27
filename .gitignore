@@ -1,6 +1,13 @@
 # Environment files with secrets
 .env
 *.env.local
+.env.before-migration*.bak
+
+# Local VPS migration backups, media & runtime logs
+backups/
+shared_media/
+logs/
+*.dump
 
 # IDE
 .idea/

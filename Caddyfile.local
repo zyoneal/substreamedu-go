@@ -1,0 +1,58 @@
+# Local-only Caddy reverse proxy (no domain / no TLS required)
+# Serves the full SubStreamEdu stack on http://localhost and http://localhost:3000
+
+:80, :3000 {
+    # Block internal, debug, and pprof endpoints at the reverse proxy edge
+    @blockedPaths {
+        path */debug/* /gateway/debug/* /debug/pprof/* */internal/*
+    }
+    handle @blockedPaths {
+        respond 403
+    }
+
+    # API Gateway Routing
+    handle /api* {
+        encode gzip zstd
+        reverse_proxy gateway:8080 {
+            transport http {
+                read_timeout 100s
+            }
+        }
+    }
+
+    # Serve shared media files (Reels, TikToks)
+    @mediaFiles path_regexp ^/videos/.*\.(mp4|mkv|webm|jpg|jpeg|png|gif|webp)$
+    handle @mediaFiles {
+        uri strip_prefix /videos
+        root * /var/www/shared_media
+        file_server
+    }
+
+    # Auth Service Routing
+    handle /auth* {
+        encode gzip zstd
+        reverse_proxy gateway:8080
+    }
+
+    # Serve SPA static files
+    handle {
+        root * /var/www/frontend
+        encode gzip zstd
+
+        @htmlFiles {
+            path *.html
+            path /
+        }
+        header @htmlFiles Cache-Control "no-cache, no-store, must-revalidate"
+
+        try_files {path} {path}/ /index.html
+        file_server
+    }
+
+    # Local security headers (no HSTS on plain HTTP localhost)
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
