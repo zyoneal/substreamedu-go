@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # verify.sh: Definition of Done (DoD) Verification Pipeline for SubStreamEdu
-# Executes machine-enforced anti-tamper, spec boundary, Go lint/tests, and Frontend lint/tests.
+# Executes harness hygiene, anti-tamper, spec boundary, Go lint/tests, Frontend lint/tests,
+# and optional full-stack E2E smoke invariants (E2E=true).
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
@@ -11,22 +12,27 @@ echo "=========================================================="
 echo "🚀 SubStreamEdu: Running Definition of Done Verification"
 echo "=========================================================="
 
-# 1. Anti-Tamper Check
-echo "🔍 [1/4] Checking protected tooling and config files..."
+# 1. Harness Hygiene & Anti-Entropy Check
+echo "🔍 [1/5] Checking harness hygiene, context budgets & script syntax..."
+"$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
+
+# 2. Anti-Tamper Check
+echo "🔍 [2/5] Checking protected tooling and config files..."
 "$ROOT_DIR/.harness/scripts/check-protected-files.sh"
 
-# 2. Spec Scope Boundary Check
-echo "🔍 [2/4] Validating git diff against active spec scope..."
+# 3. Spec Scope Boundary Check
+echo "🔍 [3/5] Validating git diff against active spec scope..."
 "$ROOT_DIR/.harness/scripts/check-spec-scope.sh"
 
 # Detect which tiers were touched
 GO_TOUCHED=false
 FE_TOUCHED=false
+BASE_REF="${BASE_REF:-origin/main}"
 
-MODIFIED=$(git status --porcelain | awk '{print $NF}' || true)
-if [ -n "$(git rev-parse --verify origin/main 2>/dev/null || true)" ]; then
-  BRANCH_MODS=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
-  ALL_MODS=$(printf "%s\n%s" "$MODIFIED" "$BRANCH_MODS" | sort -u || true)
+MODIFIED=$(git status --porcelain -uall | sed -E 's/^.. //; s/^.* -> //; s/^"//; s/"$//' || true)
+if [ -n "$(git rev-parse --verify "$BASE_REF" 2>/dev/null || true)" ]; then
+  BRANCH_MODS=$(git diff --name-only "$BASE_REF"...HEAD 2>/dev/null || true)
+  ALL_MODS=$(printf "%s\n%s" "$MODIFIED" "$BRANCH_MODS" | sort -u | grep -v '^$' || true)
 else
   ALL_MODS="$MODIFIED"
 fi
@@ -43,26 +49,15 @@ else
     FE_TOUCHED=true
   fi
   # If harness or specs touched, run both to ensure zero regression
-  if echo "$ALL_MODS" | grep -qE '^(context/|\.harness/|verify\.sh|AGENTS\.md)'; then
+  if echo "$ALL_MODS" | grep -qE '^(context/|\.harness/|verify\.sh|AGENTS\.md|\.claude/|\.github/workflows/ci\.yml)'; then
     GO_TOUCHED=true
     FE_TOUCHED=true
   fi
 fi
 
-# 3. Go Microservices Verification
+# 4. Go Microservices Verification
 if [ "$GO_TOUCHED" = true ]; then
-  echo "🔍 [3/4] Verifying Go Microservices (diff-scoped lint & unit tests)..."
-  if command -v golangci-lint &> /dev/null; then
-    if [ "${FULL_VERIFY:-false}" != "true" ] && [ -n "$(git rev-parse --verify origin/main 2>/dev/null || true)" ]; then
-      golangci-lint run --new-from-rev=origin/main ./...
-    else
-      golangci-lint run ./...
-    fi
-  else
-    echo "⚠️  golangci-lint not installed, running go vet..."
-    make vet
-  fi
-
+  echo "🔍 [4/5] Verifying Go Microservices (diff-scoped lint & unit tests)..."
   GO_SERVICES=(
     "substreamedu-iam-service-go"
     "substreamedu-dictionary-service-go"
@@ -71,6 +66,21 @@ if [ "$GO_TOUCHED" = true ]; then
     "substreamedu-gateway-go"
   )
 
+  if command -v golangci-lint &> /dev/null; then
+    for dir in "${GO_SERVICES[@]}"; do
+      if [ -d "$dir" ]; then
+        if [ "${FULL_VERIFY:-false}" != "true" ] && [ -n "$(git rev-parse --verify "$BASE_REF" 2>/dev/null || true)" ]; then
+          (cd "$dir" && golangci-lint run --config=../.golangci.yml --new-from-rev="$BASE_REF" ./...)
+        else
+          (cd "$dir" && golangci-lint run --config=../.golangci.yml ./...)
+        fi
+      fi
+    done
+  else
+    echo "⚠️  golangci-lint not installed locally, running go vet..."
+    make vet
+  fi
+
   for dir in "${GO_SERVICES[@]}"; do
     if [ -d "$dir" ]; then
       echo "  👉 Testing $dir..."
@@ -78,12 +88,12 @@ if [ "$GO_TOUCHED" = true ]; then
     fi
   done
 else
-  echo "⏩ [3/4] No Go service files modified. Skipping Go suite."
+  echo "⏩ [4/5] No Go service files modified. Skipping Go suite."
 fi
 
-# 4. Frontend Verification
+# 5. Frontend Verification
 if [ "$FE_TOUCHED" = true ]; then
-  echo "🔍 [4/4] Verifying Frontend Client (tsc, diff-scoped lint, tests)..."
+  echo "🔍 [5/5] Verifying Frontend Client (tsc, diff-scoped lint, tests)..."
   if [ -d "substreamedu-frontend" ]; then
     CHANGED_FE_LINT_FILES=""
     if [ "${FULL_VERIFY:-false}" != "true" ] && [ -n "$ALL_MODS" ]; then
@@ -115,7 +125,19 @@ if [ "$FE_TOUCHED" = true ]; then
     )
   fi
 else
-  echo "⏩ [4/4] No Frontend files modified. Skipping Frontend suite."
+  echo "⏩ [5/5] No Frontend files modified. Skipping Frontend suite."
+fi
+
+# Optional Full-Stack E2E Smoke Invariants (E2E=true ./verify.sh)
+if [ "${E2E:-false}" = "true" ]; then
+  echo "🔍 [E2E] Running full-stack HTTP & security smoke invariants..."
+  "$ROOT_DIR/.harness/scripts/e2e-smoke.sh"
+fi
+
+# Optional Headless Chromium Browser E2E (E2E_BROWSER=true ./verify.sh)
+if [ "${E2E_BROWSER:-false}" = "true" ]; then
+  echo "🔍 [E2E-Browser] Running headless Chromium UI smoke suite..."
+  node "$ROOT_DIR/.harness/e2e/browser-smoke.mjs"
 fi
 
 HEAD_SHA=$(git rev-parse HEAD 2>/dev/null || echo "unknown")

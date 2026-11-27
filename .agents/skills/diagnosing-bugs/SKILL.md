@@ -25,16 +25,18 @@ When running diagnostic commands, logging outputs, or capturing payloads:
 Spend disproportionate effort here. Refuse to write "fixes" until you can reproduce the failure with a single command.
 
 ### Preferred Loop Construction Order:
-1. **Failing Unit / Integration Test**:
+1. **Runtime Diagnostics Snapshot (for live stack/integration bugs)**:
+   - Run `./local.sh diag` (container status, Edge/Gateway HTTP probes, PostgreSQL/Redis health, recent error/panic digest) and `./local.sh smoke` (12 E2E invariants).
+2. **Failing Unit / Integration Test**:
    - In Go: `go test -v -run TestBugName ./...`
-   - In Frontend: `npm test -- -t "should reproduce specific bug"`
-2. **Curl / HTTP Script**:
+   - In Frontend: `npm test -- --watchAll=false -t "should reproduce specific bug"`
+3. **Curl / HTTP Script**:
    - Direct HTTP call against the running microservice or gateway demonstrating the error status, payload corruption, or timeout.
-3. **CLI / Direct Execution**:
+4. **CLI / Direct Execution**:
    - Isolated script or Go benchmark reproducing memory leaks, race conditions, or CPU spikes.
-4. **Differential Loop**:
+5. **Differential Loop**:
    - Compare output between expected known-good state vs current broken state on identical inputs.
-5. **Trace Replay**:
+6. **Trace Replay**:
    - Capture the exact input payload or subtitle SRT/SSA cue that crashed the parser; run it in isolation through the function.
 
 ### Tighten the Loop:

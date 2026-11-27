@@ -56,8 +56,8 @@ Review the staged/unstaged diff for real bugs only. Do NOT guess or speculate. R
 
 Found N issue(s):
 
-1. **[short title]** `[critical / high / medium]`
-   - File: `path/to/File.java` (line ~N)
+1. **[short title]** `[blocker / must-fix / minor]`
+   - File: `path/to/file.go` or `path/to/Component.tsx` (line ~N)
    - Problem: [concrete explanation]
    - Impact: [what breaks at runtime, who is affected]
    - Caller impact: [what does the caller receive — can it detect the failure?]

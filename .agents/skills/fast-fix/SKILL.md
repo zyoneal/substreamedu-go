@@ -28,8 +28,9 @@ Confirm all of the following. If any is false, stop and use `spec-writer` instea
 
 ## 3. Verify
 
-1. Run `.harness/verify.sh`. With no spec, the scope check accepts the change only if the diff is ≤ 100 lines.
-2. If an unrelated pre-existing test fails, do not fix it. Report it.
+1. Run `./verify.sh` (or `make verify`). With no spec, `.harness/scripts/check-spec-scope.sh` accepts the change only if the diff is ≤ 100 lines.
+2. Perform a Mutation Check (temporarily break the fix to confirm the test turns RED, then restore and confirm GREEN).
+3. If an unrelated pre-existing test fails, do not fix it. Report it.
 
 ## 4. PR
 

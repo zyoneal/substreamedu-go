@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "description": "Machine-readable full-stack E2E smoke & security invariants for SubStreamEdu",
+  "invariants": [
+    {
+      "id": "E2E-01",
+      "description": "Landing page serves SPA HTML with security headers",
+      "target": "edge",
+      "method": "GET",
+      "path": "/",
+      "expected_status": [200],
+      "body_contains": "<div id=\"root\">",
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN"
+      }
+    },
+    {
+      "id": "E2E-02",
+      "description": "Video Player SPA route resolves cleanly",
+      "target": "edge",
+      "method": "GET",
+      "path": "/videos",
+      "expected_status": [200],
+      "body_contains": "<div id=\"root\">"
+    },
+    {
+      "id": "E2E-03",
+      "description": "Dictionary SPA route resolves cleanly",
+      "target": "edge",
+      "method": "GET",
+      "path": "/dictionary",
+      "expected_status": [200],
+      "body_contains": "<div id=\"root\">"
+    },
+    {
+      "id": "E2E-04",
+      "description": "Learning SRS SPA route resolves cleanly",
+      "target": "edge",
+      "method": "GET",
+      "path": "/learning",
+      "expected_status": [200],
+      "body_contains": "<div id=\"root\">"
+    },
+    {
+      "id": "E2E-05",
+      "description": "Books Reader SPA route resolves cleanly",
+      "target": "edge",
+      "method": "GET",
+      "path": "/books",
+      "expected_status": [200],
+      "body_contains": "<div id=\"root\">"
+    },
+    {
+      "id": "E2E-06",
+      "description": "API Gateway actuator health responds 200",
+      "target": "gateway",
+      "method": "GET",
+      "path": "/gateway/actuator/health",
+      "expected_status": [200]
+    },
+    {
+      "id": "E2E-07",
+      "description": "Zero-Trust Auth: unauthenticated dictionary edit is rejected",
+      "target": "edge",
+      "method": "PATCH",
+      "path": "/api/dictionary/items/1",
+      "body": { "note": "unauthorized" },
+      "expected_status": [401, 403]
+    },
+    {
+      "id": "E2E-08",
+      "description": "Zero-Trust Auth: unauthenticated dictionary mutation is rejected",
+      "target": "edge",
+      "method": "POST",
+      "path": "/api/dictionary/translated",
+      "body": { "highlightedText": "smoke", "translatedText": "test" },
+      "expected_status": [401, 403]
+    },
+    {
+      "id": "E2E-09",
+      "description": "Zero Internal Endpoints: /auth/internal/* blocked at Caddy edge",
+      "target": "edge",
+      "method": "GET",
+      "path": "/auth/internal/users/1",
+      "expected_status": [403]
+    },
+    {
+      "id": "E2E-10",
+      "description": "Zero Internal Endpoints: /api/internal/* blocked at Caddy edge",
+      "target": "edge",
+      "method": "GET",
+      "path": "/api/internal/health",
+      "expected_status": [403]
+    },
+    {
+      "id": "E2E-11",
+      "description": "Debug/pprof endpoints blocked at Caddy edge",
+      "target": "edge",
+      "method": "GET",
+      "path": "/debug/pprof/heap",
+      "expected_status": [403]
+    },
+    {
+      "id": "E2E-12",
+      "description": "API debug endpoints blocked at Caddy edge",
+      "target": "edge",
+      "method": "GET",
+      "path": "/api/debug/vars",
+      "expected_status": [403]
+    }
+  ]
+}

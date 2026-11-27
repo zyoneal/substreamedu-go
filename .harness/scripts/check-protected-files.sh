@@ -18,11 +18,13 @@ if [ ! -f "$PROTECTED_LIST" ]; then
   exit 0
 fi
 
-# Detect modified files (staged, unstaged, and vs main if in git)
-MODIFIED_FILES=$(git status --porcelain | sed -E 's/^.. //; s/^"//; s/"$//' || true)
+BASE_REF="${BASE_REF:-origin/main}"
 
-if [ -n "$(git rev-parse --verify origin/main 2>/dev/null || true)" ]; then
-  BRANCH_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
+# Detect modified files (staged, unstaged, untracked expanded via -uall, and vs BASE_REF if in git)
+MODIFIED_FILES=$(git status --porcelain -uall | sed -E 's/^.. //; s/^.* -> //; s/^"//; s/"$//' || true)
+
+if [ -n "$(git rev-parse --verify "$BASE_REF" 2>/dev/null || true)" ]; then
+  BRANCH_FILES=$(git diff --name-only "$BASE_REF"...HEAD 2>/dev/null || true)
   ALL_MODIFIED=$(printf "%s\n%s" "$MODIFIED_FILES" "$BRANCH_FILES" | sort -u | grep -v '^$' || true)
 else
   ALL_MODIFIED="$MODIFIED_FILES"
@@ -36,10 +38,11 @@ while IFS= read -r pattern || [ -n "$pattern" ]; do
   [ -z "$pattern" ] && continue
   [[ "$pattern" =~ ^# ]] && continue
 
+  norm_pattern="${pattern%/}"
   while IFS= read -r file || [ -n "$file" ]; do
     [ -z "$file" ] && continue
-    # Exact match, directory prefix match, or glob match
-    if [ "$file" = "$pattern" ] || [[ "$file" == "$pattern"/* ]] || [[ "$file" == "$pattern" ]]; then
+    # Exact match, normalized directory prefix match (handles trailing / like .harness/), or glob match
+    if [ "$file" = "$norm_pattern" ] || [[ "$file" == "$norm_pattern"/* ]] || [[ "$file" == $pattern ]]; then
       VIOLATIONS+=("$file (matches protected: $pattern)")
     fi
   done <<< "$ALL_MODIFIED"

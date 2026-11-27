@@ -1,12 +1,12 @@
+version: "2"
+
 linters:
+  default: none
   enable:
-    - gofmt
     - govet
     - errcheck
     - staticcheck
-    - gosimple
     - ineffassign
-    - typecheck
     - unused
     - misspell
     - revive
@@ -16,24 +16,30 @@ linters:
     - unconvert
     - prealloc
 
-linters-settings:
-  govet:
-    enable-all: true
-    disable:
-      - shadow
-  gosec:
-    excludes:
-      - G404
-  errcheck:
-    check-type-assertions: true
-    check-blank: true
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - shadow
+    gosec:
+      excludes:
+        - G404
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gosec
+
+formatters:
+  enable:
+    - gofmt
 
 issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - errcheck
-        - gosec
   max-issues-per-linter: 0
   max-same-issues: 0
 

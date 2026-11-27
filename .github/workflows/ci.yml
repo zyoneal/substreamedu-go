@@ -64,7 +64,37 @@ jobs:
               - '.github/workflows/ci.yml'
 
   # ----------------------------------------------------------------------------
-  # Job 1: Static Code Analysis & Linting (Shift-Left Verification)
+  # Job 0.5: Harness Guardrails & Self-Tests (Always Runs)
+  # ----------------------------------------------------------------------------
+  harness-guardrails:
+    name: Harness Hygiene, Self-Tests & PR Boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Harness Hygiene Gate
+        run: ./.harness/scripts/check-harness-hygiene.sh
+
+      - name: Run Harness Self-Tests (with Mutation Checks)
+        run: ./.harness/scripts/test-harness.sh
+
+      - name: Enforce PR Anti-Tamper Guard
+        if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'allow-protected-changes') }}
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: ./.harness/scripts/check-protected-files.sh
+
+      - name: Enforce PR Spec Scope Boundary
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: ./.harness/scripts/check-spec-scope.sh
+
+  # ----------------------------------------------------------------------------
+  # Job 1: Static Code Analysis & Diff-Scoped Linting (Blocking Gate)
   # ----------------------------------------------------------------------------
   lint:
     name: Code Hygiene & Linter (${{ matrix.service }})
@@ -100,14 +130,22 @@ jobs:
         working-directory: ${{ matrix.service }}
         run: go mod verify
 
+      - name: Run Diff-Scoped golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2
+          working-directory: ${{ matrix.service }}
+          args: --config=../.golangci.yml --new-from-rev=${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }} --timeout=5m
+
   # ----------------------------------------------------------------------------
-  # Job 2: Security SAST & Vulnerability Scanning
+  # Job 2: Security SAST & Vulnerability Audit (Explicit Advisory Job)
   # ----------------------------------------------------------------------------
   security-scan:
-    name: Security SAST & Vulnerability Audit
+    name: Security SAST & Vulnerability Audit (Advisory)
     needs: changes
     if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -123,7 +161,7 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
           for dir in substreamedu-*-go; do
             echo "Scanning $dir for vulnerabilities..."
-            (cd "$dir" && govulncheck ./... || true)
+            (cd "$dir" && govulncheck ./...)
           done
 
       - name: Run Trivy Filesystem Security Scanner
@@ -133,7 +171,7 @@ jobs:
           scan-ref: "."
           severity: "CRITICAL,HIGH"
           format: "table"
-          exit-code: "0" # Audit mode; alerts without halting non-breaking builds
+          exit-code: "0"
 
   # ----------------------------------------------------------------------------
   # Job 3: Automated Microservices Unit & Race Testing
@@ -221,7 +259,7 @@ jobs:
   # ----------------------------------------------------------------------------
   ci-gate:
     name: CI Gate (SHA Verification)
-    needs: [changes, lint, security-scan, test-backend, test-frontend]
+    needs: [changes, harness-guardrails, lint, test-backend, test-frontend]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -229,8 +267,8 @@ jobs:
         run: |
           for result in \
             "${{ needs.changes.result }}" \
+            "${{ needs.harness-guardrails.result }}" \
             "${{ needs.lint.result }}" \
-            "${{ needs.security-scan.result }}" \
             "${{ needs.test-backend.result }}" \
             "${{ needs.test-frontend.result }}"; do
             if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
@@ -242,19 +280,15 @@ jobs:
 
   # ----------------------------------------------------------------------------
   # Job 5: Container Build & Push to GitHub Container Registry (ghcr.io)
-  # Runs only on push to main branch after all active test gates pass
+  # Runs only on push to main branch after all required gates pass
   # ----------------------------------------------------------------------------
   publish-containers:
     name: Build & Publish Container (${{ matrix.image_name }})
-    needs: [changes, lint, security-scan, test-backend, test-frontend]
+    needs: [changes, ci-gate]
     if: |
-      always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      !contains(needs.lint.result, 'failure') &&
-      !contains(needs.security-scan.result, 'failure') &&
-      !contains(needs.test-backend.result, 'failure') &&
-      !contains(needs.test-frontend.result, 'failure')
+      needs.ci-gate.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read

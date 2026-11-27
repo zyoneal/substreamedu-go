@@ -35,11 +35,11 @@ Answer:
 2. **Does provider service deploy first?**
    - Feature flag or staged rollout: Provider deploys new schema -> Consumer enables feature.
 
-### Step 3: Produce Cross-Service Request
-1. Copy `.harness/templates/cross-service-request.md` to `docs/specs/<TICKET>-cross-service-<target-service>.md`.
+### Step 3: Produce Cross-Service Contract Plan
+1. Document the contract change in `context/feature_specs/<N>_cross_service_<slug>.md` and update the relevant OpenAPI file under `context/api_specs/`.
 2. Document:
-   - Target service and owning team.
-   - Exact contract diff (OpenAPI YAML or AsyncAPI/Avro/Protobuf schema).
+   - Target service (`gateway`, `iam`, `dictionary`, `media`, `notification`) and affected boundaries.
+   - Exact contract diff (OpenAPI YAML or Kafka event JSON schema).
    - Concrete JSON example of payload before and after.
-   - Rollout sequence and fallback behaviour during deployment window.
-3. Stop work on the dependent consumer code until the contract is accepted by the provider service.
+   - Rollout sequence and fallback behavior during the deployment window.
+3. Verify both provider and consumer seams independently via `./verify.sh` and `./local.sh smoke`.

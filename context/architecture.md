@@ -56,9 +56,11 @@ graph TB
 ```
 
 ### Communication Rules
-1. **Inbound HTTP Traffic**: External clients interact **only** through Caddy on ports 80/443. Direct container ports are not published to the public network.
+1. **Inbound HTTP Traffic**: External clients interact **only** through Caddy on ports 80/443 (or `:80`/`:3000` locally via `Caddyfile.local` + `./local.sh`). Caddy blocks `*/debug/*`, `/gateway/debug/*`, `/debug/pprof/*`, and `*/internal/*` via `handle @blockedPaths { respond 403 }` before API/SPA routes.
 2. **Synchronous Inter-Service Calls**: Direct HTTP calls between services (e.g., `Dictionary -> IAM` for usage validation) must use internal Docker DNS and carry an `Internal-Service-Key` header; they must never traverse the public gateway.
 3. **Asynchronous Decoupling**: All domain state changes that trigger side effects across service boundaries (e.g., card reviewed, streak updated) must use the **Transactional Outbox Pattern** with Kafka publishing to ensure zero lost events.
+4. **Client-Side Book Storage**: Custom `.epub`/`.txt` books and reading progress reside in browser IndexedDB (`substreamedu_books_db`) with memory fallback, keeping large book files out of PostgreSQL.
+5. **Local Development & Observability**: `./local.sh` runs the full migrated stack on macOS (Colima/Docker, `docker-compose.local.yml`, loopback Postgres `5432` and Gateway `8088`, optional `--monitoring` profile for Prometheus/Grafana/Loki/Jaeger) plus `./local.sh diag`, `./local.sh smoke`, and `./local.sh e2e`.
 
 ---
 

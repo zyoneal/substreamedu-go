@@ -35,6 +35,10 @@ paths:
                 target_lang:
                   type: string
                   default: ru
+                disableLemmatization:
+                  type: boolean
+                  default: false
+                  description: Preserve exact inflected word form instead of lemmatizing
       responses:
         '200':
           description: Contextual translation payload
@@ -56,6 +60,24 @@ paths:
           schema:
             type: string
             example: Europe/Kyiv
+        - name: resource
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter cards to a specific video/book resource_name
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, words, phrases]
+            default: all
       responses:
         '200':
           description: List of flashcards due for review today
@@ -138,9 +160,103 @@ paths:
                   type: string
                 resourceName:
                   type: string
+                note:
+                  type: string
+                timestampSec:
+                  type: integer
+                  minimum: 0
+                sourceUrl:
+                  type: string
+                  description: Playable HTTP(S) source URL (blob: URLs rejected)
       responses:
         '201':
           description: Word and flashcards created successfully
+
+  /items/{id}:
+    patch:
+      summary: Update Saved Word & Personal Note
+      description: Updates translation, definition, context, and personal mnemonic note across linked Recognition/Production sibling cards with strict JWT ownership verification.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                translatedText:
+                  type: string
+                definition:
+                  type: string
+                context:
+                  type: string
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Word updated across sibling cards
+
+  /import:
+    post:
+      summary: Bulk Import Words (CSV / TXT / Paste)
+      description: Batch-imports up to 200 words with case-insensitive deduplication and dual Recognition/Production card creation.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                resourceName:
+                  type: string
+                items:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [highlightedText]
+                    properties:
+                      highlightedText:
+                        type: string
+                      translatedText:
+                        type: string
+                      context:
+                        type: string
+      responses:
+        '200':
+          description: Import summary (imported, skipped, errors)
+
+  /lessons/generate:
+    post:
+      summary: Generate Interactive Teacher Lesson Plan
+      description: Generates vocabulary, authentic transcript grammar gap-fill exercises, comprehension questions, and speaking prompts via stratified full-video subtitle sampling.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subtitles]
+              properties:
+                videoTitle:
+                  type: string
+                subtitles:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Generated lesson worksheet payload
 
   /grammar/analyze:
     post:

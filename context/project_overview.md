@@ -33,6 +33,14 @@
 2. **Review Notifications**: Scheduled cron notifications ping the user with daily due cards.
 3. **Inline Audio & Flashcards**: User reviews items directly in Telegram, receiving audio pronunciation and instant feedback.
 
+### Flow D: Graded Books & Extensive Reading (`/books`)
+1. **Catalog & Upload**: User opens curated CEFR graded readers (A1–C1) or uploads local `.epub` / `.txt` books stored client-side in IndexedDB (`substreamedu_books_db`).
+2. **Interactive Reading**: Single-click or multi-word selection opens `TranslationPopover` with contextual translation, SRS-tier color coding (`new`/`learning`/`mastered`), focus mode, and instant save to SRS.
+
+### Flow E: Teacher Mode / Lesson Studio & Dictionary Power Tools
+1. **Lesson Studio**: Stratified full-video subtitle sampling generates shareable interactive worksheets (`/lessons/share/:shareToken`) with authentic dialogue vocabulary, grammar gap-fill exercises, and comprehension questions.
+2. **Power Learner Tools**: Video Auto-Pause, Auto-Loop, `2x Gap` silence speedup, `Clean CC` caption filtering, subtitle-only mode, disable-lemmatization toggle, custom word notes/mnemonics (`PATCH /items/:id`), bulk CSV/TXT word import (`POST /import`), video timestamp jump (`/videos?videoUrl=...&t=...`), and SRS session filters (`resource`, `category`, `kind`).
+
 ---
 
 ## 3. Scope Boundaries: In-Scope vs. Out-of-Scope

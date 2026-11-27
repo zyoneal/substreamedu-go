@@ -35,12 +35,11 @@ A Scout task investigates a question, maps an unfamiliar workflow, traces data f
 
 ## 2. Deliverable Format
 
-Save the report to `docs/scout/<TICKET>-<slug>.md` using `.harness/templates/scout-report.md`:
+Deliver the structured report directly in the response (or as a Markdown artifact if extensive), without mutating repository source files:
 
 ```markdown
 # Scout Report: <Topic>
 
-- **Ticket**: <TICKET or N/A>
 - **Date**: YYYY-MM-DD
 - **Scope Read**: <list of packages/directories analyzed>
 
@@ -48,12 +47,12 @@ Save the report to `docs/scout/<TICKET>-<slug>.md` using `.harness/templates/sco
 Concise 3-5 line answer to the user's question.
 
 ## Technical Findings
-1. **[Finding 1]** (`src/main/java/.../OrderService.java:128`): Explanation of behavior with code reference.
-2. **[Finding 2]** (`src/main/java/.../KafkaConsumer.java:45`): Explanation of message processing and idempotency handling.
+1. **[Finding 1]** (`substreamedu-dictionary-service-go/internal/service/learning_service.go:128`): Explanation of behavior with code reference.
+2. **[Finding 2]** (`substreamedu-notification-service-go/internal/kafka/consumer.go:45`): Explanation of message processing and idempotency handling.
 
 ## Architectural Trade-offs & Risks
 - Concrete risks, edge cases, latency implications, or tech debt observed.
 
 ## Recommended Action
-- Next step (e.g. Ship task with spec scope, Fast-fix, or No action needed).
+- Next step (e.g. Ship task with spec scope in `context/feature_specs/`, Fast-fix, or No action needed).
 ```

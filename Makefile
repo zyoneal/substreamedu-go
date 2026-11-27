@@ -1,30 +1,38 @@
-.PHONY: build test lint clean docker-up docker-down verify
+.PHONY: build test lint vet clean docker-up docker-down verify harness-test install-hooks
 
 verify:
 	./verify.sh
 
+harness-test:
+	./.harness/scripts/test-harness.sh
+
+install-hooks:
+	./.harness/scripts/install-git-hooks.sh
 
 GO_SERVICES = substreamedu-iam-service-go substreamedu-dictionary-service-go substreamedu-media-service-go substreamedu-notification-service-go substreamedu-gateway-go
 
 build:
 	@for dir in $(GO_SERVICES); do \
 		echo "Building $$dir..."; \
-		cd $$dir && go build -ldflags="-w -s" ./... && cd ..; \
+		(cd $$dir && go build -ldflags="-w -s" ./...); \
 	done
 
 test:
 	@for dir in $(GO_SERVICES); do \
 		echo "Testing $$dir..."; \
-		cd $$dir && go test -v -race -count=1 ./... && cd ..; \
+		(cd $$dir && go test -v -race -count=1 ./...); \
 	done
 
 lint:
-	golangci-lint run ./...
+	@for dir in $(GO_SERVICES); do \
+		echo "Linting $$dir..."; \
+		(cd $$dir && golangci-lint run ./...); \
+	done
 
 vet:
 	@for dir in $(GO_SERVICES); do \
 		echo "Vetting $$dir..."; \
-		cd $$dir && go vet ./... && cd ..; \
+		(cd $$dir && go vet ./...); \
 	done
 
 clean:

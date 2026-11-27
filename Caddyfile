@@ -3,12 +3,11 @@ substreamedu.com, www.substreamedu.com {
 
     # SECURITY: Block internal, debug, and pprof endpoints at the reverse proxy edge
     @blockedPaths {
-        path */debug/*
-        path /gateway/debug/*
-        path /debug/pprof/*
-        path */internal/*
+        path */debug/* /gateway/debug/* /debug/pprof/* */internal/*
     }
-    respond @blockedPaths 403
+    handle @blockedPaths {
+        respond 403
+    }
 
     # API Gateway Routing
     handle /api* {

@@ -1,12 +1,12 @@
 ---
 name: security-audit
 description: |
-  Comprehensive security audit and vulnerability assessment for Go microservices and React/TypeScript frontend. Evaluates code against OWASP Top 10, secrets leakage, GORM SQL injection, XSS, and SSRF.
+  Comprehensive security audit and vulnerability assessment for Go microservices (Gin + pgxpool) and React/TypeScript frontend. Evaluates code against OWASP Top 10, secrets leakage, SQL injection, IDOR, XSS, and SSRF.
 
   Use this skill to:
   - Perform structured, report-only security audits of new features, endpoints, or PR diffs.
   - Detect hardcoded secrets, API tokens, and committed environment variables.
-  - Identify Go backend vulnerabilities: GORM raw queries, path traversal, InsecureSkipVerify, unvalidated SSRF.
+  - Identify Go backend vulnerabilities: pgxpool raw SQL concatenation, IDOR / missing JWT userId scoping, path traversal, InsecureSkipVerify, unvalidated SSRF.
   - Identify React frontend vulnerabilities: unsanitized HTML, DOM mutation, insecure token handling.
   - Produce an actionable, prioritized vulnerability report without modifying code directly.
 
@@ -43,16 +43,14 @@ This skill establishes the security audit standard for SubStreamEdu across all G
 - **Tracked `.env` files**: `.env`, `.env.production` committed to git rather than `.env.example`.
 - **Command Shell Pipes**: `curl ... | bash` or unverified script executions in Dockerfiles or scripts.
 
-### B. Go Microservices Vulnerabilities
-- **GORM SQL Injection**:
+### B. Go Microservices Vulnerabilities (`Gin` + `pgxpool`)
+- **SQL Injection (pgxpool / raw query construction)**:
   ```go
-  // ❌ Vulnerable: direct string interpolation in query
-  db.Where(fmt.Sprintf("username = '%s'", input))
-  db.Raw("SELECT * FROM cards WHERE deck_id = " + deckID)
+  // ❌ Vulnerable: direct string interpolation in SQL query
+  pool.Query(ctx, fmt.Sprintf("SELECT * FROM dictionary WHERE user_id = %d AND highlighted_text = '%s'", userID, input))
 
-  // ✅ Secure: parameterized binding
-  db.Where("username = ?", input)
-  db.Raw("SELECT * FROM cards WHERE deck_id = ?", deckID)
+  // ✅ Secure: positional PostgreSQL placeholders ($1, $2)
+  pool.Query(ctx, "SELECT * FROM dictionary WHERE user_id = $1 AND highlighted_text = $2", userID, input)
   ```
 - **Insecure TLS Transport**:
   - `InsecureSkipVerify: true` in `http.Transport` or `tls.Config`.
@@ -60,9 +58,9 @@ This skill establishes the security audit standard for SubStreamEdu across all G
   - Using raw user-supplied filenames in `os.Open` or `filepath.Join`.
   - Must use `filepath.Clean`, check `strings.HasPrefix`, or generate a randomized UUID on disk.
 - **SSRF (Server-Side Request Forgery)**:
-  - In video downloading or external subtitle fetching handlers: fetching URLs from untrusted user input without verifying scheme (`http`/`https`) and banning internal IP ranges (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
-- **Authorization Bypass**:
-  - Querying entities without validating ownership: `db.First(&card, cardID)` vs `db.Where("id = ? AND user_id = ?", cardID, authUserID).First(&card)`.
+  - In video downloading, Anki image fetching, or external subtitle fetching handlers: fetching URLs from untrusted user input without verifying scheme (`http`/`https`) and banning internal IP ranges (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
+- **Authorization Bypass / IDOR**:
+  - Taking `userId` from query params/headers instead of verified JWT context (`c.Get("userId")`), or querying/mutating rows by `id` alone without `AND user_id = $2`.
 
 ### C. React / TypeScript Frontend Vulnerabilities
 - **Cross-Site Scripting (XSS)**:
@@ -92,18 +90,18 @@ When executing a security audit, format findings using the standardized report s
 
 ## Findings Detail
 
-### [SEC-01] [SEVERITY: HIGH] GORM SQL Injection in Subtitle Search
-- **Location**: `substreamedu-course-go/internal/service/subtitle.go:L142`
+### [SEC-01] [SEVERITY: HIGH] SQL Injection in Subtitle Search
+- **Location**: `substreamedu-media-service-go/internal/repository/subtitle_repository.go:L142`
 - **Rule**: `go_sql_injection_string_concat`
 - **Vulnerability Description**:
-  User-supplied search keyword is concatenated directly into the `db.Raw()` query string.
+  User-supplied search keyword is concatenated directly into the SQL query string passed to `pgxpool`.
 - **Proof of Concept / Risk**:
   An attacker can pass `'; DROP TABLE subtitles; --` to compromise database integrity.
 - **Prescribed Remediation**:
-  Use parameterized placeholder:
+  Use parameterized PostgreSQL placeholders:
   ```go
-  - db.Raw(fmt.Sprintf("SELECT * FROM subtitles WHERE content LIKE '%%%s%%'", query))
-  + db.Raw("SELECT * FROM subtitles WHERE content LIKE ?", "%"+query+"%")
+  - pool.Query(ctx, fmt.Sprintf("SELECT * FROM subtitles WHERE content ILIKE '%%%s%%'", query))
+  + pool.Query(ctx, "SELECT * FROM subtitles WHERE content ILIKE $1", "%"+query+"%")
   ```
 
 ---

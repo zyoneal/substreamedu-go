@@ -1,7 +1,9 @@
 # SubStreamEdu: UI Context & Design System
 
-## 1. Visual Theme: Warm Cinematic Espresso
-SubStreamEdu uses a stark, cinematic, dark-mode atmosphere designed for deep cognitive focus and immersive language acquisition. The visual feel combines "Cockpit Dense" functional metrics within "Art Gallery Airy" reading containers.
+## 1. Visual Themes: Dual Surface System
+SubStreamEdu uses two strictly tokenized visual surfaces unified by `e-Ukraine` + `JetBrains Mono` typography:
+1. **Warm Cinematic Espresso (Dark — `/videos`, `/books/:bookId`, media overlays)**: Deep warm espresso canvas (`#0d0c0b`), frosted espresso glass HUD (`rgba(20, 19, 18, 0.78)`, `blur(18px)`), warm amber accents (`#f59e0b` / `#fbd38d`) for cognitive vocabulary highlights and active toggles.
+2. **Pixzen Light Editorial (Light — `/`, `/dashboard`, `/dictionary`, `/dictionary/resources/:name`, `/books`, `/learning`)**: Warm paper canvas (`#f5f3ef`), soft-stone bento surfaces (`#eae7e1`), charcoal ink (`#0a0a0a`), secondary ink (`#4a4a48`), and `JetBrains Mono` muted metadata (`#8e8e8e`), activated via `usePixzenTheme()` + `.pixzenGrain`.
 
 ---
 
@@ -61,9 +63,10 @@ Base spacing grid operates on a **4px cadence**:
 ---
 
 ## 4. Motion & Micro-Interactions
-- **Libraries**: Framer Motion for React component mount/unmount and layout animations; GSAP for complex timeline choreography.
-- **Performance**: Animate **only** GPU-accelerated properties: `transform` and `opacity`. Never animate `top`, `left`, `width`, or `height`.
-- **Timing**: Micro-interactions use `150ms` ease-out. Modal/panel transitions use `300ms cubic-bezier(0.4, 0, 0.2, 1)`.
+- **Primitives (`src/components/ui/`)**: Reusable physics-driven components with idle-stopped `rAF`, `@media (hover: hover) and (pointer: fine)` gating, and `@media (prefers-reduced-motion: reduce)` fallbacks: `ToggleSwitch`, `ExpandCard`, `SwipeDeck`, `DynamicText`, `PaginationDots`, `SegmentedControl`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, and `ReadAlongText`.
+- **Libraries**: Framer Motion (`motion`) and custom spring integrators for tactile controls; no heavy smooth-scroll hijackers (`Lenis` removed).
+- **Performance**: Animate **only** GPU-accelerated properties (`transform`, `opacity`). Never animate `top`, `left`, `width`, or `height` directly on layout flow.
+- **Timing**: Micro-interactions use `150ms` ease-out or calibrated spring curves (`cubic-bezier(0.23, 1, 0.32, 1)`). Modal/panel transitions use `300ms cubic-bezier(0.16, 1, 0.3, 1)`.
 
 ---
 

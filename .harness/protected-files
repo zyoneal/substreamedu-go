@@ -19,5 +19,7 @@ substreamedu-frontend/tsconfig.json
 substreamedu-frontend/.eslintrc.json
 .harness/
 .devin/hooks.v1.json
+.claude/settings.json
+.github/workflows/ci.yml
 verify.sh
 Makefile

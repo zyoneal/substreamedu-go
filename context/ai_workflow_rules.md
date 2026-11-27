@@ -1,50 +1,17 @@
-# SubStreamEdu: AI Agent Workflow & Operating Rules
+# SubStreamEdu: Engineering Standards & Detailed Guardrails Reference
 
-## 1. Core Operating Philosophy
-All automated agents, assistants, and pair-programming AI systems working in this repository MUST operate under **Senior Engineer Spec-Driven Development**. The repository is designed to be completely resilient to AI context drift, hallucinated architectural shortcuts, and uncontrolled ripple effects.
+> [!NOTE]
+> **Canonical Entrypoint**: Primary agent rules, progressive disclosure map, and machine-enforced gates live in [`AGENTS.md`](file:///Users/test/Desktop/substreamedu-go/AGENTS.md). Load this document on demand for detailed frontend/backend engineering standards, refactoring checklists, and security audit rules.
 
 ---
 
-## 2. Mandatory Rules for AI Agents
+## 1. Core Operating Principles
 
-### Rule 1: Read-Before-Write Protocol
-Before writing or altering ANY code in this repository, the agent MUST:
-1. Read `/context/project_overview.md`
-2. Read `/context/architecture.md`
-3. Read `/context/code_standards.md`
-4. Read `/context/ui_context.md`
-5. Read `/context/progress_tracker.md`
-6. Locate and read the specific active spec file in `/context/feature_specs/` (e.g., `01_system_audit_refactor.md`).
-
-### Rule 2: Single-Spec Atomicity
-- An agent must work on **exactly ONE feature spec / task unit at a time**.
-- Multi-task bundling, batching unrelated refactorings, or jumping ahead to another spec is **strictly prohibited**.
-- If an agent discovers a tangential bug or tech debt outside the current spec's scope, it MUST log the observation in `/context/progress_tracker.md` under `Session Notes` rather than fixing it ad-hoc.
-
-### Rule 3: Zero Cross-Boundary Contamination
-- Never touch files outside the defined implementation rules of the active spec.
-- Never modify service boundaries or database schemas without a corresponding spec update and migration file.
-- If working on `substreamedu-gateway-go`, do not touch `substreamedu-frontend` unless explicitly stated in the spec.
-
-### Rule 4: Mandatory Verification Pipeline (Definition of Done)
-Before declaring any task or spec closed, the agent MUST execute the unified verification pipeline:
-- Run `./verify.sh` (or `make verify`).
-- This script automatically runs:
-  1. **Anti-Tamper Check**: `.harness/scripts/check-protected-files.sh` (verifies zero unauthorized changes to compiler/linter configs).
-  2. **Spec Scope Boundary Check**: `.harness/scripts/check-spec-scope.sh` (verifies all modified files strictly match the active spec's `## Allowed files`, or $\le 100$ LOC for Fast-path).
-  3. **Go Microservices Suite**: `golangci-lint run ./...` and `go test -race -count=1 ./...` across all Go services.
-  4. **Frontend Client Suite**: `npx tsc --noEmit`, `npm run lint`, and `npm test -- --watchAll=false` in `substreamedu-frontend`.
-
-
-### Rule 5: Progress Tracker Update Protocol
-Every agent invocation that modifies repository state MUST update `/context/progress_tracker.md`:
-1. **At Task Start**:
-   - Update `In Progress` with the exact spec and task unit being executed.
-   - Update `Current Phase` if transitioning between lifecycle milestones.
-2. **At Task Completion**:
-   - Move the completed task to `Completed`.
-   - Append any new architectural decisions to `Architectural Decisions Log`.
-   - Summarize code changes and verification output in `Session Notes`.
+All automated agents and pair-programming assistants working in this repository operate under **Senior Engineer Spec-Driven Development (SDD)** with progressive context disclosure:
+- Follow the domain-scoped ingestion checklist in [`AGENTS.md`](file:///Users/test/Desktop/substreamedu-go/AGENTS.md) rather than loading unrelated files.
+- Work on **one spec / task unit at a time** (`WIP = 1`), strictly within `## Allowed files` (`.harness/scripts/check-spec-scope.sh`).
+- Verify every change through `./verify.sh` (hygiene, anti-tamper, spec scope, diff-scoped Go/TS linting, unit tests, and `Verified HEAD SHA`) plus `./local.sh smoke` / `.agents/workflows/e2e-validate.md` for user-facing flows.
+- Keep [`context/progress_tracker.md`](file:///Users/test/Desktop/substreamedu-go/context/progress_tracker.md) concise (<= 180 lines) by archiving older ADRs to [`context/archive/progress_tracker_history.md`](file:///Users/test/Desktop/substreamedu-go/context/archive/progress_tracker_history.md).
 
 ---
 
