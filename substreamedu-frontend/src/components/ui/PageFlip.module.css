@@ -1,0 +1,195 @@
+/* ==========================================================================
+   PageFlip — Kokonut UI physics page-turn primitive
+   100% tokenized for SubStreamEdu Dual-Surface (Pixzen Light & Espresso Dark)
+   ========================================================================== */
+
+.frame {
+    display: flex;
+    width: 100%;
+    max-width: 880px;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: clip;
+    font-family: var(--font-body);
+}
+
+.stage {
+    flex-shrink: 0;
+    border-radius: var(--rounded-md);
+}
+
+.stageSpread {
+    width: 100%;
+    transition: transform 500ms var(--ease-out-cinema);
+}
+
+.stageSingle {
+    width: 200%;
+    align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stageSpread {
+        transition: none;
+    }
+}
+
+.book {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.bookDragging {
+    touch-action: none;
+    cursor: grabbing;
+}
+
+/* Individual sheet */
+.paper {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 50%;
+    transform-origin: top left;
+    overflow: hidden;
+    color: var(--color-ink);
+    box-sizing: border-box;
+    border: 1px solid var(--color-hairline);
+}
+
+.paperFront {
+    background-color: var(--color-surface);
+}
+
+/* Slightly deeper tonal surface so the turned underside reads as real paper */
+.paperBack {
+    background-color: var(--color-surface-elevated);
+}
+
+.paperLeft {
+    left: 0;
+    border-top-left-radius: var(--rounded-lg);
+    border-bottom-left-radius: var(--rounded-lg);
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    box-shadow: inset -1px 0 0 var(--color-hairline);
+}
+
+.paperRight {
+    left: 50%;
+    border-top-right-radius: var(--rounded-lg);
+    border-bottom-right-radius: var(--rounded-lg);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    box-shadow: inset 1px 0 0 var(--color-hairline);
+}
+
+.paperInner {
+    width: 100%;
+    height: 100%;
+}
+
+.paperInnerFlipped {
+    transform: scaleX(-1);
+}
+
+.paperContent {
+    width: 100%;
+    height: 100%;
+}
+
+/* Spine gutter shadow: paper curving gently into the binding */
+.gutter {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8%;
+}
+
+.gutterLeft {
+    right: 0;
+    background: var(--color-surface-elevated);
+}
+
+.gutterRight {
+    left: 0;
+    background: var(--color-surface-elevated);
+}
+
+.flapShadowWrapper {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+}
+
+/* Navigation bar beneath the book */
+.navBar {
+    margin-top: var(--spacing-xl);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-mute);
+}
+
+.navCounter {
+    min-width: 7.5rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--color-body);
+}
+
+.navButton {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--rounded-full);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+        background-color 180ms var(--ease-out-tactile),
+        border-color 180ms var(--ease-out-tactile),
+        color 180ms var(--ease-out-tactile),
+        opacity 180ms ease;
+}
+
+.navButton:hover:not([aria-disabled='true']) {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.navButton:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+.navButton[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: default;
+}
+
+@media (max-width: 520px) {
+    .book {
+        aspect-ratio: 3 / 2.25;
+    }
+
+    .paperRight {
+        border-radius: var(--rounded-lg);
+    }
+
+    .navBar {
+        margin-top: var(--spacing-lg);
+    }
+}

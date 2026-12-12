@@ -43,22 +43,30 @@ type Dictionary struct {
 	Note			string		`json:"note,omitempty" db:"note"`
 }
 
+// OutboxStatus enumerates lifecycle states of a transactional outbox event.
 type OutboxStatus string
 
+// Outbox event lifecycle states.
 const (
-	OutboxPending	OutboxStatus	= "PENDING"
-	OutboxProcessed	OutboxStatus	= "PROCESSED"
+	OutboxPending    OutboxStatus = "PENDING"
+	OutboxProcessing OutboxStatus = "PROCESSING"
+	OutboxProcessed  OutboxStatus = "PROCESSED"
+	OutboxDeadLetter OutboxStatus = "DEAD_LETTER"
 )
 
 type OutboxEvent struct {
-	ID		uuid.UUID	`json:"id" db:"id"`
-	AggregateID	string		`json:"aggregateId" db:"aggregate_id"`
-	Type		string		`json:"type" db:"type"`
-	Payload		string		`json:"payload" db:"payload"`
-	Topic		string		`json:"topic" db:"topic"`
-	Status		OutboxStatus	`json:"status" db:"status"`
-	CreatedAt	time.Time	`json:"createdAt" db:"created_at"`
-	ProcessedAt	*time.Time	`json:"processedAt" db:"processed_at"`
+	ID          uuid.UUID    `json:"id" db:"id"`
+	AggregateID string       `json:"aggregateId" db:"aggregate_id"`
+	Type        string       `json:"type" db:"type"`
+	Payload     string       `json:"payload" db:"payload"`
+	Topic       string       `json:"topic" db:"topic"`
+	Status      OutboxStatus `json:"status" db:"status"`
+	CreatedAt   time.Time    `json:"createdAt" db:"created_at"`
+	ProcessedAt *time.Time   `json:"processedAt" db:"processed_at"`
+	RetryCount  int          `json:"retryCount" db:"retry_count"`
+	NextRetryAt time.Time    `json:"nextRetryAt" db:"next_retry_at"`
+	LockedUntil *time.Time   `json:"lockedUntil,omitempty" db:"locked_until"`
+	LastError   *string      `json:"lastError,omitempty" db:"last_error"`
 }
 
 type UserSRSParameters struct {

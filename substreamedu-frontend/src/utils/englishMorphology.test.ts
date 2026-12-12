@@ -2,6 +2,8 @@ import {
     matchesEnglishWord,
     findWordMatch,
     findPhraseMatch,
+    buildDictionaryMatchIndex,
+    findAllDictionaryMatches,
 } from './englishMorphology';
 
 describe('englishMorphology', () => {
@@ -314,6 +316,48 @@ describe('englishMorphology', () => {
             const text = 'Never give, up is not an option.';
             const match = findPhraseMatch(text, 'give up', 0);
             expect(match.found).toBe(false);
+        });
+    });
+
+    describe('buildDictionaryMatchIndex & findAllDictionaryMatches', () => {
+        it('matches irregulars, inflected words, and phrasal verbs with longest-first precedence', () => {
+            const index = buildDictionaryMatchIndex([
+                { term: 'go', translation: 'идти' },
+                { term: 'give', translation: 'давать' },
+                { term: 'give up', translation: 'сдаваться' },
+                { term: 'stem', translation: 'происходить' },
+            ]);
+
+            const text = 'She never gave up and went on while problems stemmed quickly.';
+            const matches = findAllDictionaryMatches(text, index);
+            const matchedTexts = matches.map((m) => m.originalText);
+
+            expect(matchedTexts).toContain('gave up');
+            expect(matchedTexts).toContain('went');
+            expect(matchedTexts).toContain('stem');
+            expect(matchedTexts).not.toContain('gave');
+        });
+
+        it('highlights 1,500 subtitle lines against 1,000 dictionary entries in under 300ms', () => {
+            const entries = Array.from({ length: 1000 }, (_, i) => ({
+                term: i === 0 ? 'dignified' : i === 1 ? 'give up' : `vocabword${i}`,
+                translation: `tr${i}`,
+            }));
+            const index = buildDictionaryMatchIndex(entries);
+            const lines = Array.from(
+                { length: 1500 },
+                (_, i) => `Line ${i}: This is not dignified and we never gave up on the dream.`
+            );
+
+            const start = performance.now();
+            let totalMatches = 0;
+            for (const line of lines) {
+                totalMatches += findAllDictionaryMatches(line, index).length;
+            }
+            const elapsedMs = performance.now() - start;
+
+            expect(totalMatches).toBe(3000);
+            expect(elapsedMs).toBeLessThan(300);
         });
     });
 });

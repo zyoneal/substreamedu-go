@@ -66,6 +66,13 @@ if printf '%s\n' "$CMD" | grep -qE '(^|[;&|[:space:]])(printenv|env)([[:space:]]
   block "Dumping runtime environment secrets via shell is blocked (Credentials & Blast Radius Policy)."
 fi
 
+# Block inline interpreter secret exfiltration (python3 -c / node -e / perl -e / ruby -e reading .env or secret env vars)
+if printf '%s\n' "$CMD_NO_EXAMPLE" | grep -qE '(^|[;&|[:space:]])(python3?|node|perl|ruby)[[:space:]]+-[a-zA-Z]*[ce][[:space:]]'; then
+  if printf '%s\n' "$CMD_NO_EXAMPLE" | grep -qE '(\.env(\b|['"'"'"])|os\.environ|process\.env\b|DEEPSEEK_API_KEY|GEMINI_API_KEY|GROQ_API_KEY|JWT_SECRET|INTERNAL_SERVICE_KEY|TELEGRAM_BOT_TOKEN|SUBDL_API_KEY|YOUTUBE_API_KEY|REDIS_PASSWORD|POSTGRES_PASSWORD)'; then
+    block "Inline interpreter access to .env or runtime secrets is blocked (Credentials & Blast Radius Policy)."
+  fi
+fi
+
 if printf '%s\n' "$CMD" | grep -qiE '\b(DROP[[:space:]]+(DATABASE|SCHEMA|TABLE)|TRUNCATE[[:space:]]+TABLE)\b|docker[[:space:]]+volume[[:space:]]+(rm|prune)'; then
   block "Destructive database/volume command blocked (Blast Radius Policy). Use ./local.sh backup/restore explicitly as a human."
 fi

@@ -1,0 +1,119 @@
+/* ==========================================================================
+   DUE FORECAST CHART — Quiet Instrument 7-day FSRS load strip
+   DESIGN.md §2, §3, §5, §7: monochrome + single ochre accent for Today,
+   Geist Mono tabular-nums, <= 200ms motion, zero raw #hex, zero gradients.
+   ========================================================================== */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding-top: var(--spacing-md);
+    border-top: 1px solid var(--color-hairline);
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.caption {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-mute);
+}
+
+.total {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-mute);
+}
+
+.bars {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--spacing-xs);
+    align-items: end;
+}
+
+.col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.value {
+    height: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-body);
+}
+
+.col[data-today='true'] .value {
+    color: var(--color-accent);
+    font-weight: 500;
+}
+
+.track {
+    width: 100%;
+    max-width: 24px;
+    height: 28px;
+    display: flex;
+    align-items: flex-end;
+}
+
+.barSvg {
+    width: 100%;
+    height: 28px;
+    display: block;
+    overflow: visible;
+}
+
+.barToday {
+    fill: var(--color-accent);
+    transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.barUpcoming {
+    fill: var(--color-ink);
+    opacity: 0.72;
+    transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.barEmpty {
+    fill: var(--color-hairline-strong);
+}
+
+@media (hover: hover) {
+    .col:hover .barUpcoming {
+        opacity: 1;
+    }
+}
+
+.dayLabel {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--color-mute);
+}
+
+.dayLabelToday {
+    color: var(--color-ink);
+    font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .barToday,
+    .barUpcoming {
+        transition: none;
+    }
+}

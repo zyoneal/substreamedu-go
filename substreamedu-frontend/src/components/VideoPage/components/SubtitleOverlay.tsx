@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import { DetectedGrammarPoint } from '../../../utils/grammarDetector';
 import { AnalyticsService } from '../../../services/AnalyticsService';
 import styles from '../css/VideoPlayerPopover.module.css';
@@ -200,7 +200,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     aria-label={`Explore grammar: ${activeGrammarPoint.name} (${activeGrammarPoint.cefrLevel})`}
                                 >
                                     <span className={styles.grammarBadgeIconWrapper}>
-                                        <Sparkles size={11} className={styles.grammarBadgeIcon} />
+                                        <Lightbulb size={11} className={styles.grammarBadgeIcon} />
                                     </span>
                                     <span className={styles.grammarBadgeLabel}>
                                         {activeGrammarPoint.shortLabel || activeGrammarPoint.name}

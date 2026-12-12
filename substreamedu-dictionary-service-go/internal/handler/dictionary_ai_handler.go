@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -144,6 +145,28 @@ func (h *DictionaryHandler) EvaluateSentence(c *gin.Context) {
 	var req dto.EvaluateSentenceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: err.Error()})
+		return
+	}
+
+	if strings.TrimSpace(req.Sentence) == "" {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "sentence must not be empty"})
+		return
+	}
+
+	if len(req.Words) > 5 {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "at most 5 target words are supported"})
+		return
+	}
+
+	hasTargetWord := strings.TrimSpace(req.Word) != ""
+	for _, item := range req.Words {
+		if strings.TrimSpace(item.Word) != "" {
+			hasTargetWord = true
+			break
+		}
+	}
+	if !hasTargetWord {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "at least one target word is required"})
 		return
 	}
 

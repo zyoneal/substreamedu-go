@@ -53,8 +53,13 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
     };
 
     return (
-        <div className={styles.modalOverlay} onClick={onClose}>
-            <div className={styles.modalContainer} onClick={(e) => e.stopPropagation()}>
+        <div
+            className={styles.modalOverlay}
+            onMouseDown={(e) => {
+                if (e.target === e.currentTarget) onClose();
+            }}
+        >
+            <div className={styles.modalContainer} role="dialog" aria-modal="true" aria-label="Select film title">
                 <div className={styles.modalHeader}>
                     <div>
                         <h2 className={styles.modalTitle}>
@@ -79,6 +84,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                             <Search className={styles.searchIcon} />
                             <input
                                 type="text"
+                                aria-label="Search film or series title"
                                 value={inputQuery}
                                 onChange={(e) => setInputQuery(e.target.value)}
                                 placeholder="Search film or series title (e.g. Inception, Friends S01E01)..."
@@ -128,12 +134,19 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                                 <div
                                     key={film.sdId || `${film.imdbId}-${film.name}`}
                                     className={styles.filmCard}
-                                    onClick={() => onSelectFilm(film)}
                                 >
                                     <div className={styles.filmCardContent}>
                                         <div className={styles.filmInfo}>
                                             <div className={styles.filmHeader}>
-                                                <h3 className={styles.filmName}>{film.name}</h3>
+                                                <h3 className={styles.filmName}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onSelectFilm(film)}
+                                                        style={{ all: 'inherit', background: 'transparent', border: 'none', padding: 0, margin: 0, cursor: 'pointer', textAlign: 'left' }}
+                                                    >
+                                                        {film.name}
+                                                    </button>
+                                                </h3>
                                             </div>
 
                                             <div className={styles.filmBadges}>

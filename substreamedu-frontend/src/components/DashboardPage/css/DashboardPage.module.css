@@ -1,435 +1,475 @@
 /* ==========================================================================
-   SUBSTREAMEDU — PIXZEN MONOCHROME EDITORIAL BENTO DASHBOARD
-   Warm-White Canvas (#F5F3EF), Soft-Gray Bento Cards (#EAE7E1) & e-Ukraine Type
+   DASHBOARD PAGE — Flat True-Neutral Workspace ("Quiet Instrument")
+   Spec 106 / DESIGN.md §4, §5, §6, §8
+   Zero raw #hex, zero gradients, zero hover lifts, zero pills, zero blur.
    ========================================================================== */
 
 .dashboardContainer {
     min-height: 100dvh;
-    padding: 92px 48px 44px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-color: var(--color-canvas, #f5f3ef);
-    font-family: var(--font-body, 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif);
-    color: var(--color-ink, #0a0a0a);
-    -webkit-font-smoothing: antialiased;
-    box-sizing: border-box;
-    position: relative;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
 }
 
 .contentWrapper {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    flex: 1;
-    max-width: 1560px;
-    width: 100%;
+    max-width: var(--container-wide);
     margin: 0 auto;
-    position: relative;
-    z-index: 1;
+    padding: var(--spacing-3xl) var(--spacing-xl) var(--spacing-section);
 }
 
-/* ==========================================================================
-   EDITORIAL HEADER
-   ========================================================================== */
+/* --- Header --- */
 
 .headerSection {
-    margin-bottom: 28px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid rgba(10, 10, 10, 0.12);
+    margin-bottom: var(--spacing-xxl);
 }
 
 .pageTitle {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: clamp(2rem, 2.8vw, 2.75rem);
-    font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
     margin: 0;
-    letter-spacing: -0.032em;
-    line-height: 1.1;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--color-ink);
+    text-wrap: balance;
 }
 
-.accent {
-    color: var(--color-ink, #0a0a0a);
-    font-weight: 700;
+.pageSubtitle {
+    margin: var(--spacing-xs) 0 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-body);
+    font-variant-numeric: tabular-nums;
 }
 
-/* ==========================================================================
-   PIXZEN BENTO GRID (FULL-SCREEN PROPORTIONAL FILL)
-   ========================================================================== */
+/* --- Bento Grid (Flat 1px Hairline Surfaces, Zero Shadows, Zero Lifts) --- */
 
 .bentoGrid {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    grid-template-rows: auto;
-    gap: 18px;
-    width: 100%;
-    flex: 1;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--spacing-lg);
 }
 
 .bentoCard {
-    background: #eae7e1;
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    border-radius: 24px;
-    padding: 28px 32px;
-    text-decoration: none;
-    color: var(--color-ink, #0a0a0a);
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 18px;
-    position: relative;
-    overflow: hidden;
-    box-sizing: border-box;
-    transition:
-        transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
-        background-color 0.25s cubic-bezier(0.23, 1, 0.32, 1),
-        border-color 0.25s cubic-bezier(0.23, 1, 0.32, 1),
-        box-shadow 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    gap: var(--spacing-lg);
+    padding: var(--spacing-xl);
+    border-radius: var(--rounded-lg);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .bentoCard:hover {
-        background: #e3dfd8;
-        border-color: rgba(10, 10, 10, 0.28);
-        transform: translateY(-2px);
-        box-shadow: 0 18px 40px rgba(10, 10, 10, 0.06);
+@media (hover: hover) {
+    a.bentoCard:hover,
+    button.bentoCard:hover,
+    .bentoCard[role='button']:hover {
+        border-color: var(--color-hairline-strong);
+        background-color: var(--color-surface-elevated);
     }
-
-    .cardStreak:hover .sharePill {
-        background: #0a0a0a;
-        border-color: #0a0a0a;
-        color: #f5f3ef;
-    }
-
-    .cardReview:hover .inlineAction {
-        color: var(--color-ink, #0a0a0a);
-        transform: translateX(3px);
-    }
-
-    .bentoCard:hover .quietChevron {
-        color: var(--color-ink, #0a0a0a);
-        transform: translateX(3px);
-    }
-
-    .cardHeroVideo:hover .primaryPillBtn {
-        background: #262626;
-        color: #f5f3ef;
-        transform: translateY(-1px);
-        box-shadow: 0 10px 24px rgba(10, 10, 10, 0.16);
-    }
-
-    .bentoCard:hover .iconSquircle {
-        background: #0a0a0a;
-        border-color: #0a0a0a;
-        color: #f5f3ef;
-    }
-}
-
-.bentoCard:active {
-    transform: scale(0.985);
-    transition-duration: 0.1s;
 }
 
 .bentoCard:focus-visible {
-    outline: 2px solid #0a0a0a;
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
 }
 
-/* ==========================================================================
-   RIGHT COLUMN: 3 TELEMETRY / DAILY CARDS (COLS 9–12, ROWS 1–3)
-   ========================================================================== */
+/* Grid Placement */
+.sectionHeading {
+    grid-column: span 12;
+    margin: var(--spacing-xl) 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-mute);
+}
+
+.cardReview {
+    grid-column: span 6;
+}
+
+.cardVault {
+    grid-column: span 3;
+}
 
 .cardStreak {
-    grid-column: 9 / 13;
-    grid-row: 1;
+    grid-column: span 3;
     cursor: pointer;
+    text-align: left;
+    font: inherit;
 }
 
 .cardStreakDisabled {
     cursor: default;
 }
 
-.cardReview {
-    grid-column: 9 / 13;
-    grid-row: 2;
-}
-
-.cardVault {
-    grid-column: 9 / 13;
-    grid-row: 3;
-}
-
-.streakTop {
-    display: flex;
+.cardHeroVideo {
+    grid-column: span 12;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--spacing-xl);
+    background-color: var(--color-surface-elevated);
 }
 
-.streakNumberRow,
+.cardFormat {
+    grid-column: span 3;
+    justify-content: flex-start;
+    gap: var(--spacing-md);
+}
+
+.cardSongs,
+.cardBooks,
+.cardTexts,
+.cardSubtitles {
+    grid-column: span 3;
+}
+
+.cardUtility,
+.cardTelegram {
+    grid-column: span 6;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+}
+
+/* --- Telemetry & Metrics (tabular-nums) --- */
+
+.metricTopGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.metricLabel {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-mute);
+}
+
 .metricRow {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
 }
 
 .metricValue {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 44px;
-    font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
-    line-height: 1;
-    letter-spacing: -0.035em;
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--color-ink);
     font-variant-numeric: tabular-nums;
 }
 
+.metricValueAccent {
+    color: var(--color-accent);
+}
+
+.metricValueSuccess {
+    color: var(--color-success);
+}
+
 .metricValueMuted {
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
 }
 
 .metricValueLoading {
     opacity: 0.45;
-    animation: metricPulse 1.4s ease-in-out infinite;
-}
-
-@keyframes metricPulse {
-    0%, 100% {
-        opacity: 0.35;
-    }
-    50% {
-        opacity: 0.65;
-    }
-}
-
-.metricValueAccent {
-    color: var(--color-ink, #0a0a0a);
-}
-
-.metricValueSuccess {
-    color: #15803d;
-}
-
-.metricLabel {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-mute, #8e8e8e);
-}
-
-.sharePill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 13px;
-    border-radius: 9999px;
-    background: rgba(10, 10, 10, 0.05);
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    color: var(--color-body, #4a4a48);
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    transition:
-        background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-        border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-        color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cardStreak:hover .sharePill {
-    background: #0a0a0a;
-    border-color: #0a0a0a;
-    color: #f5f3ef;
-}
-
-/* Minimal 7-Day Row */
-.streakWeekRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 16px;
-    border-top: 1px solid rgba(10, 10, 10, 0.1);
-}
-
-.weekDayCol {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.weekDayLetter {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    color: var(--color-mute, #8e8e8e);
-    line-height: 1;
-}
-
-.weekDayLetterToday {
-    color: var(--color-ink, #0a0a0a);
-    font-weight: 700;
-}
-
-.weekDot {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: rgba(10, 10, 10, 0.05);
-    border: 1px solid rgba(10, 10, 10, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: transparent;
-    box-sizing: border-box;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.weekDotActive {
-    background: #0a0a0a;
-    border-color: #0a0a0a;
-    color: #f5f3ef;
-}
-
-.weekDotToday {
-    box-shadow: inset 0 0 0 1.5px #0a0a0a;
-}
-
-/* Metric Cards (Review & Dictionary) */
-.metricTopGroup {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
 }
 
 .zeroStateHeading {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
 }
 
 .metricSubtext {
-    font-size: 14px;
-    font-weight: 400;
-    color: var(--color-body, #4a4a48);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--color-body);
+    font-variant-numeric: tabular-nums;
 }
 
 .metricSubtextSuccess {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #15803d;
+    color: var(--color-success);
 }
 
 .metricFooter {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: 16px;
-    border-top: 1px solid rgba(10, 10, 10, 0.1);
+    gap: var(--spacing-md);
+    padding-top: var(--spacing-md);
+    border-top: 1px solid var(--color-hairline);
 }
 
 .metricFooterTitle {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: var(--color-mute, #8e8e8e);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-body);
 }
 
 .inlineAction {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-ink, #0a0a0a);
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+    gap: var(--spacing-xs);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
 }
 
-.cardReview:hover .inlineAction {
-    color: var(--color-ink, #0a0a0a);
-    transform: translateX(3px);
+.accentActionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    height: 36px;
+    padding: 0 var(--spacing-lg);
+    border-radius: var(--rounded-md);
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.primaryActionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    height: 36px;
+    padding: 0 var(--spacing-lg);
+    border-radius: var(--rounded-md);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.shareAction {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-mute);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.rowIcon {
+    color: var(--color-mute);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.rowIconAccent {
+    color: var(--color-accent);
+    flex-shrink: 0;
+}
+
+.formatList {
+    grid-column: span 12;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--color-hairline);
+}
+
+.formatRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg) var(--spacing-sm);
+    border-bottom: 1px solid var(--color-hairline);
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.formatRowMain {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    min-width: 0;
+    flex: 1;
+}
+
+@media (hover: hover) {
+    .formatRow:hover {
+        background-color: var(--color-surface-hover);
+    }
+
+    .formatRow:hover .quietChevron {
+        color: var(--color-ink);
+    }
+}
+
+.formatRow:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+    border-radius: var(--rounded-sm);
+}
+
+/* --- Streak Card --- */
+
+.streakTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.sharePill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--rounded-sm);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-surface-soft);
+    color: var(--color-body);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.streakNumberRow {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.streakWeekRow {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-md);
+    border-top: 1px solid var(--color-hairline);
+}
+
+.weekDayCol {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.weekDayLetter {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-mute);
+}
+
+.weekDayLetterToday {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.weekDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--color-hairline-strong);
+}
+
+.weekDotActive {
+    background-color: var(--color-ink);
+}
+
+.weekDotToday {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* --- Hero Video & Format Cards --- */
+
+.formatTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.formatHeaderLeft {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.formatCopy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.heroTextGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.iconSquircle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--rounded-md);
+    background-color: var(--color-surface-soft);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink);
+    flex-shrink: 0;
 }
 
 .quietChevron {
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
     flex-shrink: 0;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+    transition: color var(--duration-fast) var(--ease-out);
 }
 
-.bentoCard:hover .quietChevron {
-    color: var(--color-ink, #0a0a0a);
-    transform: translateX(3px);
-}
-
-/* ==========================================================================
-   LEARNING FORMAT CARDS (SCALED WIDESCREEN SQUIRCLES)
-   ========================================================================== */
-
-/* Featured Video Card (Row 1, Cols 1–8) */
-.cardHeroVideo {
-    grid-column: 1 / 9;
-    grid-row: 1;
-    padding: 32px 36px;
-    background: #eae7e1;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
+@media (hover: hover) {
+    .bentoCard:hover .quietChevron {
+        color: var(--color-ink);
+    }
 }
 
 .heroCardBody {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    flex: 1;
-    min-width: 0;
-}
-
-.formatHeaderLeft {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
+    gap: var(--spacing-sm);
 }
 
 .heroTitle {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
     margin: 0;
-    line-height: 1.2;
-    letter-spacing: -0.025em;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    text-wrap: balance;
 }
 
 .heroDescription {
-    font-family: var(--font-body, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 15px;
-    font-weight: 400;
-    line-height: 1.6;
-    color: var(--color-body, #4a4a48);
     margin: 0;
-    max-width: 680px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--color-body);
+    max-width: 56ch;
 }
 
 .heroFooter {
@@ -441,585 +481,295 @@
 .primaryPillBtn {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 13px 26px;
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border-radius: 9999px;
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    white-space: nowrap;
-    transition:
-        background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cardHeroVideo:hover .primaryPillBtn {
-    background: #262626;
-    color: #f5f3ef;
-    transform: translateY(-1px);
-    box-shadow: 0 10px 24px rgba(10, 10, 10, 0.16);
-}
-
-/* Secondary Format Cards (Span 4 Each) */
-.cardFormat {
-    grid-column: span 4;
-    justify-content: center;
-    gap: 14px;
-}
-
-.formatTop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.iconSquircle {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: #f5f3ef;
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--color-ink, #0a0a0a);
-    flex-shrink: 0;
-    box-sizing: border-box;
-    transition:
-        background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-        border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-        color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.bentoCard:hover .iconSquircle {
-    background: #0a0a0a;
-    border-color: #0a0a0a;
-    color: #f5f3ef;
+    gap: var(--spacing-sm);
+    height: 36px;
+    padding: 0 var(--spacing-lg);
+    border-radius: var(--rounded-md);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
 }
 
 .cardTitle {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
     margin: 0;
-    line-height: 1.24;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
 }
 
 .cardDescription {
-    font-family: var(--font-body, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 14.5px;
-    font-weight: 400;
-    line-height: 1.56;
-    color: var(--color-body, #4a4a48);
     margin: 0;
-}
-
-.cardSongs,
-.cardTexts,
-.cardBooks,
-.cardSubtitles {
-    /* Semantic format identifiers */
-}
-
-.cardTelegram {
-    grid-column: 1 / 13;
-    grid-row: 4;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 24px 32px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-body);
 }
 
 .telegramBody {
     display: flex;
-    align-items: center;
-    gap: 16px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: var(--spacing-md);
     min-width: 0;
 }
 
 .telegramTextGroup {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--spacing-xs);
     min-width: 0;
 }
 
-/* ==========================================================================
-   RESPONSIVE BREAKPOINTS (HABIT-FIRST LAYOUT)
-   ========================================================================== */
-
-@media (max-width: 1180px) {
-    .dashboardContainer {
-        padding: 88px 24px 48px;
-    }
-
-    .bentoGrid {
-        grid-template-columns: repeat(12, 1fr);
-        grid-template-rows: auto;
-        max-height: none;
-        gap: 16px;
-    }
-
-    /* Habit & Daily Telemetry First */
-    .cardStreak {
-        order: 1;
-        grid-column: span 6;
-        grid-row: auto;
-    }
-
-    .cardReview {
-        order: 2;
-        grid-column: span 6;
-        grid-row: auto;
-    }
-
-    /* Hero Video */
-    .cardHeroVideo {
-        order: 3;
-        grid-column: span 12;
-        grid-row: auto;
-    }
-
-    /* Learning Studio Formats (2x2 on Tablet) */
-    .cardSongs {
-        order: 4;
-        grid-column: span 6;
-    }
-
-    .cardBooks {
-        order: 5;
-        grid-column: span 6;
-    }
-
-    .cardTexts {
-        order: 6;
-        grid-column: span 6;
-    }
-
-    .cardSubtitles {
-        order: 7;
-        grid-column: span 6;
-    }
-
-    .cardTelegram {
-        order: 8;
-        grid-column: span 12;
-        grid-row: auto;
-    }
-
-    /* Vault Summary */
-    .cardVault {
-        order: 9;
-        grid-column: span 12;
-        grid-row: auto;
-    }
-}
-
-@media (max-width: 768px) {
-    .dashboardContainer {
-        padding: 76px 14px 56px;
-        justify-content: flex-start;
-    }
-
-    .headerSection {
-        margin-bottom: 16px;
-    }
-
-    .pageTitle {
-        font-size: 26px;
-        letter-spacing: -0.025em;
-        line-height: 1.18;
-    }
-
-    .bentoGrid {
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: auto;
-        gap: 10px;
-        max-height: none;
-    }
-
-    /* Habit-First Order: Daily retention at the top */
-    .cardStreak {
-        order: 1;
-        grid-column: span 2;
-        grid-row: auto;
-        padding: 18px 20px;
-        border-radius: 20px;
-    }
-
-    .cardReview {
-        order: 2;
-        grid-column: span 2;
-        grid-row: auto;
-        padding: 20px;
-        border-radius: 20px;
-    }
-
-    /* Prominent Hero CTA for Start Review on mobile */
-    .cardReview .inlineAction {
-        background: #0a0a0a;
-        color: #f5f3ef;
-        padding: 8px 16px;
-        border-radius: 9999px;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        box-shadow: 0 4px 14px rgba(10, 10, 10, 0.12);
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .cardReview:hover .inlineAction {
-        background: #262626;
-        color: #f5f3ef;
-    }
-
-    /* Featured / Resume Video format */
-    .cardHeroVideo {
-        order: 3;
-        grid-column: span 2;
-        grid-row: auto;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 16px;
-        padding: 20px;
-        border-radius: 20px;
-    }
-
-    .heroCardBody {
-        gap: 10px;
-    }
-
-    .heroTitle {
-        font-size: 20px;
-    }
-
-    .heroDescription {
-        font-size: 13.5px;
-        line-height: 1.45;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-
-    .heroFooter {
-        width: 100%;
-    }
-
-    .primaryPillBtn {
-        width: 100%;
-        justify-content: center;
-        padding: 12px 20px;
-        font-size: 11.5px;
-    }
-
-    /* Compact 2x2 Format Grid */
-    .cardFormat {
-        grid-column: span 1;
-        grid-row: auto;
-        padding: 14px;
-        border-radius: 18px;
-        min-height: 108px;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .cardSongs {
-        order: 4;
-    }
-
-    .cardBooks {
-        order: 5;
-    }
-
-    .cardTexts {
-        order: 6;
-    }
-
-    .cardSubtitles {
-        order: 7;
-    }
-
-    .cardTelegram {
-        order: 8;
-        grid-column: span 2;
-        grid-row: auto;
-        padding: 16px 20px;
-        border-radius: 18px;
-    }
-
-    .formatTop {
-        position: relative;
-        width: 100%;
-    }
-
-    .formatHeaderLeft {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-        width: 100%;
-    }
-
-    .iconSquircle {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-    }
-
-    .iconSquircle svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .quietChevron {
-        position: absolute;
-        top: 2px;
-        right: 0;
-        opacity: 0.45;
-        width: 15px;
-        height: 15px;
-    }
-
-    .cardTitle {
-        font-size: 14.5px;
-        line-height: 1.25;
-        letter-spacing: -0.015em;
-        word-break: break-word;
-    }
-
-    /* Hide verbose 3-line essays on mobile tiles to prevent massive vertical bloat */
-    .cardDescription {
-        display: none;
-    }
-
-    /* Vocabulary Vault at bottom */
-    .cardVault {
-        order: 9;
-        grid-column: span 2;
-        grid-row: auto;
-        padding: 18px 20px;
-        border-radius: 20px;
-    }
-
-    .metricValue {
-        font-size: 34px;
-    }
-}
-
-@media (max-width: 360px) {
-    .bentoGrid {
-        grid-template-columns: 1fr;
-    }
-
-    .cardFormat {
-        grid-column: span 1;
-        min-height: auto;
-    }
-
-    .formatHeaderLeft {
-        flex-direction: row;
-        align-items: center;
-    }
-
-    .quietChevron {
-        position: static;
-    }
-}
-
-/* ==========================================================================
-   WELCOME ONBOARDING MODAL
-   ========================================================================== */
+/* --- Welcome Modal (Solid Scrim, Zero Blur, Normalized Z-Index) --- */
 
 .welcomeModalOverlay {
     position: fixed;
     inset: 0;
-    z-index: 100000;
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: var(--spacing-lg);
 }
 
 .welcomeModalBackdrop {
-    position: absolute;
+    position: fixed;
     inset: 0;
-    background-color: rgba(10, 10, 10, 0.45);
-    backdrop-filter: blur(12px);
+    z-index: var(--z-overlay);
+    background-color: rgba(0, 0, 0, 0.4);
 }
 
 .welcomeModalCard {
     position: relative;
+    z-index: var(--z-modal);
     width: 100%;
     max-width: 480px;
-    background: var(--color-canvas, #f5f3ef);
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    border-radius: 24px;
-    padding: 36px 32px;
-    box-shadow: 0 28px 72px rgba(10, 10, 10, 0.16);
+    padding: var(--spacing-xl);
+    border-radius: var(--rounded-lg);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-overlay);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    font-family: var(--font-body, 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif);
-    box-sizing: border-box;
+    gap: var(--spacing-lg);
 }
 
 .welcomeModalCloseBtn {
     position: absolute;
-    top: 18px;
-    right: 18px;
-    width: 34px;
-    height: 34px;
-    border-radius: 9999px;
-    background: transparent;
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    color: var(--color-body, #4a4a48);
-    display: flex;
+    top: var(--spacing-lg);
+    right: var(--spacing-lg);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: var(--rounded-md);
+    background-color: transparent;
+    color: var(--color-mute);
     cursor: pointer;
-    transition:
-        background-color 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-        color 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-        transform 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+    transition: background-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out);
 }
 
-.welcomeModalCloseBtn:active {
-    transform: scale(0.95);
+@media (hover: hover) {
+    .welcomeModalCloseBtn:hover {
+        background-color: var(--color-surface-hover);
+        color: var(--color-ink);
+    }
+}
+
+.welcomeModalCloseBtn:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
 }
 
 .welcomeModalIconBadge {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: #eae7e1;
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    color: var(--color-ink, #0a0a0a);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 24px;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--rounded-md);
+    background-color: var(--color-surface-soft);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink);
 }
 
 .welcomeModalTitle {
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
-    margin: 0 0 10px;
-    letter-spacing: -0.025em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
 }
 
 .welcomeModalDesc {
-    font-size: 15px;
-    color: var(--color-body, #4a4a48);
+    margin: 0;
+    font-size: 14px;
     line-height: 1.6;
-    margin: 0 0 24px;
+    color: var(--color-body);
 }
 
 .welcomeModalSteps {
-    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-bottom: 28px;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) 0;
+    border-top: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-hairline);
 }
 
 .welcomeModalStepItem {
     display: flex;
     align-items: center;
-    gap: 14px;
-    text-align: left;
-    background: #eae7e1;
-    padding: 14px 16px;
-    border-radius: 14px;
-    border: 1px solid rgba(10, 10, 10, 0.1);
+    gap: var(--spacing-md);
 }
 
 .welcomeModalStepIcon {
-    background: var(--color-canvas, #f5f3ef);
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    color: var(--color-ink, #0a0a0a);
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--rounded-sm);
+    background-color: var(--color-surface-soft);
+    color: var(--color-ink);
     flex-shrink: 0;
 }
 
 .welcomeModalStepText {
-    color: var(--color-ink, #0a0a0a);
     font-size: 14px;
-    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-ink);
 }
 
 .welcomeModalPrimaryBtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: var(--spacing-sm);
     width: 100%;
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border: none;
-    padding: 15px 28px;
-    border-radius: 9999px;
-    font-family: var(--font-display, 'e-Ukraine', -apple-system, sans-serif);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    height: 40px;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--rounded-md);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
     cursor: pointer;
-    transition:
-        transform 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-        background-color 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-        box-shadow 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+    transition: background-color var(--duration-fast) var(--ease-out),
+        transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .welcomeModalPrimaryBtn:hover {
+        background-color: var(--color-primary-hover);
+    }
 }
 
 .welcomeModalPrimaryBtn:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .welcomeModalCloseBtn:hover {
-        background: rgba(10, 10, 10, 0.06);
-        color: var(--color-ink, #0a0a0a);
+.welcomeModalPrimaryBtn:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+/* --- Responsive --- */
+
+@media (max-width: 1024px) {
+    .cardReview,
+    .cardVault,
+    .cardStreak,
+    .cardFormat,
+    .cardSongs,
+    .cardBooks,
+    .cardTexts,
+    .cardSubtitles {
+        grid-column: span 6;
     }
 
-    .welcomeModalPrimaryBtn:hover {
-        background: #262626;
-        transform: translateY(-1px);
-        box-shadow: 0 10px 24px rgba(10, 10, 10, 0.16);
+    .cardHeroVideo,
+    .cardUtility,
+    .cardTelegram {
+        grid-column: span 12;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .bentoCard,
-    .sharePill,
-    .inlineAction,
-    .quietChevron,
-    .primaryPillBtn,
-    .iconSquircle,
-    .welcomeModalPrimaryBtn,
-    .welcomeModalCloseBtn {
-        transition: none !important;
-        transform: none !important;
+@media (max-width: 768px) {
+    .contentWrapper {
+        padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-4xl);
     }
 
-    .metricValueLoading {
-        animation: none !important;
+    .bentoGrid {
+        grid-template-columns: 1fr;
     }
+
+    .sectionHeading,
+    .cardReview,
+    .cardVault,
+    .cardStreak,
+    .cardHeroVideo,
+    .cardFormat,
+    .cardSongs,
+    .cardBooks,
+    .cardTexts,
+    .cardSubtitles,
+    .cardUtility,
+    .cardTelegram {
+        grid-column: span 1;
+    }
+
+    .cardHeroVideo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-md);
+    }
+
+    .bentoCard {
+        padding: var(--spacing-lg);
+    }
+}
+
+.homeworkBanner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg) var(--spacing-xl);
+    margin-bottom: var(--spacing-lg);
+    border-radius: var(--rounded-lg);
+    border: 1px solid var(--color-hairline-strong);
+    background-color: var(--color-surface-elevated);
+    color: var(--color-ink);
+    text-decoration: none;
+    flex-wrap: wrap;
+    transition: border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
+}
+
+.homeworkBanner:hover {
+    border-color: var(--color-ink);
+}
+
+.homeworkBannerLeft {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.homeworkBannerTitle {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-ink);
 }

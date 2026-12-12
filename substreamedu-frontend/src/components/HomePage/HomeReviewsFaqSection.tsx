@@ -1,17 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useIntl } from 'react-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import MagneticLink from './pixzen/MagneticLink';
 import { buildFaqItems } from './homePageData';
 import styles from './HomePage.module.css';
-
-const fadeUp = {
-  initial: { opacity: 0, y: 20 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-40px' as const },
-  transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
-};
 
 export const HomeReviewsFaqSection: React.FC = () => {
   const intl = useIntl();
@@ -31,22 +24,15 @@ export const HomeReviewsFaqSection: React.FC = () => {
       <section className={styles.faqSection}>
         <div className={styles.container}>
           <div className={styles.faqGrid}>
-            <motion.div className={styles.faqHeaderCol} {...fadeUp}>
-              <span className={styles.sectionEyebrow}>Frequently asked questions</span>
-              <h2 className={styles.sectionTitle}>Everything you need to know.</h2>
-            </motion.div>
+            <div className={styles.faqHeaderCol}>
+              <h2 className={styles.sectionTitle}>Questions and answers</h2>
+            </div>
 
             <div className={styles.faqList}>
               {faqItems.map((item, idx) => (
-                <motion.div
-                  key={idx}
-                  className={styles.faqItem}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-24px' }}
-                  transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
-                >
+                <div key={idx} className={styles.faqItem}>
                   <button
+                    type="button"
                     className={styles.faqQuestion}
                     onClick={() => handleToggle(idx)}
                     aria-expanded={openIndexes[idx]}
@@ -65,12 +51,12 @@ export const HomeReviewsFaqSection: React.FC = () => {
                           open: {
                             opacity: 1,
                             height: 'auto',
-                            transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
+                            transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
                           },
                           collapsed: {
                             opacity: 0,
                             height: 0,
-                            transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
+                            transition: { duration: 0.15, ease: [0.4, 0, 1, 1] },
                           },
                         }}
                         initial="collapsed"
@@ -82,7 +68,7 @@ export const HomeReviewsFaqSection: React.FC = () => {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
@@ -91,19 +77,13 @@ export const HomeReviewsFaqSection: React.FC = () => {
 
       <section className={styles.ctaSection}>
         <div className={styles.container}>
-          <motion.div
-            className={styles.ctaInner}
-            initial={{ opacity: 0, y: 28, scale: 0.98 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: '-50px' }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          >
+          <div className={styles.ctaInner}>
             <h2 className={styles.ctaTitle}>Learn English from the content you already enjoy.</h2>
-            <MagneticLink to="/login" className={`${styles.btnPrimary} ${styles.ctaBtn} ${styles.ctaMagnet}`}>
+            <Link to="/login" className={`${styles.btnPrimary} ${styles.ctaBtn}`}>
               Start free
-              <ArrowRight size={14} className={styles.btnIcon} />
-            </MagneticLink>
-          </motion.div>
+              <ArrowRight size={14} className={styles.btnIcon} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
     </>

@@ -420,7 +420,8 @@ func (h *DictionaryHandler) GetDictionaryStats(c *gin.Context) {
 		c.JSON(http.StatusOK, dto.ApiResponse{
 			Status: "success",
 			Data: &dto.DictionaryStatsDto{
-				WeekDays: []bool{false, false, false, false, false, false, false},
+				WeekDays:    []bool{false, false, false, false, false, false, false},
+				UpcomingDue: []int64{0, 0, 0, 0, 0, 0, 0},
 			},
 		})
 		return

@@ -59,6 +59,7 @@ func AuthMiddleware(secretKey string, internalServiceKey string) gin.HandlerFunc
 			return
 		}
 		c.Set("userID", claims.ID)
+		c.Set("userEmail", claims.Subject)
 		c.Set("userRole", claims.Role)
 		c.Set("isPremium", claims.IsPremium)
 		c.Next()
@@ -92,6 +93,7 @@ func OptionalAuthMiddleware(secretKey string, internalServiceKey string) gin.Han
 			if err == nil {
 				if claims, ok := token.Claims.(*Claims); ok && token.Valid {
 					c.Set("userID", claims.ID)
+					c.Set("userEmail", claims.Subject)
 					c.Set("userRole", claims.Role)
 					c.Set("isPremium", claims.IsPremium)
 				}

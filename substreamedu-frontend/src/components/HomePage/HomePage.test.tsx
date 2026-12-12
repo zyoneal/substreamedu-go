@@ -47,54 +47,13 @@ describe('HomePage Demo Modal', () => {
     );
   };
 
-  it('renders hero heading with English-focused phrases', () => {
+  it('renders a static, English-focused hero heading without morphing text loops', () => {
     renderHomePage();
     const heading = screen.getByRole('heading', {
       level: 1,
-      name: 'Learn English from movies. Learn English from music. Learn English from any text',
+      name: 'Learn English from movies, music, and books.',
     });
     expect(heading).toBeInTheDocument();
-  });
-
-  it('rotates hero phrases via DynamicText on the 1900ms morph interval', () => {
-    jest.useFakeTimers();
-    const OriginalIO = global.IntersectionObserver;
-    class ActiveIntersectionObserver implements IntersectionObserver {
-      readonly root: Element | null = null;
-      readonly rootMargin: string = '';
-      readonly thresholds: ReadonlyArray<number> = [];
-      private cb: IntersectionObserverCallback;
-      constructor(cb: IntersectionObserverCallback) {
-        this.cb = cb;
-      }
-      observe = jest.fn(() => {
-        this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this);
-      });
-      unobserve = jest.fn();
-      disconnect = jest.fn();
-      takeRecords = jest.fn().mockReturnValue([]);
-    }
-    global.IntersectionObserver = ActiveIntersectionObserver as unknown as typeof IntersectionObserver;
-
-    try {
-      renderHomePage();
-      const heading = screen.getByRole('heading', { level: 1 });
-      const srSpan = heading.querySelector('[aria-live="off"]');
-      expect(srSpan).toHaveTextContent('Learn English from movies');
-
-      act(() => {
-        jest.advanceTimersByTime(1900);
-      });
-      expect(srSpan).toHaveTextContent('Learn English from music');
-
-      act(() => {
-        jest.advanceTimersByTime(1900);
-      });
-      expect(srSpan).toHaveTextContent('Learn English from any text');
-    } finally {
-      global.IntersectionObserver = OriginalIO;
-      jest.useRealTimers();
-    }
   });
 
   it('renders Watch demo button on hero section', () => {
@@ -179,7 +138,7 @@ describe('HomePage Demo Modal', () => {
     expect(within(heroPlayer).getByText(/idiom \/ phrase/i)).toBeInTheDocument();
 
     // 3x Repeat pill toggles active state
-    const repeatBtn = within(heroPlayer).getByRole('button', { name: /repeat subtitle 3 times/i });
+    const repeatBtn = within(heroPlayer).getByRole('button', { name: /3x repeat current subtitle/i });
     expect(repeatBtn).toHaveAttribute('aria-pressed', 'false');
     act(() => {
       fireEvent.click(repeatBtn);
@@ -187,11 +146,11 @@ describe('HomePage Demo Modal', () => {
     expect(repeatBtn).toHaveAttribute('aria-pressed', 'true');
 
     // Keyboard accessibility on blurred subtitle line
-    const subtitleLine = within(heroPlayer).getByRole('button', { name: /toggle subtitle blur/i });
+    const subtitleLine = within(heroPlayer).getByRole('button', { name: /hey relax/i });
     act(() => {
       fireEvent.keyDown(subtitleLine, { key: 'Enter' });
     });
-    expect(within(heroPlayer).getByRole('button', { name: /subtitle revealed/i })).toBeInTheDocument();
+    expect(within(heroPlayer).getByRole('button', { name: /^blur subtitles$/i })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('renders interactive HeroCinemaPlayer with subtitle blur and contextual translation card', () => {
@@ -200,32 +159,32 @@ describe('HomePage Demo Modal', () => {
     expect(heroPlayer).toBeInTheDocument();
 
     // Verify real player quick action controls (Blur pill & Repeat pill)
-    expect(within(heroPlayer).getByRole('button', { name: /subtitle blurred/i })).toBeInTheDocument();
-    expect(within(heroPlayer).getByRole('button', { name: /repeat subtitle 3 times/i })).toBeInTheDocument();
+    expect(within(heroPlayer).getByRole('button', { name: /blur subtitles \(active\)/i })).toBeInTheDocument();
+    expect(within(heroPlayer).getByRole('button', { name: /3x repeat current subtitle/i })).toBeInTheDocument();
 
     // Verify initial scene (Interstellar) and that highlightWord stays unblurred while context is blurred
     expect(within(heroPlayer).getAllByText(/interstellar/i).length).toBeGreaterThanOrEqual(1);
     expect(within(heroPlayer).getAllByText(/no problem/i).length).toBeGreaterThanOrEqual(1);
-    const subtitleLine = within(heroPlayer).getByRole('button', { name: /toggle subtitle blur/i });
+    const subtitleLine = within(heroPlayer).getByRole('button', { name: /hey relax/i });
     expect(within(subtitleLine).getByText(/Hey relax/i).className).toMatch(/blurredContext/);
     expect(within(subtitleLine).getByText('no problem').className).toMatch(/selectionHighlight/);
     expect(within(subtitleLine).getByText('no problem').className).not.toMatch(/blurredContext/);
 
     // Verify subtitle reveal toggle
-    const blurButton = within(heroPlayer).getByRole('button', { name: /subtitle blurred/i });
+    const blurButton = within(heroPlayer).getByRole('button', { name: /blur subtitles \(active\)/i });
     expect(blurButton).toBeInTheDocument();
     act(() => {
       fireEvent.click(blurButton);
     });
-    expect(within(heroPlayer).getByRole('button', { name: /subtitle revealed/i })).toBeInTheDocument();
+    expect(within(heroPlayer).getByRole('button', { name: /^blur subtitles$/i })).toHaveAttribute('aria-pressed', 'false');
 
     // Verify contextual translation popover and save button
-    const saveBtn = within(heroPlayer).getByRole('button', { name: /add word to dictionary/i });
+    const saveBtn = within(heroPlayer).getByRole('button', { name: /save word to dictionary/i });
     expect(saveBtn).toBeInTheDocument();
     act(() => {
       fireEvent.click(saveBtn);
     });
-    expect(within(heroPlayer).getByRole('button', { name: /word saved to dictionary/i })).toBeInTheDocument();
+    expect(within(heroPlayer).getByRole('button', { name: /saved to dictionary/i })).toBeInTheDocument();
 
     // Verify spring pagination dots switch to Slide 2 (FSRS Flashcard Review)
     const reviewDot = within(heroPlayer).getByRole('tab', { name: /review as fsrs flashcard/i });

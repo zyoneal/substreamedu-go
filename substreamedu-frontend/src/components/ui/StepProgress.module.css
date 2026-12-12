@@ -1,0 +1,119 @@
+.root {
+  width: 100%;
+  font-family: var(--font-body);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.track {
+  position: relative;
+  height: 32px;
+  margin: 0 24px;
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14px;
+  height: 4px;
+  border-radius: var(--rounded-full);
+  background: var(--color-hairline-strong);
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  height: 4px;
+  width: 0%;
+  border-radius: var(--rounded-full);
+  background: var(--color-success);
+  will-change: width;
+}
+
+.dots {
+  position: absolute;
+  inset: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dotItem {
+  position: absolute;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+}
+
+.dot {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rounded-full);
+  background: var(--color-surface-elevated);
+  color: var(--color-mute);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  will-change: transform;
+}
+
+.dotInteractive {
+  cursor: pointer;
+}
+
+.dotInteractive:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.dotNumber {
+  position: absolute;
+  font-weight: inherit;
+  line-height: 1;
+}
+
+.dotCheck {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--color-on-primary);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.names {
+  position: relative;
+  height: 18px;
+  margin: 10px 24px 0;
+}
+
+.name {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--color-mute);
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+.nameActive {
+  color: var(--color-ink);
+}

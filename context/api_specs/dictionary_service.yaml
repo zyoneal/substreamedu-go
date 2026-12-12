@@ -258,6 +258,48 @@ paths:
         '200':
           description: Generated lesson worksheet payload
 
+  /practice/evaluate-sentence:
+    post:
+      summary: Evaluate Learner Sentence (Single Word or Multi-Word Pair)
+      description: Checks whether the learner's sentence accurately and grammatically incorporates one or more target words (1-5 words), returning feedback, per-word checks, missing words, and a corrected version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sentence]
+              properties:
+                word:
+                  type: string
+                  description: Legacy single target word (optional if words[] is provided)
+                meaning:
+                  type: string
+                words:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: object
+                    required: [word]
+                    properties:
+                      word:
+                        type: string
+                      meaning:
+                        type: string
+                      context:
+                        type: string
+                sentence:
+                  type: string
+                learningLanguage:
+                  type: string
+                  default: en
+                fluentLanguage:
+                  type: string
+                  default: ru
+      responses:
+        '200':
+          description: AI sentence evaluation and correction payload
+
   /grammar/analyze:
     post:
       summary: Analyze Subtitle Line for Advanced Grammar
@@ -291,6 +333,102 @@ paths:
       responses:
         '200':
           description: Complete interactive lesson plan
+
+  /groups:
+    get:
+      summary: List learning groups for authenticated user (teacher or student)
+      responses:
+        '200':
+          description: Array of LearningGroup summaries
+    post:
+      summary: Create a new learning group (creator becomes teacher; max 100 groups/teacher)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 120 }
+                description: { type: string, maxLength: 500 }
+                targetLevel: { type: string, example: B1 }
+      responses:
+        '201':
+          description: Created LearningGroup with generated XXXX-XXXX invite code
+        '400':
+          description: Validation error or group limit reached
+
+  /groups/join:
+    post:
+      summary: Join a learning group using an invite code (rate-limited 10 req/min; max 200 members/group)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inviteCode]
+              properties:
+                inviteCode: { type: string, example: AB23-CD45 }
+      responses:
+        '200':
+          description: Joined group and alreadyMember flag
+        '404':
+          description: Invalid invite code
+        '429':
+          description: Too many join attempts
+
+  /groups/{groupId}:
+    get:
+      summary: Get group details, assigned lessons, and member progress (member-scoped)
+      responses:
+        '200':
+          description: GroupDetail payload
+        '403':
+          description: Caller is not a member of this group
+        '404':
+          description: Group not found
+    delete:
+      summary: Delete learning group (teacher/owner only)
+      responses:
+        '200':
+          description: Group deleted
+
+  /groups/{groupId}/regenerate-code:
+    post:
+      summary: Regenerate group invite code (teacher/owner only)
+      responses:
+        '200':
+          description: New inviteCode
+
+  /groups/{groupId}/members/{memberId}:
+    delete:
+      summary: Remove a student from the group (teacher/owner only)
+      responses:
+        '200':
+          description: Member removed
+
+  /groups/{groupId}/leave:
+    post:
+      summary: Leave a group as a student
+      responses:
+        '200':
+          description: Left group
+
+  /groups/{groupId}/lessons:
+    post:
+      summary: Assign an owned lesson to the group (teacher/owner only)
+      responses:
+        '200':
+          description: Lesson assigned
+
+  /groups/{groupId}/lessons/{lessonId}:
+    delete:
+      summary: Unassign a lesson from the group (teacher/owner only)
+      responses:
+        '200':
+          description: Lesson removed
 
 components:
   securitySchemes:

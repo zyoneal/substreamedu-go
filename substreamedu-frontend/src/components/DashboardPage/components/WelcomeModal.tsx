@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Sparkles, ArrowRight, Play, MousePointer2, Bookmark, X } from 'lucide-react';
+import { Lightbulb, ArrowRight, Play, MousePointer2, Bookmark, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import styles from '../css/DashboardPage.module.css';
 
@@ -65,7 +65,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
                         </button>
 
                         <div className={styles.welcomeModalIconBadge}>
-                            <Sparkles size={22} />
+                            <Lightbulb size={22} />
                         </div>
 
                         <h2 id="welcome-modal-title" className={styles.welcomeModalTitle}>

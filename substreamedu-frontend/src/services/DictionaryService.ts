@@ -14,11 +14,26 @@ export interface PracticeExercise {
   explanation?: string;
 }
 
+export interface EvaluateSentenceTargetWord {
+  word: string;
+  meaning?: string;
+  context?: string;
+}
+
+export interface EvaluateSentenceWordCheck {
+  word: string;
+  used: boolean;
+  accurate: boolean;
+  note?: string;
+}
+
 export interface EvaluateSentenceResult {
   is_correct: boolean;
   status: 'native' | 'natural' | 'minor_issues' | 'incorrect';
   feedback: string;
   improved_version?: string;
+  missing_words?: string[];
+  word_checks?: EvaluateSentenceWordCheck[];
 }
 
 export type SRSItemKind = 'all' | 'words' | 'phrases';
@@ -466,6 +481,28 @@ const DictionaryService = {
       return response.data?.data || response.data;
     } catch (error) {
       console.error("Error evaluating sentence:", error);
+      throw new Error("Failed to evaluate sentence");
+    }
+  },
+
+  async evaluateSentencePair(
+    words: EvaluateSentenceTargetWord[],
+    sentence: string,
+    learningLanguage: string,
+    fluentLanguage?: string
+  ): Promise<EvaluateSentenceResult> {
+    try {
+      const response = await axiosService.post(`/api/dictionary/practice/evaluate-sentence`, {
+        words,
+        sentence,
+        learningLanguage,
+        fluentLanguage
+      }, {
+        timeout: 20000
+      });
+      return response.data?.data || response.data;
+    } catch (error) {
+      console.error("Error evaluating sentence pair:", error);
       throw new Error("Failed to evaluate sentence");
     }
   },

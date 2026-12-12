@@ -34,6 +34,7 @@ const urls = {
   dictionaryResources: dictionaryResources,
   dictionaryCategories: `${dictionary}/categories`,
   categorizeDictionary: `${dictionary}/categorize`,
+  groups: `${dictionary}/groups`,
   subtitles: subtitles,
   uploadSubtitles: uploadSubtitles,
   youtube: youtube,

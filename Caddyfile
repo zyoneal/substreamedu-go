@@ -33,7 +33,14 @@ substreamedu.com, www.substreamedu.com {
         reverse_proxy gateway:8080
     }
 
-    # Serve static files directly (Edge Serving)
+    # Return real 404 for missing /.well-known/* discovery files (prevents false SPA 200 HTML)
+    handle /.well-known/* {
+        root * /var/www/frontend
+        @missingWellKnown not file
+        respond @missingWellKnown 404
+        file_server
+    }
+
     # Serve static files directly (Edge Serving)
     handle {
         root * /var/www/frontend
@@ -45,6 +52,18 @@ substreamedu.com, www.substreamedu.com {
             path /
         }
         header @htmlFiles Cache-Control "no-cache, no-store, must-revalidate"
+
+        # Long-term immutable caching for content-hashed build assets
+        @hashedAssets {
+            path /static/*
+        }
+        header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+
+        # 7-day caching for static media assets (images, fonts, icons)
+        @publicAssets {
+            path /assets/* *.png *.jpg *.jpeg *.webp *.avif *.svg *.ico *.woff2
+        }
+        header @publicAssets Cache-Control "public, max-age=604800"
 
         # SPA Routing: Try file, then directory, then fallback to index.html
         try_files {path} {path}/ /index.html

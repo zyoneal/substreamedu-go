@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { SubtitleService } from '../../services/SubtitleService';
 import { cleanSubtitleText, cleanSubtitleSelection } from '../../utils/subtitleCleaner';
-import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
+import { buildDictionaryMatchIndex, findAllDictionaryMatches } from '../../utils/englishMorphology';
 
 import styles from './css/SubtitleViewer.module.css';
 import { LanguageContext } from "../LanguageContext";
@@ -103,7 +103,6 @@ const SubtitleViewer: React.FC = () => {
     const subtitlesContainerRef = useRef<HTMLDivElement>(null);
     const [activeSelection, setActiveSelection] = useState<{ text: string; range: Range } | null>(null);
     const [isMobile, setIsMobile] = useState(false);
-    const [highlightedSubtitles, setHighlightedSubtitles] = useState<string[]>([]);
     const [showMobileHint, setShowMobileHint] = useState(true);
     const [tooltipState, setTooltipState] = useState<{
         text: string;
@@ -127,7 +126,7 @@ const SubtitleViewer: React.FC = () => {
                 : [];
             setSubtitles(sanitized);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'An unknown error occurred.');
+            setError(err instanceof Error ? err.message : 'Could not load subtitles. Reload the page to try again.');
         } finally {
             setIsLoadingSubtitles(false);
         }
@@ -188,104 +187,55 @@ const SubtitleViewer: React.FC = () => {
         return map;
     }, [dictionaryItems]);
 
-    // Process subtitles in chunks to avoid blocking UI
-    useEffect(() => {
-        if (!Array.isArray(subtitles) || subtitles.length === 0) return;
+    // Pre-index dictionary entries once so highlighting thousands of subtitle lines runs in <15ms
+    const dictionaryMatchIndex = React.useMemo(() => {
+        if (!wordMap || wordMap.size === 0) return null;
+        const entries = Array.from(wordMap.entries()).map(([term, entry]) => {
+            const uniqueTranslations = Array.from(
+                new Set(entry.translations.filter((t: string) => t && t.trim().length > 0))
+            );
+            return { term, translation: uniqueTranslations.join(', ') };
+        });
+        return buildDictionaryMatchIndex(entries);
+    }, [wordMap]);
 
-        if (!wordMap || wordMap.size === 0) {
-            setHighlightedSubtitles(subtitles);
-            return;
-        }
+    const highlightedSubtitles = React.useMemo(() => {
+        if (!Array.isArray(subtitles) || subtitles.length === 0) return [];
+        if (!dictionaryMatchIndex) return subtitles;
 
-        const sortedSearchTerms = Array.from(wordMap.keys() as Iterable<string>).sort((a, b) => b.length - a.length);
-
-        // Process synchronously but show loading state first
-        const processSubtitles = () => {
-            const highlighted = subtitles.map(text => {
-                if (!text) return text;
-
-                const allMatches: Array<{
-                    start: number;
-                    end: number;
-                    translation: string;
-                    definition: string;
-                    originalText: string;
-                }> = [];
-
-                for (const searchTerm of sortedSearchTerms) {
-                    const entry = wordMap.get(searchTerm)!;
-                    const filteredTranslations = entry.translations.filter((t: string) => t && t.trim().length > 0);
-                    const uniqueTranslations = Array.from(new Set(filteredTranslations));
-                    const translations = uniqueTranslations.join(', ');
-
-                    const isPhrase = searchTerm.includes(' ');
-                    let searchIndex = 0;
-
-                    while (searchIndex < text.length) {
-                        const matchResult = isPhrase
-                            ? findPhraseMatch(text, searchTerm, searchIndex)
-                            : findWordMatch(text, searchTerm, searchIndex);
-
-                        if (!matchResult.found) break;
-
-                        if (matchResult.isValid && matchResult.start !== undefined && matchResult.end !== undefined && !isRangeOverlapping(matchResult.start, matchResult.end, allMatches)) {
-                            const originalWord = text.slice(matchResult.start, matchResult.end);
-                            allMatches.push({
-                                start: matchResult.start,
-                                end: matchResult.end,
-                                translation: translations,
-                                definition: '',
-                                originalText: originalWord
-                            });
-                        }
-
-                        searchIndex = matchResult.nextSearchIndex;
-                    }
-                }
-
-                allMatches.sort((a, b) => b.start - a.start);
-
-                const escapeHtmlAttribute = (str: string) => {
-                    if (!str) return '';
-                    return str
-                        .replace(/&/g, '&amp;')
-                        .replace(/"/g, '&quot;')
-                        .replace(/'/g, '&#x27;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;');
-                };
-
-                let result = text;
-                for (const match of allMatches) {
-                    const escapedTranslation = escapeHtmlAttribute(match.translation);
-                    const escapedOriginalText = match.originalText
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;');
-
-                    const spanHtml = `<span class="${styles.highlightedText}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
-                    result = result.slice(0, match.start) + spanHtml + result.slice(match.end);
-                }
-
-                return result;
-            });
-
-            setHighlightedSubtitles(highlighted);
+        const escapeHtmlAttribute = (str: string) => {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#x27;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
         };
 
-        const timeoutId = setTimeout(processSubtitles, 0);
-        return () => clearTimeout(timeoutId);
-    }, [subtitles, wordMap]);
+        return subtitles.map((text) => {
+            if (!text) return text;
 
-    function isRangeOverlapping(
-        start: number,
-        end: number,
-        existingRanges: Array<{ start: number, end: number }>
-    ): boolean {
-        return existingRanges.some(range =>
-            start < range.end && end > range.start
-        );
-    }
+            const allMatches = findAllDictionaryMatches(text, dictionaryMatchIndex);
+            if (allMatches.length === 0) return text;
+
+            allMatches.sort((a, b) => b.start - a.start);
+
+            let result = text;
+            for (const match of allMatches) {
+                const escapedTranslation = escapeHtmlAttribute(match.translation);
+                const escapedOriginalText = match.originalText
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+
+                const spanHtml = `<span class="${styles.highlightedText}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
+                result = result.slice(0, match.start) + spanHtml + result.slice(match.end);
+            }
+
+            return result;
+        });
+    }, [subtitles, dictionaryMatchIndex]);
 
     const findSentenceForText = (text: string, selected: string) => {
         if (!selected || !text) return null;

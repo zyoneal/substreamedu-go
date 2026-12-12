@@ -1,21 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 /* ==========================================================================
    SUBSTREAMEDU — ACTIVE PRACTICE (PIXZEN MONOCHROME EDITORIAL DESIGN)
    ========================================================================== */
 
 .container {
-    --black: #0a0a0a;
-    --cream: #f5f3ef;
-    --cream-dim: #4a4a48;
-    --gray-600: #4a4a48;
-    --gray-400: #8e8e8e;
+    --black: var(--color-ink);
+    --cream: var(--color-canvas);
+    --cream-dim: var(--color-body);
+    --gray-600: var(--color-body);
+    --gray-400: var(--color-mute);
     --gray-200: rgba(10, 10, 10, 0.12);
-    --gray-100: #eae7e1;
-    --gray-50: #f5f3ef;
-    --white: #ffffff;
-    --accent: #0a0a0a;
-    --accent-hover: #222222;
+    --gray-100: var(--color-surface-elevated);
+    --gray-50: var(--color-canvas);
+    --white: var(--color-surface);
+    --accent: var(--color-ink);
+    --accent-hover: var(--color-primary-hover);
     --font-mono: 'JetBrains Mono', monospace;
     --font-sans: 'e-Ukraine', system-ui, -apple-system, sans-serif;
 
@@ -24,7 +23,7 @@
     margin: 0 auto;
     padding: 1.5rem 1rem 3rem;
     position: relative;
-    z-index: 10;
+    z-index: var(--z-raised);
     font-family: var(--font-sans);
     color: var(--black);
 }
@@ -37,7 +36,7 @@
     gap: 8px;
     margin-bottom: 2.5rem;
     padding: 4px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 100px;
     width: fit-content;
@@ -149,7 +148,7 @@
 
 /* --- Exercise Card (Bento Surface) --- */
 .exerciseCard {
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     padding: 2.5rem;
@@ -175,8 +174,7 @@
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+letter-spacing: 0.08em;
     padding: 5px 12px;
     border-radius: 100px;
     background: var(--gray-50);
@@ -214,7 +212,7 @@
 
 .ttsButton:hover {
     color: var(--black);
-    transform: scale(1.1);
+    opacity: 0.92;
 }
 
 /* --- Prompt Display --- */
@@ -248,10 +246,10 @@
 }
 
 .clozeBlankCorrect {
-    border-bottom-color: #15803d;
+    border-bottom-color: var(--color-success);
     border-bottom-style: double;
     background: rgba(21, 128, 61, 0.1);
-    color: #15803d;
+    color: var(--color-success);
 }
 
 .clozeBlankCorrect::before {
@@ -259,10 +257,10 @@
 }
 
 .clozeBlankIncorrect {
-    border-bottom-color: #dc2626;
+    border-bottom-color: var(--color-danger);
     border-bottom-style: wavy;
     background: rgba(220, 38, 38, 0.1);
-    color: #dc2626;
+    color: var(--color-danger);
 }
 
 .clozeBlankIncorrect::before {
@@ -287,8 +285,7 @@
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+letter-spacing: 0.04em;
     min-height: 34px;
     padding: 6px 12px;
     border-radius: 100px;
@@ -340,8 +337,12 @@
     padding: 14px 22px;
     font-size: 15px;
     color: var(--black);
-    outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.textInput:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
 }
 
 .textInput:focus {
@@ -350,12 +351,12 @@
 }
 
 .textInputCorrect {
-    border-color: #15803d !important;
+    border-color: var(--color-success) !important;
     box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15) !important;
 }
 
 .textInputIncorrect {
-    border-color: #dc2626 !important;
+    border-color: var(--color-danger) !important;
     box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
 }
 
@@ -373,8 +374,7 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border-radius: 100px;
+border-radius: 100px;
     border: 1px solid var(--black);
     cursor: pointer;
     transition: background-color 0.2s ease, transform 0.15s ease;
@@ -383,7 +383,7 @@
 
 .submitButton:hover:not(:disabled) {
     background: var(--accent-hover);
-    transform: translateY(-1px);
+    transform: translateY(0);
 }
 
 .submitButton:active:not(:disabled) {
@@ -421,19 +421,19 @@
 .optionChip:hover:not(:disabled) {
     background: var(--white);
     border-color: rgba(10, 10, 10, 0.25);
-    transform: translateY(-1px);
+    transform: translateY(0);
 }
 
 .optionCorrect {
     background: rgba(21, 128, 61, 0.1) !important;
     border-color: rgba(21, 128, 61, 0.3) !important;
-    color: #15803d !important;
+    color: var(--color-success) !important;
 }
 
 .optionIncorrect {
     background: rgba(220, 38, 38, 0.1) !important;
     border-color: rgba(220, 38, 38, 0.3) !important;
-    color: #dc2626 !important;
+    color: var(--color-danger) !important;
 }
 
 /* --- Feedback Card --- */
@@ -472,11 +472,11 @@
 }
 
 .feedbackTitleCorrect {
-    color: #15803d;
+    color: var(--color-success);
 }
 
 .feedbackTitleIncorrect {
-    color: #dc2626;
+    color: var(--color-danger);
 }
 
 .feedbackExplanation {
@@ -500,14 +500,13 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
+cursor: pointer;
     transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
 .nextButton:hover {
     background: var(--accent-hover);
-    transform: translateY(-1px);
+    transform: translateY(0);
 }
 
 /* --- Sentence Builder View --- */
@@ -527,7 +526,6 @@
     padding: 16px 20px;
     font-size: 15px;
     color: var(--black);
-    outline: none;
     resize: vertical;
     line-height: 1.6;
     transition: border-color 0.2s ease;
@@ -563,33 +561,32 @@
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+letter-spacing: 0.06em;
     padding: 5px 12px;
     border-radius: 100px;
 }
 
 .statusNative {
     background: rgba(21, 128, 61, 0.1);
-    color: #15803d;
+    color: var(--color-success);
     border: 1px solid rgba(21, 128, 61, 0.25);
 }
 
 .statusNatural {
     background: rgba(3, 105, 161, 0.1);
-    color: #0369a1;
+    color: var(--color-body);
     border: 1px solid rgba(3, 105, 161, 0.25);
 }
 
 .statusMinorIssues {
     background: rgba(202, 138, 4, 0.1);
-    color: #ca8a04;
+    color: var(--color-accent);
     border: 1px solid rgba(202, 138, 4, 0.25);
 }
 
 .statusIncorrect {
     background: rgba(220, 38, 38, 0.1);
-    color: #dc2626;
+    color: var(--color-danger);
     border: 1px solid rgba(220, 38, 38, 0.25);
 }
 
@@ -603,7 +600,7 @@
     margin-top: 8px;
     padding: 12px 16px;
     background: var(--white);
-    border-left: 3px solid #0369a1;
+    border-left: 3px solid var(--color-body);
     border-radius: 8px;
     font-size: 14px;
     color: var(--cream-dim);
@@ -613,9 +610,8 @@
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #0369a1;
+letter-spacing: 0.08em;
+    color: var(--color-body);
     margin-bottom: 4px;
 }
 
@@ -623,7 +619,7 @@
 .completionContainer {
     text-align: center;
     padding: 3.5rem 2rem;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     box-shadow: 0 16px 40px -12px rgba(10, 10, 10, 0.06);
@@ -634,7 +630,7 @@
     height: 64px;
     margin: 0 auto 1.5rem;
     background: rgba(21, 128, 61, 0.1);
-    color: #15803d;
+    color: var(--color-success);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -671,7 +667,7 @@
     transition: transform 0.2s ease;
 }
 .statCard:hover {
-    transform: translateY(-2px);
+    transform: translateY(0);
     background: var(--white);
     border-color: rgba(10, 10, 10, 0.2);
 }
@@ -687,8 +683,7 @@
     font-size: 11px;
     color: var(--gray-400);
     margin-top: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+letter-spacing: 0.06em;
     font-weight: 600;
 }
 
@@ -710,8 +705,7 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 0 28px;
+padding: 0 28px;
     height: 48px;
     border-radius: 100px;
     cursor: pointer;
@@ -721,10 +715,17 @@
 .secondaryButton:hover {
     background: var(--white);
     border-color: rgba(10, 10, 10, 0.25);
-    transform: translateY(-1px);
+    transform: translateY(0);
 }
 
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -19,12 +19,13 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 	r := gin.New()
 
 	dh := &handler.DictionaryHandler{}
+	gh := &handler.GroupHandler{}
 	ah := &handler.AdminHandler{}
 	hh := &handler.HealthHandler{}
 	logger := zap.NewNop()
 	rateLimiter := middleware.NewRateLimiter(100, 100)
 
-	router.Setup(r, "/api", dh, ah, hh, logger, "test-secret", "test-internal-key", rateLimiter)
+	router.Setup(r, "/api", dh, gh, ah, hh, logger, "test-secret", "test-internal-key", rateLimiter)
 
 	routes := r.Routes()
 	routeMap := make(map[string]string)
@@ -38,6 +39,13 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 	assert.Contains(t, routeMap, "GET:/api/dictionary/resources/:name/items")
 	assert.Contains(t, routeMap, "GET:/api/dictionary/srs/stats")
 	assert.Contains(t, routeMap, "GET:/api/dictionary/srs/today")
+	assert.Contains(t, routeMap, "GET:/api/dictionary/groups")
+	assert.Contains(t, routeMap, "POST:/api/dictionary/groups")
+	assert.Contains(t, routeMap, "POST:/api/dictionary/groups/join")
+	assert.Contains(t, routeMap, "GET:/api/dictionary/groups/:groupId")
+	assert.Contains(t, routeMap, "GET:/api/dictionary/groups/:groupId/board")
+	assert.Contains(t, routeMap, "PUT:/api/dictionary/groups/:groupId/board")
+	assert.Contains(t, routeMap, "POST:/api/dictionary/groups/:groupId/word-sets/words")
 
 	// Verify request dispatching for items/light matches (even if unauthenticated/empty context)
 	w := httptest.NewRecorder()

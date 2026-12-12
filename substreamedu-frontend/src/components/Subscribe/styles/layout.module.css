@@ -1,12 +1,12 @@
 /* ==========================================================================
    SUBSTREAMEDU — PIXZEN MONOCHROME EDITORIAL SUBSCRIBE PAGE (/subscribe)
-   Warm-White Canvas (#F5F3EF), Soft-Gray Cards (#EAE7E1) & e-Ukraine Typography
+   Warm-White Canvas (var(--color-canvas)), Soft-Gray Cards (var(--color-surface-elevated)) & e-Ukraine Typography
    ========================================================================== */
 
 .themeContainer {
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
-    background-color: var(--color-canvas, #f5f3ef);
-    color: var(--color-ink, #0a0a0a);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     min-height: 100dvh;
     width: 100%;
     overflow-x: hidden;
@@ -56,8 +56,7 @@
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-mute, #8e8e8e);
+color: var(--color-mute);
 }
 
 .displayTitle {
@@ -67,7 +66,7 @@
     font-weight: 700;
     letter-spacing: -0.034em;
     margin: 0;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
 }
 
 .description {
@@ -75,7 +74,7 @@
     font-size: 16px;
     line-height: 1.6;
     font-weight: 400;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     max-width: 540px;
     margin: 0 auto;
 }
@@ -98,7 +97,7 @@
 
 .card {
     position: relative;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     padding: 38px 34px 34px;
@@ -110,13 +109,13 @@
 
 .card:hover {
     border-color: rgba(10, 10, 10, 0.28);
-    transform: translateY(-2px);
+    transform: translateY(0);
     box-shadow: 0 12px 28px rgba(10, 10, 10, 0.06);
 }
 
 .card.highlight {
-    background: #ffffff;
-    border: 1.5px solid #0a0a0a;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-ink);
     box-shadow: 0 14px 34px rgba(10, 10, 10, 0.08);
 }
 
@@ -131,8 +130,7 @@
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--color-mute, #8e8e8e);
+color: var(--color-mute);
     margin: 0 0 12px;
 }
 
@@ -146,7 +144,7 @@
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     font-size: 46px;
     font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     letter-spacing: -0.035em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -156,13 +154,13 @@
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
 }
 
 .oldPrice {
     text-decoration: line-through;
     font-size: 18px;
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
 }
@@ -183,24 +181,23 @@
     gap: 10px;
     font-size: 15px;
     line-height: 1.5;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-weight: 400;
 }
 
 .check {
-    color: #0a0a0a;
+    color: var(--color-ink);
     flex-shrink: 0;
 }
 
 .button {
     height: 48px;
     padding: 0 26px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     font-weight: 700;
     font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
+letter-spacing: 0.14em;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -211,29 +208,37 @@
 }
 
 .buttonPrimary {
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border: 1px solid #0a0a0a;
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    border: 1px solid var(--color-ink);
 }
 
 .buttonPrimary:hover {
-    background: #262626;
-    color: #f5f3ef;
-    transform: translateY(-1px);
+    background: var(--color-primary-hover);
+    color: var(--color-canvas);
+    transform: translateY(0);
     box-shadow: 0 8px 20px rgba(10, 10, 10, 0.16);
 }
 
 .buttonSecondary {
-    background: #f5f3ef;
-    color: #0a0a0a;
+    background: var(--color-canvas);
+    color: var(--color-ink);
     border: 1px solid rgba(10, 10, 10, 0.18);
 }
 
 .buttonSecondary:hover {
-    border-color: #0a0a0a;
-    background: #0a0a0a;
-    color: #f5f3ef;
-    transform: translateY(-1px);
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    transform: translateY(0);
+}
+
+.buttonActive {
+    background: var(--color-surface-soft);
+    color: var(--color-success);
+    border: 1px solid var(--color-hairline);
+    gap: 8px;
+    cursor: default;
 }
 
 .badge {
@@ -244,21 +249,20 @@
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
-    padding: 4px 14px;
-    border-radius: 9999px;
+padding: 4px 14px;
+    border-radius: var(--rounded-md);
     white-space: nowrap;
 }
 
 .badgeHighlight {
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border: 1px solid #0a0a0a;
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    border: 1px solid var(--color-ink);
 }
 
 .badgeRegular {
-    background: #f5f3ef;
-    color: #0a0a0a;
+    background: var(--color-canvas);
+    color: var(--color-ink);
     border: 1px solid rgba(10, 10, 10, 0.16);
 }
 
@@ -276,9 +280,9 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     padding: 8px 10px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     border: 1px solid rgba(10, 10, 10, 0.12);
     box-sizing: border-box;
 }
@@ -288,17 +292,17 @@
     flex: 1;
     display: flex;
     align-items: center;
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.12);
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     padding: 0 16px;
     height: 42px;
     transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .promoInputWrapper:focus-within {
-    background: #ffffff;
-    border-color: #0a0a0a;
+    background: var(--color-surface);
+    border-color: var(--color-ink);
 }
 
 .promoInput {
@@ -306,15 +310,19 @@
     background: transparent;
     border: none;
     padding: 0 24px 0 0;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     font-size: 14px;
     height: 100%;
-    outline: none;
+}
+
+.promoInput:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
 }
 
 .promoInput::placeholder {
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
 }
 
 .promoClearButton {
@@ -322,7 +330,7 @@
     right: 10px;
     background: transparent;
     border: none;
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
     cursor: pointer;
     padding: 4px;
     display: flex;
@@ -333,30 +341,29 @@
 }
 
 .promoClearButton:hover {
-    color: #0a0a0a;
+    color: var(--color-ink);
     transform: rotate(90deg);
 }
 
 .promoButton {
     height: 42px;
     padding: 0 22px;
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border: 1px solid #0a0a0a;
-    border-radius: 9999px;
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--rounded-md);
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     font-size: 11.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
+letter-spacing: 0.14em;
     cursor: pointer;
     transition: background-color 0.2s ease, transform 0.2s ease;
     white-space: nowrap;
 }
 
 .promoButton:hover:not(:disabled) {
-    background: #262626;
-    transform: translateY(-1px);
+    background: var(--color-primary-hover);
+    transform: translateY(0);
 }
 
 .message {
@@ -367,11 +374,11 @@
 }
 
 .success {
-    color: #15803d;
+    color: var(--color-success);
 }
 
 .error {
-    color: #b91c1c;
+    color: var(--color-danger);
 }
 
 .teacherPromo {
@@ -381,27 +388,27 @@
     gap: 10px;
     margin-top: 28px;
     padding: 12px 24px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
 }
 
 .teacherPromoIcon {
     display: flex;
     align-items: center;
-    color: #0a0a0a;
+    color: var(--color-ink);
     flex-shrink: 0;
 }
 
 .teacherPromoText {
     font-size: 13.5px;
     line-height: 1.5;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     margin: 0;
 }
 
 .teacherPromoLink {
-    color: #0a0a0a;
+    color: var(--color-ink);
     text-decoration: underline;
     text-underline-offset: 3px;
     font-weight: 700;

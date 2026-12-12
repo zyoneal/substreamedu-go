@@ -1,73 +1,87 @@
+import React, { Suspense, lazy, useContext } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { useContext } from 'react';
 import { AuthContext } from '../store/AuthContext';
-
-import SubtitleViewer from '../components/SubtitleViewer/SubtitleViewer';
-import DictionaryPage from '../components/DictionaryPage/DictionaryPage';
-import SubtitlesPage from '../components/SubtitlesPage/SubtitlesPage';
-import LoginPage from '../components/LoginPage/LoginPage';
-import HomePage from '../components/HomePage/HomePage';
-import DashboardPage from '../components/DashboardPage/DashboardPage';
-import VideoPage from '../components/VideoPage/VideoPage';
-import NotFoundPage from '../components/NotFoundPage/NotFoundPage';
-import DictionaryItemsPage from '../components/DictionaryItemsPage/DictionaryItemsPage';
 import { urls } from '../constants/urls';
-import SubscribePage from "../components/Subscribe/SubscribePage";
-import TelegramBotPage from "../components/TelegramBotPage/TelegramBotPage";
-import React from "react";
-import SongSearchPlayer from "../components/SongsPage/SongSearchPlayer";
-import LearningPage from "../components/LearningPage/LearningPage";
-import TextPasteHighlighter from "../components/TextPasteHighlighter/TextPasteHighlighter";
-import TiktokPage from "../components/TiktokPage/TiktokPage";
-import AdminDashboard from '../components/AdminDashboard/AdminDashboard';
 import ProtectedRoute from './ProtectedRoute';
 import { UserRole } from '../constants/roles';
-import StudentLessonPage from '../components/LessonPage/StudentLessonPage';
-import BooksCatalogPage from '../components/BooksPage/BooksCatalogPage';
-import BookReaderPage from '../components/BooksPage/BookReaderPage';
+import HomePage from '../components/HomePage/HomePage';
+import LoadingPage from '../components/LoadingPage/LoadingPage';
+import { RouteSEO } from '../components/SEO/RouteSEO';
+
+const SubtitleViewer = lazy(() => import('../components/SubtitleViewer/SubtitleViewer'));
+const DictionaryPage = lazy(() => import('../components/DictionaryPage/DictionaryPage'));
+const SubtitlesPage = lazy(() => import('../components/SubtitlesPage/SubtitlesPage'));
+const LoginPage = lazy(() => import('../components/LoginPage/LoginPage'));
+const DashboardPage = lazy(() => import('../components/DashboardPage/DashboardPage'));
+const VideoPage = lazy(() => import('../components/VideoPage/VideoPage'));
+const NotFoundPage = lazy(() => import('../components/NotFoundPage/NotFoundPage'));
+const DictionaryItemsPage = lazy(() => import('../components/DictionaryItemsPage/DictionaryItemsPage'));
+const SubscribePage = lazy(() => import('../components/Subscribe/SubscribePage'));
+const TelegramBotPage = lazy(() => import('../components/TelegramBotPage/TelegramBotPage'));
+const SongSearchPlayer = lazy(() => import('../components/SongsPage/SongSearchPlayer'));
+const LearningPage = lazy(() => import('../components/LearningPage/LearningPage'));
+const TextPasteHighlighter = lazy(() => import('../components/TextPasteHighlighter/TextPasteHighlighter'));
+const TiktokPage = lazy(() => import('../components/TiktokPage/TiktokPage'));
+const AdminDashboard = lazy(() => import('../components/AdminDashboard/AdminDashboard'));
+const StudentLessonPage = lazy(() => import('../components/LessonPage/StudentLessonPage'));
+const BooksCatalogPage = lazy(() => import('../components/BooksPage/BooksCatalogPage'));
+const BookReaderPage = lazy(() => import('../components/BooksPage/BookReaderPage'));
+const DesignSystemPage = lazy(() => import('../components/DesignSystemPage/DesignSystemPage'));
+const ProfilePage = lazy(() => import('../components/ProfilePage/ProfilePage'));
+const GroupsPage = lazy(() => import('../components/GroupsPage/GroupsPage'));
+const GroupDetailPage = lazy(() => import('../components/GroupsPage/GroupDetailPage'));
+const LessonLibraryPage = lazy(() => import('../components/LessonPage/LessonLibraryPage'));
 
 const AppRoutes = () => {
     const { isLoggedIn } = useContext(AuthContext);
 
     return (
-        <Routes>
-            <Route path="/" element={isLoggedIn ? <DashboardPage /> : <HomePage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/telegramBot" element={<TelegramBotPage />} />
+        <>
+            <RouteSEO />
+            <Suspense fallback={<LoadingPage />}>
+                <Routes>
+                <Route path="/" element={isLoggedIn ? <DashboardPage /> : <HomePage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/telegramBot" element={<TelegramBotPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/groups" element={<GroupsPage />} />
+                <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+                <Route path="/lessons" element={<LessonLibraryPage />} />
 
+                <Route path="/tt" element={<TiktokPage />} />
+                <Route path="/dictionary" element={<DictionaryPage />} />
+                <Route path="/subtitles" element={<SubtitlesPage />} />
+                <Route path="/songs" element={<SongSearchPlayer />} />
+                <Route path="/videos" element={<VideoPage />} />
+                <Route path="/subscribe" element={<SubscribePage />} />
+                <Route path="/learning" element={<LearningPage />} />
+                <Route path={urls.login} element={<LoginPage />} />
+                <Route path="/subtitles/:fileId" element={<SubtitleViewer />} />
+                <Route path="/dictionary/resources/:resourceName" element={<DictionaryItemsPage />} />
+                <Route path="/text-paste" element={<TextPasteHighlighter />} />
+                <Route path="/books" element={<BooksCatalogPage />} />
+                <Route path="/books/:bookId" element={<BookReaderPage />} />
+                <Route path="/lesson/:shareToken" element={<StudentLessonPage />} />
+                <Route path="/ui-kit" element={<DesignSystemPage />} />
 
-            <Route path="/tt" element={<TiktokPage />} />
-            <Route path="/dictionary" element={<DictionaryPage />} />
-            <Route path="/subtitles" element={<SubtitlesPage />} />
-            <Route path="/songs" element={<SongSearchPlayer />} />
-            <Route path="/videos" element={<VideoPage />} />
-            <Route path="/subscribe" element={<SubscribePage />} />
-            <Route path="/learning" element={<LearningPage />} />
-            <Route path={urls.login} element={<LoginPage />} />
-            <Route path="/subtitles/:fileId" element={<SubtitleViewer />} />
-            <Route path="/dictionary/resources/:resourceName" element={<DictionaryItemsPage />} />
-            <Route path="/text-paste" element={<TextPasteHighlighter />} />
-            <Route path="/books" element={<BooksCatalogPage />} />
-            <Route path="/books/:bookId" element={<BookReaderPage />} />
-            <Route path="/lesson/:shareToken" element={<StudentLessonPage />} />
+                <Route element={<ProtectedRoute requiredRole={UserRole.SYSTEM_ADMIN} />}>
+                    <Route path="/admin" element={<AdminDashboard />} />
+                </Route>
 
-            {}
-            <Route element={<ProtectedRoute requiredRole={UserRole.SYSTEM_ADMIN} />}>
-                <Route path="/admin" element={<AdminDashboard />} />
-            </Route>
+                {/* Dedicated Interactive Demo Routes */}
+                <Route path="/demo" element={<VideoPage hideGoogleDrive={true} />} />
+                <Route path="/youtube-demo" element={<VideoPage hideGoogleDrive={true} />} />
+                <Route path="/movies" element={<VideoPage hideGoogleDrive={true} />} />
+                <Route path="/songs-demo" element={<SongSearchPlayer />} />
+                <Route path="/texts-demo" element={<TextPasteHighlighter />} />
+                <Route path="/subtitles-demo" element={<SubtitlesPage />} />
+                <Route path="/dictionary-demo" element={<DictionaryPage />} />
+                <Route path="/review-demo" element={<LearningPage />} />
 
-            {/* Dedicated Interactive Demo Routes */}
-            <Route path="/demo" element={<VideoPage hideGoogleDrive={true} />} />
-            <Route path="/youtube-demo" element={<VideoPage hideGoogleDrive={true} />} />
-            <Route path="/movies" element={<VideoPage hideGoogleDrive={true} />} />
-            <Route path="/songs-demo" element={<SongSearchPlayer />} />
-            <Route path="/texts-demo" element={<TextPasteHighlighter />} />
-            <Route path="/subtitles-demo" element={<SubtitlesPage />} />
-            <Route path="/dictionary-demo" element={<DictionaryPage />} />
-            <Route path="/review-demo" element={<LearningPage />} />
-
-            <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+                <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+        </Suspense>
+        </>
     );
 };
 

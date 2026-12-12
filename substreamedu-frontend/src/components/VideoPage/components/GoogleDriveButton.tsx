@@ -98,6 +98,7 @@ export const GoogleDriveButton: React.FC<GoogleDriveButtonProps> = ({
 
                         <input
                             type="url"
+                            aria-label="Google Drive video link"
                             value={linkInput}
                             onChange={(e) => {
                                 setLinkInput(e.target.value);
@@ -157,6 +158,10 @@ export const GoogleDriveButton: React.FC<GoogleDriveButtonProps> = ({
 
                         <input
                             type="text"
+                            aria-label={intl.formatMessage({
+                                id: 'videoPage.googleDriveTitleLabel',
+                                defaultMessage: 'Video title (optional)',
+                            })}
                             value={titleInput}
                             onChange={(e) => setTitleInput(e.target.value)}
                             onKeyDown={handleKeyDown}

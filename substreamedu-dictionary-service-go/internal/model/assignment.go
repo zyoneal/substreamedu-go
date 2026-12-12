@@ -1,0 +1,50 @@
+package model
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+const (
+	AttemptStatusNotStarted = "not_started"
+	AttemptStatusOpened     = "opened"
+	AttemptStatusCompleted  = "completed"
+)
+
+type AssignmentAttemptSummary struct {
+	UserID      uuid.UUID  `json:"userId"`
+	Email       string     `json:"email"`
+	Status      string     `json:"status"`
+	Score       *int       `json:"score,omitempty"`
+	MaxScore    *int       `json:"maxScore,omitempty"`
+	OpenedAt    *time.Time `json:"openedAt,omitempty"`
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+}
+
+type AssignmentItem struct {
+	ID             uuid.UUID                  `json:"id"`
+	GroupID        uuid.UUID                  `json:"groupId"`
+	GroupName      string                     `json:"groupName,omitempty"`
+	LessonID       uuid.UUID                  `json:"lessonId"`
+	ShareToken     string                     `json:"shareToken"`
+	Title          string                     `json:"title"`
+	TargetLevel    string                     `json:"targetLevel"`
+	MediaSource    string                     `json:"mediaSource"`
+	Instructions   string                     `json:"instructions"`
+	DueAt          *time.Time                 `json:"dueAt,omitempty"`
+	CreatedAt      time.Time                  `json:"createdAt"`
+	CompletedCount int                        `json:"completedCount,omitempty"`
+	OpenedCount    int                        `json:"openedCount,omitempty"`
+	TotalStudents  int                        `json:"totalStudents,omitempty"`
+	MyAttempt      *AssignmentAttemptSummary  `json:"myAttempt,omitempty"`
+	Attempts       []AssignmentAttemptSummary `json:"attempts,omitempty"`
+}
+
+type SubmitAssignmentResult struct {
+	AssignmentID uuid.UUID `json:"assignmentId"`
+	Status       string    `json:"status"`
+	Score        int       `json:"score"`
+	MaxScore     int       `json:"maxScore"`
+	CompletedAt  time.Time `json:"completedAt"`
+}

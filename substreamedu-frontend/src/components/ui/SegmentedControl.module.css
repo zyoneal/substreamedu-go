@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
   user-select: none;
   max-width: 100%;
@@ -21,8 +21,8 @@
 }
 
 .dark {
-  background: var(--color-surface, #141312);
-  border: 1px solid var(--color-hairline, #282522);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
 }
 
 .pill {
@@ -30,20 +30,20 @@
   top: 3px;
   bottom: 3px;
   left: 0;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   pointer-events: none;
   will-change: transform, width;
   z-index: 0;
 }
 
 .light .pill {
-  background: #0a0a0a;
+  background: var(--color-ink);
   box-shadow: 0 2px 8px rgba(10, 10, 10, 0.16);
 }
 
 .dark .pill {
-  background: var(--color-surface-elevated, #1a1917);
-  border: 1px solid var(--color-hairline-strong, #3d3934);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-hairline-strong);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
@@ -56,7 +56,7 @@
   gap: 6px;
   border: none;
   background: transparent;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   font-family: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -77,27 +77,27 @@
 }
 
 .light .option {
-  color: #4a4a48;
+  color: var(--color-body);
 }
 
 .light .option:hover:not(:disabled):not(.optionActive) {
-  color: #0a0a0a;
+  color: var(--color-ink);
 }
 
 .light .optionActive {
-  color: #f5f3ef;
+  color: var(--color-canvas);
 }
 
 .dark .option {
-  color: var(--color-body, #9e988f);
+  color: var(--color-body);
 }
 
 .dark .option:hover:not(:disabled):not(.optionActive) {
-  color: var(--color-ink, #ede8e0);
+  color: var(--color-ink);
 }
 
 .dark .optionActive {
-  color: var(--color-ink, #ede8e0);
+  color: var(--color-ink);
 }
 
 .option:disabled {
@@ -106,7 +106,7 @@
 }
 
 .option:focus-visible {
-  outline: 2px solid var(--color-primary, #0045e6);
+  outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }
 

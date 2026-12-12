@@ -13,6 +13,7 @@ export interface DashboardStats {
     streakDays: number;
     reviewedToday?: boolean;
     weekDays?: boolean[];
+    upcomingDue?: number[];
 }
 
 export interface DerivedDashboardMetrics {
@@ -29,6 +30,7 @@ export interface DerivedDashboardMetrics {
     isNewUser: boolean;
     isAllCaughtUp: boolean;
     weekActivity: boolean[];
+    upcomingDue: number[];
 }
 
 export const DAYS_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
@@ -49,7 +51,7 @@ export const dashboardItemVariants: Variants = {
     visible: {
         opacity: 1,
         y: 0,
-        transition: { type: 'spring', bounce: 0, duration: 0.45 },
+        transition: { type: 'spring', bounce: 0, duration: 0.2 },
     },
 };
 
@@ -100,6 +102,10 @@ export const deriveDashboardMetrics = (
     const isNewUser = !statsLoading && stats !== null && totalWords === 0;
     const isAllCaughtUp = !isNewUser && !statsLoading && stats !== null && sessionCardsCount === 0;
     const weekActivity = computeWeekActivity(stats, currentDayIndex);
+    const upcomingDue =
+        stats?.upcomingDue && stats.upcomingDue.length === 7
+            ? stats.upcomingDue
+            : [dueCount, 0, 0, 0, 0, 0, 0];
 
     return {
         currentDayIndex,
@@ -115,6 +121,7 @@ export const deriveDashboardMetrics = (
         isNewUser,
         isAllCaughtUp,
         weekActivity,
+        upcomingDue,
     };
 };
 

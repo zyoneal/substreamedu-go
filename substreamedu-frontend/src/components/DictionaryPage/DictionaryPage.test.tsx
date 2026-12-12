@@ -39,6 +39,7 @@ jest.mock('../../services/DictionaryService', () => ({
     fetchDictionaryItemsByCategory: jest.fn(),
     categorizeUserVocabulary: jest.fn(),
     fetchDictionaryItemsByUser: jest.fn(),
+    fetchDashboardStats: jest.fn(),
     deleteDictionaryResource: jest.fn(),
     deleteDictionaryItem: jest.fn(),
     exportAllDictionaryAsAnki: jest.fn(),
@@ -156,5 +157,32 @@ describe('DictionaryPage Empty State (0 words)', () => {
 
     expect(screen.queryByRole('button', { name: /categorize/i })).not.toBeInTheDocument();
     expect(screen.getByText(/all 12 words categorized/i)).toBeInTheDocument();
+  });
+
+  it('splits StorageMeter into Learning and New using server SRS stats instead of labeling all unreviewed words as Learning', async () => {
+    jest.spyOn(AuthService, 'getUserEmail').mockReturnValue('test@example.com');
+    (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([
+      {
+        groupName: 'Friends S01E01.srt',
+        numberOfWords: 9032,
+        sampleWords: ['pivot', 'lobster'],
+      },
+    ]);
+    (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValue({
+      totalWords: 9032,
+      learningWords: 707,
+      newWords: 8325,
+      dueToday: 12,
+      streakDays: 3,
+    });
+
+    renderComponent();
+
+    const meter = await screen.findByRole('group', { name: 'Dictionary retention breakdown' });
+    expect(within(meter).getByText('Learning')).toBeInTheDocument();
+    expect(within(meter).getByText('New')).toBeInTheDocument();
+    expect(meter).toHaveTextContent(/707/);
+    expect(meter).toHaveTextContent(/8[,\s\u00a0]?325/);
+    expect(meter).not.toHaveTextContent(/Learning\s*9[,\s\u00a0]?032/i);
   });
 });

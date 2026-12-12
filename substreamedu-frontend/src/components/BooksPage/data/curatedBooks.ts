@@ -131,8 +131,8 @@ Gentleness and persuasion are often much more powerful than force.`
         author: 'Lewis Carroll',
         level: 'A2',
         description: 'Follow curious young Alice down the rabbit-hole into a whimsical subterranean world of talking animals and mad tea parties.',
-        coverGradient: 'linear-gradient(135deg, #701a75 0%, #4a044e 100%)',
-        accentColor: '#d946ef',
+        coverGradient: 'linear-gradient(135deg, #292524 0%, #1c1917 100%)',
+        accentColor: '#a34d0a',
         totalWords: 1650,
         estimatedMinutes: 9,
         chapters: [
@@ -251,8 +251,8 @@ They were lost in the great depths of McDougal's cave.`
         author: 'Sir Arthur Conan Doyle',
         level: 'B1',
         description: 'Sherlock Holmes matches wits with Irene Adler, the legendary opera singer who outmaneuvers the worlds greatest detective.',
-        coverGradient: 'linear-gradient(135deg, #312e81 0%, #1e1b4b 100%)',
-        accentColor: '#818cf8',
+        coverGradient: 'linear-gradient(135deg, #1f2937 0%, #111827 100%)',
+        accentColor: '#2f7a4b',
         totalWords: 1820,
         estimatedMinutes: 10,
         chapters: [
@@ -308,8 +308,8 @@ In its place lay a portrait of Irene Adler herself in an evening dress, accompan
         author: 'H. G. Wells',
         level: 'B1',
         description: 'A Victorian inventor travels eight hundred thousand years into the far future to discover the fate of humankind.',
-        coverGradient: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)',
-        accentColor: '#6366f1',
+        coverGradient: 'linear-gradient(135deg, #27272a 0%, #18181b 100%)',
+        accentColor: '#d6a15c',
         totalWords: 1750,
         estimatedMinutes: 10,
         chapters: [

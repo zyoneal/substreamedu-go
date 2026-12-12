@@ -38,6 +38,12 @@ func (s *VocabularyService) GetDictionaryStats(ctx context.Context, userID uuid.
 	stats.ReviewedToday = reviewedToday
 	stats.WeekDays = weekDays
 
+	upcomingDue, err := s.repo.GetUpcomingDueForecast(ctx, userID, dueCutoff, stats.DueToday)
+	if err != nil {
+		upcomingDue = []int64{stats.DueToday, 0, 0, 0, 0, 0, 0}
+	}
+	stats.UpcomingDue = upcomingDue
+
 	if s.redis != nil {
 		if data, err := json.Marshal(stats); err == nil {
 			s.redis.Set(ctx, cacheKey, data, 2*time.Minute)

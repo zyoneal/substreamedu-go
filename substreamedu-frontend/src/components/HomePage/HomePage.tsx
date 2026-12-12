@@ -5,18 +5,15 @@ import {
   motion,
   AnimatePresence,
   useScroll,
-  useTransform,
   useSpring,
   useMotionValueEvent,
 } from 'framer-motion';
-import { ArrowRight, Film, Play, Music, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Film, Play, Music } from 'lucide-react';
 import { SEO } from '../SEO/SEO';
 import ScrollingTextWall from './ScrollingTextWall';
 import HeroCinemaPlayer from './HeroCinemaPlayer';
 import {
-  HERO_PHRASES,
   SOURCE_ITEMS,
-  VALUE_ITEMS,
   MANIFESTO_TEXT,
   FEATURES,
   ORGANIZATION_JSON_LD,
@@ -29,8 +26,6 @@ import HomeDemoModal from './HomeDemoModal';
 import styles from './HomePage.module.css';
 
 import { usePixzenTheme } from './pixzen/usePixzenTheme';
-import DynamicText from '../ui/DynamicText';
-import BrandMarquee from './pixzen/BrandMarquee';
 import ManifestoReveal from './pixzen/ManifestoReveal';
 
 const HomePage: React.FC = () => {
@@ -47,17 +42,6 @@ const HomePage: React.FC = () => {
     damping: 32,
     mass: 0.2,
   });
-
-  // Hero multi-plane camera parallax
-  const { scrollYProgress: heroScrollProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-
-  const wallY = useTransform(heroScrollProgress, [0, 1], [0, 96]);
-  const wallScale = useTransform(heroScrollProgress, [0, 1], [1, 0.93]);
-  const heroContentY = useTransform(heroScrollProgress, [0, 1], [0, 48]);
-  const heroContentOpacity = useTransform(heroScrollProgress, [0, 0.75, 1], [1, 0.85, 0.2]);
 
   // Sticky mobile CTA: show after scrolling past ~400px
   const [showMobileCta, setShowMobileCta] = useState(false);
@@ -88,21 +72,9 @@ const HomePage: React.FC = () => {
 
       <section className={styles.hero} ref={heroRef}>
         <div className={styles.heroLayout}>
-          <motion.div
-            className={styles.heroContent}
-            style={{ y: heroContentY, opacity: heroContentOpacity }}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <span className={styles.heroEyebrow}>English immersion</span>
-            <h1 className={styles.heroTitle} aria-label={HERO_PHRASES.join('. ')}>
-              <DynamicText
-                mode="morph"
-                words={HERO_PHRASES}
-                interval={1900}
-                className={styles.heroDynamicText}
-              />
+          <div className={styles.heroContent}>
+            <h1 className={styles.heroTitle}>
+              Learn English from movies, music, and books.
             </h1>
 
             <p className={styles.heroSub}>
@@ -118,7 +90,7 @@ const HomePage: React.FC = () => {
                 data-cursor-text="Try Free"
               >
                 Try with a YouTube video
-                <ArrowRight size={14} className={styles.btnIcon} />
+                <ArrowRight size={14} className={styles.btnIcon} aria-hidden="true" />
               </Link>
               <button
                 type="button"
@@ -127,73 +99,61 @@ const HomePage: React.FC = () => {
                 data-cursor="action"
                 data-cursor-text="Video Walkthrough"
               >
-                <Play size={14} className={styles.btnIcon} />
+                <Play size={14} className={styles.btnIcon} aria-hidden="true" />
                 Watch demo
               </button>
             </div>
 
-            <div className={styles.heroSocialProof}>
-              <span className={styles.heroSocialDot} />
-              <span>Free · 100 translations · No credit card</span>
-            </div>
+            <p className={styles.heroMetaNote}>
+              Includes 100 free contextual translations on signup.
+            </p>
 
             <HeroCinemaPlayer />
-          </motion.div>
+          </div>
 
-          <motion.div
+          <div
             className={styles.heroWallContainer}
-            style={{ y: wallY, scale: wallScale }}
             data-cursor="stream"
             data-cursor-text="Cinema Stream"
           >
             <ScrollingTextWall />
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <section className={styles.sourcesStrip} aria-label="Content sources">
-        <BrandMarquee items={SOURCE_ITEMS} ariaLabel="Learn from" />
+      <section className={styles.sourcesStrip} aria-label="Supported content sources">
+        <div className={styles.container}>
+          <ul className={styles.sourcesList}>
+            {SOURCE_ITEMS.map((item) => (
+              <li key={item.label} className={styles.sourcesListItem}>
+                {item.label}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section className={styles.manifestoSection}>
         <div className={styles.container}>
-          <span className={styles.manifestoLabel}>Method</span>
+          <h2 className={styles.manifestoLabel}>Method</h2>
           <ManifestoReveal text={MANIFESTO_TEXT} />
         </div>
-      </section>
-
-      <section className={styles.valuesBand} aria-label="Principles">
-        <BrandMarquee items={VALUE_ITEMS} variant="display" ariaLabel="Principles" />
       </section>
 
       <section className={styles.featureSection}>
         <div className={styles.container}>
           <div className={styles.featureGrid}>
             {FEATURES.map((item, idx) => (
-              <motion.div
-                key={idx}
-                className={styles.featureCard}
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.5, delay: idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
-              >
+              <div key={idx} className={styles.featureCard}>
                 <span className={styles.featureCardIcon}>{item.icon}</span>
                 <h3 className={styles.featureCardTitle}>{item.title}</h3>
                 <p className={styles.featureCardDesc}>{item.desc}</p>
                 <div className={styles.featureCardArtifact}>{item.artifact}</div>
-              </motion.div>
+              </div>
             ))}
           </div>
 
-          <motion.div
-            className={styles.tryDemoDock}
-            data-testid="hero-demo-dock"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          >
+          <div className={styles.tryDemoDock} data-testid="hero-demo-dock">
             <span className={styles.tryDemoDockLabel}>
               <FormattedMessage
                 id="homePage.hero.interactiveDemosShort"
@@ -202,19 +162,19 @@ const HomePage: React.FC = () => {
             </span>
             <div className={styles.tryDemoDockLinks}>
               <Link to="/youtube-demo" className={styles.tryDemoDockItem}>
-                <Film size={14} />
+                <Film size={14} aria-hidden="true" />
                 <FormattedMessage id="homePage.hero.demoMovieTitle" defaultMessage="Movie Player" />
               </Link>
               <Link to="/songs-demo" className={styles.tryDemoDockItem}>
-                <Music size={14} />
+                <Music size={14} aria-hidden="true" />
                 <FormattedMessage id="homePage.hero.demoMusicTitle" defaultMessage="Synced Lyrics" />
               </Link>
               <Link to="/texts-demo" className={styles.tryDemoDockItem}>
-                <Sparkles size={14} />
+                <BookOpen size={14} aria-hidden="true" />
                 <FormattedMessage id="homePage.hero.demoStoriesTitle" defaultMessage="AI Stories" />
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -232,11 +192,11 @@ const HomePage: React.FC = () => {
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
           >
             <Link to="/youtube-demo?onboarding=true" className={styles.stickyMobileCtaBtn}>
-              Try free · 100 translations
-              <ArrowRight size={13} />
+              Try free with 100 translations
+              <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </motion.div>
         )}

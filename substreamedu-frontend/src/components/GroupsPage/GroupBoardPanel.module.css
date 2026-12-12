@@ -1,0 +1,116 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--rounded-lg);
+    background-color: var(--color-surface);
+    overflow: hidden;
+}
+
+.wrapperFullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border-radius: 0;
+    border: none;
+    background-color: var(--color-canvas);
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: 1px solid var(--color-hairline);
+    background-color: var(--color-surface-soft);
+    flex-wrap: wrap;
+}
+
+.toolbarGroup {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.statusText {
+    font-size: 13px;
+    color: var(--color-mute);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.statusError {
+    color: var(--color-danger);
+}
+
+.insertGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.select {
+    height: 32px;
+    max-width: 210px;
+    padding: 0 var(--spacing-sm);
+    border-radius: var(--rounded-md);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.select:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    border-color: var(--color-ink);
+}
+
+.select:focus {
+    border-color: var(--color-ink);
+}
+
+.canvasHost {
+    position: relative;
+    width: 100%;
+    height: 70vh;
+    min-height: 520px;
+    background-color: var(--color-canvas);
+}
+
+.wrapperFullscreen .canvasHost {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+}
+
+.loadingHost {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    height: 100%;
+    color: var(--color-mute);
+    font-size: 14px;
+}
+
+.errorBox {
+    padding: var(--spacing-2xl);
+}
+
+@media (max-width: 768px) {
+    .canvasHost {
+        height: 62vh;
+        min-height: 420px;
+    }
+
+    .select {
+        max-width: 150px;
+    }
+}

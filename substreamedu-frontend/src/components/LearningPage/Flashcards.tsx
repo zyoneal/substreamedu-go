@@ -7,7 +7,7 @@ import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import BookOpen from 'lucide-react/dist/esm/icons/book-open';
 import Layout from 'lucide-react/dist/esm/icons/layout';
 import Languages from 'lucide-react/dist/esm/icons/languages';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import MessageSquare from 'lucide-react/dist/esm/icons/message-square';
 import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
@@ -17,13 +17,18 @@ import { LanguageContext } from '../LanguageContext';
 import { useTTS } from '../../hooks/useTTS';
 import Flashcard from './Flashcard';
 import { SwipeDeck, SwipeDeckHandle } from '../ui/SwipeDeck';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { SessionFilterBar } from './components/SessionFilterBar';
+import { SentencePairWorkspace } from './components/SentencePairWorkspace';
 import { useFlashcardsSession, DictionaryItem, Rating } from './hooks/useFlashcardsSession';
 import { useFlashcardsKeyboard } from './hooks/useFlashcardsKeyboard';
 import { highlightStoryText, decodeHtmlEntities } from './utils/storyHighlightUtils';
+import { selectCardPair } from './utils/pairSessionUtils';
 import styles from './Flashcards.module.css';
 
 export type { DictionaryItem, Rating };
+
+export type StudyMode = 'swipe' | 'sentence_pair';
 
 export interface FlashcardsProps {
     onStartActivePractice?: (words: Array<{ word: string; translation?: string; definition?: string; context?: string }>) => void;
@@ -35,6 +40,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     const { play: playTTS, playingItemId } = useTTS();
     const { learningLanguage, fluentLanguage } = useContext(LanguageContext);
     const swipeDeckRef = useRef<SwipeDeckHandle>(null);
+    const [studyMode, setStudyMode] = useState<StudyMode>('swipe');
 
     // 1. Session Domain Hook (Humble Object pattern)
     const {
@@ -56,6 +62,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         hasActiveFilters,
         isCardInFlight,
         handleRating,
+        handleBatchRating,
         revealNext,
         nextCard,
         prevCard,
@@ -68,9 +75,9 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         setRevealLevel,
     } = useFlashcardsSession();
 
-    // 2. Keyboard Navigation Hook
+    // 2. Keyboard Navigation Hook (disabled during sentence composition so typing never triggers card hotkeys)
     useFlashcardsKeyboard({
-        enabled: !loading && !showCheckpoint && completionStage === 'learning',
+        enabled: studyMode === 'swipe' && !loading && !showCheckpoint && completionStage === 'learning',
         currentIndex,
         totalCards: reviewWords.length,
         revealLevel,
@@ -103,6 +110,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     }, [hasStarted]);
 
     useEffect(() => {
+        if (studyMode !== 'swipe') return;
         if (!loading && currentWord && currentWord.highlightedText && completionStage === 'learning' && hasStarted) {
             const isRecognition = !currentWord.cardType || currentWord.cardType === 0;
             const isProduction = currentWord.cardType === 1;
@@ -115,7 +123,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                 return () => clearTimeout(timer);
             }
         }
-    }, [currentIndex, currentWord, loading, completionStage, revealLevel, learningLanguage, playTTS, hasStarted]);
+    }, [studyMode, currentIndex, currentWord, loading, completionStage, revealLevel, learningLanguage, playTTS, hasStarted]);
 
     // 4. AI Story Generation State
     const [generatedText, setGeneratedText] = useState<string | null>(null);
@@ -265,6 +273,18 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     const progressPercent = sessionTotal > 0 ? Math.min(100, (goodIds.size / sessionTotal) * 100) : 0;
     const upcomingCount = Math.min(2, Math.max(0, reviewWords.length - currentIndex - 1));
     const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1 && !isCardInFlight(currentWord.id));
+    const currentPair = selectCardPair(reviewWords, currentIndex);
+
+    const studyModeOptions: { value: StudyMode; label: string }[] = [
+        {
+            value: 'swipe',
+            label: intl.formatMessage({ id: 'flashcards.mode.swipe', defaultMessage: 'Swipe cards' }),
+        },
+        {
+            value: 'sentence_pair',
+            label: intl.formatMessage({ id: 'flashcards.mode.sentencePair', defaultMessage: '2-Word Sentence' }),
+        },
+    ];
 
     return (
         <div className={styles.pageContainer}>
@@ -272,15 +292,29 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             <div className={`${styles.ambientGlow} ${styles.ambientGlowSecond}`} />
 
             <div className={styles.content}>
-                <div className="flex flex-col flex-1 items-center justify-start pt-28 pb-4">
+                <div className="flex flex-col flex-1 items-center justify-start pt-8 sm:pt-[10vh] pb-8">
                     {!showCheckpoint && completionStage === 'learning' && (
-                        <SessionFilterBar
-                            filters={filters}
-                            hasActiveFilters={hasActiveFilters}
-                            disabled={loading}
-                            onApplyFilters={applyFilters}
-                            onResetFilters={resetFilters}
-                        />
+                        <>
+                            <div className="mb-3 px-6 flex justify-center">
+                                <SegmentedControl
+                                    options={studyModeOptions}
+                                    value={studyMode}
+                                    onChange={setStudyMode}
+                                    ariaLabel={intl.formatMessage({ id: 'flashcards.mode.label', defaultMessage: 'Study mode' })}
+                                    roleMode="group"
+                                    variant="light"
+                                    size="sm"
+                                    disabled={loading}
+                                />
+                            </div>
+                            <SessionFilterBar
+                                filters={filters}
+                                hasActiveFilters={hasActiveFilters}
+                                disabled={loading}
+                                onApplyFilters={applyFilters}
+                                onResetFilters={resetFilters}
+                            />
+                        </>
                     )}
                     {showCheckpoint ? (
                         <div className={styles.completionContainer}>
@@ -293,12 +327,14 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 </p>
                                 <div className={styles.checkpointActions}>
                                     <button
+                                        type="button"
                                         onClick={handleContinueCheckpoint}
-                                        className={styles.primaryButton}
+                                        className={styles.activePracticeButton}
                                     >
                                         <span>{intl.formatMessage({ id: 'flashcards.checkpointContinue', defaultMessage: 'Keep going' })}</span>
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={handleFinishEarly}
                                         className={styles.refreshButton}
                                     >
@@ -308,7 +344,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                             </div>
                         </div>
                     ) : currentWord ? (
-                        <div className="w-full max-w-2xl mx-auto px-6 relative perspective-1000 z-0">
+                        <div className={`w-full ${studyMode === 'sentence_pair' ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-6 relative perspective-1000 z-0`}>
                             <div className={styles.progressWrap}>
                                 <div
                                     className={styles.progressTrack}
@@ -328,46 +364,73 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                     </p>
                                 )}
                             </div>
-                            <div className="w-full">
-                                <SwipeDeck
-                                    ref={swipeDeckRef}
-                                    cardKey={currentWord.id}
-                                    upcomingCount={upcomingCount}
-                                    canSwipe={canSwipeCurrent}
-                                    rightLabel={intl.formatMessage({ id: 'flashcards.good', defaultMessage: 'Good' })}
-                                    leftLabel={intl.formatMessage({ id: 'flashcards.again', defaultMessage: 'Again' })}
-                                    onSwipeRight={() => handleRating('good')}
-                                    onSwipeLeft={() => handleRating('again')}
-                                >
-                                    <Flashcard
-                                        word={currentWord.highlightedText || ''}
-                                        transcription={currentWord.transcription || ''}
-                                        definition={currentWord.definition || ''}
-                                        translatedText={currentWord.translatedText || ''}
-                                        context={currentWord.context || ''}
-                                        note={currentWord.note || ''}
-                                        imageUrl={currentWord.imageUrl || ''}
-                                        revealLevel={revealLevel}
-                                        cardType={currentWord.cardType}
-                                        isPlaying={playingItemId === currentWord.id}
-                                        onRevealNext={revealNext}
-                                        onPlayPronunciation={() => currentWord.highlightedText && playTTS(decodeHtmlEntities(currentWord.highlightedText), currentWord.id, learningLanguage || 'en')}
-                                        onWordClick={() => currentWord.highlightedText && redirectToYouglish(currentWord.highlightedText)}
-                                    />
-                                </SwipeDeck>
-                            </div>
 
-                            <div className="mt-3 z-10">
-                                <p
-                                    className={`${styles.swipeInstruction} ${canSwipeCurrent ? styles.swipeInstructionReady : ''}`}
-                                    aria-live="polite"
-                                >
-                                    {intl.formatMessage({
-                                        id: 'flashcards.swipeInstruction',
-                                        defaultMessage: '← Swipe left if you forgot · Swipe right if you remember →',
-                                    })}
-                                </p>
-                            </div>
+                            {studyMode === 'sentence_pair' ? (
+                                <SentencePairWorkspace
+                                    cards={currentPair}
+                                    learningLanguage={learningLanguage || 'en'}
+                                    fluentLanguage={fluentLanguage || 'ru'}
+                                    playingItemId={playingItemId}
+                                    onPlayPronunciation={(text, id) =>
+                                        playTTS(text, id, learningLanguage || 'en')
+                                    }
+                                    onWordClick={redirectToYouglish}
+                                    onCompletePair={(cardIds, rating, elapsedMs) =>
+                                        handleBatchRating(cardIds, rating, elapsedMs)
+                                    }
+                                />
+                            ) : (
+                                <>
+                                    <div className="w-full">
+                                        <SwipeDeck
+                                            ref={swipeDeckRef}
+                                            cardKey={currentWord.id}
+                                            upcomingCount={upcomingCount}
+                                            canSwipe={canSwipeCurrent}
+                                            rightLabel={intl.formatMessage({ id: 'flashcards.good', defaultMessage: 'Good' })}
+                                            leftLabel={intl.formatMessage({ id: 'flashcards.again', defaultMessage: 'Again' })}
+                                            onSwipeRight={() => handleRating('good')}
+                                            onSwipeLeft={() => handleRating('again')}
+                                        >
+                                            <Flashcard
+                                                word={currentWord.highlightedText || ''}
+                                                transcription={currentWord.transcription || ''}
+                                                definition={currentWord.definition || ''}
+                                                translatedText={currentWord.translatedText || ''}
+                                                context={currentWord.context || ''}
+                                                note={currentWord.note || ''}
+                                                imageUrl={currentWord.imageUrl || ''}
+                                                revealLevel={revealLevel}
+                                                cardType={currentWord.cardType}
+                                                isPlaying={playingItemId === currentWord.id}
+                                                onRevealNext={revealNext}
+                                                onPlayPronunciation={() => currentWord.highlightedText && playTTS(decodeHtmlEntities(currentWord.highlightedText), currentWord.id, learningLanguage || 'en')}
+                                                onWordClick={() => currentWord.highlightedText && redirectToYouglish(currentWord.highlightedText)}
+                                            />
+                                        </SwipeDeck>
+                                    </div>
+
+                                    <div className="mt-3 z-10">
+                                        <p
+                                            className={`${styles.swipeInstruction} ${canSwipeCurrent ? styles.swipeInstructionReady : ''}`}
+                                            aria-live="polite"
+                                        >
+                                            <span className={styles.swipeInstructionDesktop}>
+                                                {intl.formatMessage({
+                                                    id: 'flashcards.dragInstruction',
+                                                    defaultMessage: '← Grab & drag the card left if you forgot · right if you remember →',
+                                                })}
+                                            </span>
+                                            <span className={styles.swipeInstructionMobile}>
+                                                {intl.formatMessage({
+                                                    id: 'flashcards.swipeInstruction',
+                                                    defaultMessage: '← Swipe left if you forgot · Swipe right if you remember →',
+                                                })}
+                                            </span>
+                                        </p>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     ) : reviewWords.length === 0 && answeredIds.size === 0 && hasActiveFilters ? (
                         <div className={styles.emptyContainer}>
@@ -440,7 +503,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                                 role="tab"
                                                 aria-selected={activeStoryTab === 'fluent'}
                                             >
-                                                <Sparkles size={18} />
+                                                <Lightbulb size={18} />
                                             </button>
                                             <button
                                                 onClick={() => setActiveStoryTab('questions')}
@@ -468,7 +531,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                     {isGeneratingText ? (
                                         <div className={styles.storyLoadingContainer}>
                                             <div className={styles.storyLoadingHeader}>
-                                                <Sparkles size={18} className={styles.spinningIcon} />
+                                                <Lightbulb size={18} className={styles.spinningIcon} />
                                                 <span>
                                                     {intl.formatMessage({ id: 'flashcards.generatingStory', defaultMessage: "Generating story..." })}
                                                 </span>
@@ -571,7 +634,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                             onClick={() => onStartActivePractice(sessionWords)}
                                             className={styles.activePracticeButton}
                                         >
-                                            <Sparkles size={16} />
+                                            <Lightbulb size={16} />
                                             <span>{intl.formatMessage({ id: 'flashcards.practiceActively', defaultMessage: 'Practice these {count} words actively' }, { count: sessionWords.length })}</span>
                                         </button>
                                     )}

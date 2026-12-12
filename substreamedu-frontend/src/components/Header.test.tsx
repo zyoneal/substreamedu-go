@@ -113,9 +113,11 @@ describe('Header Component Mobile & Desktop Layout', () => {
             // Open bottom sheet
             fireEvent.click(menuButton);
 
-            // Bottom sheet links are present
+            // Bottom sheet links are present (including labeled Telegram support row)
             expect(screen.getByRole('link', { name: /songs/i })).toBeInTheDocument();
             expect(screen.getByRole('link', { name: /dictionary/i })).toBeInTheDocument();
+            const supportRow = screen.getByRole('link', { name: /telegram support/i });
+            expect(supportRow).toHaveAttribute('href', 'https://t.me/substreamEdu');
 
             // Close via backdrop click (the fixed overlay behind sheet)
             const backdrop = document.querySelector('[class*="bottomSheetBackdrop"]');
@@ -168,5 +170,55 @@ describe('Header Component Mobile & Desktop Layout', () => {
         );
 
         expect(screen.getByRole('button', { name: /menu/i })).toBeInTheDocument();
+    });
+
+    it('toggles data-scrolled hairline attribute on window scroll', () => {
+        const originalScrollY = window.scrollY;
+        try {
+            Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+            renderHeader({ route: '/books', isLoggedIn: true });
+
+            const banner = screen.getByRole('banner');
+            expect(banner).toHaveAttribute('data-scrolled', 'false');
+
+            Object.defineProperty(window, 'scrollY', { value: 24, writable: true, configurable: true });
+            fireEvent.scroll(window);
+            expect(banner).toHaveAttribute('data-scrolled', 'true');
+        } finally {
+            Object.defineProperty(window, 'scrollY', { value: originalScrollY, writable: true, configurable: true });
+        }
+    });
+
+    it('renders quiet icon-only Telegram support link on desktop header', () => {
+        const originalInnerWidth = window.innerWidth;
+        window.innerWidth = 1280;
+        try {
+            renderHeader({ route: '/books', isLoggedIn: true });
+            const supportLink = screen.getByRole('link', { name: /telegram support/i });
+            expect(supportLink).toHaveAttribute('href', 'https://t.me/substreamEdu');
+            expect(supportLink).toHaveAttribute('title', 'Telegram support');
+            expect(supportLink.textContent).toBe('');
+            expect(supportLink.querySelector('svg')).toBeInTheDocument();
+        } finally {
+            window.innerWidth = originalInnerWidth;
+        }
+    });
+
+    it('renders profile icon link when logged in and hides it when logged out', () => {
+        const originalInnerWidth = window.innerWidth;
+        window.innerWidth = 1280;
+        try {
+            const { unmount } = renderHeader({ route: '/books', isLoggedIn: true });
+            const profileLink = screen.getByRole('link', { name: /profile/i });
+            expect(profileLink).toHaveAttribute('href', '/profile');
+            expect(profileLink).toHaveAttribute('title', 'Profile');
+            expect(profileLink.querySelector('svg')).toBeInTheDocument();
+            unmount();
+
+            renderHeader({ route: '/books', isLoggedIn: false });
+            expect(screen.queryByRole('link', { name: /profile/i })).not.toBeInTheDocument();
+        } finally {
+            window.innerWidth = originalInnerWidth;
+        }
     });
 });

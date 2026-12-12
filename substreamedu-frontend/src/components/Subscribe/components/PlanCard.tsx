@@ -12,6 +12,8 @@ interface PlanProps {
     ctaLink: string;
     highlight: boolean;
     badge?: string;
+    isActive?: boolean;
+    activeText?: string;
 }
 
 export const PlanCard: React.FC<PlanProps> = ({
@@ -24,6 +26,8 @@ export const PlanCard: React.FC<PlanProps> = ({
     ctaLink,
     highlight,
     badge,
+    isActive = false,
+    activeText = 'Already active',
 }) => {
     return (
         <div className={`${styles.card} ${highlight ? styles.highlight : ''}`}>
@@ -51,14 +55,21 @@ export const PlanCard: React.FC<PlanProps> = ({
                 ))}
             </ul>
 
-            <a
-                href={ctaLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${styles.button} ${highlight ? styles.buttonPrimary : styles.buttonSecondary}`}
-            >
-                {ctaText}
-            </a>
+            {isActive ? (
+                <div className={`${styles.button} ${styles.buttonActive}`} role="status">
+                    <Check size={16} strokeWidth={2.25} aria-hidden="true" />
+                    <span>{activeText}</span>
+                </div>
+            ) : (
+                <a
+                    href={ctaLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${styles.button} ${highlight ? styles.buttonPrimary : styles.buttonSecondary}`}
+                >
+                    {ctaText}
+                </a>
+            )}
         </div>
     );
 };

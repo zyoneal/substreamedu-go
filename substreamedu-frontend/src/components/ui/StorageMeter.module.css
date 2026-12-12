@@ -14,7 +14,7 @@
   display: flex;
   width: 100%;
   height: 8px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   overflow: hidden;
   background: rgba(10, 10, 10, 0.08);
   gap: 2px;
@@ -26,7 +26,7 @@
 
 .segment {
   height: 100%;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   transition: opacity 150ms ease-out, transform 150ms ease-out;
   will-change: transform, opacity;
 }
@@ -36,11 +36,11 @@
 }
 
 .tone_mastered {
-  background: var(--color-success, #22c55e);
+  background: var(--color-success);
 }
 
 .tone_learning {
-  background: var(--color-primary, #0045e6);
+  background: var(--color-primary);
 }
 
 .tone_new {
@@ -48,7 +48,7 @@
 }
 
 .tone_accent {
-  background: #0a0a0a;
+  background: var(--color-ink);
 }
 
 .legend {
@@ -67,7 +67,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #4a4a48;
+  color: var(--color-body);
   cursor: default;
   transition: color 150ms ease-out, opacity 150ms ease-out;
 }
@@ -77,13 +77,13 @@
 }
 
 .legendItemActive {
-  color: #0a0a0a;
+  color: var(--color-ink);
 }
 
 .dot {
   width: 7px;
   height: 7px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   flex-shrink: 0;
 }
 
@@ -95,12 +95,12 @@
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: #0a0a0a;
+  color: var(--color-ink);
 }
 
 .legendPct {
   font-weight: 400;
-  color: #666360;
+  color: var(--color-body);
 }
 
 @media (prefers-reduced-motion: reduce) {

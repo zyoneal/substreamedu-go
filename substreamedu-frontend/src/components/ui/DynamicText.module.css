@@ -2,7 +2,7 @@
   display: inline-block;
   white-space: pre;
   font-variant-numeric: tabular-nums;
-  --dynamic-text-accent: var(--color-success, #22c55e);
+  --dynamic-text-accent: var(--color-success);
 }
 
 .srOnly {

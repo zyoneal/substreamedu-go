@@ -10,13 +10,13 @@
   max-width: 980px;
   margin: 36px auto 0 auto;
   position: relative;
-  z-index: 10;
+  z-index: var(--z-raised);
 }
 
 .playerAmbientGlow {
   position: absolute;
   inset: -12px;
-  background: radial-gradient(circle at 50% 50%, rgba(10, 10, 10, 0.12), transparent 70%);
+  background: transparent;
   filter: blur(32px);
   border-radius: 28px;
   z-index: -1;
@@ -32,7 +32,7 @@
   aspect-ratio: 16 / 9;
   min-height: 420px;
   max-height: 540px;
-  background: #08080a;
+  background: var(--color-ink);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -49,7 +49,7 @@
   aspect-ratio: 16 / 9;
   min-height: 420px;
   max-height: 540px;
-  background: radial-gradient(circle at 50% 0%, #1d1b18 0%, #141312 65%, #0d0c0b 100%);
+  background: transparent;
   padding: 20px 24px 28px;
   display: flex;
   flex-direction: column;
@@ -72,10 +72,10 @@
   align-items: center;
   gap: 7px;
   padding: 6px 12px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ede8e0;
+  color: var(--color-ink);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -84,7 +84,7 @@
 .flashcardMetaCounter {
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
-  color: #9e988f;
+  color: var(--color-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -94,8 +94,8 @@
   margin: auto 0;
   padding: 28px 30px;
   border-radius: 20px;
-  background: #f5f3ef;
-  color: #0a0a0a;
+  background: var(--color-canvas);
+  color: var(--color-ink);
   box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
@@ -115,20 +115,19 @@
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+letter-spacing: 0.06em;
   padding: 3px 9px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
 }
 
 .flashcardTypeBadge {
-  background: #eae7e1;
-  color: #4a4a48;
+  background: var(--color-surface-elevated);
+  color: var(--color-body);
 }
 
 .flashcardCefrBadge {
-  background: #0a0a0a;
-  color: #f5f3ef;
+  background: var(--color-ink);
+  color: var(--color-canvas);
 }
 
 .flashcardWord {
@@ -137,14 +136,14 @@
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.15;
-  color: #0a0a0a;
+  color: var(--color-ink);
   margin-top: 2px;
 }
 
 .flashcardPhonetics {
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 13px;
-  color: #666360;
+  color: var(--color-body);
 }
 
 .flashcardQuote {
@@ -152,13 +151,13 @@
   font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
   font-size: 14px;
   line-height: 1.55;
-  color: #4a4a48;
+  color: var(--color-body);
   max-width: 42ch;
 }
 
 .flashcardQuoteMark {
-  background: #eae7e1;
-  color: #0a0a0a;
+  background: var(--color-surface-elevated);
+  color: var(--color-ink);
   font-weight: 500;
   padding: 1px 5px;
   border-radius: 4px;
@@ -168,10 +167,10 @@
   margin-top: 4px;
   height: 44px;
   padding: 0 24px;
-  border-radius: 9999px;
-  border: 1px solid #0a0a0a;
-  background: #0a0a0a;
-  color: #f5f3ef;
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-canvas);
   font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
   font-size: 13px;
   font-weight: 500;
@@ -197,7 +196,7 @@
   font-family: var(--font-display, 'e-Ukraine', system-ui, sans-serif);
   font-size: 19px;
   font-weight: 500;
-  color: #0a0a0a;
+  color: var(--color-ink);
 }
 
 .flashcardRatingRow {
@@ -226,15 +225,15 @@
 }
 
 .flashcardAgainBtn {
-  background: #eae7e1;
+  background: var(--color-surface-elevated);
   border: 1px solid rgba(10, 10, 10, 0.14);
-  color: #0a0a0a;
+  color: var(--color-ink);
 }
 
 .flashcardGoodBtn {
-  background: #0a0a0a;
-  border: 1px solid #0a0a0a;
-  color: #f5f3ef;
+  background: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  color: var(--color-canvas);
 }
 
 .flashcardAgainBtn:active,
@@ -253,9 +252,9 @@
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   background: rgba(34, 197, 94, 0.14);
-  color: #15803d;
+  color: var(--color-success);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
   font-weight: 500;
@@ -300,13 +299,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 2;
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.75) 0%,
-    rgba(0, 0, 0, 0.15) 25%,
-    rgba(0, 0, 0, 0.15) 55%,
-    rgba(0, 0, 0, 0.88) 100%
-  );
+  background: rgba(0, 0, 0, 0.78);
 }
 
 /* ─────────────────────────────────────────────
@@ -314,7 +307,7 @@
    ───────────────────────────────────────────── */
 .topControls {
   position: relative;
-  z-index: 30;
+  z-index: var(--z-raised);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -336,12 +329,10 @@
   align-items: center;
   gap: 8px;
   padding: 5px 12px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #f1f5f9;
+border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--color-surface-elevated);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -362,8 +353,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f0c674;
-  box-shadow: 0 0 6px rgba(240, 198, 116, 0.6);
+  background: var(--color-surface-elevated);
   flex-shrink: 0;
 }
 
@@ -377,9 +367,7 @@
 
 .iconControlBtn {
   background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+border: 1px solid rgba(255, 255, 255, 0.2);
   color: rgba(255, 255, 255, 0.85);
   width: 32px;
   height: 32px;
@@ -397,14 +385,14 @@
 
 .iconControlBtnActive {
   background: rgba(240, 198, 116, 0.22);
-  color: #f5d082;
+  color: var(--color-surface-elevated);
   border-color: rgba(240, 198, 116, 0.65);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .iconControlBtn:hover {
     background: rgba(255, 255, 255, 0.16);
-    color: #ffffff;
+    color: var(--color-surface);
     border-color: rgba(255, 255, 255, 0.4);
   }
 }
@@ -420,18 +408,16 @@
 .controlButton:focus-visible,
 .formatTab:focus-visible,
 .currentSubtitle:focus-visible {
-  outline: 2px solid #f0c674;
+  outline: 2px solid var(--color-surface-elevated);
   outline-offset: 2px;
 }
 
 /* Quick Pill Buttons */
 .quickPillButton {
   background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+border: 1px solid rgba(255, 255, 255, 0.22);
   color: rgba(255, 255, 255, 0.85);
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   padding: 0 12px;
   height: 30px;
   box-sizing: border-box;
@@ -457,9 +443,9 @@
 @media (hover: hover) and (pointer: fine) {
   .quickPillButton:hover {
     background: rgba(255, 255, 255, 0.16);
-    color: #ffffff;
+    color: var(--color-surface);
     border-color: rgba(255, 255, 255, 0.45);
-    transform: translateY(-1px);
+    transform: translateY(0);
   }
 }
 
@@ -469,7 +455,7 @@
 
 .activePill {
   background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: var(--color-surface);
   border-color: rgba(255, 255, 255, 0.75);
   box-shadow: 0 0 12px rgba(255, 255, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
@@ -480,8 +466,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 6px #4ade80;
+  background: var(--color-success);
+  box-shadow: 0 0 6px var(--color-success);
   flex-shrink: 0;
 }
 
@@ -496,7 +482,7 @@
   display: flex;
   justify-content: center;
   padding: 0 24px;
-  z-index: 20;
+  z-index: var(--z-raised);
   pointer-events: none;
 }
 
@@ -504,9 +490,7 @@
   pointer-events: auto;
   position: relative;
   background: rgba(15, 15, 18, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
   padding: 10px 22px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
@@ -542,14 +526,14 @@
 }
 
 .grammarBadgeIcon {
-  color: #f0c674;
+  color: var(--color-surface-elevated);
 }
 
 .grammarBadgeLabel {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #f3efe6;
+  color: var(--color-surface-elevated);
 }
 
 .grammarBadgeCefr {
@@ -560,10 +544,9 @@
   border-radius: 3px;
   background: rgba(240, 198, 116, 0.18);
   border: 1px solid rgba(240, 198, 116, 0.3);
-  color: #f5d082;
+  color: var(--color-surface-elevated);
   font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 /* Subtitle text */
@@ -573,7 +556,7 @@
   line-height: 1.4;
   font-weight: 500;
   letter-spacing: 0.015em;
-  color: #e8e8e8;
+  color: var(--color-ink);
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
   font-family: var(--font-body, system-ui, -apple-system, sans-serif);
   font-size: 17px;
@@ -606,8 +589,8 @@
 
 .selectionHighlight {
   background: rgba(255, 255, 255, 0.25);
-  border-bottom: 2px solid #ffffff;
-  color: #ffffff;
+  border-bottom: 2px solid var(--color-surface);
+  color: var(--color-surface);
   font-weight: 600;
   padding: 0 4px;
   border-radius: 2px;
@@ -634,10 +617,10 @@
   left: 50%;
   transform: translateX(-50%);
   transform-origin: bottom center;
-  z-index: 35;
+  z-index: var(--z-raised);
   width: 270px;
-  background: #f5f3ef;
-  color: #0a0a0a;
+  background: var(--color-canvas);
+  color: var(--color-ink);
   border-radius: 16px;
   border: 1px solid rgba(10, 10, 10, 0.16);
   box-shadow:
@@ -667,10 +650,10 @@
   transform: translateX(-50%) rotate(45deg);
   width: 11px;
   height: 11px;
-  background: #f5f3ef;
+  background: var(--color-canvas);
   border-right: 1px solid rgba(10, 10, 10, 0.16);
   border-bottom: 1px solid rgba(10, 10, 10, 0.16);
-  z-index: 36;
+  z-index: var(--z-raised);
 }
 
 .selectedTextRow {
@@ -684,13 +667,13 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #0a0a0a;
+  color: var(--color-ink);
   letter-spacing: -0.01em;
 }
 
 .transcription {
   font-size: 11px;
-  color: #8e8e8e;
+  color: var(--color-mute);
   font-weight: 500;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
 }
@@ -705,7 +688,7 @@
 .mainTranslationText {
   font-size: 15px;
   font-weight: 700;
-  color: #0a0a0a;
+  color: var(--color-ink);
 }
 
 .posTagSm {
@@ -714,9 +697,8 @@
   padding: 1px 5px;
   border-radius: 4px;
   background: rgba(10, 10, 10, 0.08);
-  color: #4a4a48;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--color-body);
+letter-spacing: 0.04em;
 }
 
 /* Real SubStreamEdu .saveButton */
@@ -729,17 +711,16 @@
 }
 
 .saveButton {
-  background: #0a0a0a;
-  color: #f5f3ef;
+  background: var(--color-ink);
+  color: var(--color-canvas);
   border: none;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   padding: 7px 16px;
   font-family: var(--font-body, 'e-Ukraine', sans-serif);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
+cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -751,8 +732,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .saveButton:hover {
-    background: #262626;
-    transform: translateY(-1px);
+    background: var(--color-primary-hover);
+    transform: translateY(0);
     box-shadow: 0 4px 12px rgba(10, 10, 10, 0.2);
   }
 }
@@ -762,20 +743,20 @@
 }
 
 .saveButtonSaved {
-  background: #15803d;
-  color: #ffffff;
+  background: var(--color-success);
+  color: var(--color-surface);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .saveButtonSaved:hover {
-    background: #166534;
+    background: var(--color-body);
   }
 }
 
 .closeButton {
   background: transparent;
   border: none;
-  color: #8e8e8e;
+  color: var(--color-mute);
   font-size: 17px;
   cursor: pointer;
   line-height: 1;
@@ -791,7 +772,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .closeButton:hover {
-    color: #0a0a0a;
+    color: var(--color-ink);
   }
 }
 
@@ -804,7 +785,7 @@
    ───────────────────────────────────────────── */
 .bottomControls {
   position: relative;
-  z-index: 30;
+  z-index: var(--z-raised);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -816,7 +797,7 @@
 .controlButton {
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--color-surface);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -828,7 +809,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .controlButton:hover {
-    transform: scale(1.08);
+    opacity: 0.92;
   }
 }
 
@@ -838,7 +819,7 @@
 
 .timeCurrent,
 .timeDuration {
-  color: #e2e8f0;
+  color: var(--color-surface-elevated);
   font-size: 12px;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-variant-numeric: tabular-nums;
@@ -865,7 +846,7 @@
 
 .seekBarProgress {
   height: 100%;
-  background: #f0c674;
+  background: var(--color-surface-elevated);
   border-radius: 2px;
 }
 
@@ -887,10 +868,10 @@
   padding: 6px 14px;
   background: rgba(10, 10, 10, 0.05);
   border: 1px solid rgba(10, 10, 10, 0.1);
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-body, #4a4a48);
+  color: var(--color-body);
   cursor: pointer;
   transition:
     background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -902,7 +883,7 @@
 @media (hover: hover) and (pointer: fine) {
   .formatTab:hover {
     background: rgba(10, 10, 10, 0.09);
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
   }
 }
 
@@ -911,17 +892,17 @@
 }
 
 .formatTabActive {
-  background: #0a0a0a;
-  border-color: #0a0a0a;
-  color: #f5f3ef;
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-canvas);
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .formatTabActive:hover {
-    background: #2a2a28;
-    color: #f5f3ef;
+    background: var(--color-ink);
+    color: var(--color-canvas);
   }
 }
 
@@ -1038,5 +1019,12 @@
     font-size: 10.5px;
     gap: 4px;
     white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

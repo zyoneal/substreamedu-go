@@ -8,7 +8,7 @@ import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 import Film from 'lucide-react/dist/esm/icons/film';
 import Eye from 'lucide-react/dist/esm/icons/eye';
 import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import styles from './ReelGeneratorModal.module.css';
 import { debugLog, debugError } from '../../../utils/debug';
 
@@ -530,7 +530,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
         ctx.save();
         
         const brandText = "SubStreamEdu";
-        const sloganText = "Highlight • Save • Learn";
+        const sloganText = "Highlight, save, and review";
         
         const brandFont = '700 13px "e-Ukraine", -apple-system, BlinkMacSystemFont, sans-serif';
         const sloganFont = '500 13px "e-Ukraine", -apple-system, BlinkMacSystemFont, sans-serif';
@@ -817,8 +817,13 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className={styles.modalOverlay} onClick={onClose}>
-            <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+        <div
+            className={styles.modalOverlay}
+            onMouseDown={(e) => {
+                if (e.target === e.currentTarget) onClose();
+            }}
+        >
+            <div className={styles.modalContent} role="dialog" aria-modal="true">
                 {/* Hidden Source Video for Canvas Sampling */}
                 {effectiveVideoSource && (
                     <video
@@ -956,7 +961,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                             <span className={styles.configCardTitle}>Scene Timing</span>
                             <div className={styles.autoDurationBadge}>
                                 <div className={styles.durationRow}>
-                                    <Sparkles size={16} className={styles.durationIcon} />
+                                    <Lightbulb size={16} className={styles.durationIcon} />
                                     <span className={styles.durationTitle}>Auto Scene Duration:</span>
                                     <strong className={styles.durationValue}>{totalDurationSec}s</strong>
                                 </div>

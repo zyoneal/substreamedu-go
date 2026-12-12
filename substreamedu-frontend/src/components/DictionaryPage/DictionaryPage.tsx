@@ -13,7 +13,7 @@ import Film from 'lucide-react/dist/esm/icons/film';
 import Music from 'lucide-react/dist/esm/icons/music';
 import Folder from 'lucide-react/dist/esm/icons/folder';
 import Type from 'lucide-react/dist/esm/icons/type';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import Layers from 'lucide-react/dist/esm/icons/layers';
 import X from 'lucide-react/dist/esm/icons/x';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
@@ -22,7 +22,7 @@ import Tag from 'lucide-react/dist/esm/icons/tag';
 import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
 import { Upload } from 'lucide-react';
 
-import { Card, CardContent } from '../ui/card';
+import { Skeleton } from '../ui/Skeleton';
 import { Input } from '../ui/input';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { LoadingToSuccessButton, LoadingButtonState } from '../ui/LoadingToSuccessButton';
@@ -74,6 +74,7 @@ const DictionaryPage: React.FC = () => {
         categories,
         categoryWords,
         selectedCategoryName,
+        srsStats,
         status,
         isLoadingWords,
         isLoadingCategoryWords,
@@ -106,6 +107,7 @@ const DictionaryPage: React.FC = () => {
         setSelectedCategory,
         displayedResources,
         sortedFilteredWords,
+        duplicateWordKeys,
         displayedWords,
         totalPages,
         filteredCategoryList,
@@ -188,7 +190,7 @@ const DictionaryPage: React.FC = () => {
         {
             value: 'categories' as const,
             label: intl.formatMessage({ id: 'categories', defaultMessage: 'Themes' }),
-            icon: <Sparkles size={15} />,
+            icon: <Lightbulb size={15} />,
         },
         {
             value: 'words' as const,
@@ -205,6 +207,29 @@ const DictionaryPage: React.FC = () => {
             icon: <Icon size={14} />,
         };
     });
+
+    const meterBreakdown = React.useMemo(() => {
+        if (srsStats && srsStats.totalWords > 0) {
+            const total = totalWordsCount > 0 ? totalWordsCount : srsStats.totalWords;
+            const mastered = Math.min(masteredCount, srsStats.learningWords);
+            const learning = Math.max(0, srsStats.learningWords - mastered);
+            const newCount = Math.max(0, srsStats.newWords);
+            return { total, mastered, learning, newCount };
+        }
+        if (allWords.length > 0) {
+            const learning = allWords.filter(
+                (w) => w && !w.mastered && (w.reviewCount ?? 0) > 0 && (w.reviewCount ?? 0) < 5
+            ).length;
+            const newCount = Math.max(0, allWords.length - masteredCount - learning);
+            return {
+                total: totalWordsCount > 0 ? totalWordsCount : allWords.length,
+                mastered: masteredCount,
+                learning,
+                newCount,
+            };
+        }
+        return null;
+    }, [srsStats, allWords, totalWordsCount, masteredCount]);
 
     return (
         <motion.div
@@ -278,7 +303,7 @@ const DictionaryPage: React.FC = () => {
                     <div className={styles.statCard}>
                         <div className={styles.statHeader}>
                             <span className={styles.statLabel}>Mastered in Memory</span>
-                            <Sparkles size={16} className={styles.statIcon} />
+                            <Lightbulb size={16} className={styles.statIcon} />
                         </div>
                         <div className={styles.statBottomRow}>
                             <AnimatedStatValue value={masteredCount} className={styles.statValue} />
@@ -300,19 +325,15 @@ const DictionaryPage: React.FC = () => {
                     </div>
                 </motion.div>
 
-                {totalWordsCount > 0 && (
+                {meterBreakdown && meterBreakdown.total > 0 && (
                     <motion.div variants={itemVariants} style={{ marginBottom: 16 }}>
                         <StorageMeter
-                            total={totalWordsCount}
+                            total={meterBreakdown.total}
                             ariaLabel="Dictionary retention breakdown"
                             segments={[
-                                { id: 'mastered', label: 'Mastered', value: masteredCount, tone: 'mastered' },
-                                {
-                                    id: 'learning',
-                                    label: 'Learning',
-                                    value: Math.max(0, totalWordsCount - masteredCount),
-                                    tone: 'learning',
-                                },
+                                { id: 'mastered', label: 'Mastered', value: meterBreakdown.mastered, tone: 'mastered' },
+                                { id: 'learning', label: 'Learning', value: meterBreakdown.learning, tone: 'learning' },
+                                { id: 'new', label: 'New', value: meterBreakdown.newCount, tone: 'new' },
                             ]}
                         />
                     </motion.div>
@@ -391,11 +412,9 @@ const DictionaryPage: React.FC = () => {
                 {/* Main Content Area */}
                 <motion.div className={styles.mainContentArea} variants={itemVariants}>
                     {status === 'loading' || (view.mode === 'words' && isLoadingWords) ? (
-                        <div className={styles.groupsGrid}>
+                        <div className={styles.skeletonList}>
                             {[...Array(6)].map((_, i) => (
-                                <Card key={i} className="bg-white/[0.02] border border-white/[0.07] h-36 animate-pulse rounded-2xl">
-                                    <CardContent className="p-0" />
-                                </Card>
+                                <Skeleton key={i} variant="line" className={styles.skeletonRow} />
                             ))}
                         </div>
                     ) : view.mode === 'groups' ? (
@@ -478,11 +497,9 @@ const DictionaryPage: React.FC = () => {
                                     </span>
                                 </div>
                                 {isLoadingCategoryWords ? (
-                                    <div className={styles.groupsGrid}>
+                                    <div className={styles.skeletonList}>
                                         {[...Array(4)].map((_, i) => (
-                                            <Card key={i} className="bg-white/[0.02] border border-white/[0.07] h-32 animate-pulse rounded-2xl">
-                                                <CardContent className="p-0" />
-                                            </Card>
+                                            <Skeleton key={i} variant="line" className={styles.skeletonRow} />
                                         ))}
                                     </div>
                                 ) : filteredCategoryWords.length > 0 ? (
@@ -605,7 +622,7 @@ const DictionaryPage: React.FC = () => {
                                 ) : (
                                     <div className={styles.emptyState}>
                                         <div className={styles.emptyStateIcon}>
-                                            <Sparkles size={26} />
+                                            <Lightbulb size={26} />
                                         </div>
                                         <h3 className={styles.emptyStateTitle}>
                                             {search.debouncedQuery
@@ -629,6 +646,7 @@ const DictionaryPage: React.FC = () => {
                                         key={word.id || `word-${i}`}
                                         word={word}
                                         index={i}
+                                        isDuplicate={duplicateWordKeys.has((word.highlightedText || '').trim().toLowerCase())}
                                         onEdit={handleQuickEdit}
                                         onDelete={handleDeleteWord}
                                         onListen={handleYouGlishClick}

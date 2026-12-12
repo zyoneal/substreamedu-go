@@ -24,31 +24,31 @@
 }
 
 .light {
-  background: #eae7e1;
-  color: #0a0a0a;
+  background: var(--color-surface-elevated);
+  color: var(--color-ink);
 }
 
 .light:hover,
 .light.active {
-  background: #f5f3ef;
-  border-color: #0a0a0a;
+  background: var(--color-canvas);
+  border-color: var(--color-ink);
   box-shadow: 0 8px 24px rgba(10, 10, 10, 0.08);
 }
 
 .dark {
-  background: var(--color-surface, #141312);
-  border-color: var(--color-hairline-strong, #3d3934);
-  color: var(--color-ink, #ede8e0);
+  background: var(--color-surface);
+  border-color: var(--color-hairline-strong);
+  color: var(--color-ink);
 }
 
 .dark:hover,
 .dark.active {
-  background: var(--color-surface-elevated, #1a1917);
-  border-color: var(--color-primary, #0045e6);
+  background: var(--color-surface-elevated);
+  border-color: var(--color-primary);
 }
 
 .zone:focus-visible {
-  outline: 2px solid var(--color-primary, #0045e6);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -75,14 +75,14 @@
 }
 
 .light .iconBadge {
-  background: #0a0a0a;
-  color: #f5f3ef;
+  background: var(--color-ink);
+  color: var(--color-canvas);
 }
 
 .dark .iconBadge {
-  background: var(--color-surface-elevated, #1a1917);
-  border: 1px solid var(--color-hairline-strong, #3d3934);
-  color: var(--color-ink, #ede8e0);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-hairline-strong);
+  color: var(--color-ink);
 }
 
 .textBlock {
@@ -100,12 +100,12 @@
 
 .hint {
   font-size: 12px;
-  color: #666360;
+  color: var(--color-body);
   line-height: 1.45;
 }
 
 .dark .hint {
-  color: var(--color-body, #9e988f);
+  color: var(--color-body);
 }
 
 .fileChip {
@@ -113,11 +113,11 @@
   align-self: flex-start;
   margin-top: 4px;
   padding: 3px 10px;
-  border-radius: 9999px;
+  border-radius: var(--rounded-md);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
   background: rgba(10, 10, 10, 0.08);
-  color: #0a0a0a;
+  color: var(--color-ink);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -130,13 +130,13 @@
 
 .dark .fileChip {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--color-ink, #ede8e0);
+  color: var(--color-ink);
 }
 
 .error {
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--color-danger, #ef4444);
+  color: var(--color-danger);
 }
 
 .spinner {

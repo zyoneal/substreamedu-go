@@ -1,0 +1,407 @@
+/* ==========================================================================
+   SUBSTREAMEDU — 2-CARD SENTENCE PAIR WORKSPACE (TOKENIZED EDITORIAL)
+   ========================================================================== */
+
+.workspace {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.pairGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-lg);
+    width: 100%;
+}
+
+.pairGridSingle {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.wordCard {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--spacing-xl);
+    min-height: 210px;
+    border-radius: var(--rounded-2xl);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-hairline);
+    transition: border-color 180ms var(--ease-out-tactile), background-color 180ms var(--ease-out-tactile);
+}
+
+.wordCardMatched {
+    border-color: var(--color-success);
+}
+
+.wordCardTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+}
+
+.wordCardMeta {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.cardIndex {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+color: var(--color-mute);
+    font-variant-numeric: tabular-nums;
+}
+
+.audioBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--rounded-full);
+    border: 1px solid var(--color-hairline);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 160ms var(--ease-out-tactile), color 160ms var(--ease-out-tactile), border-color 160ms var(--ease-out-tactile), transform 160ms var(--ease-out-tactile);
+}
+
+.audioBtn:hover:not(:disabled) {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+    opacity: 0.92;
+}
+
+.audioBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.wordBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-md);
+}
+
+.targetWord {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3vw, 32px);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--color-ink);
+    margin: 0;
+    cursor: pointer;
+    word-break: break-word;
+    transition: color 160ms var(--ease-out-tactile);
+}
+
+.targetWord:hover {
+    color: var(--color-body);
+}
+
+.transcription {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--color-mute);
+    margin: 0;
+}
+
+.hintPanel {
+    margin-top: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border-radius: var(--rounded-lg);
+    background: var(--color-canvas);
+    border: 1px solid var(--color-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    animation: panelFadeIn 180ms var(--ease-out-tactile);
+}
+
+.hintMeaning {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.45;
+    font-weight: 500;
+    color: var(--color-ink);
+}
+
+.hintContext {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-body);
+}
+
+.hintNote {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--color-mute);
+    font-style: italic;
+}
+
+.hintToggle {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    border: none;
+    background: transparent;
+    color: var(--color-mute);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+cursor: pointer;
+    transition: color 160ms var(--ease-out-tactile);
+}
+
+.hintToggle:hover {
+    color: var(--color-ink);
+}
+
+/* ========== Sentence Composer ========== */
+.composerCard {
+    padding: var(--spacing-xl);
+    border-radius: var(--rounded-2xl);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.composerHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.composerTitle {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+}
+
+.shortcutHint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-mute);
+}
+
+.composerTextarea {
+    min-height: 96px;
+    font-size: 15px;
+    line-height: 1.55;
+    border-radius: var(--rounded-xl);
+}
+
+.composerActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.primaryActions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.spinIcon {
+}
+
+/* ========== AI Evaluation Feedback ========== */
+.feedbackPanel {
+    margin-top: var(--spacing-xs);
+    padding: var(--spacing-lg);
+    border-radius: var(--rounded-xl);
+    background: var(--color-canvas);
+    border: 1px solid var(--color-hairline-strong);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    animation: panelFadeIn 220ms var(--ease-out-tactile);
+}
+
+.feedbackCorrect {
+    border-color: var(--color-success);
+}
+
+.feedbackWarning {
+    border-color: var(--color-warning);
+}
+
+.feedbackIncorrect {
+    border-color: var(--color-danger);
+}
+
+.feedbackTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.wordChecksRow {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+}
+
+.feedbackText {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--color-ink);
+}
+
+.correctionBox {
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--rounded-lg);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.correctionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.correctionLabel {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+color: var(--color-accent);
+}
+
+.correctionControls {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.correctionSentence {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+    font-weight: 500;
+    color: var(--color-ink);
+}
+
+.feedbackActions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    padding-top: var(--spacing-xs);
+}
+
+.errorBanner {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border-radius: var(--rounded-lg);
+    background: var(--color-danger-soft);
+    border: 1px solid var(--color-danger);
+    color: var(--color-danger);
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+@keyframes panelFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 640px) {
+    .pairGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wordCard,
+    .composerCard {
+        padding: var(--spacing-lg);
+    }
+
+    .audioBtn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .composerActions,
+    .feedbackActions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wordCard,
+    .audioBtn,
+    .targetWord,
+    .hintPanel,
+    .hintToggle,
+    .feedbackPanel,
+    .spinIcon {
+        animation: none;
+        transition: none;
+    }
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

@@ -26,13 +26,15 @@ func (s *OutboxService) SaveEvent(ctx context.Context, tx pgx.Tx, aggregateID, e
 		return err
 	}
 
+	now := time.Now().UTC()
 	event := &model.OutboxEvent{
-		AggregateID:	aggregateID,
-		Type:		eventType,
-		Payload:	string(jsonPayload),
-		Topic:		topic,
-		Status:		model.OutboxPending,
-		CreatedAt:	time.Now(),
+		AggregateID: aggregateID,
+		Type:        eventType,
+		Payload:     string(jsonPayload),
+		Topic:       topic,
+		Status:      model.OutboxPending,
+		CreatedAt:   now,
+		NextRetryAt: now,
 	}
 
 	return s.repo.Save(ctx, tx, event)

@@ -384,7 +384,7 @@ const SubtitleService = {
             const srtContent = await zip.files[srtFile].async('string');
             return srtContent;
         } catch (error) {
-            debugLog('⚠️ Subtitle candidate download failed (skipping):', error instanceof Error ? error.message : error);
+            debugLog('Subtitle candidate download failed (skipping):', error instanceof Error ? error.message : error);
 
             if (axios.isAxiosError(error)) {
                 const status = error.response?.status;
@@ -480,7 +480,7 @@ export function calculateSyncScore(
         score += ratingScore + votesScore;
 
         if (subtitle.ratings >= SCORE_THRESHOLDS.EXCELLENT_RATING) {
-            reasons.push('⭐ Excellent rating');
+            reasons.push('Excellent rating');
         } else if (subtitle.ratings >= SCORE_THRESHOLDS.GOOD_RATING) {
             reasons.push('Good rating');
         }
@@ -612,7 +612,7 @@ export async function checkSubtitleSync(
                         if (diffPercent < 1) {
                             // Perfect sync: within 1% difference
                             timelineScore = 40;
-                            timelineReason = '🎯 Perfect sync';
+                            timelineReason = 'Perfect sync';
                         } else if (diffPercent < 2) {
                             
                             timelineScore = 35;

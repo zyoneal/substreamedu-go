@@ -1,4 +1,4 @@
-import React, { useContext, useState, useRef, useEffect } from "react";
+import React, { useContext, useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 
@@ -14,6 +14,7 @@ import { GuestLimitService } from "../../services/GuestLimitService";
 import { AuthContext } from "../../store/AuthContext";
 import Login from "./Login/Login";
 import { OtpCodeInput } from "./OtpCodeInput";
+import { StepProgress } from "../ui/StepProgress";
 import { useIntl } from "react-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "./css/LoginPage.module.css";
@@ -147,20 +148,6 @@ const CustomGoogleButton: React.FC = () => {
     );
 };
 
-const ProgressIndicator: React.FC<{ currentStep: number; totalSteps: number }> = ({ currentStep }) => {
-    return (
-        <div className={styles.progressContainer}>
-            <span className={`${styles.progressStepItem} ${currentStep >= 1 ? styles.progressStepItemActive : ''}`}>
-                01 // Email
-            </span>
-            <span className={styles.progressDivider}>→</span>
-            <span className={`${styles.progressStepItem} ${currentStep >= 2 ? styles.progressStepItemActive : ''}`}>
-                02 // Verify code
-            </span>
-        </div>
-    );
-};
-
 const LoginPage: React.FC = () => {
     const [loginError, setLoginError] = useState<string>("");
     const [otp, setOtp] = useState<string>("");
@@ -176,6 +163,34 @@ const LoginPage: React.FC = () => {
     const { setIsLoggedIn } = useContext(AuthContext);
     const intl = useIntl();
     usePixzenTheme();
+
+    const currentStep = otpVerified ? 2 : otpSent ? 1 : 0;
+    const loginSteps = useMemo(
+        () => [
+            {
+                id: "email",
+                label: intl.formatMessage({
+                    id: "loginStepEmail",
+                    defaultMessage: "Email",
+                }),
+            },
+            {
+                id: "verify",
+                label: intl.formatMessage({
+                    id: "loginStepVerify",
+                    defaultMessage: "Verify",
+                }),
+            },
+            {
+                id: "ready",
+                label: intl.formatMessage({
+                    id: "loginStepReady",
+                    defaultMessage: "Ready",
+                }),
+            },
+        ],
+        [intl]
+    );
 
     useEffect(() => {
         const savedEmail = localStorage.getItem('emailForOtp');
@@ -334,13 +349,29 @@ const LoginPage: React.FC = () => {
                             <p className={styles.brandSubtitle}>
                                 {intl.formatMessage({
                                     id: "loginWelcome",
-                                    defaultMessage: "Welcome back! Enter your email to begin learning."
+                                    defaultMessage: "Enter your email to sign in and continue learning."
                                 })}
                             </p>
                         </div>
                     )}
 
-                    {otpSent && <ProgressIndicator currentStep={2} totalSteps={2} />}
+                    {otpSent && (
+                        <div className={styles.progressContainer}>
+                            <StepProgress
+                                steps={loginSteps}
+                                currentStep={currentStep}
+                                onStepClick={(stepIndex) => {
+                                    if (stepIndex === 0 && !otpVerified) {
+                                        handleBackToEmail();
+                                    }
+                                }}
+                                ariaLabel={intl.formatMessage({
+                                    id: "loginProgressLabel",
+                                    defaultMessage: "Sign-in progress",
+                                })}
+                            />
+                        </div>
+                    )}
 
                     <div className={`${styles.stepContainer} ${otpSent ? styles.stepContainerOtp : styles.stepContainerEmail}`}>
                         <AnimatePresence mode="wait">

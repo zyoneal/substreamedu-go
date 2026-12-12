@@ -33,6 +33,10 @@ export const SongSearchBar: React.FC<SongSearchBarProps> = ({ onSearch, loading 
                     <Search className={styles.searchIcon} size={18} />
                     <input
                         type="text"
+                        aria-label={intl.formatMessage({
+                            id: 'songs.searchPlaceholder',
+                            defaultMessage: 'Search for any song'
+                        })}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyPress={handleKeyPress}

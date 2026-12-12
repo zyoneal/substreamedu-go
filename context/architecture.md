@@ -7,10 +7,10 @@
 | **Edge Proxy** | Caddy v2 | TLS termination, HTTP/2 & HTTP/3, static asset delivery, media reverse-proxying |
 | **API Gateway** | Go (`net/http`, custom router) | Single entrypoint, rate-limiting, CORS, route dispatching, token revocation cache |
 | **IAM Service** | Go 1.26, Gin, pgxpool | User accounts, Google OAuth2, JWT issuance, usage limits, promo codes |
-| **Dictionary Service** | Go 1.26, Gin, pgxpool, pgvector | Vocabulary storage, FSRS scheduling, Anki/CSV export, AI context enrichment |
+| **Dictionary Service** | Go 1.26, Gin, pgxpool | Vocabulary storage, FSRS scheduling, Anki/CSV export, AI context enrichment |
 | **Media Service** | Go 1.26, Gin, pgxpool, SubDL | SRT/VTT parsing, YouTube metadata, external subtitle search & download |
 | **Notification Service** | Go 1.26, pgxpool, Telebot | Telegram Bot engine, daily flashcards, reminder cron, Kafka consumer |
-| **Primary Database** | PostgreSQL 15 + pgvector | Relational entities, SRS scheduling states, transactional outbox events |
+| **Primary Database** | PostgreSQL 15 | Relational entities, SRS scheduling states, `pg_trgm` GIN search, transactional outbox (`SKIP LOCKED`) |
 | **Cache & Rate Limit** | Redis 7 Alpine | Rate-limit counters, token blacklists, subtitle query caches |
 | **Message Broker** | Apache Kafka 7.5 + Zookeeper | Event-driven inter-service messaging (`word-reviewed-events`) |
 | **Frontend Client** | React 18, TypeScript, Tailwind CSS | Single Page Application, WebGL/HTML5 video sync, interactive subtitles |
@@ -68,7 +68,7 @@ graph TB
 
 1. **Relational Database (`PostgreSQL`)**:
    - Stores lean metadata: user profiles, flashcard state, review logs, FSRS parameters, and subtitle cue timestamps.
-   - Embeddings are stored in-row as `vector(384)` with HNSW cosine indexes.
+   - Full-text substring matching uses PostgreSQL `pg_trgm` GIN indexes (`idx_dictionary_resource_name_trgm`); legacy unused `embedding` column and HNSW index were removed in dictionary migration `000004`.
    - Under no circumstances should binary media blobs (MP4 videos, audio files) be stored inside PostgreSQL columns.
 2. **File System / Shared Media (`/var/www/shared_media`)**:
    - Reusable video clips, audio tracks, and static assets reside on persistent container volumes mounted to Caddy for high-speed direct disk streaming.

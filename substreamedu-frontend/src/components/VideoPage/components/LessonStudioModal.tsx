@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   GraduationCap,
-  Sparkles,
+  Lightbulb,
   X,
   Share2,
   Printer,
@@ -182,8 +182,15 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
   };
 
   return (
-    <div className={styles.backdrop} onClick={onClose} role="dialog" aria-modal="true">
-      <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+    <div
+      className={styles.backdrop}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className={styles.modalCard}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerLeft}>
@@ -226,6 +233,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
             <input
               type="text"
               className={styles.inputField}
+              aria-label="Optional lesson focus"
               placeholder="Optional focus (e.g. travel phrasal verbs, formal tone)..."
               value={customFocus}
               onChange={(e) => setCustomFocus(e.target.value)}
@@ -244,7 +252,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
               </>
             ) : (
               <>
-                <Sparkles size={16} />
+                <Lightbulb size={16} />
                 <span>{plan ? "Regenerate Plan" : "Generate Lesson"}</span>
               </>
             )}
@@ -283,7 +291,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
               className={`${styles.tabBtn} ${activeTab === "grammar" ? styles.tabBtnActive : ""}`}
               onClick={() => setActiveTab("grammar")}
             >
-              <Sparkles size={15} />
+              <Lightbulb size={15} />
               <span>Grammar</span>
               <span className={styles.tabBadge}>{plan.grammar_focus.length}</span>
             </button>
@@ -328,7 +336,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                 onClick={handleGenerate}
                 disabled={isGenerating}
               >
-                <Sparkles size={16} />
+                <Lightbulb size={16} />
                 <span>Generate Interactive Lesson</span>
               </button>
             </div>
@@ -438,6 +446,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                           type="text"
                           className={styles.inputField}
                           style={{ padding: "4px 8px", fontSize: "0.8rem" }}
+                          aria-label={`Definition for ${item.word || 'vocabulary item'}`}
                           placeholder="Definition..."
                           value={item.definition}
                           onChange={(e) =>
@@ -455,6 +464,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                             fontSize: "0.78rem",
                             padding: "6px 8px",
                           }}
+                          aria-label={`Context from video for ${item.word || 'vocabulary item'}`}
                           placeholder="Context from video..."
                           value={item.context}
                           onChange={(e) =>
@@ -533,12 +543,14 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                       />
                       <div className={styles.quizOptionsList} style={{ marginTop: "12px" }}>
                         {q.options.map((opt, optIdx) => (
-                          <div
+                          <button
+                            type="button"
                             key={optIdx}
                             className={`${styles.quizOption} ${optIdx === q.correct_index ? styles.quizOptionCorrect : ""}`}
                             onClick={() => updateQuestion(idx, "correct_index", optIdx)}
-                            style={{ cursor: "pointer" }}
+                            style={{ cursor: "pointer", width: "100%", textAlign: "left" }}
                             title="Click to mark as correct answer"
+                            aria-pressed={optIdx === q.correct_index}
                           >
                             <span style={{ fontWeight: 600, width: "20px" }}>
                               {String.fromCharCode(65 + optIdx)}.
@@ -547,7 +559,7 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                             {optIdx === q.correct_index && (
                               <Check size={16} color="var(--color-success)" />
                             )}
-                          </div>
+                          </button>
                         ))}
                       </div>
                       {q.explanation && (

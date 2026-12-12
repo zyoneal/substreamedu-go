@@ -100,9 +100,10 @@ type DictionaryStatsDto struct {
 	SessionDueCards int64 `json:"sessionDueCards"`
 	SessionNewCards int64 `json:"sessionNewCards"`
 	SessionNewWords int64 `json:"sessionNewWords"`
-	StreakDays      int    `json:"streakDays"`
-	ReviewedToday   bool   `json:"reviewedToday"`
-	WeekDays        []bool `json:"weekDays"`
+	StreakDays      int     `json:"streakDays"`
+	ReviewedToday   bool    `json:"reviewedToday"`
+	WeekDays        []bool  `json:"weekDays"`
+	UpcomingDue     []int64 `json:"upcomingDue"`
 }
 
 type ReviewResponseDto struct {
@@ -315,18 +316,37 @@ type PracticeExercisesResponse struct {
 	Exercises []PracticeExercise `json:"exercises"`
 }
 
+// EvaluateSentenceTargetWord represents a single target word/phrase to verify in a learner sentence.
+type EvaluateSentenceTargetWord struct {
+	Word    string `json:"word" binding:"required"`
+	Meaning string `json:"meaning"`
+	Context string `json:"context,omitempty"`
+}
+
 type EvaluateSentenceRequest struct {
-	Word             string `json:"word" binding:"required"`
-	Meaning          string `json:"meaning"`
-	Sentence         string `json:"sentence" binding:"required"`
-	LearningLanguage string `json:"learningLanguage"`
+	Word             string                       `json:"word"`
+	Meaning          string                       `json:"meaning"`
+	Words            []EvaluateSentenceTargetWord `json:"words,omitempty"`
+	Sentence         string                       `json:"sentence" binding:"required"`
+	LearningLanguage string                       `json:"learningLanguage"`
+	FluentLanguage   string                       `json:"fluentLanguage,omitempty"`
+}
+
+// EvaluateSentenceWordCheck captures per-word presence and accuracy feedback from AI evaluation.
+type EvaluateSentenceWordCheck struct {
+	Word     string `json:"word"`
+	Note     string `json:"note,omitempty"`
+	Used     bool   `json:"used"`
+	Accurate bool   `json:"accurate"`
 }
 
 type EvaluateSentenceResponse struct {
-	IsCorrect       bool   `json:"is_correct"`
-	Status          string `json:"status"` // "native" | "natural" | "minor_issues" | "incorrect"
-	Feedback        string `json:"feedback"`
-	ImprovedVersion string `json:"improved_version,omitempty"`
+	IsCorrect       bool                        `json:"is_correct"`
+	Status          string                      `json:"status"` // "native" | "natural" | "minor_issues" | "incorrect"
+	Feedback        string                      `json:"feedback"`
+	ImprovedVersion string                      `json:"improved_version,omitempty"`
+	MissingWords    []string                    `json:"missing_words,omitempty"`
+	WordChecks      []EvaluateSentenceWordCheck `json:"word_checks,omitempty"`
 }
 
 type AnalyzeGrammarRequest struct {

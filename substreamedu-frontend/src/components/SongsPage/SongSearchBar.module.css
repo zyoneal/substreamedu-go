@@ -1,6 +1,6 @@
 /* ==========================================================================
    SUBSTREAMEDU — PIXZEN MONOCHROME EDITORIAL SONG SEARCH BAR (/songs)
-   Soft-Gray Bar (#EAE7E1), Warm-White Input Pill (#F5F3EF) & Frameless Clear X
+   Soft-Gray Bar (var(--color-surface-elevated)), Warm-White Input Pill (var(--color-canvas)) & Frameless Clear X
    ========================================================================== */
 
 .container {
@@ -14,7 +14,7 @@
     align-items: center;
     width: 100%;
     padding: 12px 16px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 20px;
     box-sizing: border-box;
@@ -29,9 +29,9 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.12);
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     padding: 0 18px;
     height: 46px;
     box-sizing: border-box;
@@ -46,15 +46,15 @@
 }
 
 .searchInputWrapper:focus-within {
-    background: #ffffff;
-    border-color: #0a0a0a;
+    background: var(--color-surface);
+    border-color: var(--color-ink);
     box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.06);
 }
 
 .searchIcon {
     width: 18px;
     height: 18px;
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
     pointer-events: none;
     transition: color 0.2s ease;
     flex-shrink: 0;
@@ -62,7 +62,7 @@
 }
 
 .searchInputWrapper:focus-within .searchIcon {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
 }
 
 .searchInput {
@@ -70,7 +70,7 @@
     padding: 10px 30px 10px 0;
     border: none;
     background: transparent;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-size: 14.5px;
     line-height: 22px;
     font-weight: 400;
@@ -78,13 +78,14 @@
     box-shadow: none;
 }
 
-.searchInput:focus {
-    outline: none;
+.searchInput:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
     box-shadow: none;
 }
 
 .searchInput::placeholder {
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
     font-weight: 400;
 }
 
@@ -98,7 +99,7 @@
     right: 12px;
     background: transparent;
     border: none;
-    color: var(--color-mute, #8e8e8e);
+    color: var(--color-mute);
     cursor: pointer;
     padding: 6px;
     display: flex;
@@ -111,13 +112,13 @@
 }
 
 .clearButton:hover {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     background: transparent;
     transform: rotate(90deg);
 }
 
 .clearButton:focus-visible {
-    outline: 2px solid #0a0a0a;
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
 }
 
@@ -130,14 +131,13 @@
     position: relative;
     height: 46px;
     padding: 0 28px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 12px;
-    text-transform: uppercase;
-    font-weight: 700;
+font-weight: 700;
     letter-spacing: 0.14em;
-    background: #0a0a0a !important;
-    color: #f5f3ef !important;
-    border: 1px solid #0a0a0a !important;
+    background: var(--color-ink) !important;
+    color: var(--color-canvas) !important;
+    border: 1px solid var(--color-ink) !important;
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     transition:
         transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
@@ -150,9 +150,9 @@
 }
 
 .searchButton:hover:not(:disabled) {
-    background: #262626 !important;
-    color: #f5f3ef !important;
-    transform: translateY(-1px);
+    background: var(--color-primary-hover) !important;
+    color: var(--color-canvas) !important;
+    transform: translateY(0);
     box-shadow: 0 8px 20px rgba(10, 10, 10, 0.14);
 }
 
@@ -165,7 +165,7 @@
     cursor: not-allowed;
     background: rgba(10, 10, 10, 0.12) !important;
     border-color: transparent !important;
-    color: var(--color-body, #4a4a48) !important;
+    color: var(--color-body) !important;
 }
 
 /* === RESPONSIVE === */

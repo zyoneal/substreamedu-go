@@ -143,15 +143,19 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         <div className={styles.container} ref={containerRef}>
             <div 
                 className={`${styles.inputWrapper} ${isOpen ? styles.open : ''}`}
-                onClick={() => {
-                    setIsOpen(true);
-                    inputRef.current?.focus();
+                onMouseDown={(e) => {
+                    if (e.target !== inputRef.current) {
+                        e.preventDefault();
+                        setIsOpen(true);
+                        inputRef.current?.focus();
+                    }
                 }}
             >
                 <input
                     ref={inputRef}
                     type="text"
                     className={styles.input}
+                    aria-label={placeholder}
                     placeholder={selectedOption ? selectedOption.name : placeholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -186,8 +190,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                                 {filteredOptions.length} {filteredOptions.length === 1 ? 'result' : 'results'}
                             </div>
                             {filteredOptions.map((option, index) => (
-                                <div
+                                <button
+                                    type="button"
+                                    role="option"
+                                    aria-selected={option.name === value}
                                     key={option.name}
+                                    style={{ width: '100%', textAlign: 'left', border: 'none', background: 'transparent' }}
                                     className={`${styles.option} ${
                                         index === highlightedIndex ? styles.highlighted : ''
                                     } ${option.name === value ? styles.selected : ''}`}
@@ -195,7 +203,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                                     onMouseEnter={() => setHighlightedIndex(index)}
                                 >
                                     {highlightMatch(option.name, searchQuery)}
-                                </div>
+                                </button>
                             ))}
                         </>
                     ) : (

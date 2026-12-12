@@ -4,13 +4,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 2000;
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
     background: rgba(10, 10, 10, 0.56);
-    backdrop-filter: blur(10px);
-    animation: fadeIn 0.3s ease-out;
+animation: fadeIn 0.3s ease-out;
 }
 
 @keyframes fadeIn {
@@ -29,7 +28,7 @@
     max-width: 800px;
     max-height: 85vh;
     overflow: hidden;
-    background: var(--color-canvas, #f5f3ef);
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.14);
     border-radius: 24px;
     box-shadow: 0 24px 64px rgba(10, 10, 10, 0.22);
@@ -56,7 +55,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 28px 36px;
-    background: var(--color-surface-elevated, #eae7e1);
+    background: var(--color-surface-elevated);
     border-bottom: 1px solid rgba(10, 10, 10, 0.1);
 }
 
@@ -64,7 +63,7 @@
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 1.65rem;
     font-weight: 800;
-    color: #0a0a0a;
+    color: var(--color-canvas);
     margin: 0;
     letter-spacing: -0.03em;
     -webkit-font-smoothing: antialiased;
@@ -76,7 +75,7 @@
     gap: 8px;
     margin-top: 8px;
     font-size: 0.92rem;
-    color: #4a4a48;
+    color: var(--color-body);
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-weight: 500;
 }
@@ -88,7 +87,7 @@
     border: none;
     cursor: pointer;
     transition: color 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    color: #8e8e8e;
+    color: var(--color-mute);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -97,7 +96,7 @@
 
 .closeButton:hover {
     background: transparent;
-    color: #0a0a0a;
+    color: var(--color-canvas);
     border-color: transparent;
     transform: rotate(90deg);
 }
@@ -123,7 +122,7 @@
     width: 48px;
     height: 48px;
     border: 4px solid rgba(10, 10, 10, 0.1);
-    border-top-color: #0a0a0a;
+    border-top-color: var(--color-canvas);
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
@@ -143,14 +142,14 @@
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 1.5rem;
     font-weight: 700;
-    color: #0a0a0a;
+    color: var(--color-canvas);
     margin: 0 0 12px 0;
 }
 
 .emptyDescription {
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-size: 1rem;
-    color: #8e8e8e;
+    color: var(--color-mute);
     margin: 0;
 }
 
@@ -163,17 +162,17 @@
 .filmCard {
     position: relative;
     padding: 22px 28px;
-    background: var(--color-surface-elevated, #eae7e1);
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 18px;
     cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .filmCard:hover {
-    border-color: #0a0a0a;
-    background: #ffffff;
-    transform: translateY(-2px);
+    border-color: var(--color-canvas);
+    background: var(--color-surface);
+    transform: translateY(0);
 }
 
 .filmCardContent {
@@ -199,7 +198,7 @@
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 1.2rem;
     font-weight: 700;
-    color: #0a0a0a;
+    color: var(--color-canvas);
     margin: 0;
     letter-spacing: -0.02em;
 }
@@ -216,20 +215,19 @@
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 11px;
     font-weight: 700;
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+letter-spacing: 0.08em;
     -webkit-font-smoothing: antialiased;
 }
 
 .typeBadge,
 .yearBadge,
 .imdbBadge {
-    background: var(--color-canvas, #f5f3ef);
-    color: #0a0a0a;
+    background: var(--color-canvas);
+    color: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.14);
 }
 
@@ -240,7 +238,7 @@
     flex-wrap: wrap;
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-size: 0.875rem;
-    color: #4a4a48;
+    color: var(--color-body);
 }
 
 .metaItem {
@@ -268,21 +266,21 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    border-radius: 9999px;
-    background: var(--color-canvas, #f5f3ef);
-    color: #0a0a0a;
+    border-radius: var(--rounded-md);
+    background: var(--color-canvas);
+    color: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.14);
     cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
     position: relative;
     box-shadow: none;
 }
 
 .selectButton:hover {
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border-color: #0a0a0a;
-    transform: translateY(-2px);
+    background: var(--color-canvas);
+    color: var(--color-canvas);
+    border-color: var(--color-canvas);
+    transform: translateY(0);
 }
 
 .selectIcon {
@@ -297,8 +295,8 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 6px 10px;
-    background: #0a0a0a;
-    color: #f5f3ef;
+    background: var(--color-canvas);
+    color: var(--color-canvas);
     font-size: 0.75rem;
     border-radius: 6px;
     white-space: nowrap;
@@ -314,7 +312,7 @@
 
 .searchBarWrapper {
     padding: 16px 36px;
-    background: var(--color-canvas, #f5f3ef);
+    background: var(--color-canvas);
     border-bottom: 1px solid rgba(10, 10, 10, 0.1);
 }
 
@@ -330,9 +328,9 @@
     display: flex;
     align-items: center;
     flex: 1;
-    background: var(--color-surface-elevated, #eae7e1);
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.14);
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     padding: 8px 16px;
     transition: border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -342,14 +340,14 @@
 }
 
 .searchInputContainer:focus-within {
-    border-color: #0a0a0a;
-    background: #ffffff;
+    border-color: var(--color-canvas);
+    background: var(--color-surface);
 }
 
 .searchIcon {
     width: 18px;
     height: 18px;
-    color: #8e8e8e;
+    color: var(--color-mute);
     margin-right: 8px;
     flex-shrink: 0;
 }
@@ -358,16 +356,15 @@
     flex: 1;
     background: transparent;
     border: none;
-    outline: none;
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-sans);
     font-size: 14px;
     font-weight: 400;
-    color: #0a0a0a;
+    color: var(--color-canvas);
     min-width: 0;
 }
 
 .searchInput::placeholder {
-    color: #8e8e8e;
+    color: var(--color-mute);
 }
 
 .clearSearchButton {
@@ -378,29 +375,28 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #8e8e8e;
+    color: var(--color-mute);
     border-radius: 0;
     transition: color 0.15s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .clearSearchButton:hover {
-    color: #0a0a0a;
+    color: var(--color-canvas);
     background: transparent;
     transform: rotate(90deg);
 }
 
 .searchSubmitButton {
     padding: 10px 22px;
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border: 1px solid #0a0a0a;
-    border-radius: 9999px;
+    background: var(--color-canvas);
+    color: var(--color-canvas);
+    border: 1px solid var(--color-canvas);
+    border-radius: var(--rounded-md);
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
+cursor: pointer;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -410,7 +406,7 @@
 
 .searchSubmitButton:hover:not(:disabled) {
     opacity: 0.88;
-    transform: translateY(-1px);
+    transform: translateY(0);
 }
 
 .searchSubmitButton:disabled {
@@ -428,4 +424,10 @@
     .modalContent {
         padding: 20px;
     }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -107,15 +107,16 @@ describe('DictionaryItemsPage Pixzen Light Editorial Redesign', () => {
         });
     });
 
-    it('uses Pixzen light editorial surfaces (#f5f3ef and #eae7e1) instead of legacy #111111 dark cards in CSS', () => {
+    it('uses canonical true-neutral semantic tokens with zero raw hex literals in CSS', () => {
         const cssContent = fs.readFileSync(
             path.resolve(__dirname, 'css/DictionaryItemsPage.module.css'),
             'utf-8'
         );
 
-        expect(cssContent).toContain('#f5f3ef');
-        expect(cssContent).toContain('#eae7e1');
-        expect(cssContent).not.toContain('background: #111111');
+        expect(cssContent).toContain('var(--color-canvas)');
+        expect(cssContent).toContain('var(--color-surface)');
+        expect(cssContent).toContain('var(--color-word-highlight-bg)');
+        expect(cssContent).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
         expect(cssContent).toMatch(/prefers-reduced-motion:\s*reduce/);
     });
 
@@ -128,6 +129,13 @@ describe('DictionaryItemsPage Pixzen Light Editorial Redesign', () => {
         expect(cssContent).toMatch(/\.cardWrapper\s*\{[^}]*isolation:\s*isolate;/);
         expect(cssContent).toMatch(/\.cardInner\s*\{[^}]*will-change:\s*transform;/);
         expect(cssContent).toMatch(/\.cardInner\s*\{[^}]*-webkit-transform-style:\s*preserve-3d;/);
+        // .card is on the same rotating 3D element as .cardInner; grouping it with .cardFront/.cardBack
+        // applies backface-visibility: hidden and overflow: hidden to the container, hiding the flipped card.
+        expect(cssContent).not.toMatch(/\.card,\s*\.cardFront/);
+        expect(cssContent).not.toMatch(/\.card\s*\{[^}]*backface-visibility:\s*hidden/);
+        expect(cssContent).not.toMatch(/\.card\s*\{[^}]*overflow:\s*hidden/);
+        expect(cssContent).toMatch(/\.cardFront,\s*\.cardBack\s*\{[^}]*backface-visibility:\s*hidden;/);
+        expect(cssContent).toMatch(/\.cardBack\s*\{[^}]*transform:\s*rotateY\(180deg\);/);
     });
 
     it('hides the image container completely when the card image fails to load', async () => {

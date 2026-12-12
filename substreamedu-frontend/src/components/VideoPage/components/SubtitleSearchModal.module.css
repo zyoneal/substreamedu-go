@@ -4,14 +4,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 10000;
+    z-index: var(--z-popover);
     display: flex;
     align-items: center;
     justify-content: center;
     background: rgba(10, 10, 10, 0.56);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    animation: fadeIn 0.3s ease-out;
+animation: fadeIn 0.3s ease-out;
 }
 
 @keyframes fadeIn {
@@ -30,7 +28,7 @@
     max-width: 900px;
     max-height: 85vh;
     overflow: hidden;
-    background: var(--color-canvas, #f5f3ef);
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.14);
     border-radius: 24px;
     box-shadow: 0 24px 64px rgba(10, 10, 10, 0.22);
@@ -57,7 +55,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 28px 36px;
-    background: var(--color-surface-elevated, #eae7e1);
+    background: var(--color-surface-elevated);
     border-bottom: 1px solid rgba(10, 10, 10, 0.1);
 }
 
@@ -65,7 +63,7 @@
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 1.65rem;
     font-weight: 800;
-    color: #0a0a0a;
+    color: var(--color-ink);
     margin: 0;
     letter-spacing: -0.03em;
     -webkit-font-smoothing: antialiased;
@@ -77,7 +75,7 @@
     gap: 8px;
     margin-top: 8px;
     font-size: 0.92rem;
-    color: #4a4a48;
+    color: var(--color-body);
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-weight: 500;
 }
@@ -99,23 +97,22 @@
     align-items: center;
     gap: 6px;
     padding: 8px 16px;
-    background: var(--color-canvas, #f5f3ef);
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.14);
-    border-radius: 9999px;
-    color: #0a0a0a;
+    border-radius: var(--rounded-md);
+    color: var(--color-ink);
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .searchDifferentButton:hover {
-    background: #0a0a0a;
-    border-color: #0a0a0a;
-    color: #f5f3ef;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-canvas);
 }
 
 .closeButton {
@@ -125,7 +122,7 @@
     border: none;
     cursor: pointer;
     transition: color 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    color: #8e8e8e;
+    color: var(--color-mute);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -133,7 +130,7 @@
 
 .closeButton:hover {
     background: transparent;
-    color: #0a0a0a;
+    color: var(--color-ink);
     transform: rotate(90deg);
 }
 
@@ -159,7 +156,7 @@
     width: 48px;
     height: 48px;
     border: 4px solid rgba(10, 10, 10, 0.1);
-    border-top-color: #0a0a0a;
+    border-top-color: var(--color-ink);
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
@@ -179,14 +176,14 @@
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 1.5rem;
     font-weight: 700;
-    color: #0a0a0a;
+    color: var(--color-ink);
     margin: 0 0 12px 0;
 }
 
 .emptyDescription {
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-size: 1rem;
-    color: #8e8e8e;
+    color: var(--color-mute);
     margin: 0;
 }
 
@@ -199,7 +196,7 @@
 .subtitleCard {
     position: relative;
     padding: 22px 28px;
-    background: var(--color-surface-elevated, #eae7e1);
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 18px;
     cursor: pointer;
@@ -207,14 +204,14 @@
 }
 
 .subtitleCard:focus-visible {
-    outline: 2px solid #0a0a0a;
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
 }
 
 .subtitleCard:hover {
-    border-color: #0a0a0a;
-    background: #ffffff;
-    transform: translateY(-2px);
+    border-color: var(--color-ink);
+    background: var(--color-surface);
+    transform: translateY(0);
 }
 
 .subtitleCardContent {
@@ -242,7 +239,7 @@
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 1.15rem;
     font-weight: 700;
-    color: #0a0a0a;
+    color: var(--color-ink);
     margin: 0;
     letter-spacing: -0.02em;
     word-break: break-all;
@@ -254,7 +251,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 12px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 0.75rem;
     font-weight: 600;
     border: 1px solid;
@@ -262,19 +259,19 @@
 
 .syncScoreHigh {
     background: rgba(22, 163, 74, 0.12);
-    color: #15803d;
+    color: var(--color-success);
     border-color: rgba(22, 163, 74, 0.35);
 }
 
 .syncScoreMedium {
     background: rgba(217, 119, 6, 0.12);
-    color: #b45309;
+    color: var(--color-accent);
     border-color: rgba(217, 119, 6, 0.35);
 }
 
 .syncScoreLow {
     background: rgba(220, 38, 38, 0.1);
-    color: #b91c1c;
+    color: var(--color-danger);
     border-color: rgba(220, 38, 38, 0.35);
 }
 
@@ -286,7 +283,7 @@
 .syncReason {
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-size: 0.78rem;
-    color: #4a4a48;
+    color: var(--color-body);
     margin: 0 0 12px 0;
     font-style: italic;
 }
@@ -303,30 +300,29 @@
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 11px;
     font-weight: 700;
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+letter-spacing: 0.08em;
     -webkit-font-smoothing: antialiased;
 }
 
 .languageBadge {
-    background: var(--color-canvas, #f5f3ef);
-    color: #0a0a0a;
+    background: var(--color-canvas);
+    color: var(--color-ink);
     border: 1px solid rgba(10, 10, 10, 0.14);
 }
 
 .trustedBadge {
     background: rgba(22, 163, 74, 0.12);
-    color: #15803d;
+    color: var(--color-success);
     border: 1px solid rgba(22, 163, 74, 0.3);
 }
 
 .hiBadge {
     background: rgba(10, 10, 10, 0.08);
-    color: #0a0a0a;
+    color: var(--color-ink);
     border: 1px solid rgba(10, 10, 10, 0.18);
 }
 
@@ -342,7 +338,7 @@
     flex-wrap: wrap;
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
     font-size: 0.88rem;
-    color: #4a4a48;
+    color: var(--color-body);
     font-weight: 500;
 }
 
@@ -355,7 +351,7 @@
 .ratingIcon {
     width: 14px;
     height: 14px;
-    color: #0a0a0a;
+    color: var(--color-ink);
 }
 
 .subtitleActions {
@@ -370,7 +366,7 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     border: 1px solid rgba(10, 10, 10, 0.14);
     cursor: pointer;
     transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -379,16 +375,16 @@
 
 .quickTestButton,
 .downloadButton {
-    background: var(--color-canvas, #f5f3ef);
-    color: #0a0a0a;
+    background: var(--color-canvas);
+    color: var(--color-ink);
 }
 
 .quickTestButton:hover,
 .downloadButton:hover {
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border-color: #0a0a0a;
-    transform: translateY(-2px);
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    border-color: var(--color-ink);
+    transform: translateY(0);
 }
 
 .buttonIcon {
@@ -403,8 +399,8 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 6px 10px;
-    background: #0a0a0a;
-    color: #f5f3ef;
+    background: var(--color-ink);
+    color: var(--color-canvas);
     font-size: 0.75rem;
     border-radius: 6px;
     white-space: nowrap;
@@ -535,7 +531,7 @@
         width: 38px;
         height: 38px;
         flex-shrink: 0;
-        border-radius: 9999px;
+        border-radius: var(--rounded-md);
     }
 
     .buttonIcon {
@@ -626,7 +622,8 @@
         width: 40px;
         height: 40px;
         border-width: 3px;
-    }
+        animation: spin 1s linear infinite;
+}
 }
 
 /* AI Auto-Sync Styles */
@@ -635,22 +632,21 @@
     align-items: center;
     gap: 8px;
     padding: 9px 18px;
-    border-radius: 9999px;
-    background: #0a0a0a;
-    color: #f5f3ef;
+    border-radius: var(--rounded-md);
+    background: var(--color-ink);
+    color: var(--color-canvas);
     font-family: var(--font-display, 'e-Ukraine', sans-serif);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid #0a0a0a;
+    border: 1px solid var(--color-ink);
     cursor: pointer;
     box-shadow: none;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
 .autoSyncButton:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform: translateY(0);
     opacity: 0.88;
 }
 
@@ -662,14 +658,14 @@
 .autoSyncIcon {
     width: 16px;
     height: 16px;
-    fill: #f5f3ef;
-    color: #f5f3ef;
+    fill: var(--color-canvas);
+    color: var(--color-canvas);
 }
 
 .autoSyncBanner {
     margin-bottom: 24px;
     padding: 16px 20px;
-    background: var(--color-surface-elevated, #eae7e1);
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.14);
     border-radius: 16px;
     animation: fadeIn 0.3s ease-out;
@@ -693,8 +689,7 @@
     gap: 8px;
     font-size: 0.82rem;
     font-weight: 700;
-    color: #0a0a0a;
-    text-transform: uppercase;
+    color: var(--color-ink);
     letter-spacing: 0.08em;
 }
 
@@ -702,8 +697,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: #0a0a0a;
-    animation: pulse 1.5s infinite;
+    background-color: var(--color-ink);
 }
 
 @keyframes pulse {
@@ -713,11 +707,11 @@
 }
 
 .cancelSyncButton {
-    background: var(--color-canvas, #f5f3ef);
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.14);
-    color: #0a0a0a;
+    color: var(--color-ink);
     padding: 4px 12px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
@@ -726,13 +720,13 @@
 
 .cancelSyncButton:hover {
     background: rgba(220, 38, 38, 0.1);
-    color: #b91c1c;
+    color: var(--color-danger);
     border-color: rgba(220, 38, 38, 0.35);
 }
 
 .autoSyncStatusText {
     font-size: 0.875rem;
-    color: #4a4a48;
+    color: var(--color-body);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -748,18 +742,24 @@
 
 .progressBarFill {
     height: 100%;
-    background: #0a0a0a;
+    background: var(--color-ink);
     border-radius: 999px;
     transition: width 0.3s ease;
 }
 
 .matchedCard {
-    border-color: #0a0a0a !important;
-    background: #ffffff !important;
+    border-color: var(--color-ink) !important;
+    background: var(--color-surface) !important;
 }
 
 .aiSyncedBadge {
     background: rgba(22, 163, 74, 0.12);
-    color: #15803d;
+    color: var(--color-success);
     border: 1px solid rgba(22, 163, 74, 0.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

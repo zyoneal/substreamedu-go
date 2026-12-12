@@ -19,6 +19,12 @@ jest.mock('lucide-react/dist/esm/icons/message-square', () => () => <span data-t
 jest.mock('lucide-react/dist/esm/icons/check', () => () => <span data-testid="icon-check" />);
 jest.mock('lucide-react/dist/esm/icons/alert-circle', () => () => <span data-testid="icon-alert-circle" />);
 jest.mock('lucide-react/dist/esm/icons/rotate-ccw', () => () => <span data-testid="icon-rotate-ccw" />);
+jest.mock('lucide-react/dist/esm/icons/volume-2', () => () => <span data-testid="icon-volume-2" />);
+jest.mock('lucide-react/dist/esm/icons/eye', () => () => <span data-testid="icon-eye" />);
+jest.mock('lucide-react/dist/esm/icons/eye-off', () => () => <span data-testid="icon-eye-off" />);
+jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x" />);
+jest.mock('lucide-react/dist/esm/icons/arrow-right', () => () => <span data-testid="icon-arrow-right" />);
+jest.mock('lucide-react/dist/esm/icons/pen-line', () => () => <span data-testid="icon-pen-line" />);
 
 jest.mock('../../services/DictionaryService', () => ({
   DictionaryService: {
@@ -26,6 +32,7 @@ jest.mock('../../services/DictionaryService', () => ({
     reviewCard2Button: jest.fn(),
     refreshSRSSession: jest.fn(),
     generateSessionSummary: jest.fn(),
+    evaluateSentencePair: jest.fn(),
   },
 }));
 
@@ -281,6 +288,23 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(screen.queryByRole('button', { name: /start learning/i })).not.toBeInTheDocument();
   });
 
+  it('renders desktop drag hint and mobile swipe hint with responsive media query rules', async () => {
+    renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+
+    expect(
+      screen.getByText(/Grab & drag the card left if you forgot · right if you remember/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Swipe left if you forgot · Swipe right if you remember/i)
+    ).toBeInTheDocument();
+
+    const cssContent = fs.readFileSync(path.resolve(__dirname, 'Flashcards.module.css'), 'utf-8');
+    expect(cssContent).toMatch(/\.swipeInstructionDesktop\s*\{[^}]*display:\s*inline/);
+    expect(cssContent).toMatch(/\.swipeInstructionMobile\s*\{[^}]*display:\s*none/);
+    expect(cssContent).toMatch(/@media\s*\(hover:\s*none\),\s*\(pointer:\s*coarse\),\s*\(max-width:\s*768px\)/);
+  });
+
   it('progress only advances on Good and never decreases', async () => {
     renderComponent();
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
@@ -352,6 +376,31 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       expect(await screen.findByText('Story text')).toBeInTheDocument();
       expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(20);
       expect(localStorage.getItem('srs_session_state')).toBeNull();
+    });
+
+    it('renders checkpoint action buttons with matching sizing classes and CSS rules', async () => {
+      renderComponent();
+      for (let i = 0; i < 20; i++) {
+        await rateGood(i);
+      }
+
+      await screen.findByText('20 cards done');
+      const keepGoingBtn = screen.getByRole('button', { name: /keep going/i });
+      const finishBtn = screen.getByRole('button', { name: /finish for today/i });
+
+      expect(keepGoingBtn).toHaveClass('activePracticeButton');
+      expect(finishBtn).toHaveClass('refreshButton');
+
+      const cssContent = fs.readFileSync(path.resolve(__dirname, 'Flashcards.module.css'), 'utf-8');
+      const primaryRule = cssContent.match(/\.activePracticeButton\s*\{([^}]*)\}/)?.[1] ?? '';
+      const secondaryRule = cssContent.match(/\.refreshButton\s*\{([^}]*)\}/)?.[1] ?? '';
+
+      for (const rule of [primaryRule, secondaryRule]) {
+        expect(rule).toMatch(/width:\s*100%/);
+        expect(rule).toMatch(/max-width:\s*340px/);
+        expect(rule).toMatch(/padding:\s*0\.85rem\s+1\.75rem/);
+        expect(rule).toMatch(/border:\s*1px\s+solid/);
+      }
     });
   });
 
@@ -608,6 +657,77 @@ describe('Flashcards SRS Session Queue Invariants', () => {
         delete (DictionaryService as any).fetchDictionaryResources;
         delete (DictionaryService as any).fetchDictionaryCategories;
       }
+    });
+  });
+
+  describe('2-Word Sentence mode', () => {
+    it('always opens in Swipe cards mode even if sentence_pair was previously saved or used', async () => {
+      localStorage.setItem('srs_study_mode', 'sentence_pair');
+
+      const { unmount } = renderComponent();
+      await screen.findByRole('heading', { level: 1, name: 'tenure' });
+
+      expect(screen.getByRole('button', { name: /Swipe cards/i })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: /2-Word Sentence/i })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByTestId('sentence-pair-workspace')).not.toBeInTheDocument();
+
+      // Switch to 2-Word Sentence mode during the session
+      fireEvent.click(screen.getByRole('button', { name: /2-Word Sentence/i }));
+      expect(await screen.findByTestId('sentence-pair-workspace')).toBeInTheDocument();
+
+      // Re-opening the learning page must default to Swipe cards again
+      unmount();
+      renderComponent();
+      await screen.findByRole('heading', { level: 1, name: 'tenure' });
+      expect(screen.getByRole('button', { name: /Swipe cards/i })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: /2-Word Sentence/i })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByTestId('sentence-pair-workspace')).not.toBeInTheDocument();
+    });
+
+    it('switches to 2-Word Sentence mode, evaluates both words with AI, and grades both cards in FSRS', async () => {
+      (DictionaryService.evaluateSentencePair as jest.Mock).mockResolvedValueOnce({
+        is_correct: true,
+        status: 'natural',
+        feedback: 'Both words are used accurately!',
+        improved_version: 'Getting tenure was pure serendipity.',
+        missing_words: [],
+        word_checks: [
+          { word: 'tenure', used: true, accurate: true },
+          { word: 'serendipity', used: true, accurate: true },
+        ],
+      });
+
+      renderComponent();
+      await screen.findByRole('heading', { level: 1, name: 'tenure' });
+
+      // Switch to 2-Word Sentence mode
+      fireEvent.click(screen.getByRole('button', { name: /2-Word Sentence/i }));
+
+      expect(await screen.findByTestId('sentence-pair-workspace')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'tenure' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'serendipity' })).toBeInTheDocument();
+
+      // Typing '1' or '2' inside the sentence input must NOT trigger swipe hotkeys
+      const input = screen.getByLabelText(/Write one sentence using both words/i);
+      fireEvent.keyDown(input, { key: '1' });
+      fireEvent.keyDown(input, { key: '2' });
+      expect(DictionaryService.reviewCard2Button).not.toHaveBeenCalled();
+
+      fireEvent.change(input, {
+        target: { value: 'Getting tenure was pure serendipity.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Check with AI/i }));
+
+      const nextPairBtn = await screen.findByRole('button', { name: /Next pair/i });
+      fireEvent.click(nextPairBtn);
+
+      await waitFor(() => {
+        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', expect.any(Number));
+        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number));
+      });
+
+      // Both cards completed -> advances cleanly to post-session story stage
+      expect(await screen.findByText('Story text')).toBeInTheDocument();
     });
   });
 });

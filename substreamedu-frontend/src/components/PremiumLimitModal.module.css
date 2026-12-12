@@ -11,13 +11,13 @@
     height: 60px;
     margin-bottom: 18px;
     border-radius: 16px;
-    background-color: var(--color-surface-elevated, #eae7e1);
+    background-color: var(--color-surface-elevated);
     border: 1px solid var(--color-hairline, rgba(10, 10, 10, 0.12));
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
 }
 
 .title {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-size: 20px;
     font-weight: 600;
     margin: 0 0 12px 0;
@@ -27,14 +27,14 @@
 }
 
 .description {
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     font-size: 14px;
     line-height: 1.6;
     margin: 0 0 24px 0;
 }
 
 .testimonial {
-    background-color: var(--color-surface-elevated, #eae7e1);
+    background-color: var(--color-surface-elevated);
     border: 1px solid var(--color-hairline, rgba(10, 10, 10, 0.12));
     border-radius: 14px;
     padding: 16px;
@@ -49,8 +49,8 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background-color: var(--color-ink, #0a0a0a);
-    color: var(--color-canvas, #f5f3ef);
+    background-color: var(--color-ink);
+    color: var(--color-canvas);
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -62,14 +62,14 @@
 .quote {
     margin: 0;
     font-size: 13px;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-style: italic;
     line-height: 1.5;
 }
 
 .author {
     font-size: 12px;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     margin-top: 6px;
     display: block;
     font-weight: 500;
@@ -82,9 +82,9 @@
 }
 
 .primaryButton {
-    background-color: var(--color-ink, #0a0a0a);
-    color: var(--color-canvas, #f5f3ef);
-    border: 1px solid var(--color-ink, #0a0a0a);
+    background-color: var(--color-ink);
+    color: var(--color-canvas);
+    border: 1px solid var(--color-ink);
     padding: 0 28px;
     height: 46px;
     font-size: 13.5px;
@@ -98,7 +98,7 @@
 
 .secondaryButton {
     background-color: transparent;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     border: 1px solid var(--color-hairline-strong, rgba(10, 10, 10, 0.3));
     padding: 0 28px;
     height: 46px;
@@ -117,8 +117,8 @@
     }
 
     .secondaryButton:hover {
-        background-color: var(--color-surface-elevated, #eae7e1);
-        border-color: var(--color-ink, #0a0a0a);
+        background-color: var(--color-surface-elevated);
+        border-color: var(--color-ink);
     }
 }
 

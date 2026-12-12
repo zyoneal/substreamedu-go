@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusNotification } from '../VideoPage/components/StatusNotification';
 import { SubtitleService } from '../../services/SubtitleService';
-import { Trash2, Clipboard, Sparkles } from 'lucide-react';
+import { Trash2, Clipboard, Lightbulb } from 'lucide-react';
 import styles from './TextPasteHighlighter.module.css';
 import { DictionaryService } from '../../services/DictionaryService';
 import { AuthService } from '../../services/AuthService';
@@ -1070,7 +1070,7 @@ const TextPasteHighlighter: React.FC = () => {
                 {/* Unified Apple-Style AI & Action Toolbar */}
                 <div className={styles.controlBar}>
                     <div className={styles.topicInputWrapper}>
-                        <Sparkles size={14} className={styles.topicIcon} />
+                        <Lightbulb size={14} className={styles.topicIcon} />
                         <input
                             type="text"
                             className={styles.topicInput}
@@ -1192,17 +1192,15 @@ const TextPasteHighlighter: React.FC = () => {
                         type="button"
                         onClick={() => setShowLanguageOverlay(false)}
                         style={{
-                            background: '#0a0a0a',
-                            color: '#f5f3ef',
+                            background: 'var(--color-primary)',
+                            color: 'var(--color-on-primary)',
                             border: 'none',
-                            borderRadius: '9999px',
-                            padding: '10px 28px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            letterSpacing: '0.14em',
-                            textTransform: 'uppercase',
+                            borderRadius: 'var(--rounded-md)',
+                            padding: '10px 24px',
+                            fontSize: '14px',
+                            fontWeight: 500,
                             cursor: 'pointer',
-                            fontFamily: "var(--font-display, 'e-Ukraine', sans-serif)"
+                            fontFamily: 'var(--font-sans)'
                         }}
                     >
                         OK

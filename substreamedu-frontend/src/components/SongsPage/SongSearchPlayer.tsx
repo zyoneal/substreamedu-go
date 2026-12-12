@@ -370,7 +370,7 @@ export default function SongSearchPlayer() {
                 debugError('Error status:', error.response?.status);
                 debugError('Error data:', error.response?.data);
             }
-            setLyrics('An error occurred while searching for the song');
+            setLyrics('Could not search for this song. Check your connection and try again.');
             setTrack(null);
         } finally {
             setLoading(false);
@@ -1091,7 +1091,7 @@ export default function SongSearchPlayer() {
                                     onPaste={(e) => e.preventDefault()}
                                     onCut={(e) => e.preventDefault()}
                                     onDrop={(e) => e.preventDefault()}
-                                    style={{ outline: 'none', cursor: 'text', userSelect: 'text', WebkitUserSelect: 'text' }}
+                                    style={{ cursor: 'text', userSelect: 'text', WebkitUserSelect: 'text' }}
                                 >
                                     <div
                                         className={styles.lyrics}

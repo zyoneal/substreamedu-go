@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useContext, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SubtitleService } from '../../services/SubtitleService';
 import { AuthService } from '../../services/AuthService';
 import { AuthContext } from '../../store/AuthContext';
@@ -23,6 +23,7 @@ import Upload from 'lucide-react/dist/esm/icons/upload';
 import Cloud from 'lucide-react/dist/esm/icons/cloud';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
 import Play from 'lucide-react/dist/esm/icons/play';
+import { ArrowLeft, Users } from 'lucide-react';
 
 import { useRecentVideos, RecentVideo } from '../../hooks/useRecentVideos';
 import { ONBOARDING_PRESETS, DEFAULT_ONBOARDING_PRESET } from '../../constants/onboardingPresets';
@@ -54,6 +55,8 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   usePixzenTheme();
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
+  const targetGroupId = searchParams.get('groupId') || undefined;
+  const targetGroupName = searchParams.get('groupName') || 'Group';
   const { isLoggedIn } = useContext(AuthContext);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const hasAutoLoadedDemoRef = useRef<boolean>(false);
@@ -295,6 +298,20 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
       <div className={styles.ambientGlow} />
       <div className={`${styles.ambientGlow} ${styles.ambientGlowSecond}`} />
       <div className="relative z-10 flex-1 flex flex-col">
+        {targetGroupId && (
+          <div className={styles.groupLessonBanner} role="status">
+            <div className={styles.groupLessonInfo}>
+              <Users size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                <strong>{targetGroupName}</strong> · Saved words and phrases go directly to this group
+              </span>
+            </div>
+            <Link to={`/groups/${targetGroupId}`} className={styles.groupBackLink}>
+              <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+              Back to group
+            </Link>
+          </div>
+        )}
         {videoState.showInfoBlock && (
           <motion.div
             className={styles.contentWrapper}
@@ -376,10 +393,9 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                           const thumbnail = getYouTubeThumbnail(video.videoUrl, video.thumbnailUrl);
 
                           return (
-                            <motion.div 
-                              key={video.id} 
+                            <div
+                              key={video.id}
                               className={styles.videoCardWrapper}
-                              whileHover={{ y: -2 }}
                             >
                               <button
                                 className={styles.videoCard}
@@ -417,7 +433,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                               >
                                 <Trash2 size={15} strokeWidth={2} />
                               </button>
-                            </motion.div>
+                            </div>
                           );
                         })}
                       </div>
@@ -497,6 +513,8 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                   isExtractingSubtitles={videoState.isExtractingSubtitles}
                   onSelectAnotherVideo={handleSelectAnotherVideo}
                   isOnboarding={isOnboarding}
+                  targetGroupId={targetGroupId}
+                  targetGroupName={targetGroupId ? targetGroupName : undefined}
                 />
               </ErrorBoundary>
             </div>

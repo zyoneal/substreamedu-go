@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -74,6 +75,26 @@ func TestAIGeneration_ValidationAndTimeout(t *testing.T) {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
 		c.Request, _ = http.NewRequest("POST", "/practice/evaluate-sentence", bytes.NewBufferString("invalid json"))
+		c.Request.Header.Set("Content-Type", "application/json")
+
+		h.EvaluateSentence(c)
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("EvaluateSentence returns 400 when neither word nor words are supplied", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/practice/evaluate-sentence", bytes.NewBufferString(`{"sentence":"Hello world"}`))
+		c.Request.Header.Set("Content-Type", "application/json")
+
+		h.EvaluateSentence(c)
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("EvaluateSentence returns 400 when more than 5 target words are supplied", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/practice/evaluate-sentence", bytes.NewBufferString(`{"sentence":"a b c d e f","words":[{"word":"a"},{"word":"b"},{"word":"c"},{"word":"d"},{"word":"e"},{"word":"f"}]}`))
 		c.Request.Header.Set("Content-Type", "application/json")
 
 		h.EvaluateSentence(c)

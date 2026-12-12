@@ -1,0 +1,294 @@
+.page {
+    min-height: calc(100dvh - 56px);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    padding: var(--spacing-3xl) var(--spacing-xl) var(--spacing-4xl);
+}
+
+.container {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+}
+
+.emptyCardContent {
+    padding-top: var(--spacing-xl);
+}
+
+/* --- Account Identity & Plan --- */
+
+.accountCardContent {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xl);
+    padding-top: var(--spacing-xl);
+    flex-wrap: wrap;
+}
+
+.accountIdentity {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+    min-width: 0;
+}
+
+.avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--rounded-full);
+    background-color: var(--color-surface-soft);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.accountMeta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.emailRow {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.emailText {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-ink);
+    word-break: break-word;
+}
+
+.planCaption {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-body);
+    line-height: 1.5;
+}
+
+.accountActions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-shrink: 0;
+}
+
+/* --- Usage & Limits --- */
+
+.limitsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-xl);
+}
+
+.limitItem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.limitHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.limitLabel {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-ink);
+}
+
+.limitValue {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--color-body);
+    font-variant-numeric: tabular-nums;
+}
+
+.meter {
+    width: 100%;
+    height: 6px;
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    border-radius: var(--rounded-full);
+    background-color: var(--color-surface-soft);
+    overflow: hidden;
+}
+
+.meter::-webkit-progress-bar {
+    background-color: var(--color-surface-soft);
+    border-radius: var(--rounded-full);
+}
+
+.meterDefault::-webkit-progress-value {
+    background-color: var(--color-ink);
+    border-radius: var(--rounded-full);
+    transition: width var(--duration-normal) var(--ease-out);
+}
+
+.meterDefault::-moz-progress-bar {
+    background-color: var(--color-ink);
+    border-radius: var(--rounded-full);
+}
+
+.meterWarning::-webkit-progress-value {
+    background-color: var(--color-warning);
+    border-radius: var(--rounded-full);
+}
+
+.meterWarning::-moz-progress-bar {
+    background-color: var(--color-warning);
+    border-radius: var(--rounded-full);
+}
+
+.meterDanger::-webkit-progress-value {
+    background-color: var(--color-danger);
+    border-radius: var(--rounded-full);
+}
+
+.meterDanger::-moz-progress-bar {
+    background-color: var(--color-danger);
+    border-radius: var(--rounded-full);
+}
+
+/* --- Promo Code --- */
+
+.titleWithIcon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.premiumActiveNote {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 14px;
+    color: var(--color-success);
+}
+
+.promoForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.promoInputGroup {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    max-width: 440px;
+}
+
+.promoInputWrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.promoClear {
+    position: absolute;
+    right: var(--spacing-xs);
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: var(--rounded-sm);
+    background: transparent;
+    color: var(--color-mute);
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
+}
+
+.promoClear:hover {
+    color: var(--color-ink);
+    background-color: var(--color-surface-hover);
+}
+
+.promoClear:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+.promoSubmit {
+    height: 40px;
+    padding: 0 var(--spacing-lg);
+    border-radius: var(--rounded-md);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    border: 1px solid var(--color-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.promoSubmit:hover {
+    background-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+}
+
+.feedbackSuccess,
+.feedbackError {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.feedbackSuccess {
+    color: var(--color-success);
+}
+
+.feedbackError {
+    color: var(--color-danger);
+}
+
+@media (max-width: 768px) {
+    .page {
+        padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-3xl);
+    }
+
+    .limitsGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .accountCardContent {
+        align-items: flex-start;
+    }
+
+    .promoInputGroup {
+        max-width: 100%;
+    }
+}
+
+.profileGroupsList {
+    margin-top: var(--spacing-md);
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid var(--color-hairline);
+}

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
 import Eye from 'lucide-react/dist/esm/icons/eye';
 import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
@@ -196,7 +196,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                             title="Grammar in this Video"
                             aria-label="Grammar in this Video"
                         >
-                            <Sparkles size={20} />
+                            <Lightbulb size={20} />
                         </button>
                         {!isMobile && (
                             <button

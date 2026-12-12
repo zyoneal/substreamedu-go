@@ -108,9 +108,9 @@ const TelegramBotPage: React.FC = () => {
                             </div>
                             <div className={styles.statDivider} aria-hidden="true" />
                             <div className={styles.statItem}>
-                                <div className={styles.statNumber}>100%</div>
+                                <div className={styles.statNumber}>FSRS</div>
                                 <div className={styles.statLabel}>
-                                    <FormattedMessage id="telegramBotPage.stats.personal" defaultMessage="personal" />
+                                    <FormattedMessage id="telegramBotPage.stats.personal" defaultMessage="your dictionary" />
                                 </div>
                             </div>
                         </div>

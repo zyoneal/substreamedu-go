@@ -5,7 +5,7 @@ import {
   RotateCcw,
   Volume2,
   Maximize,
-  Sparkles,
+  Lightbulb,
   Eye,
   EyeOff,
   Check,
@@ -83,12 +83,19 @@ export const HeroCinemaPlayer: React.FC = () => {
         <div className={styles.videoContainer}>
           {/* Authentic Cinematic Backdrop with smooth film grading */}
           <div className={styles.sceneBackdropWrapper}>
-            <img
-              key={scene.id}
-              src={scene.imageSrc}
-              alt={scene.title}
-              className={`${styles.sceneBackdropImage} ${isPlaying ? styles.sceneImagePlaying : styles.sceneImagePaused}`}
-            />
+            <picture>
+              <source srcSet={scene.imageSrc.replace(/\.jpg$/i, '.webp')} type="image/webp" />
+              <img
+                key={scene.id}
+                src={scene.imageSrc}
+                alt={scene.title}
+                width={1028}
+                height={574}
+                fetchPriority="high"
+                decoding="async"
+                className={`${styles.sceneBackdropImage} ${isPlaying ? styles.sceneImagePlaying : styles.sceneImagePaused}`}
+              />
+            </picture>
             <div className={styles.videoVignette} aria-hidden="true" />
           </div>
 
@@ -110,7 +117,7 @@ export const HeroCinemaPlayer: React.FC = () => {
                 aria-label="Grammar in this Video"
                 aria-pressed={showGrammar}
               >
-                <Sparkles size={15} />
+                <Lightbulb size={15} />
               </button>
 
               <button
@@ -129,7 +136,7 @@ export const HeroCinemaPlayer: React.FC = () => {
                 type="button"
                 className={`${styles.quickPillButton} ${blurSubtitles ? styles.activePill : ''}`}
                 onClick={() => setBlurSubtitles((prev) => !prev)}
-                aria-label={blurSubtitles ? 'Subtitle blurred' : 'Subtitle revealed'}
+                aria-label={blurSubtitles ? 'Blur subtitles (active)' : 'Blur subtitles'}
                 aria-pressed={blurSubtitles}
                 title={blurSubtitles ? 'Subtitles blurred (Listening practice active)' : 'Blur subtitles'}
               >
@@ -142,7 +149,7 @@ export const HeroCinemaPlayer: React.FC = () => {
                 className={`${styles.quickPillButton} ${delayActive ? styles.activePill : ''}`}
                 onClick={() => setDelayActive((prev) => !prev)}
                 title="Delay subtitles by 2s (Listening practice)"
-                aria-label="Toggle subtitle delay"
+                aria-label={delayActive ? '-2s subtitle delay (active)' : 'Delay subtitles by 2 seconds'}
                 aria-pressed={delayActive}
               >
                 {delayActive ? '-2s' : 'Delay'}
@@ -154,10 +161,10 @@ export const HeroCinemaPlayer: React.FC = () => {
                 className={`${styles.quickPillButton} ${repeatActive ? styles.activePill : ''}`}
                 onClick={() => setRepeatActive((prev) => !prev)}
                 title="Repeat current subtitle 3 times"
-                aria-label="Repeat subtitle 3 times"
+                aria-label="3x repeat current subtitle"
                 aria-pressed={repeatActive}
               >
-                <RotateCcw size={11} />
+                <RotateCcw size={11} aria-hidden="true" />
                 <span>3x</span>
               </button>
             </div>
@@ -169,7 +176,7 @@ export const HeroCinemaPlayer: React.FC = () => {
               <div className={styles.popoverArrow} aria-hidden="true" />
 
               <div className={styles.selectedTextRow}>
-                <h3 className={styles.selectedText}>{scene.highlightWord}</h3>
+                <p className={styles.selectedText}>{scene.highlightWord}</p>
                 <span className={styles.transcription}>[{scene.phonetics}]</span>
               </div>
 
@@ -184,7 +191,7 @@ export const HeroCinemaPlayer: React.FC = () => {
                   type="button"
                   className={`${styles.saveButton} ${isSaved ? styles.saveButtonSaved : ''}`}
                   onClick={handleSaveToggle}
-                  aria-label={isSaved ? 'Word saved to dictionary' : 'Add word to dictionary'}
+                  aria-label={isSaved ? 'SAVED to dictionary' : 'SAVE word to dictionary'}
                   title={isSaved ? 'Saved to dictionary' : 'Add to dictionary'}
                 >
                   <span>{isSaved ? 'SAVED' : 'SAVE'}</span>
@@ -224,7 +231,7 @@ export const HeroCinemaPlayer: React.FC = () => {
                 {showGrammar && (
                   <div className={styles.grammarBadge} role="status" aria-label="Grammar Spotlight">
                     <span className={styles.grammarBadgeIconWrapper}>
-                      <Sparkles size={9} className={styles.grammarBadgeIcon} />
+                      <Lightbulb size={9} className={styles.grammarBadgeIcon} />
                     </span>
                     <span className={styles.grammarBadgeLabel}>{scene.grammarLabel}</span>
                     <span className={styles.grammarBadgeCefr}>{scene.cefr}</span>
@@ -243,7 +250,7 @@ export const HeroCinemaPlayer: React.FC = () => {
                   }}
                   role="button"
                   tabIndex={0}
-                  aria-label="Toggle subtitle blur"
+                  aria-pressed={!blurSubtitles}
                   title={blurSubtitles ? 'Click or hover to reveal' : ''}
                 >
                   <span className={styles.blurredContext}>{scene.spokenPrefix}</span>
@@ -259,8 +266,8 @@ export const HeroCinemaPlayer: React.FC = () => {
                     >
                       <path
                         d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"
-                        fill="#ffffff"
-                        stroke="#000000"
+                        fill="var(--color-on-primary)"
+                        stroke="var(--color-primary)"
                         strokeWidth="1.5"
                       />
                     </svg>
@@ -288,7 +295,15 @@ export const HeroCinemaPlayer: React.FC = () => {
 
             <div className={styles.timeCurrent}>{scene.timestamp}</div>
 
-            <div className={styles.seekBarWrapper} role="slider" aria-label="Timeline scrubber">
+            <div
+              className={styles.seekBarWrapper}
+              role="slider"
+              tabIndex={0}
+              aria-label="Timeline scrubber"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={scene.progressPercent}
+            >
               <div className={styles.seekBar}>
                 <div
                   className={styles.seekBarProgress}

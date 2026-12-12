@@ -1,65 +1,66 @@
+/* ==========================================================================
+   RECOMMENDED CHANNELS — Flat Hairline Chips ("Quiet Instrument")
+   Spec 107 Workstream A: zero raw #hex, zero hover lifts, zero shadows.
+   ========================================================================== */
+
 .section {
-    width: 100%;
-    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
 }
 
 .sectionTitle {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
-    font-weight: 700;
-    font-size: 17px;
-    line-height: 1.3;
-    color: var(--color-ink, #0a0a0a);
-    margin: 0 0 14px 0;
-    text-align: left;
-    letter-spacing: -0.02em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-ink);
 }
 
 .channelList {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 14px;
-    width: 100%;
-    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
 }
 
 .channelLink {
-    display: flex;
-    flex-direction: row;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 18px;
+    gap: var(--spacing-sm);
+    height: 40px;
+    padding: 0 var(--spacing-md);
+    border-radius: var(--rounded-md);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
     text-decoration: none;
-    color: inherit;
-    background: var(--color-surface-elevated, #eae7e1);
-    border: 1px solid var(--color-border-hairline, rgba(10, 10, 10, 0.12));
-    border-radius: 16px;
-    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    position: relative;
-    overflow: hidden;
-    box-sizing: border-box;
+    transition: border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
 }
 
-.channelLink:hover {
-    background: var(--color-canvas, #f5f3ef);
-    border-color: var(--color-ink, #0a0a0a);
-    transform: translateY(-1px);
+@media (hover: hover) {
+    .channelLink:hover {
+        border-color: var(--color-hairline-strong);
+        background-color: var(--color-surface-hover);
+    }
 }
 
-.channelLink:active {
-    transform: scale(0.985);
+.channelLink:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
 }
 
 .channelAvatarWrapper {
-    width: 36px;
-    height: 36px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
-    display: flex;
+    background-color: var(--color-surface-soft);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--color-canvas, #f5f3ef);
-    border: 1px solid rgba(10, 10, 10, 0.12);
 }
 
 .channelAvatar {
@@ -70,30 +71,21 @@
 }
 
 .channelAvatarFallback {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-ink);
 }
 
 .channelName {
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
-    font-weight: 600;
-    font-size: 14.5px;
-    line-height: 1.4;
-    color: var(--color-ink, #0a0a0a);
-    margin: 0;
-    letter-spacing: -0.01em;
-    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-ink);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-@media (max-width: 600px) {
-    .channelList {
-        grid-template-columns: 1fr;
+@media (max-width: 640px) {
+    .channelLink {
+        min-height: 44px;
     }
 }

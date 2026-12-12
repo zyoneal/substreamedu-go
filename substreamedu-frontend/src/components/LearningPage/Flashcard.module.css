@@ -35,14 +35,14 @@
     line-height: 1.15;
     font-weight: 700;
     letter-spacing: -0.032em;
-    color: #0a0a0a;
+    color: var(--color-ink);
     margin: 0;
     cursor: pointer;
     transition: color 0.2s ease;
 }
 
 .word:hover {
-    color: #4a4a48;
+    color: var(--color-body);
 }
 
 .transcription {
@@ -50,7 +50,7 @@
     font-size: 13.5px;
     line-height: 18px;
     font-weight: 500;
-    color: #8e8e8e;
+    color: var(--color-mute);
     margin: 0;
 }
 
@@ -60,7 +60,7 @@
     line-height: 1.25;
     font-weight: 600;
     letter-spacing: -0.02em;
-    color: #0a0a0a;
+    color: var(--color-ink);
     margin: 0;
     text-align: center;
 }
@@ -73,9 +73,9 @@
 }
 
 .playButton {
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.12);
-    color: #0a0a0a;
+    color: var(--color-ink);
     width: 40px;
     height: 40px;
     border-radius: 50%;
@@ -88,10 +88,10 @@
 }
 
 .playButton:hover {
-    background: #0a0a0a;
-    border-color: #0a0a0a;
-    color: #f5f3ef;
-    transform: scale(1.05);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-canvas);
+    opacity: 0.92;
 }
 
 .playing {
@@ -99,7 +99,7 @@
 }
 
 .contextGap {
-    color: #8e8e8e;
+    color: var(--color-mute);
     letter-spacing: 2px;
 }
 
@@ -122,8 +122,8 @@
     font-size: 16px;
     line-height: 1.6;
     font-weight: 400;
-    color: #4a4a48;
-    background: #f5f3ef;
+    color: var(--color-body);
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.08);
     border-radius: 12px;
     padding: 14px 20px;
@@ -132,18 +132,15 @@
 }
 
 .contextHighlight {
-    color: #0a0a0a;
-    font-weight: 700;
-    background: rgba(10, 10, 10, 0.08);
-    padding: 2px 5px;
-    border-radius: 4px;
-    cursor: pointer;
-    display: inline-block;
-    transition: transform 0.2s ease;
+    background-color: var(--color-word-highlight-bg);
+    border-bottom: 1px solid var(--color-word-highlight-border);
+    border-radius: 3px;
+    padding: 0 2px;
+    color: var(--color-ink);
 }
 
 .contextHighlight:hover {
-    transform: scale(1.03);
+    opacity: 0.92;
 }
 
 .imageSection {
@@ -167,17 +164,16 @@
 }
 
 .hintText {
-    color: #8e8e8e;
+    color: var(--color-mute);
     font-size: 12px;
     line-height: 18px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    text-transform: uppercase;
-    transition: color 0.2s ease;
+transition: color 0.2s ease;
 }
 
 .revealHint:hover .hintText {
-    color: #0a0a0a;
+    color: var(--color-ink);
 }
 
 @media (max-width: 640px) {
@@ -207,6 +203,10 @@
     margin: 0;
     font-size: 13px;
     line-height: 1.45;
-    color: #4a4a48;
+    color: var(--color-body);
     font-style: italic;
+}
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }

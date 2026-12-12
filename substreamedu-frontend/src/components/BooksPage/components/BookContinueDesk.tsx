@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage } from 'react-intl';
-import { BookOpen, Clock, FileText, ArrowRight, Sparkles, Upload } from 'lucide-react';
+import { ArrowRight, Upload } from 'lucide-react';
 import { Book, CEFRLevel, ReadingProgress } from '../types/book.types';
+import { Badge, Button } from '../../ui';
 import styles from '../css/BooksCatalog.module.css';
 
 interface BookContinueDeskProps {
@@ -35,9 +36,9 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
               .join(' ')
         : book.description;
 
-    const coverStyle: React.CSSProperties = {
-        background: book.coverGradient || 'linear-gradient(135deg, #134e4a 0%, #064e3b 100%)',
-    };
+    const coverStyle: React.CSSProperties = book.coverGradient
+        ? { background: book.coverGradient }
+        : {};
 
     return (
         <section
@@ -47,17 +48,13 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
         >
             <div className={styles.deskLeft}>
                 <div className={styles.deskBookCover} style={coverStyle} aria-hidden="true">
-                    <div className={styles.bookSpineCrease} />
                     <span className={styles.coverEditionStamp}>{book.level}</span>
-                    <div className={styles.coverTypography}>
-                        <span className={styles.coverMiniAuthor}>{book.author}</span>
-                    </div>
+                    <span className={styles.coverMiniAuthor}>{book.author}</span>
                 </div>
 
                 <div className={styles.deskInfo}>
                     <div className={styles.deskMetaRow}>
-                        <span className={styles.deskStatusBadge}>
-                            <Sparkles size={11} />
+                        <Badge variant={isStarted ? 'srs-learning' : 'default'}>
                             {isStarted ? (
                                 <FormattedMessage
                                     id="books.deskContinueBadge"
@@ -69,18 +66,14 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
                                     defaultMessage="Recommended Start"
                                 />
                             )}
-                        </span>
-                        <span className={styles.deskLevelBadge}>
+                        </Badge>
+                        <span className={styles.deskTelemetry}>
                             {book.isCustom
-                                ? 'CUSTOM'
+                                ? 'Custom'
                                 : `${book.level} · ${levelSubtitle(book.level)}`}
-                        </span>
-                        <span className={styles.deskTelemetry}>
-                            <Clock size={12} />
-                            {book.estimatedMinutes}m
-                        </span>
-                        <span className={styles.deskTelemetry}>
-                            <FileText size={12} />
+                            {' · '}
+                            {book.estimatedMinutes} min
+                            {' · '}
                             {book.chapters.length} ch
                         </span>
                     </div>
@@ -93,23 +86,24 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
                     <p className={styles.deskBookAuthor}>{book.author}</p>
 
                     <div className={styles.deskActionRow}>
-                        <Link to={`/books/${book.id}`} className={styles.deskPrimaryBtn}>
-                            <BookOpen size={14} />
-                            <span>
-                                {isStarted ? (
-                                    <FormattedMessage
-                                        id="books.continueReadingBtn"
-                                    defaultMessage="Continue Chapter"
-                                />
-                                ) : (
-                                    <FormattedMessage
-                                        id="books.startReadingBtn"
-                                        defaultMessage="Open Chapter 1"
-                                    />
-                                )}
-                            </span>
-                            <ArrowRight size={14} />
-                        </Link>
+                        <Button asChild variant="accent">
+                            <Link to={`/books/${book.id}`}>
+                                <span>
+                                    {isStarted ? (
+                                        <FormattedMessage
+                                            id="books.continueReadingBtn"
+                                            defaultMessage="Continue Chapter"
+                                        />
+                                    ) : (
+                                        <FormattedMessage
+                                            id="books.startReadingBtn"
+                                            defaultMessage="Open Chapter 1"
+                                        />
+                                    )}
+                                </span>
+                                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                            </Link>
+                        </Button>
 
                         {isStarted ? (
                             <div className={styles.deskProgressInline}>
@@ -124,19 +118,15 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
                                 </span>
                             </div>
                         ) : (
-                            <button
-                                type="button"
-                                onClick={onOpenUpload}
-                                className={styles.deskSecondaryBtn}
-                            >
-                                <Upload size={13} />
+                            <Button type="button" variant="secondary" onClick={onOpenUpload}>
+                                <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
                                 <span>
                                     <FormattedMessage
                                         id="books.uploadOwnEpub"
                                         defaultMessage="Or upload EPUB / TXT"
                                     />
                                 </span>
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </div>
@@ -145,7 +135,7 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
             {currentChapter && (
                 <Link
                     to={`/books/${book.id}`}
-                    className={styles.deskExcerptPage}
+                    className={styles.deskExcerpt}
                     aria-label={`Preview ${currentChapter.title}`}
                 >
                     <div className={styles.excerptHeader}>

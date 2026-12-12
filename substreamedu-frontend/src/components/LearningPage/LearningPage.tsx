@@ -21,7 +21,7 @@ const LearningPage: React.FC = () => {
     };
 
     return (
-        <div className="w-full min-h-screen bg-canvas text-ink pt-[60px] sm:pt-[76px] pb-8 sm:pb-16 relative">
+        <div className="w-full min-h-[calc(100dvh-56px)] bg-canvas text-ink pt-4 sm:pt-6 pb-8 sm:pb-16 relative">
             <div className="pixzenGrain" aria-hidden="true" />
             {activeTab === 'flashcards' ? (
                 <Flashcards onStartActivePractice={handleStartActivePractice} />

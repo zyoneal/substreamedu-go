@@ -1,49 +1,25 @@
 /* ================================================
-   PIXZEN — monochrome editorial theme
-   Scoped to `body.pixzen` (toggled by usePixzenTheme).
+   LIGHT SURFACE — neutral minimal theme rules
+   Core variables are declared in src/styles/tokens.css
+   under `body.pixzen, [data-surface="pixzen"]`.
    ================================================ */
 body.pixzen {
-  --color-canvas: #f5f3ef;
-  --color-surface: #f5f3ef;
-  --color-surface-elevated: #eae7e1;
-  --color-surface-soft: #eae7e1;
-
-  --color-primary: #0a0a0a;
-  --color-on-primary: #f5f3ef;
-
-  --color-ink: #0a0a0a;
-  --color-body: #4a4a48;
-  --color-mute: #8e8e8e;
-
-  --accent: #0a0a0a;
-  --color-accent: #0a0a0a;
-  --accent-hover: #2a2a28;
-  --color-focus-ring: rgba(10, 10, 10, 0.55);
-
-  --color-hairline: rgba(10, 10, 10, 0.12);
-  --color-hairline-strong: rgba(10, 10, 10, 0.3);
-
-  --font-display: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-body: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-
-  background-color: #f5f3ef;
-  color: #0a0a0a;
+  --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-body);
 }
 
-/* Film-grain marker kept in DOM; full-viewport fixed feTurbulence + mix-blend-mode disabled to prevent Windows GPU scroll ghosting/tearing */
+/* Film-grain marker kept in DOM for legacy JSX; permanently disabled */
 .pixzenGrain {
   display: none;
   pointer-events: none;
 }
 
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: hidden; }
-
-body.pixzen [data-testid="modal-backdrop"] {
-  background-color: rgba(245, 243, 239, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* Solid scrim without blur per DESIGN.md §5 */
+body.pixzen [data-testid='modal-backdrop'] {
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-

@@ -26,7 +26,7 @@ const ManifestoReveal: React.FC<ManifestoRevealProps> = ({ text }) => {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         targets,
-        { opacity: 0.14 },
+        { opacity: 0.45 },
         {
           opacity: 1,
           ease: 'power4.out',
@@ -39,7 +39,8 @@ const ManifestoReveal: React.FC<ManifestoRevealProps> = ({ text }) => {
   }, [text]);
 
   return (
-    <p ref={rootRef} className={styles.manifesto} aria-label={text}>
+    <p ref={rootRef} className={styles.manifesto}>
+      <span className="sr-only">{text}</span>
       {words.map((word, i) => (
         <span key={`${word}-${i}`} data-word aria-hidden="true" className={styles.manifestoWord}>
           {word}{' '}

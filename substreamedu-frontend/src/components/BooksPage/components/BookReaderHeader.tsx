@@ -29,7 +29,7 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
         <header className={styles.readerHeader}>
             <div className={styles.headerLeft}>
                 <Link to="/books" className={styles.backLink} aria-label="Back to catalog">
-                    <ArrowLeft size={18} />
+                    <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                 </Link>
                 <div className={styles.headerTitleGroup}>
                     <h1 className={styles.bookHeaderTitle}>{bookTitle}</h1>
@@ -40,25 +40,27 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
             <div className={styles.headerRight}>
                 {/* Font Size Scaling Controls */}
                 <button
+                    type="button"
                     className={styles.fontControlBtn}
                     onClick={() => onChangeFontSize(-2)}
                     disabled={fontSize <= 14}
                     title="Decrease font size"
                     aria-label="Decrease font size"
                 >
-                    <Minus size={13} />
+                    <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
-                <span className="font-mono text-xs text-stone-400 select-none px-1">
+                <span className={styles.fontSizeLabel}>
                     {fontSize}px
                 </span>
                 <button
+                    type="button"
                     className={styles.fontControlBtn}
                     onClick={() => onChangeFontSize(2)}
                     disabled={fontSize >= 26}
                     title="Increase font size"
                     aria-label="Increase font size"
                 >
-                    <Plus size={13} />
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
 
                 {/* Focus Mode Toggle */}
@@ -71,12 +73,13 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
 
                 {/* Table of Contents Drawer Toggle */}
                 <button
+                    type="button"
                     className={styles.headerPillBtn}
                     onClick={onToggleDrawer}
                     title="Table of Contents"
                     aria-label="Table of Contents"
                 >
-                    <List size={16} />
+                    <List size={16} strokeWidth={1.75} aria-hidden="true" />
                     <span className="hidden sm:inline">Chapters</span>
                 </button>
             </div>

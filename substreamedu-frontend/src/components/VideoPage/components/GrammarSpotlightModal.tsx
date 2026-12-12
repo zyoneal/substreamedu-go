@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react';
-import { Sparkles, X, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { Lightbulb, X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { DetectedGrammarPoint, getNativeExplanation } from '../../../utils/grammarDetector';
 import { DictionaryService, AnalyzeGrammarResponse } from '../../../services/DictionaryService';
 import { LanguageContext } from '../../LanguageContext';
@@ -123,13 +123,20 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
   };
 
   return (
-    <div className={styles.backdrop} onClick={onClose} role="dialog" aria-modal="true">
-      <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+    <div
+      className={styles.backdrop}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className={styles.modalCard}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.titleArea}>
             <div className={styles.iconWrapper}>
-              <Sparkles size={18} />
+              <Lightbulb size={18} />
             </div>
             <h3 className={styles.title}>{grammarPoint.name}</h3>
             <span className={styles.cefrPill}>{grammarPoint.cefrLevel}</span>
@@ -225,7 +232,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
             <div className={styles.aiDeepDiveSection}>
               <div className={styles.aiDeepDiveCard}>
                 <div className={styles.aiDeepDiveTitle}>
-                  <Sparkles size={14} />
+                  <Lightbulb size={14} />
                   <span>AI Linguistic Breakdown</span>
                 </div>
                 <p className={styles.aiDeepDiveText}>{deepDiveData.explanation}</p>
@@ -253,7 +260,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} />
+                  <Lightbulb size={16} />
                   <span>AI Breakdown</span>
                 </>
               )}

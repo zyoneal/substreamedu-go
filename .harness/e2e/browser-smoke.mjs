@@ -20,6 +20,10 @@ import path from "node:path";
 
 const BASE_URL = (process.env.BASE_URL || "http://localhost").replace(/\/+$/, "");
 const TIMEOUT_MS = Number(process.env.E2E_BROWSER_TIMEOUT_MS || 15000);
+const CAPTURE_SCREENSHOTS = process.env.CAPTURE_SCREENSHOTS === "true";
+const SCREENSHOT_DIR =
+  process.env.SCREENSHOT_DIR ||
+  path.resolve(path.dirname(new URL(import.meta.url).pathname), "screenshots");
 
 function findChromeBinary() {
   const candidates = [
@@ -240,6 +244,19 @@ async function runRouteCheck(cdp, { id, route, width, height, customCheck }) {
     if (customIssue) issues.push(customIssue);
   }
 
+  if (CAPTURE_SCREENSHOTS) {
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+    const slug = route === "/" ? "home" : route.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "-");
+    const shotPath = path.join(SCREENSHOT_DIR, `${id.toLowerCase()}-${slug}-${width}x${height}.png`);
+    const shot = await cdp.send("Page.captureScreenshot", {
+      format: "png",
+      fromSurface: true,
+    });
+    if (shot?.data) {
+      fs.writeFileSync(shotPath, Buffer.from(shot.data, "base64"));
+    }
+  }
+
   if (issues.length === 0) {
     console.log(`  ✅ [${id}] ${route} (${width}x${height}) — rendered ${metrics.textLen} chars, 0 errors, 0 overflow`);
     return true;
@@ -339,6 +356,31 @@ async function main() {
         route: "/learning",
         width: 1440,
         height: 900,
+      },
+      {
+        id: "UI-07",
+        route: "/ui-kit",
+        width: 1440,
+        height: 900,
+        customCheck: async (client, m) => {
+          if (m.h1Top !== null && m.headerBottom > 0 && m.h1Top < m.headerBottom - 4) {
+            return `fixed header clips <h1> on /ui-kit (h1Top=${m.h1Top} < headerBottom=${m.headerBottom})`;
+          }
+          const panels = await client.evaluate(`({
+            pixzen: !!document.querySelector('[data-testid="surface-panel-pixzen"]'),
+            espresso: !!document.querySelector('[data-testid="surface-panel-espresso"]'),
+          })`);
+          if (!panels.pixzen || !panels.espresso) {
+            return `expected both dual-surface panels on /ui-kit (pixzen=${panels.pixzen}, espresso=${panels.espresso})`;
+          }
+          return null;
+        },
+      },
+      {
+        id: "UI-08",
+        route: "/ui-kit",
+        width: 390,
+        height: 844,
       },
     ];
 

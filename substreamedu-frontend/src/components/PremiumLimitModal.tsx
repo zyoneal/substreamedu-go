@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, BookOpen } from 'lucide-react';
+import { Lightbulb, BookOpen } from 'lucide-react';
 import { Modal } from './ui/modal';
 import { getGuestTranslationLimit } from '../constants/limits';
 import styles from './PremiumLimitModal.module.css';
@@ -20,7 +20,7 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
 
     const messages: Record<string, { title: string; description: string; icon: React.ReactNode; buttonText: string; action: () => void }> = {
         translation: {
-            icon: <Sparkles size={28} strokeWidth={1.75} />,
+            icon: <Lightbulb size={28} strokeWidth={1.75} />,
             title: "You're learning fast!",
             description: "You've translated 100 phrases. Upgrade to Premium to translate unlimited phrases and master this movie.",
             buttonText: 'Upgrade to Premium',
@@ -40,7 +40,7 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
             },
         },
         guest_limit: {
-            icon: <Sparkles size={28} strokeWidth={1.75} />,
+            icon: <Lightbulb size={28} strokeWidth={1.75} />,
             title: `Guest limit reached (${guestLimit}/${guestLimit})`,
             description: `You’ve used all ${guestLimit} free guest highlights! Create a free account in 10 seconds to get full access to 100 translations, save words, and repeat them with our Telegram bot.`,
             buttonText: 'Sign up for free',

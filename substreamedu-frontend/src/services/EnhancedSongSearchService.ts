@@ -66,10 +66,10 @@ export class EnhancedSongSearchService {
 
         try {
             youtubeResults = await YouTubeMusicService.searchMusic(options.query, 20);
-            debugLog(`✅ YouTube search successful: ${youtubeResults.length} results`);
+            debugLog(`YouTube search successful: ${youtubeResults.length} results`);
         } catch (error) {
             if (error instanceof Error && error.message === 'QUOTA_EXCEEDED') {
-                debugWarn('⚠️ YouTube quota exceeded, falling back to Spotify');
+                debugWarn('YouTube quota exceeded, falling back to Spotify');
                 useSpotify = true;
             } else {
                 debugError('YouTube search failed, falling back to Spotify:', error);
@@ -82,7 +82,7 @@ export class EnhancedSongSearchService {
         if (useSpotify || youtubeResults.length === 0) {
             try {
                 spotifyResults = await this.searchSpotify(options.query);
-                debugLog(`✅ Spotify fallback successful: ${spotifyResults.length} results`);
+                debugLog(`Spotify fallback successful: ${spotifyResults.length} results`);
             } catch (error) {
                 debugError('Spotify search also failed:', error);
             }
@@ -157,7 +157,7 @@ export class EnhancedSongSearchService {
 
 
     static async getLyrics(artist: string, title: string): Promise<{ text: string; source: string } | null> {
-        debugLog(`\n=== 🎵 Multi-Source Lyrics Search ===`);
+        debugLog(`\n=== Multi-Source Lyrics Search ===`);
         debugLog(`Song: "${artist}" - "${title}"`);
         const startTime = Date.now();
 

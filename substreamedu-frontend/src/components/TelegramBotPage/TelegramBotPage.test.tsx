@@ -47,6 +47,6 @@ describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
         expect(connectLink).toHaveAttribute('href', 'https://t.me/substreamedu_bot?start=tok-xyz-123');
         expect(screen.getByText('50')).toBeInTheDocument();
         expect(screen.getByText('9:00')).toBeInTheDocument();
-        expect(screen.getByText('100%')).toBeInTheDocument();
+        expect(screen.getByText('FSRS')).toBeInTheDocument();
     });
 });

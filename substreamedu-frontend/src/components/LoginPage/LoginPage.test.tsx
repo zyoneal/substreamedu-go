@@ -44,6 +44,7 @@ describe('LoginPage (Pixzen Editorial)', () => {
 
     expect(document.body.classList.contains('pixzen')).toBe(true);
     expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /sign-in progress/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /get code/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
@@ -54,6 +55,8 @@ describe('LoginPage (Pixzen Editorial)', () => {
 
   it('validates email format and transitions to OTP verification on submit', async () => {
     jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
+    jest.spyOn(AuthService, 'verify').mockResolvedValue(true);
+    jest.spyOn(AuthService, 'getUserId').mockReturnValue('user-1');
     renderLoginPage();
 
     const emailInput = screen.getByLabelText(/email address/i);
@@ -71,11 +74,45 @@ describe('LoginPage (Pixzen Editorial)', () => {
       expect(screen.getByLabelText(/confirmation code/i)).toBeInTheDocument();
     });
 
+    const stepItems = screen.getAllByRole('listitem');
+    expect(stepItems[0]).toHaveAttribute('data-step-state', 'done');
+    expect(stepItems[1]).toHaveAttribute('data-step-state', 'current');
+    expect(stepItems[2]).toHaveAttribute('data-step-state', 'upcoming');
+
     const otpInput = screen.getByLabelText(/confirmation code/i);
     fireEvent.change(otpInput, { target: { value: '48a2916' } });
     expect(otpInput).toHaveValue('482916');
 
     const verifyBtn = screen.getByRole('button', { name: /verify/i });
     expect(verifyBtn).not.toBeDisabled();
+
+    fireEvent.click(verifyBtn);
+
+    await waitFor(() => {
+      expect(AuthService.verify).toHaveBeenCalledWith('learner@substreamedu.com', '482916');
+      expect(stepItems[1]).toHaveAttribute('data-step-state', 'done');
+      expect(stepItems[2]).toHaveAttribute('data-step-state', 'done');
+    });
+  });
+
+  it('allows stepping back to email by clicking the completed first step', async () => {
+    jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
+    renderLoginPage();
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'learner@substreamedu.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /get code/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/confirmation code/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Email' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: /sign-in progress/i })).not.toBeInTheDocument();
+    });
   });
 });

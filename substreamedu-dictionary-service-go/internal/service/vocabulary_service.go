@@ -623,9 +623,11 @@ func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, r
 
 	if imported > 0 {
 		s.learningService.InvalidateCache(ctx, userID)
+		s.invalidateLexemesLightCache(ctx, userID)
 		s.InvalidateSRSStatsCache(ctx, userID)
+		s.invalidateResourceCount(ctx, userID, resourceName)
 		if s.redis != nil {
-			_ = s.EnsureGroupCountsCache(ctx, userID)
+			s.redis.Del(ctx, "groups:"+userID.String())
 		}
 	}
 

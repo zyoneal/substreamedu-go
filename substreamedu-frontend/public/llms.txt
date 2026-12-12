@@ -1,0 +1,23 @@
+# SubStreamEdu
+
+> AI-powered English language learning platform built around active listening with movies, YouTube videos, synchronized song lyrics, interactive subtitle transcripts, graded EPUB/TXT books, and FSRS spaced-repetition flashcards with Telegram daily reviews.
+
+## Core Learning Modes
+
+- [Movies & YouTube Player](https://substreamedu.com/videos): Watch YouTube videos or local movie files (.mp4, .mkv, .srt) with blurred subtitles, 2-second audio delay for active listening, and drag-to-translate phrases in context.
+- [Songs & Synchronized Lyrics](https://substreamedu.com/songs): Learn English idioms and phrasing through real-time synchronized song lyrics with instant contextual translation.
+- [Interactive Subtitle Transcripts](https://substreamedu.com/subtitles): Read full movie and series transcripts as interactive text and highlight idioms or collocations to save to your dictionary.
+- [Graded & Custom Books](https://substreamedu.com/books): Read graded English books or your own local EPUB/TXT files with contextual word and phrase lookup.
+- [Custom & AI Texts](https://substreamedu.com/text-paste): Paste any text or generate CEFR-calibrated (A1-C1) reading exercises tailored to your topic.
+- [Smart FSRS Dictionary](https://substreamedu.com/dictionary): Spaced-repetition vocabulary builder storing pronunciation audio, phonetics, and original scene context.
+- [Pricing & Plans](https://substreamedu.com/subscribe): Free tier (100 translations, 50 saved words), Monthly Premium, and Lifetime access.
+
+## Interactive Demos (No Signup Required)
+
+- [YouTube Interactive Demo](https://substreamedu.com/youtube-demo): Try active listening and phrase highlighting on a live video.
+- [Movies Demo](https://substreamedu.com/movies): Explore subtitle blur and contextual translation on film scenes.
+- [Songs Demo](https://substreamedu.com/songs-demo): Try synchronized lyrics translation.
+- [Subtitles Transcript Demo](https://substreamedu.com/subtitles-demo): Explore interactive transcript reading.
+- [Texts & AI Stories Demo](https://substreamedu.com/texts-demo): Try highlighting phrases in custom texts.
+- [Dictionary Demo](https://substreamedu.com/dictionary-demo): Preview the context-aware vocabulary dictionary.
+- [FSRS Review Demo](https://substreamedu.com/review-demo): Try spaced-repetition flashcard review.

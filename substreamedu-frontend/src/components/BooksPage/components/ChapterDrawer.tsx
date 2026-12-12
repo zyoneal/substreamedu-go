@@ -21,12 +21,17 @@ export const ChapterDrawer: React.FC<ChapterDrawerProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className={styles.drawerOverlay} onClick={onClose}>
-            <aside className={styles.drawerContent} onClick={e => e.stopPropagation()}>
+        <div
+            className={styles.drawerOverlay}
+            onMouseDown={(e) => {
+                if (e.target === e.currentTarget) onClose();
+            }}
+        >
+            <aside className={styles.drawerContent}>
                 <div className={styles.drawerHeader}>
                     <h2 className={styles.drawerTitle}>Table of Contents</h2>
-                    <button className={styles.closeBtn} onClick={onClose} aria-label="Close chapter list">
-                        <X size={18} />
+                    <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close chapter list">
+                        <X size={16} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                 </div>
 
@@ -38,15 +43,16 @@ export const ChapterDrawer: React.FC<ChapterDrawerProps> = ({
                         return (
                             <li key={ch.id}>
                                 <button
+                                    type="button"
                                     className={`${styles.chapterItem} ${isActive ? styles.chapterItemActive : ''}`}
                                     onClick={() => {
                                         onSelectChapter(idx);
                                         onClose();
                                     }}
                                 >
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex items-center justify-between gap-2">
                                         <h3 className={styles.chapterItemTitle}>{ch.title}</h3>
-                                        {isPast && <Check size={14} className="text-emerald-500 flex-shrink-0" />}
+                                        {isPast && <Check size={14} strokeWidth={1.75} className="text-success flex-shrink-0" aria-hidden="true" />}
                                     </div>
                                     <p className={styles.chapterItemWords}>{ch.wordCount.toLocaleString()} words</p>
                                 </button>

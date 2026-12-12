@@ -4,7 +4,7 @@ import {
   Film,
   Play,
   Music,
-  Sparkles,
+  Lightbulb,
   Headphones,
   MousePointer,
   Cpu,
@@ -30,7 +30,7 @@ export const SOURCE_ITEMS: readonly MarqueeItem[] = [
   { label: 'Song lyrics', icon: <Music size={16} strokeWidth={1.75} /> },
   { label: 'Graded books', icon: <BookOpen size={16} strokeWidth={1.75} /> },
   { label: 'Podcasts', icon: <Headphones size={16} strokeWidth={1.75} /> },
-  { label: 'AI stories', icon: <Sparkles size={16} strokeWidth={1.75} /> },
+  { label: 'AI stories', icon: <Lightbulb size={16} strokeWidth={1.75} /> },
   { label: 'Your own texts', icon: <BookmarkCheck size={16} strokeWidth={1.75} /> },
   { label: 'Flashcards', icon: <GraduationCap size={16} strokeWidth={1.75} /> },
 ];
@@ -152,7 +152,7 @@ export const FEATURES: readonly FeatureItem[] = [
   },
   {
     icon: <Film size={20} strokeWidth={1.75} />,
-    title: 'Movies · Songs · Books · AI',
+    title: 'Movies, songs, books, and stories',
     desc: 'YouTube, your own files, synced lyrics, graded EPUB books, or AI stories by level.',
     artifact: (
       <div className={styles.miniFormatsArtifact} data-cursor="action" data-cursor-text="4 Media Formats">
@@ -319,16 +319,67 @@ export function buildFaqItems(intl: IntlShape): FaqItem[] {
 
 export const ORGANIZATION_JSON_LD = {
   '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: 'SubStreamEdu',
-  url: 'https://substreamedu.com',
-  logo: 'https://substreamedu.com/logo512.png',
-  sameAs: ['https://twitter.com/substreamedu', 'https://youtube.com/substreamedu', 'https://t.me/substreamedu'],
-  contactPoint: {
-    '@type': 'ContactPoint',
-    email: 'support@substreamedu.com',
-    contactType: 'customer service',
-  },
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://substreamedu.com/#organization',
+      name: 'SubStreamEdu',
+      url: 'https://substreamedu.com',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://substreamedu.com/logo512.png',
+      },
+      sameAs: [
+        'https://twitter.com/substreamedu',
+        'https://youtube.com/substreamedu',
+        'https://t.me/substreamedu',
+      ],
+      contactPoint: {
+        '@type': 'ContactPoint',
+        email: 'support@substreamedu.com',
+        contactType: 'customer service',
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://substreamedu.com/#website',
+      url: 'https://substreamedu.com/',
+      name: 'SubStreamEdu',
+      publisher: { '@id': 'https://substreamedu.com/#organization' },
+      inLanguage: 'en',
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': 'https://substreamedu.com/#app',
+      name: 'SubStreamEdu',
+      url: 'https://substreamedu.com/',
+      applicationCategory: 'EducationalApplication',
+      operatingSystem: 'Web',
+      description:
+        'AI-powered English learning platform with active listening for movies, YouTube, synchronized song lyrics, graded books, contextual phrase translation, and FSRS spaced-repetition flashcards.',
+      publisher: { '@id': 'https://substreamedu.com/#organization' },
+      offers: [
+        {
+          '@type': 'Offer',
+          name: 'Free',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Premium Monthly',
+          price: '10',
+          priceCurrency: 'USD',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Lifetime',
+          price: '100',
+          priceCurrency: 'USD',
+        },
+      ],
+    },
+  ],
 };
 
 export const FAQ_JSON_LD = {

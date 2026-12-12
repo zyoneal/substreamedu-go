@@ -254,7 +254,12 @@ export const OtpCodeInput: React.FC<OtpCodeInputProps> = ({
         <div
             ref={containerRef}
             className={`${styles.otpBoxes} ${hasError ? styles.inputShake : ''}`}
-            onClick={() => inputRef.current?.focus()}
+            onMouseDown={(e) => {
+                if (e.target !== inputRef.current) {
+                    e.preventDefault();
+                    inputRef.current?.focus();
+                }
+            }}
         >
             {Array.from({ length: BOX_COUNT }, (_, i) => (
                 <div

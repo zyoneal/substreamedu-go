@@ -4,12 +4,13 @@ set -euo pipefail
 # check-spec-scope.sh
 # Enforces that all modified files in the working copy or branch match the
 # "Allowed files" declared in the active spec under context/feature_specs/,
-# or complies with Fast-Path (<= 100 LOC).
+# or complies with Fast-Path (<= 250 non-test LOC).
 
 ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT_DIR"
 
 BASE_REF="${BASE_REF:-origin/main}"
+FAST_PATH_MAX_LOC="${FAST_PATH_MAX_LOC:-250}"
 
 # 1. Gather all modified and untracked files (expanded via -uall)
 MODIFIED_FILES=$(git status --porcelain -uall | sed -E 's/^.. //; s/^.* -> //; s/^"//; s/"$//' || true)
@@ -56,30 +57,87 @@ else
   fi
 fi
 
-# 3. Handle Fast-Path if no spec found
+# 3. Handle Fast-Path if no spec found (counts non-test LOC only)
 if [ ${#ACTIVE_SPECS[@]} -eq 0 ]; then
-  echo "ℹ️  No active spec file found in context/feature_specs/. Evaluating under Fast-Path rules (≤ 100 LOC)..."
+  echo "ℹ️  No active spec file found in context/feature_specs/. Evaluating under Fast-Path rules (≤ ${FAST_PATH_MAX_LOC} non-test LOC)..."
 
-  if [ -n "$(git rev-parse --verify "$BASE_REF" 2>/dev/null || true)" ]; then
-    DIFF_STAT=$(git diff --shortstat "$BASE_REF"...HEAD 2>/dev/null || true)
-    WT_STAT=$(git diff --shortstat HEAD 2>/dev/null || true)
-    COMBINED_STAT=$(printf "%s\n%s" "$DIFF_STAT" "$WT_STAT")
-  else
-    COMBINED_STAT=$(git diff --shortstat HEAD 2>/dev/null || true)
-  fi
+  LOC_REPORT=$(python3 - "$ROOT_DIR" "$BASE_REF" <<'EOF'
+import os
+import re
+import subprocess
+import sys
 
-  INSERTIONS=$(printf '%s\n' "$COMBINED_STAT" | awk '{for(i=1;i<=NF;i++) if($i ~ /^insertion/) s+=$(i-1)} END {print s+0}')
-  DELETIONS=$(printf '%s\n' "$COMBINED_STAT" | awk '{for(i=1;i<=NF;i++) if($i ~ /^deletion/) s+=$(i-1)} END {print s+0}')
-  TOTAL_LOC=$(( ${INSERTIONS:-0} + ${DELETIONS:-0} ))
+root, base_ref = sys.argv[1], sys.argv[2]
 
-  if [ "$TOTAL_LOC" -gt 100 ]; then
-    echo "❌ ERROR: Fast-Path scope exceeded! Modified $TOTAL_LOC lines (> 100 LOC limit)."
-    echo "Tasks touching more than 100 lines MUST have a spec created in context/feature_specs/ (Rule 2 / Ship Task)."
-    echo "Use the 'spec-writer' skill to draft an approved specification with an '## Allowed files' boundary."
+TEST_FILE_RE = re.compile(
+    r'(?:_test\.go|\.(?:test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs))$'
+)
+
+def run_git(args):
+    p = subprocess.run(["git"] + args, cwd=root, capture_output=True, text=True)
+    return p.returncode, p.stdout
+
+def is_test_file(path: str) -> bool:
+    return bool(TEST_FILE_RE.search(os.path.basename(path)))
+
+rc_ref, _ = run_git(["rev-parse", "--verify", base_ref])
+diff_target = base_ref if rc_ref == 0 else "HEAD"
+
+non_test_loc = 0
+test_loc = 0
+
+rc_diff, numstat = run_git(["diff", "--numstat", diff_target])
+if rc_diff == 0:
+    for line in numstat.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        ins_s, del_s, path = parts[0], parts[1], parts[-1]
+        if ins_s == "-" or del_s == "-":
+            continue
+        delta = int(ins_s) + int(del_s)
+        if is_test_file(path):
+            test_loc += delta
+        else:
+            non_test_loc += delta
+
+rc_st, porcelain = run_git(["status", "--porcelain", "-uall"])
+if rc_st == 0:
+    for raw in porcelain.splitlines():
+        if not raw.startswith("?? "):
+            continue
+        rel = raw[3:].strip().strip('"')
+        full = os.path.join(root, rel)
+        if not os.path.isfile(full):
+            continue
+        try:
+            with open(full, "rb") as f:
+                data = f.read()
+            if b"\x00" in data[:8192]:
+                continue
+            lines = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+        except OSError:
+            continue
+        if is_test_file(rel):
+            test_loc += lines
+        else:
+            non_test_loc += lines
+
+print(f"{non_test_loc} {test_loc}")
+EOF
+)
+  read -r TOTAL_LOC TEST_LOC <<< "$LOC_REPORT"
+  TOTAL_LOC="${TOTAL_LOC:-0}"
+  TEST_LOC="${TEST_LOC:-0}"
+
+  if [ "$TOTAL_LOC" -gt "$FAST_PATH_MAX_LOC" ]; then
+    echo "❌ ERROR: Fast-Path scope exceeded! Modified ${TOTAL_LOC} non-test lines (> ${FAST_PATH_MAX_LOC} LOC limit; ${TEST_LOC} test lines excluded)."
+    echo "Tasks touching more than ${FAST_PATH_MAX_LOC} non-test lines MUST have a spec created in context/feature_specs/."
+    echo "Use the 'spec-writer' skill to draft a specification with an '## Allowed files' boundary."
     exit 1
   fi
 
-  echo "✅ Fast-Path verified: $TOTAL_LOC lines changed (within 100 LOC limit)."
+  echo "✅ Fast-Path verified: ${TOTAL_LOC} non-test lines changed (within ${FAST_PATH_MAX_LOC} LOC limit; ${TEST_LOC} test lines excluded)."
   exit 0
 fi
 

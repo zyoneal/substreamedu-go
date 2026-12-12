@@ -1,0 +1,198 @@
+/* ==========================================================================
+   SUBSTREAMEDU — CANONICAL DESIGN TOKENS ("Quiet Instrument")
+   Source of truth: DESIGN.md
+   Surfaces:
+     1. Dark / Cinema  (:root, [data-surface="espresso"])
+     2. Light / Default (body.pixzen, [data-surface="pixzen"])
+   Selectors are preserved for routing compatibility (usePixzenTheme).
+   ========================================================================== */
+
+:root,
+[data-surface='espresso'] {
+  color-scheme: dark;
+
+  /* Surfaces (True Neutrals — Dark / Cinema) */
+  --color-canvas: #0a0a0a;
+  --color-surface: #0a0a0a;
+  --color-surface-elevated: #171717;
+  --color-surface-soft: #1a1a1a;
+  --color-surface-hover: #1f1f1f;
+  --color-glass: color-mix(in srgb, var(--color-canvas) 85%, transparent);
+
+  /* Ink & Copy (WCAG AA+ on #0a0a0a and #171717) */
+  --color-ink: #ededed;
+  --color-body: #a1a1a1;
+  --color-mute: #8f8f8f;
+
+  /* Actions & Single Muted Accent (Ochre) */
+  --color-primary: #ededed;
+  --color-on-primary: #0a0a0a;
+  --color-primary-hover: #d4d4d4;
+
+  --accent: #d6a15c;
+  --color-accent: #d6a15c;
+  --color-on-accent: #0a0a0a;
+  --accent-hover: #c58f48;
+  --color-accent-soft: rgba(214, 161, 92, 0.14);
+  --color-focus-ring: #ededed;
+
+  /* Learning Word Highlight (Functional Exception — quiet muted amber tint + hairline) */
+  --color-word-highlight-bg: rgba(214, 161, 92, 0.14);
+  --color-word-highlight-border: rgba(214, 161, 92, 0.48);
+  --color-word-highlight-hover-bg: rgba(214, 161, 92, 0.22);
+
+  /* Duplicate Vocabulary Row Highlight (Quizlet-style soft yellow tint) */
+  --color-duplicate-bg: rgba(250, 204, 21, 0.1);
+  --color-duplicate-hover-bg: rgba(250, 204, 21, 0.16);
+
+  /* Semantic Status & FSRS Tiers */
+  --color-success: #5fb37e;
+  --color-success-soft: rgba(95, 179, 126, 0.14);
+  --color-danger: #ef6b62;
+  --color-danger-soft: rgba(239, 107, 98, 0.14);
+  --color-warning: #d6a15c;
+  --color-warning-soft: rgba(214, 161, 92, 0.14);
+  --color-info: #a1a1a1;
+  --color-info-soft: rgba(255, 255, 255, 0.08);
+
+  /* Hairlines & 3-Level Elevation */
+  --color-hairline: rgba(255, 255, 255, 0.08);
+  --color-hairline-strong: rgba(255, 255, 255, 0.16);
+  --shadow-ring: 0 0 0 1px var(--color-hairline);
+  --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-subtle: var(--shadow-ring);
+  --shadow-elevated: var(--shadow-overlay);
+
+  /* Typography (Self-hosted Geist + Geist Mono) */
+  --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 4px / 8px Spacing Cadence */
+  --spacing-xxs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-xxl: 32px;
+  --spacing-3xl: 48px;
+  --spacing-4xl: 64px;
+  --spacing-section: 96px;
+
+  /* Container Widths */
+  --container-wide: 1200px;
+  --container-text: 720px;
+  --container-reading: 68ch;
+
+  /* Corner Radii (2xl aliased to xl — no oversized pill cards) */
+  --rounded-none: 0px;
+  --rounded-sm: 6px;
+  --rounded-md: 8px;
+  --rounded-lg: 12px;
+  --rounded-xl: 16px;
+  --rounded-2xl: 16px;
+  --rounded-full: 9999px;
+
+  /* Motion Timing & Curves (100–250ms ceiling) */
+  --duration-press: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out-tactile: var(--ease-out);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-cinema: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Z-Index Scale */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-overlay: 200;
+  --z-modal: 300;
+  --z-popover: 400;
+  --z-toast: 500;
+
+  font-size: 100%;
+}
+
+body.pixzen,
+[data-surface='pixzen'] {
+  color-scheme: light;
+
+  /* Surfaces (True Neutrals — Light Default) */
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #fafafa;
+  --color-surface-soft: #f5f5f5;
+  --color-surface-hover: #f2f2f2;
+  --color-glass: color-mix(in srgb, var(--color-canvas) 85%, transparent);
+
+  /* Ink & Copy (WCAG AA+ on #ffffff and #f5f5f5) */
+  --color-ink: #0a0a0a;
+  --color-body: #525252;
+  --color-mute: #6b6b6b;
+
+  /* Actions & Single Muted Accent (Ochre) */
+  --color-primary: #0a0a0a;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #262626;
+
+  --accent: #a34d0a;
+  --color-accent: #a34d0a;
+  --color-on-accent: #ffffff;
+  --accent-hover: #8a4008;
+  --color-accent-soft: rgba(163, 77, 10, 0.08);
+  --color-focus-ring: #0a0a0a;
+
+  /* Learning Word Highlight (Functional Exception — quiet muted amber tint + hairline) */
+  --color-word-highlight-bg: rgba(163, 77, 10, 0.09);
+  --color-word-highlight-border: rgba(163, 77, 10, 0.42);
+  --color-word-highlight-hover-bg: rgba(163, 77, 10, 0.16);
+
+  /* Duplicate Vocabulary Row Highlight (Quizlet-style soft yellow tint) */
+  --color-duplicate-bg: rgba(254, 240, 138, 0.35);
+  --color-duplicate-hover-bg: rgba(254, 240, 138, 0.52);
+
+  /* Semantic Status & FSRS Tiers */
+  --color-success: #2f7a4b;
+  --color-success-soft: rgba(47, 122, 75, 0.1);
+  --color-danger: #c2342c;
+  --color-danger-soft: rgba(194, 52, 44, 0.1);
+  --color-warning: #a34d0a;
+  --color-warning-soft: rgba(163, 77, 10, 0.08);
+  --color-info: #525252;
+  --color-info-soft: rgba(0, 0, 0, 0.05);
+
+  /* Hairlines & 3-Level Elevation */
+  --color-hairline: rgba(0, 0, 0, 0.08);
+  --color-hairline-strong: rgba(0, 0, 0, 0.16);
+  --shadow-ring: 0 0 0 1px var(--color-hairline);
+  --shadow-overlay: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -8px rgba(0, 0, 0, 0.12);
+  --shadow-subtle: var(--shadow-ring);
+  --shadow-elevated: var(--shadow-overlay);
+}
+
+[data-surface='espresso'],
+[data-surface='pixzen'] {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-surface='espresso'] {
+    --color-hairline: rgba(255, 255, 255, 0.28);
+    --color-hairline-strong: rgba(255, 255, 255, 0.5);
+    --color-mute: #b5b5b5;
+  }
+
+  body.pixzen,
+  [data-surface='pixzen'] {
+    --color-hairline: rgba(0, 0, 0, 0.24);
+    --color-hairline-strong: rgba(0, 0, 0, 0.48);
+    --color-mute: #525252;
+  }
+}

@@ -4,24 +4,97 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/segmentio/kafka-go"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/repository"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/resilience"
+	"github.com/substreamedu/substreamedu-dictionary-service/internal/model"
 	"go.uber.org/zap"
 )
 
-type OutboxProcessor struct {
-	repo	*repository.OutboxRepository
-	writer	*kafka.Writer
-	logger	*zap.Logger
+const (
+	defaultOutboxPollInterval   = 1 * time.Second
+	defaultOutboxBatchSize      = 100
+	defaultOutboxLeaseDuration  = 60 * time.Second
+	defaultOutboxPublishTimeout = 5 * time.Second
+	defaultOutboxMaxRetries     = 10
+	defaultOutboxBaseRetryDelay = 5 * time.Second
+	defaultOutboxMaxRetryDelay  = 10 * time.Minute
+)
+
+// OutboxStore defines the persistence seam required by OutboxProcessor.
+type OutboxStore interface {
+	ClaimPending(ctx context.Context, limit int, leaseDuration time.Duration) ([]model.OutboxEvent, error)
+	MarkProcessed(ctx context.Context, id uuid.UUID) error
+	ScheduleRetry(ctx context.Context, id uuid.UUID, retryCount int, nextRetryAt time.Time, reason string) error
+	MarkDeadLetter(ctx context.Context, id uuid.UUID, reason string) error
+	DeleteProcessedBefore(ctx context.Context, before time.Time) (int64, error)
 }
 
-func NewOutboxProcessor(repo *repository.OutboxRepository, writer *kafka.Writer, logger *zap.Logger) *OutboxProcessor {
-	return &OutboxProcessor{repo: repo, writer: writer, logger: logger}
+// MessageWriter defines the broker publish seam (satisfied by *kafka.Writer).
+type MessageWriter interface {
+	WriteMessages(ctx context.Context, msgs ...kafka.Message) error
+}
+
+type OutboxProcessor struct {
+	repo           OutboxStore
+	writer         MessageWriter
+	logger         *zap.Logger
+	pollInterval   time.Duration
+	batchSize      int
+	leaseDuration  time.Duration
+	publishTimeout time.Duration
+	maxRetries     int
+	baseRetryDelay time.Duration
+	maxRetryDelay  time.Duration
+	now            func() time.Time
+}
+
+// NewOutboxProcessor creates a background outbox dispatcher with default lease and exponential backoff settings.
+func NewOutboxProcessor(repo OutboxStore, writer MessageWriter, logger *zap.Logger) *OutboxProcessor {
+	return &OutboxProcessor{
+		repo:           repo,
+		writer:         writer,
+		logger:         logger,
+		pollInterval:   defaultOutboxPollInterval,
+		batchSize:      defaultOutboxBatchSize,
+		leaseDuration:  defaultOutboxLeaseDuration,
+		publishTimeout: defaultOutboxPublishTimeout,
+		maxRetries:     defaultOutboxMaxRetries,
+		baseRetryDelay: defaultOutboxBaseRetryDelay,
+		maxRetryDelay:  defaultOutboxMaxRetryDelay,
+		now:            func() time.Time { return time.Now().UTC() },
+	}
+}
+
+// CalculateBackoff returns exponential backoff delay (base * 2^(attempt-1)) capped at maxDelay.
+func CalculateBackoff(attempt int, baseDelay, maxDelay time.Duration) time.Duration {
+	if baseDelay <= 0 {
+		baseDelay = defaultOutboxBaseRetryDelay
+	}
+	if maxDelay <= 0 {
+		maxDelay = defaultOutboxMaxRetryDelay
+	}
+	if attempt <= 1 {
+		if baseDelay > maxDelay {
+			return maxDelay
+		}
+		return baseDelay
+	}
+
+	delay := baseDelay
+	for i := 1; i < attempt; i++ {
+		if delay >= maxDelay/2 {
+			return maxDelay
+		}
+		delay *= 2
+	}
+	if delay > maxDelay {
+		return maxDelay
+	}
+	return delay
 }
 
 func (p *OutboxProcessor) Start(ctx context.Context) {
-	ticker := time.NewTicker(5 * time.Second)
+	ticker := time.NewTicker(p.pollInterval)
 	cleanupTicker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 	defer cleanupTicker.Stop()
@@ -33,7 +106,7 @@ func (p *OutboxProcessor) Start(ctx context.Context) {
 		case <-ticker.C:
 			p.processEvents(ctx)
 		case <-cleanupTicker.C:
-			cutoff := time.Now().Add(-7 * 24 * time.Hour)
+			cutoff := p.now().Add(-7 * 24 * time.Hour)
 			deleted, err := p.repo.DeleteProcessedBefore(ctx, cutoff)
 			if err != nil {
 				p.logger.Error("Failed to prune old outbox events", zap.Error(err))
@@ -45,46 +118,74 @@ func (p *OutboxProcessor) Start(ctx context.Context) {
 }
 
 func (p *OutboxProcessor) processEvents(ctx context.Context) {
-	events, err := p.repo.FindPending(ctx)
+	events, err := p.repo.ClaimPending(ctx, p.batchSize, p.leaseDuration)
 	if err != nil {
-		p.logger.Error("Failed to fetch pending outbox events", zap.Error(err))
+		p.logger.Error("Failed to claim pending outbox events", zap.Error(err))
 		return
 	}
 
 	for _, event := range events {
+		if ctx.Err() != nil {
+			return
+		}
+
 		msg := kafka.Message{
-			Topic:	event.Topic,
-			Key:	[]byte(event.AggregateID),
-			Value:	[]byte(event.Payload),
+			Topic: event.Topic,
+			Key:   []byte(event.AggregateID),
+			Value: []byte(event.Payload),
 		}
 
-		retryCfg := resilience.RetryConfig{
-			MaxAttempts:     3,
-			InitialInterval: 100 * time.Millisecond,
-			MaxInterval:     1 * time.Second,
-			Multiplier:      2.0,
-			IsRetryable:     func(err error) bool { return true },
-		}
+		pubCtx, cancel := context.WithTimeout(ctx, p.publishTimeout)
+		writeErr := p.writer.WriteMessages(pubCtx, msg)
+		cancel()
 
-		lastErr := resilience.Retry(ctx, retryCfg, func(opCtx context.Context) error {
-			return p.writer.WriteMessages(opCtx, msg)
-		})
+		if writeErr != nil {
+			nextAttempt := event.RetryCount + 1
+			if nextAttempt >= p.maxRetries {
+				p.logger.Error("Outbox event exhausted retries, routing to DEAD_LETTER",
+					zap.String("eventID", event.ID.String()),
+					zap.String("type", event.Type),
+					zap.Int("attempts", nextAttempt),
+					zap.Error(writeErr),
+				)
+				if dlqErr := p.repo.MarkDeadLetter(ctx, event.ID, writeErr.Error()); dlqErr != nil {
+					p.logger.Error("Failed to mark outbox event as DEAD_LETTER",
+						zap.String("eventID", event.ID.String()),
+						zap.Error(dlqErr),
+					)
+				}
+				continue
+			}
 
-		if lastErr != nil {
-			p.logger.Error("Failed to publish event to Kafka after 3 retries, routing to DEAD_LETTER",
+			delay := CalculateBackoff(nextAttempt, p.baseRetryDelay, p.maxRetryDelay)
+			nextRetryAt := p.now().Add(delay)
+			p.logger.Warn("Outbox publish failed, scheduling delayed retry",
 				zap.String("eventID", event.ID.String()),
-				zap.Error(lastErr),
+				zap.String("type", event.Type),
+				zap.Int("attempt", nextAttempt),
+				zap.Int("maxRetries", p.maxRetries),
+				zap.Duration("retryDelay", delay),
+				zap.Error(writeErr),
 			)
-			if dlqErr := p.repo.MarkDeadLetter(ctx, event.ID, lastErr.Error()); dlqErr != nil {
-				p.logger.Error("Failed to mark outbox event as DEAD_LETTER", zap.String("eventID", event.ID.String()), zap.Error(dlqErr))
+			if retryErr := p.repo.ScheduleRetry(ctx, event.ID, nextAttempt, nextRetryAt, writeErr.Error()); retryErr != nil {
+				p.logger.Error("Failed to schedule outbox retry",
+					zap.String("eventID", event.ID.String()),
+					zap.Error(retryErr),
+				)
 			}
 			continue
 		}
 
 		if err := p.repo.MarkProcessed(ctx, event.ID); err != nil {
-			p.logger.Error("Failed to mark outbox event as processed", zap.String("eventID", event.ID.String()), zap.Error(err))
+			p.logger.Error("Failed to mark outbox event as processed",
+				zap.String("eventID", event.ID.String()),
+				zap.Error(err),
+			)
 		} else {
-			p.logger.Info("Successfully processed outbox event", zap.String("eventID", event.ID.String()), zap.String("type", event.Type))
+			p.logger.Info("Successfully processed outbox event",
+				zap.String("eventID", event.ID.String()),
+				zap.String("type", event.Type),
+			)
 		}
 	}
 }

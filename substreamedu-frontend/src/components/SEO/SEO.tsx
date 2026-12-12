@@ -5,6 +5,7 @@ interface SEOProps {
   title: string;
   description: string;
   canonicalUrl?: string;
+  robots?: string;
   type?: 'website' | 'article' | 'profile';
   image?: string;
   author?: string;
@@ -15,6 +16,7 @@ export const SEO: React.FC<SEOProps> = ({
   title,
   description,
   canonicalUrl,
+  robots = 'index, follow',
   type = 'website',
   image = 'https://substreamedu.com/og-image.png',
   author = 'SubStreamEdu',
@@ -25,9 +27,9 @@ export const SEO: React.FC<SEOProps> = ({
 
   return (
     <Helmet>
-      {}
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
+      <meta name="robots" content={robots} />
       {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
       {}

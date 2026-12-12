@@ -144,3 +144,38 @@ func (h *DictionaryHandler) DeleteLessonPlan(c *gin.Context) {
 		Message: "Lesson deleted successfully",
 	})
 }
+
+func (h *DictionaryHandler) UpdateLessonPlan(c *gin.Context) {
+	if h.lessonRepo == nil {
+		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Lesson repository not initialized"})
+		return
+	}
+
+	userID, ok := h.getUserId(c)
+	if !ok {
+		return
+	}
+
+	lessonID := c.Param("id")
+	if lessonID == "" {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Lesson ID is required"})
+		return
+	}
+
+	var req dto.SaveLessonRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid lesson update payload"})
+		return
+	}
+
+	updated, err := h.lessonRepo.UpdateLesson(c.Request.Context(), lessonID, userID.String(), req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.ApiResponse{
+		Status: "success",
+		Data:   updated,
+	})
+}

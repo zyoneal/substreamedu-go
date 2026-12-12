@@ -2,7 +2,7 @@
     padding: 120px 2rem 4rem;
     max-width: 1280px;
     margin: 0 auto;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     font-family: var(--font-primary, 'e-Ukraine', sans-serif);
 }
 
@@ -18,7 +18,7 @@
 .title {
     font-size: 2.5rem;
     font-weight: 500;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     margin: 0;
     letter-spacing: -0.04em;
     line-height: 1.1;
@@ -28,30 +28,34 @@
     display: flex;
     gap: 0.5rem;
     align-items: center;
-    background: var(--color-surface, #141312);
+    background: var(--color-surface);
     padding: 0.6rem 1.2rem;
     border-radius: 12px;
-    border: 1px solid var(--color-hairline, #282522);
-    transition: all 0.2s ease;
+    border: 1px solid var(--color-hairline);
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .searchContainer:focus-within {
-    border-color: var(--color-hairline-strong, #3d3934);
-    box-shadow: 0 0 0 1px var(--color-hairline-strong, #3d3934);
+    border-color: var(--color-hairline-strong);
+    box-shadow: 0 0 0 1px var(--color-hairline-strong);
 }
 
 .searchInput {
     background: transparent;
     border: none;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     font-size: 0.95rem;
-    outline: none;
     width: 280px;
     font-family: inherit;
 }
 
+.searchInput:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
 .searchInput::placeholder {
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
 }
 
 .filters {
@@ -62,36 +66,35 @@
 
 .filterButton {
     background: transparent;
-    border: 1px solid var(--color-hairline, #282522);
-    color: var(--color-body, #9e988f);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-body);
     padding: 0.6rem 1.2rem;
     border-radius: 12px;
     cursor: pointer;
-    transition: all 0.15s ease-out;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
     font-size: 0.9rem;
     font-weight: 500;
     font-family: inherit;
 }
 
 .filterButton:hover {
-    background: var(--color-surface-elevated, #1a1917);
-    color: var(--color-ink, #ede8e0);
-    border-color: var(--color-hairline-strong, #3d3934);
+    background: var(--color-surface-elevated);
+    color: var(--color-ink);
+    border-color: var(--color-hairline-strong);
 }
 
 .activeFilter {
-    background: var(--color-surface-elevated, #1a1917);
-    color: var(--color-primary, #0045e6);
-    border-color: var(--color-primary, #0045e6);
+    background: var(--color-surface-elevated);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
 }
 
 .filterSelect {
-    background: var(--color-surface, #141312);
-    border: 1px solid var(--color-hairline, #282522);
-    color: var(--color-ink, #ede8e0);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink);
     padding: 0.6rem 2.5rem 0.6rem 1.2rem;
     border-radius: 12px;
-    outline: none;
     cursor: pointer;
     font-size: 0.9rem;
     font-weight: 500;
@@ -101,31 +104,31 @@
     background-repeat: no-repeat;
     background-position: right 1rem top 50%;
     background-size: 0.65rem auto;
-    transition: all 0.15s ease-out;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .filterSelect:focus, .filterSelect:hover {
-    border-color: var(--color-hairline-strong, #3d3934);
-    background-color: var(--color-surface-elevated, #1a1917);
+    border-color: var(--color-hairline-strong);
+    background-color: var(--color-surface-elevated);
 }
 
 .premiumToggle {
     background: transparent;
-    border: 1px solid var(--color-hairline, #282522);
-    color: var(--color-ink, #ede8e0);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink);
     padding: 0.6rem 1.2rem;
     border-radius: 12px;
     cursor: pointer;
     font-size: 0.9rem;
     font-weight: 500;
-    transition: all 0.15s ease-out;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
     display: inline-flex;
     align-items: center;
 }
 
 .premiumToggle:hover {
-    background: var(--color-surface-elevated, #1a1917);
-    border-color: var(--color-hairline-strong, #3d3934);
+    background: var(--color-surface-elevated);
+    border-color: var(--color-hairline-strong);
 }
 
 /* Stats Grid */
@@ -137,35 +140,34 @@
 }
 
 .statCard {
-    background: var(--color-surface, #141312);
-    border: 1px solid var(--color-hairline, #282522);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
     padding: 2rem;
     border-radius: 16px;
-    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
 }
 
 .statLabel {
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     font-size: 0.85rem;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+letter-spacing: 0.05em;
 }
 
 .statValue {
     font-size: 2.75rem;
     font-weight: 500;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     letter-spacing: -0.04em;
     line-height: 1;
 }
 
 .statValue span {
     font-size: 1rem;
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     font-weight: 400;
     letter-spacing: 0;
     margin-left: 0.25rem;
@@ -173,8 +175,8 @@
 
 /* Table Container */
 .tableContainer {
-    background: var(--color-surface, #141312);
-    border: 1px solid var(--color-hairline, #282522);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
     border-radius: 16px;
     overflow: hidden;
     margin-bottom: 2rem;
@@ -186,14 +188,14 @@
     align-items: center;
     height: 300px;
     font-size: 1rem;
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     font-weight: 400;
 }
 
 /* Funnel Section */
 .funnelSection {
-    background: var(--color-surface, #141312);
-    border: 1px solid var(--color-hairline, #282522);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
     border-radius: 16px;
     padding: 2.5rem;
     margin-bottom: 3rem;
@@ -214,7 +216,7 @@
     gap: 1rem;
     font-size: 1.4rem;
     font-weight: 500;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     letter-spacing: -0.02em;
 }
 
@@ -236,9 +238,9 @@
     gap: 0.5rem;
     background: rgba(234, 179, 8, 0.1);
     border: 1px solid rgba(234, 179, 8, 0.2);
-    color: #facc15;
+    color: var(--color-accent);
     padding: 0.4rem 1rem;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 0.85rem;
     font-weight: 500;
 }
@@ -249,9 +251,9 @@
     gap: 0.5rem;
     background: rgba(168, 85, 247, 0.1);
     border: 1px solid rgba(168, 85, 247, 0.2);
-    color: #c084fc;
+    color: var(--color-mute);
     padding: 0.4rem 1rem;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 0.85rem;
     font-weight: 500;
 }
@@ -265,7 +267,7 @@
 
 .funnelCard {
     background: transparent;
-    border: 1px solid var(--color-hairline, #282522);
+    border: 1px solid var(--color-hairline);
     border-radius: 12px;
     padding: 1.5rem;
     display: flex;
@@ -275,24 +277,23 @@
 }
 
 .funnelCard:hover {
-    border-color: var(--color-hairline-strong, #3d3934);
+    border-color: var(--color-hairline-strong);
 }
 
 .funnelCardHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     font-size: 0.8rem;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+letter-spacing: 0.05em;
 }
 
 .funnelCardValue {
     font-size: 2.25rem;
     font-weight: 500;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     line-height: 1;
     letter-spacing: -0.04em;
     font-family: 'JetBrains Mono', monospace;
@@ -300,7 +301,7 @@
 
 .funnelCardRate {
     font-size: 0.85rem;
-    color: var(--color-body, #9e988f);
+    color: var(--color-body);
 }
 
 /* Event Logs inside Funnel */
@@ -311,13 +312,13 @@
     flex-wrap: wrap;
     gap: 1.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid var(--color-hairline, #282522);
+    border-top: 1px solid var(--color-hairline);
 }
 
 .eventsToggleBtn {
     background: transparent;
-    border: 1px solid var(--color-hairline, #282522);
-    color: var(--color-body, #9e988f);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-body);
     padding: 0.6rem 1.2rem;
     border-radius: 12px;
     cursor: pointer;
@@ -326,22 +327,22 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    transition: all 0.15s ease-out;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .eventsToggleBtn:hover {
-    background: var(--color-surface-elevated, #1a1917);
-    color: var(--color-ink, #ede8e0);
-    border-color: var(--color-hairline-strong, #3d3934);
+    background: var(--color-surface-elevated);
+    color: var(--color-ink);
+    border-color: var(--color-hairline-strong);
 }
 
 .eventsTableWrapper {
     margin-top: 2rem;
     max-height: 500px;
     overflow-y: auto;
-    border: 1px solid var(--color-hairline, #282522);
+    border: 1px solid var(--color-hairline);
     border-radius: 12px;
-    background: var(--color-surface, #141312);
+    background: var(--color-surface);
 }
 
 .table {
@@ -352,22 +353,21 @@
 
 .table th {
     padding: 1rem 1.5rem;
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     font-weight: 500;
     font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--color-hairline, #282522);
-    background: var(--color-surface-elevated, #1a1917);
+letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--color-hairline);
+    background: var(--color-surface-elevated);
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: var(--z-raised);
 }
 
 .table td {
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid var(--color-hairline, #282522);
-    color: var(--color-ink, #ede8e0);
+    border-bottom: 1px solid var(--color-hairline);
+    color: var(--color-ink);
     font-weight: 400;
     font-size: 0.95rem;
 }
@@ -384,18 +384,17 @@
     border-radius: 8px;
     font-size: 0.75rem;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+letter-spacing: 0.05em;
 }
 
-.badgeOpenPlayer { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.2); }
-.badgeSelectWord { background: rgba(234, 179, 8, 0.1); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.2); }
-.badgeSaveWord { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
-.badgeSignup { background: rgba(168, 85, 247, 0.1); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.2); }
-.badgeReturnD2 { background: rgba(244, 63, 94, 0.1); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.2); }
-.badgeHintShown { background: rgba(14, 165, 233, 0.1); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.2); }
-.badgeHintDismissed { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); }
-.badgeDefault { background: transparent; color: var(--color-body, #9e988f); border: 1px solid var(--color-hairline, #282522); }
+.badgeOpenPlayer { background: rgba(59, 130, 246, 0.1); color: var(--color-success); border: 1px solid rgba(59, 130, 246, 0.2); }
+.badgeSelectWord { background: rgba(234, 179, 8, 0.1); color: var(--color-accent); border: 1px solid rgba(234, 179, 8, 0.2); }
+.badgeSaveWord { background: rgba(34, 197, 94, 0.1); color: var(--color-success); border: 1px solid rgba(34, 197, 94, 0.2); }
+.badgeSignup { background: rgba(168, 85, 247, 0.1); color: var(--color-mute); border: 1px solid rgba(168, 85, 247, 0.2); }
+.badgeReturnD2 { background: rgba(244, 63, 94, 0.1); color: var(--color-mute); border: 1px solid rgba(244, 63, 94, 0.2); }
+.badgeHintShown { background: rgba(14, 165, 233, 0.1); color: var(--color-success); border: 1px solid rgba(14, 165, 233, 0.2); }
+.badgeHintDismissed { background: rgba(148, 163, 184, 0.1); color: var(--color-mute); border: 1px solid rgba(148, 163, 184, 0.2); }
+.badgeDefault { background: transparent; color: var(--color-body); border: 1px solid var(--color-hairline); }
 
 /* Pagination */
 .pagination {
@@ -408,20 +407,20 @@
 
 .pageButton {
     background: transparent;
-    border: 1px solid var(--color-hairline, #282522);
-    color: var(--color-body, #9e988f);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-body);
     padding: 0.5rem 1rem;
     border-radius: 8px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
     font-weight: 500;
     font-size: 0.9rem;
 }
 
 .pageButton:hover:not(:disabled) {
-    background: var(--color-surface-elevated, #1a1917);
-    color: var(--color-ink, #ede8e0);
-    border-color: var(--color-hairline-strong, #3d3934);
+    background: var(--color-surface-elevated);
+    color: var(--color-ink);
+    border-color: var(--color-hairline-strong);
 }
 
 .pageButton:disabled {
@@ -431,18 +430,18 @@
 }
 
 .activePage {
-    background: var(--color-primary, #0045e6);
-    color: var(--color-on-primary, #ffffff);
-    border-color: var(--color-primary, #0045e6);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
 }
 
 .activePage:hover:not(:disabled) {
-    background: var(--color-primary, #0045e6);
-    border-color: var(--color-primary, #0045e6);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
 }
 
 .dots {
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     padding: 0 0.5rem;
     font-weight: 500;
 }
@@ -455,18 +454,16 @@
     right: 0;
     bottom: 0;
     background: rgba(13, 12, 11, 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    display: flex;
+display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 1000;
+    z-index: var(--z-modal);
     padding: 1rem;
 }
 
 .modal {
-    background: var(--color-surface, #141312);
-    border: 1px solid var(--color-hairline-strong, #3d3934);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline-strong);
     border-radius: 16px;
     padding: 2.5rem;
     width: 540px;
@@ -485,7 +482,7 @@
     margin: 0;
     font-size: 1.5rem;
     font-weight: 500;
-    color: var(--color-ink, #ede8e0);
+    color: var(--color-ink);
     letter-spacing: -0.02em;
     display: flex;
     align-items: center;
@@ -494,7 +491,7 @@
 .closeButton {
     background: transparent;
     border: none;
-    color: var(--color-mute, #666360);
+    color: var(--color-mute);
     width: 32px;
     height: 32px;
     border-radius: 8px;
@@ -502,13 +499,13 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
     padding: 0;
 }
 
 .closeButton:hover {
-    background: var(--color-surface-elevated, #1a1917);
-    color: var(--color-ink, #ede8e0);
+    background: var(--color-surface-elevated);
+    color: var(--color-ink);
 }
 
 @media (max-width: 1024px) {

@@ -7,9 +7,9 @@ Run a structured, isolated review loop between the **Author** (current session) 
 
 ## Core Invariants
 
-1. **Fresh Context**: Spawn the reviewer via `invoke_subagent` (`TypeName: "research"`, `Role: "Isolated Code Reviewer"`). Give it **only**:
+1. **Fresh Context & Shared Retrieval**: Spawn the reviewer via `invoke_subagent` (`TypeName: "research"`, `Role: "Isolated Code Reviewer"`). Give it **only**:
    - The active spec / acceptance criteria (e.g., `context/feature_specs/<N>_*.md`), and
-   - Instructions to inspect `git diff` / `git status` and the touched files.
+   - A compact shared diff summary (`git diff --stat`) plus the diff command (`git diff` / `git diff origin/main...HEAD`). When running multiple read-only passes in parallel (e.g., code review + `security-audit`), reuse the same diff/spec summary so each subagent avoids redundant repo-wide search.
    - **Never** paste the author's reasoning, chat history, or "what I meant to do".
 2. **One Reviewer Per Task/PR**: Reuse the **same** reviewer `conversationId` across all rounds via `send_message` instead of spawning a new subagent on every round.
 3. **Strict Scope ("One Slice")**: The reviewer must judge **only** against the spec's Acceptance Criteria, `AGENTS.md` invariants, and concrete runtime bugs/security/regressions. Do **not** expand scope or suggest unrelated refactors.

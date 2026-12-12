@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, X, Clock, Play, BookOpen } from 'lucide-react';
+import { Lightbulb, X, Clock, Play, BookOpen } from 'lucide-react';
 import { VideoGrammarMatch } from '../../../utils/grammarDetector';
 import styles from './VideoGrammarIndexModal.module.css';
 
@@ -68,13 +68,20 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
   };
 
   return (
-    <div className={styles.backdrop} onClick={onClose} role="dialog" aria-modal="true">
-      <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+    <div
+      className={styles.backdrop}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className={styles.modalCard}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.titleArea}>
             <div className={styles.iconWrapper}>
-              <Sparkles size={19} strokeWidth={2} />
+              <Lightbulb size={19} strokeWidth={2} />
             </div>
             <div className={styles.titleInfo}>
               <span className={styles.eyebrow}>Grammar Discovery</span>

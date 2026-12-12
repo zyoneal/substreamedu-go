@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Volume2, Folder, Edit, Trash2, Clock } from 'lucide-react';
+import { Badge } from '../../ui';
 import { DictionaryItem, getHighlightedParts } from '../utils/dictionaryUtils';
 import { buildVideoJumpUrl, formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import styles from '../DictionaryPage.module.css';
@@ -8,6 +9,7 @@ import styles from '../DictionaryPage.module.css';
 export interface DictionaryWordCardProps {
     word: DictionaryItem;
     index: number;
+    isDuplicate?: boolean;
     onEdit: (word: DictionaryItem) => void;
     onDelete: (resourceName: string, id: number) => void;
     onListen: (text: string) => void;
@@ -16,21 +18,22 @@ export interface DictionaryWordCardProps {
 export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
     word,
     index,
+    isDuplicate = false,
     onEdit,
     onDelete,
     onListen,
 }) => {
     const getMasteryStatus = () => {
         if (word.mastered) {
-            return { label: 'Mastered', className: styles.masteredBadge };
+            return { label: 'Mastered', variant: 'srs-mastered' as const };
         }
         if (word.reviewCount && word.reviewCount > 5) {
-            return { label: 'Advanced', className: styles.advancedBadge };
+            return { label: 'Advanced', variant: 'srs-learning' as const };
         }
         if (word.reviewCount && word.reviewCount > 2) {
-            return { label: 'Reviewing', className: styles.intermediateBadge };
+            return { label: 'Reviewing', variant: 'srs-learning' as const };
         }
-        return { label: 'New', className: styles.beginnerBadge };
+        return { label: 'New', variant: 'srs-new' as const };
     };
 
     const mastery = getMasteryStatus();
@@ -49,7 +52,8 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
     return (
         <article
             key={word.id || `word-${index}`}
-            className={styles.wordCard}
+            className={`${styles.wordCard} ${isDuplicate ? styles.wordCardDuplicate : ''}`.trim()}
+            data-duplicate={isDuplicate ? 'true' : undefined}
         >
             {/* Column 1: Headword, Phonetics, Meaning */}
             <div className={styles.wordPrimaryCol}>
@@ -144,10 +148,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
 
             {/* Column 3: Quiet Mastery Indicator & Ghost Actions */}
             <div className={styles.wordActionsCol}>
-                <span className={`${styles.masteryBadge} ${mastery.className}`}>
-                    <span className={styles.masteryDot} aria-hidden="true" />
-                    <span>{mastery.label}</span>
-                </span>
+                <Badge variant={mastery.variant}>{mastery.label}</Badge>
 
                 <div className={styles.actionButtonsGroup}>
                     <button

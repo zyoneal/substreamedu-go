@@ -15,7 +15,7 @@ export class FreeLyricsService {
             try {
                 if (attempt > 0) {
                     const delay = this.BASE_DELAY * Math.pow(2, attempt - 1);
-                    debugLog(`⏳ Retry attempt ${attempt}/${this.MAX_RETRIES} after ${delay}ms delay...`);
+                    debugLog(`Retry attempt ${attempt}/${this.MAX_RETRIES} after ${delay}ms delay...`);
                     await this.sleep(delay);
                 }
 

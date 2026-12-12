@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useIntl } from 'react-intl';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2, Sparkles, Check, X, ArrowRight, Lightbulb, RotateCcw, PenTool, Layers, BookOpen, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Volume2, SlidersHorizontal, Check, X, ArrowRight, Lightbulb, RotateCcw, PenTool, Layers, BookOpen, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DictionaryService, PracticeExercise, EvaluateSentenceResult } from '../../services/DictionaryService';
 import { LanguageContext } from '../LanguageContext';
 import { useTTS } from '../../hooks/useTTS';
@@ -337,8 +337,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
         return (
             <div className={styles.container}>
                 <div className={styles.exerciseCard} style={{ textAlign: 'center', padding: '3rem' }}>
-                    <Sparkles className="animate-spin text-amber-300 mx-auto mb-4" size={32} />
-                    <p style={{ color: 'var(--color-body, #9e988f)' }}>
+                    <SlidersHorizontal className="animate-spin text-amber-300 mx-auto mb-4" size={32} />
+                    <p style={{ color: 'var(--color-body)' }}>
                         {intl.formatMessage({ id: 'practice.loading', defaultMessage: 'Loading vocabulary exercises...' })}
                     </p>
                 </div>
@@ -351,7 +351,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
         return (
             <div className={styles.container}>
                 <div className={styles.completionContainer}>
-                    <div className={styles.completionIcon} style={{ background: 'rgba(240, 198, 116, 0.15)', color: '#f0c674' }}>
+                    <div className={styles.completionIcon} style={{ background: 'var(--color-accent-soft)', color: 'var(--color-accent)' }}>
                         <BookOpen size={32} />
                     </div>
                     <h2 className={styles.completionTitle}>
@@ -652,12 +652,12 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                     {/* SENTENCE BUILDER MODE */}
                     {activeMode === 'sentence_builder' && currentWordItem && (
                         <div className={styles.builderSection}>
-                            <p style={{ fontSize: '15px', color: 'var(--color-ink, #ede8e0)', lineHeight: '1.5' }}>
+                            <p style={{ fontSize: '15px', color: 'var(--color-ink)', lineHeight: '1.5' }}>
                                 Compose an original sentence using <strong>"{currentWordItem.word}"</strong>. Our AI teacher will check your grammar, naturalness, and vocabulary usage in real time.
                             </p>
 
                             {currentWordItem.translation && (
-                                <div style={{ fontSize: '13px', color: 'var(--color-body, #9e988f)', fontStyle: 'italic' }}>
+                                <div style={{ fontSize: '13px', color: 'var(--color-body)', fontStyle: 'italic' }}>
                                     Meaning: {currentWordItem.translation} {currentWordItem.definition ? `• ${currentWordItem.definition}` : ''}
                                 </div>
                             )}
@@ -679,12 +679,12 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                 >
                                     {isEvaluating ? (
                                         <>
-                                            <Sparkles className="animate-spin" size={16} />
+                                            <SlidersHorizontal className="animate-spin" size={16} />
                                             <span>Evaluating...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <Sparkles size={16} />
+                                            <SlidersHorizontal size={16} />
                                             <span>Check with AI</span>
                                         </>
                                     )}

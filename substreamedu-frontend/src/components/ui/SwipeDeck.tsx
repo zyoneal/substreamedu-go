@@ -458,7 +458,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                     <div
                         ref={backCard2Ref}
                         className={styles.backCard}
-                        style={{ zIndex: 20 }}
+                        style={{ zIndex: 1 }}
                         aria-hidden="true"
                     />
                 )}
@@ -466,7 +466,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                     <div
                         ref={backCard1Ref}
                         className={styles.backCard}
-                        style={{ zIndex: 30 }}
+                        style={{ zIndex: 2 }}
                         aria-hidden="true"
                     />
                 )}

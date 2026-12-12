@@ -12,7 +12,6 @@ import { AuthContext } from './store/AuthContext';
 import { LanguageContext } from "./components/LanguageContext";
 import LoadingPage from "./components/LoadingPage/LoadingPage";
 import { IntlProvider } from 'react-intl';
-import TelegramFloatingButton from './components/ui/TelegramFloatingButton';
 import PremiumLimitModal from './components/PremiumLimitModal';
 import ScrollToTop from './components/ScrollToTop';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
@@ -207,15 +206,13 @@ const App: React.FC = () => {
         return <LoadingPage />;
     }
 
-    const allowedPaths = ['/login', '/', '/demo', '/tt', '/movies', '/dictionary-demo', '/review-demo', '/songs-demo', '/subtitles-demo', '/texts-demo', '/youtube-demo', '/videos', '/dashboard', '/dictionary', '/songs', '/text-paste', '/subtitles', '/subscribe', '/learning'];
+    const allowedPaths = ['/login', '/', '/demo', '/tt', '/movies', '/dictionary-demo', '/review-demo', '/songs-demo', '/subtitles-demo', '/texts-demo', '/youtube-demo', '/videos', '/dashboard', '/dictionary', '/songs', '/text-paste', '/subtitles', '/subscribe', '/learning', '/books', '/ui-kit'];
 
-    if (!isLoggedIn && !allowedPaths.includes(location.pathname) && !location.pathname.startsWith('/dictionary/resources/') && !location.pathname.startsWith('/subtitles/') && !location.pathname.startsWith('/lesson/')) {
+    if (!isLoggedIn && !allowedPaths.includes(location.pathname) && !location.pathname.startsWith('/dictionary/resources/') && !location.pathname.startsWith('/subtitles/') && !location.pathname.startsWith('/lesson/') && !location.pathname.startsWith('/books/')) {
         return <Navigate to="/" />;
     }
 
     const isTiktokPage = location.pathname === '/tt';
-    const isFlashcardsPage = location.pathname === '/learning';
-    const isDictionaryItemsPage = location.pathname.startsWith('/dictionary/resources/');
     const isLoginPage = location.pathname === urls.login;
 
     return (
@@ -225,17 +222,22 @@ const App: React.FC = () => {
                     <LanguageContext.Provider value={languageContextValue}>
                         <IntlProvider locale="en" messages={enMessages}>
                             <PendingSaveHandler isLoggedIn={isLoggedIn} />
-                            <div className="flex flex-col min-h-screen bg-canvas">
+                            <div className="flex flex-col min-h-[100dvh] bg-canvas">
+                                <a
+                                    href="#main-content"
+                                    className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-md focus:bg-ink focus:text-canvas focus:font-medium"
+                                >
+                                    Skip to main content
+                                </a>
                                 <ScrollToTop />
                                 {!isTiktokPage && !isLoginPage && <Header />}
-                                <main className="flex-1 bg-canvas pt-0 pb-0">
+                                <main id="main-content" className="flex-1 bg-canvas pt-0 pb-0">
                                     <div className="min-h-full flex flex-col bg-canvas">
                                         <div className="flex-1 bg-canvas">
                                             <AppRoutes />
                                         </div>
                                     </div>
                                 </main>
-                                {!isTiktokPage && !isFlashcardsPage && !isDictionaryItemsPage && !isLoginPage && <TelegramFloatingButton />}
                             </div>
                         </IntlProvider>
                     </LanguageContext.Provider>

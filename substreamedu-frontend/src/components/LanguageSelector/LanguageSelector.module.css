@@ -16,7 +16,7 @@
 }
 
 .button:hover .currentLang {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     opacity: 0.72;
 }
 
@@ -25,28 +25,28 @@
     font-weight: 600;
     font-size: 15px;
     line-height: 1.2;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     text-align: left;
     transition: color 0.15s ease, opacity 0.15s ease;
     letter-spacing: -0.01em;
 }
 
 .notSelected {
-    color: #dc2626 !important;
+    color: var(--color-danger) !important;
     /* Red to indicate action needed */
     font-weight: 600;
 }
 
 .notSelectedChevron {
-    color: #dc2626 !important;
+    color: var(--color-danger) !important;
 }
 
 .button:hover .currentLang.notSelected {
-    color: #b91c1c !important;
+    color: var(--color-danger) !important;
 }
 
 .button:hover .chevronIcon.notSelectedChevron {
-    color: #b91c1c !important;
+    color: var(--color-danger) !important;
 }
 
 .chevronWrapper {
@@ -60,12 +60,12 @@
 }
 
 .chevronIcon {
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     transition: color 0.15s ease;
 }
 
 .button:hover .chevronIcon {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
 }
 
 .dropdown {
@@ -73,17 +73,23 @@
     right: 0;
     left: auto;
     top: calc(100% + 8px);
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid #e5e5e5;
-    box-shadow: none;
+    border-radius: var(--rounded-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline-strong);
+    box-shadow: var(--shadow-overlay);
     min-width: 220px;
     width: auto;
     margin: 0;
-    padding: 12px 0;
+    padding: 0 0 6px 0;
     max-height: 400px;
     overflow-y: auto;
-    z-index: 100;
+    z-index: var(--z-sticky);
+}
+
+.dropdownTop {
+    top: auto;
+    bottom: calc(100% + 8px);
+    max-height: 320px;
 }
 
 /* Premium Scrollbar Styles applied to the dropdown */
@@ -107,17 +113,16 @@
 }
 
 .sectionTitle {
-    padding: 12px 20px 8px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #9CA3AF;
-    font-weight: 600;
+    padding: 10px 16px 6px;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    color: var(--color-mute);
+    font-weight: 500;
     font-family: var(--font-body), sans-serif;
     position: sticky;
     top: 0;
-    background: #ffffff;
-    z-index: 1;
+    background: var(--color-surface);
+    z-index: 2;
 }
 
 .list {
@@ -133,43 +138,47 @@
 }
 
 .item {
-    padding: 10px 20px;
-    color: #525252;
+    padding: 8px 16px;
+    color: var(--color-body);
     cursor: pointer;
     font-size: 14px;
-    transition: all 0.15s ease;
+    line-height: 1.4;
+    transition: background-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out);
     border: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     font-family: var(--font-body), sans-serif;
     font-weight: 500;
 }
 
 .item:hover,
-.item:focus {
-    color: #000000;
-    background: rgba(0, 0, 0, 0.03);
-    outline: none;
+.item:focus-visible {
+    color: var(--color-ink);
+    background: var(--color-surface-hover);
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
 }
 
 .item[aria-selected="true"] {
-    color: #000000;
-    background: rgba(0, 0, 0, 0.03);
-    font-weight: 700;
+    color: var(--color-ink);
+    background: var(--color-surface-soft);
+    font-weight: 600;
 }
 
 .checkIcon {
-    display: inline-block;
-    color: #000000;
-    font-weight: 800;
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-ink);
+    flex-shrink: 0;
 }
 
 .divider {
     height: 1px;
-    background: rgba(0, 0, 0, 0.05);
-    margin: 8px 0;
+    background: var(--color-hairline);
+    margin: 4px 0;
 }
 
 @media (max-width: 1400px) {
@@ -198,5 +207,10 @@
     .dropdown {
         left: calc(50% - 110px);
         right: auto;
+    }
+
+    .dropdownTop {
+        right: 0;
+        left: auto;
     }
 }

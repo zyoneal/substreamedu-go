@@ -1052,3 +1052,26 @@
   4. Curated `.agents/skills/` to eliminate duplicate/bloated taste skills.
   5. Established unified `verify.sh` and `make verify` as single Definition of Done.
 - **Consequences**: Context ingestion reduced by >85%; tooling and spec boundaries are machine-enforced; zero git merge conflicts on monolithic progress files.
+
+
+---
+
+## Archived Specs 90–96 (ADR-166 through ADR-172, Archived 2026-12-04 under Spec 100)
+
+- **Spec 96 (ADR-172)**: L3 Skills, Plugins & Workflows Hygiene — purged 21+ MB (~1,000 dead files) from `.agents/` (broken repo clones, Java plugin, duplicates, orphaned workflows), aligned core skills with real paths (`context/feature_specs/`, `./verify.sh`, `./local.sh diag`) and `pgxpool`, synced `skills-lock.json`, and added Check #8 + 3 mutation tests to `check-harness-hygiene.sh` / `test-harness.sh`.
+- **Spec 95 (ADR-171)**: Harness Engineering Hardening, Anti-Entropy & E2E/Observability Loops — archived Specs 51–89, added `check-harness-hygiene.sh`, hardened `devin-pre-exec.sh` for Go/TS/Harness & `.env`/DB blast-radius, wired `.claude/settings.json` & git `pre-commit`, fixed `check-spec-scope.sh` & `check-protected-files.sh`, consolidated `.github/workflows/ci.yml` (`golangci-lint` v2 + `harness-guardrails` + `ci-gate`), and added `./local.sh diag`, `e2e-invariants.json`, `e2e-smoke.sh`, and `test-harness.sh`.
+- **Spec 94 (ADR-170)**: Local VPS Migration & One-Command Mac Runner — added `Caddyfile.local`, `docker-compose.local.yml`, and `local.sh` (Colima boot, sequential BuildKit builds, health checks, backup/restore); migrated all 3 Postgres DBs, `shared_media/`, backups, and `.env` locally with 100% row-count parity.
+- **Spec 93 (ADR-169)**: Teacher Mode / Lesson Studio Quality, Title Sanitization & Authentic Transcript Grounding — fixed `blob:` URL leak in `VideoPlayer.tsx`, added `sanitizeLessonTitle` + stratified full-video subtitle sampling (`LessonService.ts`, `ai_service.go`), and rebuilt algorithmic fallback (`ai_lesson_generator.go`) with proper-noun filtering and dialogue-grounded exercises.
+- **Spec 92 (ADR-168)**: Top-Candidate Spring Motion Components — built and integrated `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, `ReadAlongText`, and spring `TranslationPopover` morphing with `prefers-reduced-motion` and unit tests.
+- **Spec 91 (ADR-167)**: Quick-Win Spring Motion Components — built and integrated `SegmentedControl`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, and spring `LanguageSelector` with zero new dependencies.
+- **Spec 90 (ADR-166)**: Spring-Animated Pagination Dots — built `PaginationDots` (`k=170/520/140`, idle-stopped `rAF`, `prefers-reduced-motion`) and integrated into `HeroCinemaPlayer`.
+
+### ADR-174: Dual-Surface Token Contract, Code-First UI Kit & Anti-Drift Visual Loop (Spec 98)
+- **Status**: Accepted
+- **Decision**: Centralized Espresso (`:root`, `[data-surface="espresso"]`) & Pixzen (`body.pixzen`, `[data-surface="pixzen"]`) tokens in `src/styles/tokens.css`, rebuilt `src/components/ui/` primitives + `/ui-kit`, added `substreamedu-design-scaling`, diff-scoped `check-design-tokens.sh`, and CDP screenshot captures in `browser-smoke.mjs`.
+- **Consequences**: Single live Code UI Kit with machine-enforced zero raw-hex / zero AI-tell drift.
+
+### ADR-173: Context Doc Freshness, Local `golangci-lint` Parity & Headless Browser E2E (Spec 97)
+- **Status**: Accepted
+- **Decision**: Aligned local `golangci-lint` v2 (`--config=../.golangci.yml`), built zero-dependency `.harness/e2e/browser-smoke.mjs` (desktop + mobile live route checks), synced `context/` docs, and filtered Jaeger-off timeouts in `./local.sh diag`.
+- **Consequences**: 1:1 local/CI Go lint parity and fast real-browser smoke validation.

@@ -3,6 +3,7 @@
 
 .deck {
     position: relative;
+    isolation: isolate;
     width: 100%;
     padding-bottom: 28px;
     font-family: var(--font-body, 'e-Ukraine', sans-serif);
@@ -14,7 +15,7 @@
     right: 0;
     top: 0;
     bottom: 28px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border-radius: 20px;
     border: 1px solid rgba(10, 10, 10, 0.11);
     pointer-events: none;
@@ -24,7 +25,7 @@
 
 .topCard {
     position: relative;
-    z-index: 40;
+    z-index: 3;
     width: 100%;
     will-change: transform;
     user-select: none;
@@ -46,8 +47,8 @@
     right: 0;
     top: 0;
     bottom: 28px;
-    z-index: 50;
-    background: #eae7e1;
+    z-index: 4;
+    background: var(--color-surface-elevated);
     border-radius: 20px;
     border: 1px solid rgba(10, 10, 10, 0.14);
     pointer-events: none;
@@ -64,26 +65,25 @@
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 6px 14px;
+padding: 6px 14px;
     border-radius: var(--rounded-full, 9999px);
     opacity: 0;
     pointer-events: none;
-    z-index: 45;
+    z-index: 5;
     will-change: opacity;
 }
 
 .stampRight {
     left: 20px;
-    background: var(--color-success, #22c55e);
-    color: #0a0a0a;
+    background: var(--color-success);
+    color: var(--color-ink);
     transform: rotate(-10deg);
 }
 
 .stampLeft {
     right: 20px;
-    background: #0a0a0a;
-    color: #f5f3ef;
+    background: var(--color-ink);
+    color: var(--color-canvas);
     transform: rotate(10deg);
 }
 
@@ -93,8 +93,7 @@
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
     font-size: 11px;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #8e8e8e;
+color: var(--color-mute);
     user-select: none;
     opacity: 0.85;
 }

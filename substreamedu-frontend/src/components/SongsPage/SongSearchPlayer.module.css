@@ -1,6 +1,6 @@
 /* ==========================================================================
    SUBSTREAMEDU — PIXZEN MONOCHROME EDITORIAL SONG STUDIO (/songs)
-   Warm-White Canvas (#F5F3EF), Soft-Gray Cards (#EAE7E1) & e-Ukraine Typography
+   Warm-White Canvas (var(--color-canvas)), Soft-Gray Cards (var(--color-surface-elevated)) & e-Ukraine Typography
    ========================================================================== */
 
 .container {
@@ -12,9 +12,9 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: var(--color-canvas, #f5f3ef);
+    background: var(--color-canvas);
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     box-sizing: border-box;
     -webkit-font-smoothing: antialiased;
 }
@@ -45,7 +45,7 @@
     font-weight: 700;
     font-size: clamp(28px, 2.6vw, 38px);
     line-height: 1.1;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     letter-spacing: -0.032em;
     margin: 0;
 }
@@ -66,11 +66,11 @@
 .trackInfoCard {
     position: sticky;
     top: 88px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     padding: 24px 26px;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -93,7 +93,7 @@
 }
 
 .trackTitle {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-size: 18px;
     line-height: 1.25;
     font-weight: 700;
@@ -106,7 +106,7 @@
 }
 
 .trackArtist {
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     font-size: 14px;
     line-height: 1.35;
     font-weight: 400;
@@ -121,13 +121,13 @@
     border-radius: 16px;
     overflow: hidden;
     border: 1px solid rgba(10, 10, 10, 0.12);
-    background: #f5f3ef;
+    background: var(--color-canvas);
 }
 
 .playerNotice {
     padding: 12px 14px;
     border-radius: 14px;
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.1);
 }
 
@@ -136,28 +136,28 @@
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     line-height: 1.45;
     margin: 0;
 }
 
 .noticeIcon {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     flex-shrink: 0;
 }
 
 .playerNoticeStrong {
     font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
 }
 
 /* === INTERACTIVE LYRICS CARD === */
 .lyricsCard {
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     padding: 28px 36px;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -178,7 +178,7 @@
     font-size: 19px;
     font-weight: 700;
     letter-spacing: -0.025em;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     margin: 0;
 }
 
@@ -186,14 +186,13 @@
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     font-size: 11px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-mute, #8e8e8e);
+letter-spacing: 0.14em;
+    color: var(--color-mute);
 }
 
 .lyricsContainer {
     padding: 6px 4px;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-size: 17px;
     line-height: 1.95;
     white-space: pre-wrap;
@@ -204,14 +203,14 @@
 
 .lyricsContainer ::selection {
     background: rgba(10, 10, 10, 0.14);
-    color: #0a0a0a;
+    color: var(--color-ink);
 }
 
 .lyrics {
     font-size: 17px;
     line-height: 1.95;
     white-space: pre-wrap;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
 }
 
@@ -219,7 +218,7 @@
 .recommendedSection {
     flex: 1;
     width: 100%;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     padding: 28px;
@@ -242,7 +241,7 @@
     font-size: 19px;
     font-weight: 700;
     letter-spacing: -0.025em;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     margin: 0;
 }
 
@@ -252,9 +251,9 @@
     align-items: center;
     gap: 4px;
     padding: 4px;
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.12);
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
 }
 
 .levelSelectorButton {
@@ -263,7 +262,7 @@
     align-items: center;
     min-width: 46px;
     padding: 6px 14px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -271,7 +270,7 @@
         background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
         color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.15s ease;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     border: 1px solid transparent;
     background: transparent;
     cursor: pointer;
@@ -281,7 +280,7 @@
 }
 
 .levelSelectorButton:hover {
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     background: rgba(10, 10, 10, 0.05);
 }
 
@@ -290,14 +289,14 @@
 }
 
 .levelSelectorButton:focus-visible {
-    outline: 2px solid #0a0a0a;
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
 }
 
 .levelSelectorButtonActive {
-    color: #f5f3ef !important;
-    background: #0a0a0a !important;
-    border-color: #0a0a0a !important;
+    color: var(--color-canvas) !important;
+    background: var(--color-ink) !important;
+    border-color: var(--color-ink) !important;
 }
 
 /* 4-Column Widescreen Song Grid */
@@ -315,7 +314,7 @@
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.1);
     border-radius: 16px;
     cursor: pointer;
@@ -330,9 +329,9 @@
 }
 
 .songItemCard:hover {
-    background: #ffffff;
+    background: var(--color-surface);
     border-color: rgba(10, 10, 10, 0.26);
-    transform: translateY(-2px);
+    transform: translateY(0);
     box-shadow: 0 8px 20px rgba(10, 10, 10, 0.06);
 }
 
@@ -341,13 +340,13 @@
 }
 
 .songItemCard:focus-visible {
-    outline: 2px solid #0a0a0a;
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
 }
 
 .songItemCardActive {
-    background: #ffffff;
-    border-color: #0a0a0a;
+    background: var(--color-surface);
+    border-color: var(--color-ink);
     box-shadow: 0 8px 20px rgba(10, 10, 10, 0.08);
 }
 
@@ -355,12 +354,12 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: #eae7e1;
+    background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     flex-shrink: 0;
     transition:
         background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
@@ -369,14 +368,14 @@
 }
 
 .trackInfoCard .songIconBox {
-    background: #f5f3ef;
+    background: var(--color-canvas);
 }
 
 .songItemCard:hover .songIconBox,
 .songItemCardActive .songIconBox {
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border-color: #0a0a0a;
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    border-color: var(--color-ink);
 }
 
 .songItemMeta {
@@ -391,7 +390,7 @@
     font-size: 14px;
     line-height: 1.3;
     font-weight: 700;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     letter-spacing: -0.01em;
     margin: 0;
@@ -404,7 +403,7 @@
     font-size: 12.5px;
     line-height: 1.35;
     font-weight: 400;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     margin: 0;
     overflow: hidden;
@@ -418,7 +417,7 @@
     justify-content: center;
     align-items: center;
     min-height: 180px;
-    color: var(--color-body, #4a4a48);
+    color: var(--color-body);
     font-size: 15px;
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
 }
@@ -427,34 +426,27 @@
     text-decoration: none;
     cursor: pointer;
     position: relative;
-    transition:
-        background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        border-color 0.2s ease;
-    color: #0a0a0a;
-    font-weight: 600;
-    background: rgba(10, 10, 10, 0.06);
-    border-bottom: 1.5px dashed rgba(10, 10, 10, 0.45);
-    border-radius: 4px;
-    padding: 0 3px;
+    color: inherit;
+    background-color: var(--color-word-highlight-bg);
+    border-bottom: 1px solid var(--color-word-highlight-border);
+    border-radius: 3px;
+    padding: 0 2px;
+    transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .highlightedText:hover {
-    background: #0a0a0a;
-    color: #f5f3ef;
-    border-bottom-color: #0a0a0a;
-    border-radius: 4px;
+    background-color: var(--color-word-highlight-hover-bg);
 }
 
 .wordTooltip {
     position: absolute;
-    background: #0a0a0a;
-    color: #f5f3ef;
+    background: var(--color-ink);
+    color: var(--color-canvas);
     padding: 7px 14px;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     font-size: 12.5px;
     font-weight: 600;
-    z-index: 10000;
+    z-index: var(--z-popover);
     transform: translateX(-50%);
     pointer-events: none;
     white-space: nowrap;
@@ -471,29 +463,28 @@
 
 .languageOverlayText {
     margin: 0 0 20px;
-    color: var(--color-ink, #0a0a0a);
+    color: var(--color-ink);
     font-size: 15px;
     font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
 }
 
 .languageOverlayButton {
     margin-top: 4px;
-    background: #0a0a0a;
-    color: #f5f3ef;
+    background: var(--color-ink);
+    color: var(--color-canvas);
     border: none;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     padding: 10px 28px;
     font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
+letter-spacing: 0.14em;
     font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
     cursor: pointer;
     transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
 .languageOverlayButton:hover {
-    background: #262626;
+    background: var(--color-primary-hover);
 }
 
 /* === RESPONSIVE === */

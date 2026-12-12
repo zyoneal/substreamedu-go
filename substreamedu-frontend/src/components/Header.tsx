@@ -10,18 +10,32 @@ import { FormattedMessage } from 'react-intl';
 import LogOut from 'lucide-react/dist/esm/icons/log-out';
 import MenuIcon from 'lucide-react/dist/esm/icons/menu';
 import X from 'lucide-react/dist/esm/icons/x';
+import { Send, User } from 'lucide-react';
 import LanguageSelector from './LanguageSelector/LanguageSelector';
 import { LanguageContext } from './LanguageContext';
 import { RegionService } from '../services/RegionService';
 import { SUPPORTED_LANGUAGES } from '../constants/languageConfig';
 
+const TELEGRAM_SUPPORT_URL = 'https://t.me/substreamEdu';
+
 const Header = () => {
     const { isLoggedIn, setIsLoggedIn, authorities } = useContext(AuthContext);
     const { isPlayerActive, fluentLanguage, setFluentLanguage } = useContext(LanguageContext);
     const [detectedRegion, setDetectedRegion] = useState<string>('US');
+    const [isScrolled, setIsScrolled] = useState<boolean>(false);
 
     useEffect(() => {
         RegionService.getRegion().then(setDetectedRegion);
+    }, []);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const handleScroll = () => {
+            setIsScrolled(window.scrollY > 4);
+        };
+        handleScroll();
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
     const handleFluentLangSelect = (code: string) => {
@@ -37,6 +51,7 @@ const Header = () => {
             localStorage.setItem('fluentLanguage', code);
         } catch {}
     };
+
     const navigate = useNavigate();
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -114,13 +129,17 @@ const Header = () => {
     const isOnboarding = !onboardingCompleted && new URLSearchParams(location.search).get('onboarding') === 'true';
     const isHomepage = location.pathname === '/';
     const isDashboard = location.pathname === '/dashboard' || (isHomepage && isLoggedIn);
+    const showDesktopTelegramUtility = !isMobileScreen || !isLoggedIn;
 
     return (
         <>
-        <header className={`${styles.header_container} ${!isLoggedIn && isHomepage ? styles.unauthenticatedLanding : ''} backdrop-blur-md bg-canvas/80 border-b border-hairline z-50`}>
+        <header
+            data-scrolled={isScrolled ? 'true' : 'false'}
+            className={`${styles.header_container} ${!isLoggedIn && isHomepage ? styles.unauthenticatedLanding : ''}`.trim()}
+        >
             {isLoggedIn && !isDashboard && !isOnboarding && !isPlayerActive && (
-                <nav className={styles.navigation}>
-                    <ul className="flex items-center gap-1 md:gap-2 m-0 p-0 list-none">
+                <nav className={styles.navigation} aria-label="Primary navigation">
+                    <ul className={styles.navList}>
                         {!isMobileNav ? (
                             <>
                                 <li>
@@ -179,11 +198,17 @@ const Header = () => {
                                         <FormattedMessage id="learning" defaultMessage="Learning" />
                                     </Link>
                                 </li>
-
+                                <li>
+                                    <Link
+                                        to="/groups"
+                                        className={`${styles.navItem} ${location.pathname.startsWith("/groups") ? styles.active : ""}`}
+                                    >
+                                        <FormattedMessage id="groups" defaultMessage="Groups" />
+                                    </Link>
+                                </li>
                                 <li>
                                     <Link
                                         to="/telegramBot"
-
                                         className={`${styles.navItem} ${location.pathname.startsWith("/telegramBot") ? styles.active : ""}`}
                                     >
                                         <FormattedMessage id="telegramChannelMenu" defaultMessage="TelegramBot" />
@@ -203,6 +228,7 @@ const Header = () => {
                         ) : (
                             <li ref={dropdownRef} className={styles.dropdown}>
                                 <button
+                                    type="button"
                                     className={styles.menu}
                                     aria-label="Menu"
                                     aria-expanded={isMobileMenuOpen}
@@ -212,66 +238,73 @@ const Header = () => {
                                     }}
                                 >
                                     {isMobileMenuOpen ? (
-                                        <X size={24} strokeWidth={2.5} />
+                                        <X size={20} strokeWidth={1.75} />
                                     ) : (
-                                        <MenuIcon size={24} strokeWidth={2.5} />
+                                        <MenuIcon size={20} strokeWidth={1.75} />
                                     )}
                                 </button>
                                 {!isMobileScreen && (
                                     <div className={`${styles.dropdownContent} ${isMobileMenuOpen ? styles.showMobileMenu : ''}`}>
                                         <Link
                                             to="/videos"
-                                            className={`${styles.navItem} ${location.pathname === "/videos" ? styles.active : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname === "/videos" ? styles.active : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="videoPlayer" defaultMessage="Video Player" />
                                         </Link>
                                         <Link
                                             to="/songs"
-                                            className={`${styles.navItem} ${location.pathname.startsWith("/songs") ? styles.active : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname.startsWith("/songs") ? styles.active : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="songs" defaultMessage="Songs" />
                                         </Link>
                                         <Link
                                             to="/books"
-                                            className={`${styles.navItem} ${location.pathname.startsWith("/books") ? styles.active : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname.startsWith("/books") ? styles.active : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="booksMenu" defaultMessage="Books" />
                                         </Link>
                                         <Link
                                             to="/text-paste"
-                                            className={`${styles.navItem} ${location.pathname.startsWith("/text-paste") ? styles.active : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname.startsWith("/text-paste") ? styles.active : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="textPaste" defaultMessage="Text" />
                                         </Link>
                                         <Link
                                             to="/subtitles"
-                                            className={`${styles.navItem} ${location.pathname.startsWith("/subtitles") ? styles.active : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname.startsWith("/subtitles") ? styles.active : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="subtitles" defaultMessage="Subtitles" />
                                         </Link>
                                         <Link
                                             to="/dictionary"
-                                            className={`${styles.navItem} ${location.pathname === "/dictionary" || location.pathname.startsWith("/dictionary/resources/") ? styles.active : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname === "/dictionary" || location.pathname.startsWith("/dictionary/resources/") ? styles.active : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="dictionary" defaultMessage="Dictionary" />
                                         </Link>
                                         <Link
                                             to="/learning"
-                                            className={`${styles.navItem} ${location.pathname.startsWith("/learning") ? `${styles.active} ${styles.activeNavItem}` : ""}`}
+                                            className={`${styles.dropdownLink} ${location.pathname.startsWith("/learning") ? `${styles.active} ${styles.activeNavItem}` : ""}`}
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <FormattedMessage id="learning" defaultMessage="Learning" />
                                         </Link>
+                                        <Link
+                                            to="/groups"
+                                            className={`${styles.dropdownLink} ${location.pathname.startsWith("/groups") ? styles.active : ""}`}
+                                            onClick={() => setIsMobileMenuOpen(false)}
+                                        >
+                                            <FormattedMessage id="groups" defaultMessage="Groups" />
+                                        </Link>
                                         <div className={styles.dropdownItem}>
                                             <Link
                                                 to="/telegramBot"
-                                                className={`${styles.navItem} ${location.pathname.startsWith("/telegramBot") ? styles.active : ""}`}
+                                                className={`${styles.dropdownLink} ${location.pathname.startsWith("/telegramBot") ? styles.active : ""}`}
                                                 onClick={() => setIsMobileMenuOpen(false)}
                                             >
                                                 <FormattedMessage id="telegramChannelMenu" defaultMessage="TelegramBot" />
@@ -280,10 +313,19 @@ const Header = () => {
                                         {authorities.includes('SYSTEM_ADMIN') && (
                                             <Link
                                                 to="/admin"
-                                                className={`${styles.navItem} ${location.pathname === "/admin" ? styles.active : ""}`}
+                                                className={`${styles.dropdownLink} ${location.pathname === "/admin" ? styles.active : ""}`}
                                                 onClick={() => setIsMobileMenuOpen(false)}
                                             >
                                                 <FormattedMessage id="admin" defaultMessage="Admin" />
+                                            </Link>
+                                        )}
+                                        {isLoggedIn && (
+                                            <Link
+                                                to="/profile"
+                                                className={`${styles.dropdownLink} ${location.pathname === "/profile" ? styles.active : ""}`}
+                                                onClick={() => setIsMobileMenuOpen(false)}
+                                            >
+                                                <FormattedMessage id="profile" defaultMessage="Profile" />
                                             </Link>
                                         )}
                                         {isLoggedIn && (
@@ -326,6 +368,31 @@ const Header = () => {
                         />
                     </div>
                 )}
+
+                {showDesktopTelegramUtility && (
+                    <a
+                        href={TELEGRAM_SUPPORT_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Telegram support"
+                        title="Telegram support"
+                        className={styles.utilityIconButton}
+                    >
+                        <Send size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                )}
+
+                {isLoggedIn && (
+                    <Link
+                        to="/profile"
+                        aria-label="Profile"
+                        title="Profile"
+                        className={`${styles.utilityIconButton} ${location.pathname === '/profile' ? styles.utilityIconButtonActive : ''} ${location.pathname !== '/dashboard' && location.pathname !== '/' ? styles.desktopOnly : ''}`.trim()}
+                    >
+                        <User size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                )}
+
                 {!isLoggedIn && location.pathname !== '/login' && !['/youtube-demo', '/demo', '/movies'].includes(location.pathname) && (
                     <div className={styles.languageSelectCompact}>
                         <Link to="/login" className={styles.signUpButton}>
@@ -338,6 +405,7 @@ const Header = () => {
                     <div className={`${styles.user_container} ${location.pathname !== '/dashboard' && location.pathname !== '/' ? styles.desktopOnly : ''}`}>
                         <div
                             aria-label="User Logout Button"
+                            title="Log out"
                             tabIndex={0}
                             role="button"
                             className={styles.userProfile}
@@ -350,7 +418,7 @@ const Header = () => {
                             }}
                         >
                             <div className={styles.logoutIconButton}>
-                                <LogOut size={18} strokeWidth={2.5} />
+                                <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
                             </div>
                         </div>
                     </div>
@@ -384,12 +452,12 @@ const Header = () => {
                             initial={{ y: '100%' }}
                             animate={{ y: 0 }}
                             exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+                            transition={{ type: 'spring', bounce: 0, duration: 0.25 }}
                         >
                             <div className={styles.dragHandleContainer}>
                                 <div className={styles.dragHandle} />
                             </div>
-                            <nav className={styles.bottomSheetNav}>
+                            <nav className={styles.bottomSheetNav} aria-label="Mobile navigation">
                                 <Link
                                     to="/videos"
                                     className={`${styles.bottomSheetLink} ${location.pathname === "/videos" ? styles.active : ""}`}
@@ -440,12 +508,29 @@ const Header = () => {
                                     <FormattedMessage id="learning" defaultMessage="Learning" />
                                 </Link>
                                 <Link
+                                    to="/groups"
+                                    className={`${styles.bottomSheetLink} ${location.pathname.startsWith("/groups") ? styles.active : ""}`}
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                >
+                                    <FormattedMessage id="groups" defaultMessage="Groups" />
+                                </Link>
+                                <Link
                                     to="/telegramBot"
                                     className={`${styles.bottomSheetLink} ${location.pathname.startsWith("/telegramBot") ? styles.active : ""}`}
                                     onClick={() => setIsMobileMenuOpen(false)}
                                 >
                                     <FormattedMessage id="telegramChannelMenu" defaultMessage="TelegramBot" />
                                 </Link>
+                                <a
+                                    href={TELEGRAM_SUPPORT_URL}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={styles.bottomSheetSupportLink}
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                >
+                                    <Send size={16} strokeWidth={1.75} aria-hidden="true" />
+                                    <span>Telegram support</span>
+                                </a>
                                 {authorities.includes('SYSTEM_ADMIN') && (
                                     <Link
                                         to="/admin"
@@ -453,6 +538,15 @@ const Header = () => {
                                         onClick={() => setIsMobileMenuOpen(false)}
                                     >
                                         <FormattedMessage id="admin" defaultMessage="Admin" />
+                                    </Link>
+                                )}
+                                {isLoggedIn && (
+                                    <Link
+                                        to="/profile"
+                                        className={`${styles.bottomSheetLink} ${location.pathname === "/profile" ? styles.active : ""}`}
+                                        onClick={() => setIsMobileMenuOpen(false)}
+                                    >
+                                        <FormattedMessage id="profile" defaultMessage="Profile" />
                                     </Link>
                                 )}
                                 {isLoggedIn && (

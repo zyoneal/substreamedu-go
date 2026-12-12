@@ -30,11 +30,11 @@
 
 .success {
   border-color: rgba(34, 197, 94, 0.45) !important;
-  color: #15803d !important;
+  color: var(--color-success) !important;
 }
 
 .checkIcon {
-  color: var(--color-success, #22c55e);
+  color: var(--color-success);
 }
 
 @keyframes spin {

@@ -45,6 +45,7 @@ describe('DashboardPage Bento Studio Redesign', () => {
             streakDays: 5,
             reviewedToday: true,
             weekDays: [true, true, true, true, true, false, false],
+            upcomingDue: [18, 6, 4, 9, 2, 0, 5],
         });
 
         render(
@@ -64,11 +65,14 @@ describe('DashboardPage Bento Studio Redesign', () => {
         expect(screen.getByText('24')).toBeInTheDocument();
         expect(screen.getByText(/18 to review/i)).toBeInTheDocument();
         expect(screen.getByText(/6 new/i)).toBeInTheDocument();
+        expect(screen.getByText('44 total')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: /7-day FSRS review forecast/i })).toBeInTheDocument();
         expect(screen.getByText(/Video-based learning/i)).toBeInTheDocument();
         expect(screen.getByText(/Learning with songs/i)).toBeInTheDocument();
         expect(screen.getByText(/Learning with books/i)).toBeInTheDocument();
         expect(screen.getByText(/Learning with texts/i)).toBeInTheDocument();
         expect(screen.getByText(/Learning with subtitles/i)).toBeInTheDocument();
+        expect(screen.getByText(/Groups and classes/i)).toBeInTheDocument();
         expect(screen.getByText(/Telegram bot practice/i)).toBeInTheDocument();
     });
 

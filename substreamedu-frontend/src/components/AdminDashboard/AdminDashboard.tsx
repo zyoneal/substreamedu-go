@@ -178,6 +178,7 @@ const AdminDashboard: React.FC = () => {
                     <input
                         type="text"
                         className={styles.searchInput}
+                        aria-label="Search users by email"
                         placeholder="Search by email..."
                         value={searchQuery}
                         onChange={(e) => {
@@ -236,10 +237,10 @@ const AdminDashboard: React.FC = () => {
                         {analytics?.funnel && (
                             <div className={styles.funnelBadges}>
                                 <span className={styles.activationBadge} title="Share of all visitors who selected ≥1 word (select_word / totalVisitors)">
-                                    ⚡ Visitor Activation: {analytics.funnel.activationRate.toFixed(1)}%
+                                    Visitor Activation: {analytics.funnel.activationRate.toFixed(1)}%
                                 </span>
                                 <span className={styles.registeredActivationBadge} title="Share of registered users who selected ≥1 word (select_word / signup)">
-                                    👥 Registered Activation: {
+                                    Registered Activation: {
                                         analytics.funnel.registeredActivationRate !== undefined
                                             ? analytics.funnel.registeredActivationRate.toFixed(1)
                                             : (analytics.funnel.signups > 0
@@ -448,8 +449,13 @@ const AdminDashboard: React.FC = () => {
             {totalPages > 1 && renderPagination()}
 
             {showTopUsers && (
-                <div className={styles.modalBackdrop} onClick={() => setShowTopUsers(false)}>
-                    <div className={styles.modal} onClick={e => e.stopPropagation()}>
+                <div
+                    className={styles.modalBackdrop}
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget) setShowTopUsers(false);
+                    }}
+                >
+                    <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Top Users by Words">
                         <div className={styles.modalHeader}>
                             <h2><Trophy size={20} className="inline mr-2 text-primary" /> Top Users by Words</h2>
                             <button className={styles.closeButton} onClick={() => setShowTopUsers(false)}>×</button>

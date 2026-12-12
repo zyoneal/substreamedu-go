@@ -162,6 +162,63 @@ func (r *DictionaryRepository) GetDictionaryStats(ctx context.Context, userID uu
 	return &stats, nil
 }
 
+// BucketUpcomingDueDates builds a 7-day FSRS due forecast slice in dueCutoff's location.
+// Index 0 holds dueToday; indices 1..6 count scheduled review timestamps for +1..+6 calendar days.
+func BucketUpcomingDueDates(dueDates []time.Time, dueCutoff time.Time, dueToday int64) []int64 {
+	forecast := make([]int64, 7)
+	if dueToday > 0 {
+		forecast[0] = dueToday
+	}
+
+	loc := dueCutoff.Location()
+	if loc == nil {
+		loc = time.UTC
+	}
+	todayUTC := time.Date(dueCutoff.Year(), dueCutoff.Month(), dueCutoff.Day(), 0, 0, 0, 0, time.UTC)
+
+	for _, dt := range dueDates {
+		localDt := dt.In(loc)
+		dayUTC := time.Date(localDt.Year(), localDt.Month(), localDt.Day(), 0, 0, 0, 0, time.UTC)
+		offset := int(dayUTC.Sub(todayUTC) / (24 * time.Hour))
+		if offset >= 1 && offset <= 6 {
+			forecast[offset]++
+		}
+	}
+
+	return forecast
+}
+
+func (r *DictionaryRepository) GetUpcomingDueForecast(ctx context.Context, userID uuid.UUID, dueCutoff time.Time, dueToday int64) ([]int64, error) {
+	windowEnd := dueCutoff.AddDate(0, 0, 6)
+	rows, err := r.db.Query(ctx, `
+		SELECT next_repetition_date
+		FROM dictionary
+		WHERE user_id = $1
+		  AND status = 'review'
+		  AND next_repetition_date IS NOT NULL
+		  AND next_repetition_date > $2
+		  AND next_repetition_date <= $3`,
+		userID, dueCutoff, windowEnd)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var dueDates []time.Time
+	for rows.Next() {
+		var dt time.Time
+		if err := rows.Scan(&dt); err != nil {
+			return nil, err
+		}
+		dueDates = append(dueDates, dt)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return BucketUpcomingDueDates(dueDates, dueCutoff, dueToday), nil
+}
+
 func (r *DictionaryRepository) GetTopUsersByWordCount(ctx context.Context, limit int) ([]dto.TopUserDto, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT user_id, COUNT(*) as word_count 

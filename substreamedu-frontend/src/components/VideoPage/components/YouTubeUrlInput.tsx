@@ -90,6 +90,7 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
 
                     <input
                         type="url"
+                        aria-label="YouTube video URL"
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
                         onKeyDown={handleKeyDown}

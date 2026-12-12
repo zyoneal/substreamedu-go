@@ -1,6 +1,6 @@
 ---
 name: spec-writer
-description: Turn a ticket into an approved spec in context/feature_specs/ before any implementation. Use for every Ship task (anything bigger than a ≤100-line single-concern fix, or any change to contracts, DB schema, dependencies or tooling).
+description: Turn a ticket into an approved spec in context/feature_specs/ before any implementation. Use for Ship tasks larger than a ≤250 non-test LOC single-concern fix, or any change to contracts, DB schema, dependencies or tooling.
 argument-hint: "<N> <short description>"
 ---
 

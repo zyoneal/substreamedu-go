@@ -6,8 +6,10 @@ set -euo pipefail
 # valid shell/JSON syntax, and alignment between PreToolUse hooks and repo stack.
 
 ROOT_DIR="${HARNESS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-MAX_AGENTS_BYTES="${MAX_AGENTS_BYTES:-12288}"
+MAX_AGENTS_BYTES="${MAX_AGENTS_BYTES:-6144}"
 MAX_TRACKER_LINES="${MAX_TRACKER_LINES:-180}"
+MAX_TRACKER_BYTES="${MAX_TRACKER_BYTES:-8192}"
+MAX_GOTCHAS_BYTES="${MAX_GOTCHAS_BYTES:-2048}"
 
 ERRORS=()
 
@@ -22,7 +24,7 @@ if [ ! -f "$AGENTS_FILE" ]; then
 else
   AGENTS_BYTES=$(wc -c < "$AGENTS_FILE" | tr -d '[:space:]')
   if [ "$AGENTS_BYTES" -gt "$MAX_AGENTS_BYTES" ]; then
-    fail "AGENTS.md is ${AGENTS_BYTES} bytes (exceeds ${MAX_AGENTS_BYTES} bytes / 12 KiB budget). Keep AGENTS.md as a concise map."
+    fail "AGENTS.md is ${AGENTS_BYTES} bytes (exceeds ${MAX_AGENTS_BYTES} bytes / 6 KiB budget). Keep AGENTS.md as a concise map."
   fi
 fi
 
@@ -32,16 +34,31 @@ if [ ! -f "$CLAUDE_FILE" ] || ! grep -q '@AGENTS\.md' "$CLAUDE_FILE"; then
   fail "CLAUDE.md must exist and reference @AGENTS.md as the single source of truth."
 fi
 
-# 3. context/progress_tracker.md line cap (anti-entropy rotation guard)
+# 3. context/progress_tracker.md line & byte caps (anti-entropy rotation guard)
 TRACKER_FILE="$ROOT_DIR/context/progress_tracker.md"
+TRACKER_LINES=0
+TRACKER_BYTES=0
 if [ ! -f "$TRACKER_FILE" ]; then
   fail "Missing context/progress_tracker.md"
 else
   TRACKER_LINES=$(wc -l < "$TRACKER_FILE" | tr -d '[:space:]')
+  TRACKER_BYTES=$(wc -c < "$TRACKER_FILE" | tr -d '[:space:]')
   if [ "$TRACKER_LINES" -gt "$MAX_TRACKER_LINES" ]; then
     fail "context/progress_tracker.md has ${TRACKER_LINES} lines (exceeds ${MAX_TRACKER_LINES}-line cap). Archive older ADRs to context/archive/progress_tracker_history.md."
   fi
+  if [ "$TRACKER_BYTES" -gt "$MAX_TRACKER_BYTES" ]; then
+    fail "context/progress_tracker.md is ${TRACKER_BYTES} bytes (exceeds ${MAX_TRACKER_BYTES}-byte / 8 KiB cap). Keep summaries concise and archive older ADRs to context/archive/progress_tracker_history.md."
+  fi
 fi
+
+# 3.5 Service-level GOTCHAS.md byte cap (keep conditional instructions concise)
+while IFS= read -r gotcha_file; do
+  [ -n "$gotcha_file" ] || continue
+  GOTCHA_BYTES=$(wc -c < "$gotcha_file" | tr -d '[:space:]')
+  if [ "$GOTCHA_BYTES" -gt "$MAX_GOTCHAS_BYTES" ]; then
+    fail "${gotcha_file#$ROOT_DIR/} is ${GOTCHA_BYTES} bytes (exceeds ${MAX_GOTCHAS_BYTES}-byte / 2 KiB cap). Keep service gotchas concise."
+  fi
+done < <(find "$ROOT_DIR" -maxdepth 2 -name 'GOTCHAS.md' -not -path "$ROOT_DIR/.git/*" 2>/dev/null || true)
 
 # 4. Verify local repository paths referenced in AGENTS.md exist
 if [ -f "$AGENTS_FILE" ]; then
@@ -54,7 +71,7 @@ text = open(agents, encoding="utf-8").read()
 
 # Match backticked or markdown-linked local repo paths under known prefixes
 candidates = set()
-for m in re.finditer(r'`((?:context/|\.harness/|\.agents/|\.claude/|\.autopilot/|verify\.sh|local\.sh|CONTEXT\.md|AGENTS\.md)[A-Za-z0-9_./-]*)`', text):
+for m in re.finditer(r'`((?:context/|\.harness/|\.agents/|\.claude/|\.autopilot/|substreamedu-[a-z-]+/GOTCHAS\.md|verify\.sh|local\.sh|CONTEXT\.md|AGENTS\.md)[A-Za-z0-9_./-]*)`', text):
     p = m.group(1).rstrip('/')
     if '*' in p:
         continue
@@ -187,5 +204,5 @@ if [ ${#ERRORS[@]} -gt 0 ]; then
   exit 1
 fi
 
-echo "✅ Harness hygiene check passed (AGENTS.md: ${AGENTS_BYTES}B/${MAX_AGENTS_BYTES}B, progress_tracker: ${TRACKER_LINES}/${MAX_TRACKER_LINES} lines, links & syntax clean)."
+echo "✅ Harness hygiene check passed (AGENTS.md: ${AGENTS_BYTES}B/${MAX_AGENTS_BYTES}B, progress_tracker: ${TRACKER_LINES}/${MAX_TRACKER_LINES} lines, ${TRACKER_BYTES}B/${MAX_TRACKER_BYTES}B, links & syntax clean)."
 exit 0

@@ -1,48 +1,76 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
+import { MemoryRouter } from 'react-router-dom';
 import SubscribePage from './SubscribePage';
+import { AuthContext } from '../../store/AuthContext';
+import { userService } from '../../services/UserService';
+import enMessages from '../../locales/en.json';
 
-jest.mock('../../services/AxiosService', () => ({
-    axiosService: {
-        post: jest.fn(),
+jest.mock('../../services/UserService', () => ({
+    userService: {
+        getCabinetInfo: jest.fn(),
     },
 }));
 
-describe('SubscribePage (Pixzen Monochrome Editorial)', () => {
-    afterEach(() => {
-        document.body.classList.remove('pixzen');
+describe('SubscribePage', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
     });
 
-    it('activates body.pixzen theme, renders .pixzenGrain, plan cards, teacher promo, and promo code section', () => {
-        const { container } = render(
-            <IntlProvider locale="en" messages={{}}>
-                <SubscribePage />
-            </IntlProvider>
+    const renderPage = (isLoggedIn = true) =>
+        render(
+            <AuthContext.Provider
+                value={{
+                    isLoggedIn,
+                    setIsLoggedIn: jest.fn(),
+                    authorities: [],
+                    setAuthorities: jest.fn(),
+                }}
+            >
+                <IntlProvider locale="en" messages={enMessages}>
+                    <MemoryRouter initialEntries={['/subscribe']}>
+                        <SubscribePage />
+                    </MemoryRouter>
+                </IntlProvider>
+            </AuthContext.Provider>
         );
 
-        expect(document.body.classList.contains('pixzen')).toBe(true);
-        expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
+    it('shows Already active status instead of Buy links when user already has premium', async () => {
+        (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
+            data: {
+                id: 'user-1',
+                email: 'pro@example.com',
+                telegramToken: 'tok',
+                isPremium: true,
+            },
+        });
 
-        expect(screen.getByText('PLANS & PRICING')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: /get full access to your learning potential/i })).toBeInTheDocument();
+        renderPage(true);
 
-        expect(screen.getByRole('heading', { name: 'PREMIUM' })).toBeInTheDocument();
-        expect(screen.getByText('$10')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /get started/i })).toBeInTheDocument();
+        const statuses = await screen.findAllByRole('status');
+        expect(statuses).toHaveLength(2);
+        statuses.forEach((el) => {
+            expect(el).toHaveTextContent(/already active/i);
+        });
+        expect(screen.queryByRole('link', { name: /buy/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: /promo/i })).not.toBeInTheDocument();
+    });
 
-        expect(screen.getByRole('heading', { name: 'LIFETIME' })).toBeInTheDocument();
-        expect(screen.getByText('$100')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /buy lifetime/i })).toBeInTheDocument();
+    it('shows Buy CTA links and promo input for non-premium users', async () => {
+        (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
+            data: {
+                id: 'user-2',
+                email: 'free@example.com',
+                telegramToken: 'tok',
+                isPremium: false,
+            },
+        });
 
-        expect(screen.getByRole('link', { name: /the founder/i })).toBeInTheDocument();
+        renderPage(true);
 
-        const promoInput = screen.getByPlaceholderText(/enter promo code/i) as HTMLInputElement;
-        fireEvent.change(promoInput, { target: { value: 'SUBSTREAM50' } });
-        expect(promoInput.value).toBe('SUBSTREAM50');
-
-        const clearBtn = screen.getByRole('button', { name: /clear promo code/i });
-        fireEvent.click(clearBtn);
-        expect(promoInput.value).toBe('');
+        expect(await screen.findByRole('link', { name: /buy premium/i })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /buy for life/i })).toBeInTheDocument();
+        expect(screen.queryByText(/already active/i)).not.toBeInTheDocument();
     });
 });

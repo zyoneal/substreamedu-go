@@ -9,13 +9,15 @@ import styles from './LanguageSelector.module.css';
 interface LanguageSelectorProps {
     currentLanguage: string;
     onLanguageSelect: (code: string) => void;
-    detectedRegion?: string; 
+    detectedRegion?: string;
+    placement?: 'bottom' | 'top';
 }
 
 const LanguageSelector: FC<LanguageSelectorProps> = ({
     currentLanguage,
     onLanguageSelect,
-    detectedRegion = 'US'
+    detectedRegion = 'US',
+    placement = 'bottom',
 }) => {
     const intl = useIntl();
     const prefersReducedMotion = useReducedMotion();
@@ -87,17 +89,17 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        className={styles.dropdown}
+                        className={`${styles.dropdown} ${placement === 'top' ? styles.dropdownTop : ''}`.trim()}
                         role="listbox"
-                        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -6 }}
+                        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: placement === 'top' ? 6 : -6 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: placement === 'top' ? 4 : -4 }}
                         transition={
                             prefersReducedMotion
                                 ? { duration: 0 }
                                 : { type: 'spring', stiffness: 420, damping: 28, mass: 0.7 }
                         }
-                        style={{ transformOrigin: "top right" }}
+                        style={{ transformOrigin: placement === 'top' ? 'bottom right' : 'top right' }}
                     >
                         {recommendedLanguages.length > 0 && (
                             <>
@@ -106,18 +108,21 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
                                 </div>
                                 <ul className={styles.list}>
                                     {recommendedLanguages.map(lang => (
-                                        <li
-                                            key={`rec-${lang.code}`}
-                                            className={styles.item}
-                                            onClick={() => handleSelect(lang.code)}
-                                            role="option"
-                                            aria-selected={currentLanguage === lang.code}
-                                            dir={lang.dir}
-                                        >
-                                            <span>{lang.label}</span>
-                                            {currentLanguage === lang.code && (
-                                                <span className={styles.checkIcon}><Check size={14} strokeWidth={2.5} /></span>
-                                            )}
+                                        <li key={`rec-${lang.code}`} role="none">
+                                            <button
+                                                type="button"
+                                                className={styles.item}
+                                                style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left' }}
+                                                onClick={() => handleSelect(lang.code)}
+                                                role="option"
+                                                aria-selected={currentLanguage === lang.code}
+                                                dir={lang.dir}
+                                            >
+                                                <span>{lang.label}</span>
+                                                {currentLanguage === lang.code && (
+                                                    <span className={styles.checkIcon}><Check size={14} strokeWidth={2.5} /></span>
+                                                )}
+                                            </button>
                                         </li>
                                     ))}
                                 </ul>
@@ -131,18 +136,21 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
                         <div className={styles.scrollArea}>
                             <ul className={styles.list}>
                                 {allLanguages.map(lang => (
-                                    <li
-                                        key={lang.code}
-                                        className={styles.item}
-                                        onClick={() => handleSelect(lang.code)}
-                                        role="option"
-                                        aria-selected={currentLanguage === lang.code}
-                                        dir={lang.dir}
-                                    >
-                                        <span>{lang.label}</span>
-                                        {currentLanguage === lang.code && (
-                                            <span className={styles.checkIcon}><Check size={14} strokeWidth={2.5} /></span>
-                                        )}
+                                    <li key={lang.code} role="none">
+                                        <button
+                                            type="button"
+                                            className={styles.item}
+                                            style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left' }}
+                                            onClick={() => handleSelect(lang.code)}
+                                            role="option"
+                                            aria-selected={currentLanguage === lang.code}
+                                            dir={lang.dir}
+                                        >
+                                            <span>{lang.label}</span>
+                                            {currentLanguage === lang.code && (
+                                                <span className={styles.checkIcon}><Check size={14} strokeWidth={2.5} /></span>
+                                            )}
+                                        </button>
                                     </li>
                                 ))}
                             </ul>

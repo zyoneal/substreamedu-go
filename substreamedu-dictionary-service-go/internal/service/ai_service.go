@@ -818,7 +818,232 @@ func (s *AIService) GeneratePracticeExercises(ctx context.Context, req dto.Pract
 	return fallbackResult, nil
 }
 
+func normalizeEvaluateTargets(req dto.EvaluateSentenceRequest) []dto.EvaluateSentenceTargetWord {
+	if len(req.Words) > 0 {
+		targets := make([]dto.EvaluateSentenceTargetWord, 0, len(req.Words))
+		for _, item := range req.Words {
+			w := strings.TrimSpace(item.Word)
+			if w == "" {
+				continue
+			}
+			targets = append(targets, dto.EvaluateSentenceTargetWord{
+				Word:    w,
+				Meaning: strings.TrimSpace(item.Meaning),
+				Context: strings.TrimSpace(item.Context),
+			})
+		}
+		if len(targets) > 0 {
+			return targets
+		}
+	}
+
+	if w := strings.TrimSpace(req.Word); w != "" {
+		return []dto.EvaluateSentenceTargetWord{
+			{
+				Word:    w,
+				Meaning: strings.TrimSpace(req.Meaning),
+			},
+		}
+	}
+	return nil
+}
+
+func cleanSentenceToken(token string) string {
+	return strings.Trim(strings.ToLower(token), ".,!?;:\"'()[]{}—–-")
+}
+
+func sentenceContainsTargetWord(sentence, target string) bool {
+	normSentence := strings.ToLower(strings.TrimSpace(sentence))
+	normTarget := strings.ToLower(strings.TrimSpace(target))
+	if normSentence == "" || normTarget == "" {
+		return false
+	}
+
+	targetParts := strings.Fields(normTarget)
+	if len(targetParts) > 1 {
+		collapsedSentence := strings.Join(strings.Fields(normSentence), " ")
+		collapsedTarget := strings.Join(targetParts, " ")
+		return strings.Contains(collapsedSentence, collapsedTarget)
+	}
+
+	cleanTarget := cleanSentenceToken(normTarget)
+	if cleanTarget == "" {
+		return false
+	}
+
+	tokens := strings.Fields(normSentence)
+	for _, rawTok := range tokens {
+		tok := cleanSentenceToken(rawTok)
+		if tok == "" {
+			continue
+		}
+		if tok == cleanTarget {
+			return true
+		}
+		// Accept regular inflections (plurals, past tense, gerunds, comparatives)
+		if len(cleanTarget) >= 3 {
+			if strings.HasPrefix(tok, cleanTarget) && len(tok)-len(cleanTarget) <= 4 {
+				return true
+			}
+			// Handle trailing -e drop (make -> making) or -y -> -ies/-ied (carry -> carried)
+			if strings.HasSuffix(cleanTarget, "e") && len(cleanTarget) >= 4 {
+				stem := strings.TrimSuffix(cleanTarget, "e")
+				if strings.HasPrefix(tok, stem) && len(tok)-len(stem) <= 4 {
+					return true
+				}
+			}
+			if strings.HasSuffix(cleanTarget, "y") && len(cleanTarget) >= 4 {
+				stem := strings.TrimSuffix(cleanTarget, "y")
+				if strings.HasPrefix(tok, stem+"i") && len(tok)-len(stem) <= 4 {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}
+
+func buildEvaluateSentencePrompt(targets []dto.EvaluateSentenceTargetWord, sentence, learningLang, fluentLang string) string {
+	var prompt strings.Builder
+	fmt.Fprintf(&prompt, "You are an encouraging, expert language teacher evaluating a student's original sentence in %s.\n", learningLang)
+
+	if len(targets) == 1 {
+		t := targets[0]
+		fmt.Fprintf(&prompt, "Target word/phrase: \"%s\" (meaning: %s)\n", t.Word, t.Meaning)
+		if t.Context != "" {
+			fmt.Fprintf(&prompt, "Reference context: \"%s\"\n", t.Context)
+		}
+	} else {
+		fmt.Fprintf(&prompt, "The student must write ONE coherent sentence in %s that correctly incorporates ALL %d target words/phrases below:\n", learningLang, len(targets))
+		for i, t := range targets {
+			line := fmt.Sprintf("%d. \"%s\"", i+1, t.Word)
+			if t.Meaning != "" {
+				line += fmt.Sprintf(" (meaning: %s)", t.Meaning)
+			}
+			if t.Context != "" {
+				line += fmt.Sprintf(" [example context: \"%s\"]", t.Context)
+			}
+			prompt.WriteString(line + "\n")
+		}
+	}
+
+	fmt.Fprintf(&prompt, "Student's sentence: \"%s\"\n\n", sentence)
+	prompt.WriteString("Evaluation criteria:\n")
+	prompt.WriteString("1. Check EVERY target word/phrase: is it present (valid grammatical inflections like plural, past tense, participle count as used) and used with the right meaning?\n")
+	prompt.WriteString("2. Check grammar, word order, prepositions, collocations, and naturalness.\n")
+	prompt.WriteString("3. If ANY target word is missing, misused, or the sentence has grammatical/naturalness mistakes, set \"is_correct\" to false, list any missing words in \"missing_words\", and provide a clear, natural corrected sentence in ")
+	prompt.WriteString(learningLang)
+	prompt.WriteString(" that properly uses ALL target words in \"improved_version\".\n")
+	if fluentLang != "" && !strings.EqualFold(fluentLang, learningLang) {
+		fmt.Fprintf(&prompt, "4. Write \"feedback\" and per-word \"note\" explanations in %s so the learner immediately understands the correction, while keeping \"improved_version\" strictly in %s.\n\n", fluentLang, learningLang)
+	} else {
+		fmt.Fprintf(&prompt, "4. Write \"feedback\" and \"improved_version\" in %s.\n\n", learningLang)
+	}
+
+	prompt.WriteString("Assign one of these statuses:\n")
+	prompt.WriteString("- \"native\": Perfectly natural, native-level phrasing and grammar; all target words used accurately.\n")
+	prompt.WriteString("- \"natural\": Grammatically sound, natural usage with all target words used accurately.\n")
+	prompt.WriteString("- \"minor_issues\": Understandable, but has a grammar/preposition/collocation mistake or awkward wording.\n")
+	prompt.WriteString("- \"incorrect\": One or more target words missing or misused in meaning, or severe grammatical breakdown.\n\n")
+	prompt.WriteString("Return ONLY valid JSON matching this schema:\n")
+	prompt.WriteString("{\n")
+	prompt.WriteString("  \"is_correct\": true,\n")
+	prompt.WriteString("  \"status\": \"native\" | \"natural\" | \"minor_issues\" | \"incorrect\",\n")
+	prompt.WriteString("  \"feedback\": \"1-3 concise sentences explaining what is right or what to fix.\",\n")
+	prompt.WriteString("  \"improved_version\": \"Correct, natural sentence in the learning language using ALL target words.\",\n")
+	prompt.WriteString("  \"missing_words\": [\"only target words absent from the student's sentence\"],\n")
+	prompt.WriteString("  \"word_checks\": [\n")
+	prompt.WriteString("    {\"word\": \"target word\", \"used\": true, \"accurate\": true, \"note\": \"optional short note if issue\"}\n")
+	prompt.WriteString("  ]\n")
+	prompt.WriteString("}\n")
+	prompt.WriteString("Do NOT include markdown formatting or commentary.")
+
+	return prompt.String()
+}
+
+func normalizeEvaluateSentenceResponse(resp *dto.EvaluateSentenceResponse, targets []dto.EvaluateSentenceTargetWord) {
+	if resp == nil {
+		return
+	}
+
+	switch resp.Status {
+	case "native", "natural", "minor_issues", "incorrect":
+	default:
+		if resp.IsCorrect {
+			resp.Status = "natural"
+		} else {
+			resp.Status = "incorrect"
+		}
+	}
+
+	missingSet := make(map[string]struct{}, len(resp.MissingWords))
+	cleanedMissing := make([]string, 0, len(resp.MissingWords))
+	for _, mw := range resp.MissingWords {
+		trimmed := strings.TrimSpace(mw)
+		if trimmed == "" {
+			continue
+		}
+		key := strings.ToLower(trimmed)
+		if _, exists := missingSet[key]; !exists {
+			missingSet[key] = struct{}{}
+			cleanedMissing = append(cleanedMissing, trimmed)
+		}
+	}
+
+	hasUnused := false
+	hasInaccurate := false
+	for _, wc := range resp.WordChecks {
+		if !wc.Used {
+			hasUnused = true
+			trimmed := strings.TrimSpace(wc.Word)
+			if trimmed != "" {
+				key := strings.ToLower(trimmed)
+				if _, exists := missingSet[key]; !exists {
+					missingSet[key] = struct{}{}
+					cleanedMissing = append(cleanedMissing, trimmed)
+				}
+			}
+		} else if !wc.Accurate {
+			hasInaccurate = true
+		}
+	}
+	resp.MissingWords = cleanedMissing
+
+	if len(resp.MissingWords) > 0 || hasUnused {
+		resp.IsCorrect = false
+		resp.Status = "incorrect"
+	} else if hasInaccurate {
+		resp.IsCorrect = false
+		if resp.Status == "native" || resp.Status == "natural" {
+			resp.Status = "minor_issues"
+		}
+	}
+
+	switch resp.Status {
+	case "incorrect", "minor_issues":
+		resp.IsCorrect = false
+	case "native", "natural":
+		resp.IsCorrect = true
+	}
+
+	if len(resp.WordChecks) == 0 && len(targets) > 0 {
+		checks := make([]dto.EvaluateSentenceWordCheck, 0, len(targets))
+		for _, t := range targets {
+			_, isMissing := missingSet[strings.ToLower(t.Word)]
+			checks = append(checks, dto.EvaluateSentenceWordCheck{
+				Word:     t.Word,
+				Used:     !isMissing,
+				Accurate: !isMissing && resp.IsCorrect,
+			})
+		}
+		resp.WordChecks = checks
+	}
+}
+
+// EvaluateSentence checks a learner's sentence against one or more target words using AI with deterministic fallback.
 func (s *AIService) EvaluateSentence(ctx context.Context, req dto.EvaluateSentenceRequest) (*dto.EvaluateSentenceResponse, error) {
+	targets := normalizeEvaluateTargets(req)
 	resolvedLearning := req.LearningLanguage
 	if val, ok := s.languageCache[req.LearningLanguage]; ok {
 		resolvedLearning = val
@@ -827,71 +1052,88 @@ func (s *AIService) EvaluateSentence(ctx context.Context, req dto.EvaluateSenten
 		resolvedLearning = "English"
 	}
 
-	var prompt strings.Builder
-	fmt.Fprintf(&prompt, "You are an encouraging, expert language teacher evaluating a student's original sentence in %s.\n", resolvedLearning)
-	fmt.Fprintf(&prompt, "Target word/phrase: \"%s\" (meaning: %s)\n", req.Word, req.Meaning)
-	fmt.Fprintf(&prompt, "Student's sentence: \"%s\"\n\n", req.Sentence)
-	prompt.WriteString("Analyze whether the target word is used correctly, idiomatically, and grammatically.\n")
-	prompt.WriteString("Assign one of these statuses:\n")
-	prompt.WriteString("- \"native\": Perfectly natural, native-level phrasing and grammar.\n")
-	prompt.WriteString("- \"natural\": Grammatically sound, natural usage with minor or no stylistic quirks.\n")
-	prompt.WriteString("- \"minor_issues\": Understandable and word used decently, but minor grammar/preposition/collocation mistake.\n")
-	prompt.WriteString("- \"incorrect\": Target word misused in meaning, or severe grammatical breakdown.\n\n")
-	prompt.WriteString("Return ONLY valid JSON matching this schema:\n")
-	prompt.WriteString("{\n")
-	prompt.WriteString("  \"is_correct\": true,\n")
-	prompt.WriteString("  \"status\": \"native\" | \"natural\" | \"minor_issues\" | \"incorrect\",\n")
-	prompt.WriteString("  \"feedback\": \"1-2 concise sentences of constructive feedback.\",\n")
-	prompt.WriteString("  \"improved_version\": \"Native speaker phrasing of their intended meaning.\"\n")
-	prompt.WriteString("}\n")
-	prompt.WriteString("Do NOT include markdown formatting or commentary.")
+	resolvedFluent := req.FluentLanguage
+	if val, ok := s.languageCache[req.FluentLanguage]; ok {
+		resolvedFluent = val
+	}
+
+	prompt := buildEvaluateSentencePrompt(targets, req.Sentence, resolvedLearning, resolvedFluent)
 
 	dsReq := dto.DeepSeekRequest{
 		Model: "deepseek-chat",
 		Messages: []dto.DeepSeekMessage{
 			{Role: "system", Content: "You are a professional linguistic evaluator. You respond strictly in valid JSON."},
-			{Role: "user", Content: prompt.String()},
+			{Role: "user", Content: prompt},
 		},
-		MaxTokens:   500,
+		MaxTokens:   650,
 		Temperature: 0.3,
 	}
 
 	respStr, err := s.callWithFallback(ctx, dsReq)
 	if err == nil {
 		clean := strings.TrimSpace(respStr)
-		if strings.HasPrefix(clean, "```json") {
-			clean = strings.TrimPrefix(clean, "```json")
-		} else if strings.HasPrefix(clean, "```") {
-			clean = strings.TrimPrefix(clean, "```")
+		if startIdx := strings.Index(clean, "{"); startIdx != -1 {
+			if endIdx := strings.LastIndex(clean, "}"); endIdx > startIdx {
+				clean = clean[startIdx : endIdx+1]
+			}
 		}
-		clean = strings.TrimSuffix(clean, "```")
-		clean = strings.TrimSpace(clean)
 
 		var evalResp dto.EvaluateSentenceResponse
-		var unmarshalErr error
-		if unmarshalErr = json.Unmarshal([]byte(clean), &evalResp); unmarshalErr == nil {
+		if unmarshalErr := json.Unmarshal([]byte(clean), &evalResp); unmarshalErr == nil {
+			normalizeEvaluateSentenceResponse(&evalResp, targets)
 			return &evalResp, nil
+		} else if s.logger != nil {
+			s.logger.Warn("Failed to unmarshal sentence evaluation, falling back", zap.Error(unmarshalErr))
 		}
-		s.logger.Warn("Failed to unmarshal sentence evaluation, falling back", zap.Error(unmarshalErr))
-	} else {
+	} else if s.logger != nil {
 		s.logger.Warn("Sentence evaluation AI call failed, using fallback", zap.Error(err))
 	}
 
-	hasWord := strings.Contains(strings.ToLower(req.Sentence), strings.ToLower(req.Word))
-	if hasWord {
+	// Deterministic fallback when AI providers are unavailable
+	checks := make([]dto.EvaluateSentenceWordCheck, 0, len(targets))
+	missing := make([]string, 0)
+	for _, t := range targets {
+		found := sentenceContainsTargetWord(req.Sentence, t.Word)
+		checks = append(checks, dto.EvaluateSentenceWordCheck{
+			Word:     t.Word,
+			Used:     found,
+			Accurate: found,
+		})
+		if !found {
+			missing = append(missing, t.Word)
+		}
+	}
+
+	if len(missing) == 0 {
+		wordList := make([]string, 0, len(targets))
+		for _, t := range targets {
+			wordList = append(wordList, fmt.Sprintf("'%s'", t.Word))
+		}
 		return &dto.EvaluateSentenceResponse{
 			IsCorrect:       true,
 			Status:          "natural",
-			Feedback:        fmt.Sprintf("Well done! Your sentence includes '%s'. Keep practicing using it in varied contexts.", req.Word),
+			Feedback:        fmt.Sprintf("Well done! Your sentence includes %s. Keep practicing using them in varied contexts.", strings.Join(wordList, " and ")),
 			ImprovedVersion: req.Sentence,
+			WordChecks:      checks,
 		}, nil
+	}
+
+	quotedMissing := make([]string, 0, len(missing))
+	for _, m := range missing {
+		quotedMissing = append(quotedMissing, fmt.Sprintf("'%s'", m))
+	}
+	allWords := make([]string, 0, len(targets))
+	for _, t := range targets {
+		allWords = append(allWords, t.Word)
 	}
 
 	return &dto.EvaluateSentenceResponse{
 		IsCorrect:       false,
-		Status:          "minor_issues",
-		Feedback:        fmt.Sprintf("Make sure to include the target word '%s' in your sentence.", req.Word),
-		ImprovedVersion: fmt.Sprintf("%s ...", req.Word),
+		Status:          "incorrect",
+		Feedback:        fmt.Sprintf("Make sure to include %s in your sentence.", strings.Join(quotedMissing, " and ")),
+		ImprovedVersion: fmt.Sprintf("Try combining %s in one sentence.", strings.Join(allWords, " + ")),
+		MissingWords:    missing,
+		WordChecks:      checks,
 	}, nil
 }
 

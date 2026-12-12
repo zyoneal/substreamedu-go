@@ -35,6 +35,7 @@ export interface UseDictionarySearchPaginationReturn {
     categorizedResources: SourceCategory[];
     displayedResources: DictionaryResource[];
     sortedFilteredWords: DictionaryItem[];
+    duplicateWordKeys: Set<string>;
     displayedWords: DictionaryItem[];
     totalPages: number;
     filteredCategoryList: { categoryName: string; numberOfWords: number }[];
@@ -198,7 +199,7 @@ export const useDictionarySearchPagination = ({
         });
     }, [filteredWords, selectedCategory]);
 
-    const sortedFilteredWords = useMemo(() => {
+    const { sortedFilteredWords, duplicateWordKeys } = useMemo(() => {
         const groups = new Map<string, DictionaryItem[]>();
         for (const item of filteredWordsByCategory) {
             const key = (item.highlightedText || '').trim().toLowerCase();
@@ -207,7 +208,14 @@ export const useDictionarySearchPagination = ({
             groups.set(key, list);
         }
 
+        const dupKeys = new Set<string>();
         const groupEntries = Array.from(groups.entries());
+        for (const [key, items] of groupEntries) {
+            if (key && items.length > 1) {
+                dupKeys.add(key);
+            }
+        }
+
         groupEntries.sort((a, b) => {
             const countDiff = b[1].length - a[1].length;
             if (countDiff !== 0) return countDiff;
@@ -219,7 +227,7 @@ export const useDictionarySearchPagination = ({
             items.sort((a, b) => a.id - b.id);
             result.push(...items);
         }
-        return result;
+        return { sortedFilteredWords: result, duplicateWordKeys: dupKeys };
     }, [filteredWordsByCategory]);
 
     const displayedWords = useMemo(() => {
@@ -281,6 +289,7 @@ export const useDictionarySearchPagination = ({
         categorizedResources,
         displayedResources,
         sortedFilteredWords,
+        duplicateWordKeys,
         displayedWords,
         totalPages,
         filteredCategoryList,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
-import { Book as BookIcon, Upload, Search, Sparkles } from 'lucide-react';
+import { Book as BookIcon, Upload, Search } from 'lucide-react';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { Book, CEFRLevel, ReadingProgress } from './types/book.types';
 import { CURATED_BOOKS } from './data/curatedBooks';
@@ -9,7 +9,7 @@ import { parsePlainText } from './services/txtParser';
 import { parseEpubFile } from './services/epubParser';
 import { BookContinueDesk } from './components/BookContinueDesk';
 import { BookFolioCard } from './components/BookFolioCard';
-import { FileDropZone } from '../ui/FileDropZone';
+import { Button, EmptyState, FileDropZone, Input, PageHeader } from '../ui';
 import styles from './css/BooksCatalog.module.css';
 
 type FilterTab = 'ALL' | CEFRLevel | 'MY_BOOKS';
@@ -128,40 +128,33 @@ export const BooksCatalogPage: React.FC = () => {
 
     return (
         <div className={styles.catalogContainer}>
-            <div className="pixzenGrain" aria-hidden="true" />
             <div className={styles.contentWrapper}>
-                <header className={styles.headerSection}>
-                    <div className={styles.headerTopRow}>
-                        <div>
-                            <div className={styles.badgeRow}>
-                                <Sparkles size={12} strokeWidth={2.5} />
-                                <span>GRADED EXTENSIVE READING</span>
-                            </div>
-                            <h1 className={styles.pageTitle}>
-                                <FormattedMessage id="books.catalogTitle" defaultMessage="Learn with" />{' '}
-                                <span className={styles.highlightText}>
-                                    <FormattedMessage id="books.catalogHighlight" defaultMessage="Books" />
-                                </span>
-                            </h1>
-                            <p className={styles.subtitle}>
-                                <FormattedMessage
-                                    id="books.catalogSubtitle"
-                                    defaultMessage="Read adapted classics and modern stories curated by language proficiency, or upload your own e-books to read and save vocabulary in-context."
-                                />
-                            </p>
-                        </div>
-                        <div className={styles.headerStatsGroup}>
-                            <div className={styles.statChip}>
-                                <span className={styles.statChipValue}>{allBooks.length}</span>
-                                <span className={styles.statChipLabel}>Editions</span>
-                            </div>
-                            <div className={styles.statChip}>
-                                <span className={styles.statChipValue}>A1–C1</span>
-                                <span className={styles.statChipLabel}>CEFR Graded</span>
-                            </div>
-                        </div>
-                    </div>
-                </header>
+                <PageHeader
+                    title={
+                        <>
+                            <FormattedMessage id="books.catalogTitle" defaultMessage="Learn with" />{' '}
+                            <span>
+                                <FormattedMessage id="books.catalogHighlight" defaultMessage="Books" />
+                            </span>
+                        </>
+                    }
+                    subtitle={
+                        <FormattedMessage
+                            id="books.catalogSubtitle"
+                            defaultMessage="Read adapted classics and modern stories curated by language proficiency, or upload your own e-books to read and save vocabulary in-context."
+                        />
+                    }
+                    actions={
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setIsUploadExpanded((prev) => !prev)}
+                        >
+                            <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
+                            <FormattedMessage id="books.uploadBtn" defaultMessage="Upload Book" />
+                        </Button>
+                    }
+                />
 
                 {activeFilter === 'ALL' && !searchQuery.trim() && featuredDeskBook && (
                     <BookContinueDesk
@@ -173,7 +166,7 @@ export const BooksCatalogPage: React.FC = () => {
                 )}
 
                 {(isDragging || isUploadExpanded) && (
-                    <div style={{ marginBottom: 20 }}>
+                    <div className={styles.dropzoneWrap}>
                         <FileDropZone
                             accept=".epub,.txt"
                             variant="light"
@@ -189,15 +182,22 @@ export const BooksCatalogPage: React.FC = () => {
                     </div>
                 )}
 
-                <input ref={fileInputRef} type="file" accept=".epub,.txt" className={styles.uploadInputHidden} onChange={(e) => handleFileUpload(e.target.files)} />
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".epub,.txt"
+                    className={styles.uploadInputHidden}
+                    onChange={(e) => handleFileUpload(e.target.files)}
+                />
 
                 <div className={styles.controlBar}>
-                    <div className={styles.levelFilters}>
+                    <div className={styles.levelFilters} role="group" aria-label="Filter by level">
                         {FILTER_TABS.map((tab) => (
                             <button
                                 key={tab}
                                 type="button"
-                                className={`${styles.filterPill} ${activeFilter === tab ? styles.filterPillActive : ''}`}
+                                aria-pressed={activeFilter === tab}
+                                className={`${styles.filterTab} ${activeFilter === tab ? styles.filterTabActive : ''}`}
                                 onClick={() => setActiveFilter(tab)}
                             >
                                 {tab === 'ALL' && <FormattedMessage id="books.filterAll" defaultMessage="All Books" />}
@@ -211,43 +211,43 @@ export const BooksCatalogPage: React.FC = () => {
                             </button>
                         ))}
                     </div>
-                    <div className={styles.actionRow}>
-                        <div className={styles.searchBox}>
-                            <Search size={14} className={styles.searchIcon} />
-                            <input
-                                type="text"
-                                placeholder={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author...' })}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className={styles.searchInput}
-                            />
-                        </div>
-                        <button type="button" className={styles.uploadButton} onClick={() => setIsUploadExpanded((prev) => !prev)}>
-                            <Upload size={14} strokeWidth={2.2} />
-                            <FormattedMessage id="books.uploadBtn" defaultMessage="Upload Book" />
-                        </button>
+                    <div className={styles.searchBox}>
+                        <Search size={16} strokeWidth={1.75} className={styles.searchIcon} aria-hidden="true" />
+                        <Input
+                            type="text"
+                            aria-label={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author' })}
+                            placeholder={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author...' })}
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className={styles.searchInput}
+                        />
                     </div>
                 </div>
 
-                <div className={styles.bookGrid}>
-                    {filteredBooks.length === 0 ? (
-                        <div className={styles.emptyState}>
-                            <BookIcon size={36} className={styles.emptyStateIcon} />
-                            <h3 className={styles.emptyStateTitle}>
-                                <FormattedMessage id="books.emptyTitle" defaultMessage="No books found" />
-                            </h3>
-                            <p className={styles.emptyStateText}>
-                                {searchQuery ? (
-                                    <FormattedMessage id="books.emptySearch" defaultMessage="No titles or authors match your query." />
-                                ) : activeFilter === 'MY_BOOKS' ? (
-                                    <FormattedMessage id="books.emptyCustom" defaultMessage="You haven't uploaded any custom books yet. Drop an EPUB or TXT file above!" />
-                                ) : (
-                                    <FormattedMessage id="books.emptyFilter" defaultMessage="No books available in this level." />
-                                )}
-                            </p>
-                        </div>
-                    ) : (
-                        filteredBooks.map((book) => (
+                {filteredBooks.length === 0 ? (
+                    <EmptyState
+                        icon={<BookIcon size={20} strokeWidth={1.75} />}
+                        title={<FormattedMessage id="books.emptyTitle" defaultMessage="No books found" />}
+                        description={
+                            searchQuery ? (
+                                <FormattedMessage id="books.emptySearch" defaultMessage="No titles or authors match your query." />
+                            ) : activeFilter === 'MY_BOOKS' ? (
+                                <FormattedMessage id="books.emptyCustom" defaultMessage="You haven't uploaded any custom books yet. Upload an EPUB or TXT file to start reading." />
+                            ) : (
+                                <FormattedMessage id="books.emptyFilter" defaultMessage="No books available in this level." />
+                            )
+                        }
+                        action={
+                            activeFilter === 'MY_BOOKS' ? (
+                                <Button type="button" variant="primary" size="sm" onClick={() => setIsUploadExpanded(true)}>
+                                    <FormattedMessage id="books.uploadBtn" defaultMessage="Upload Book" />
+                                </Button>
+                            ) : undefined
+                        }
+                    />
+                ) : (
+                    <div className={styles.bookGrid}>
+                        {filteredBooks.map((book) => (
                             <BookFolioCard
                                 key={book.id}
                                 book={book}
@@ -255,9 +255,9 @@ export const BooksCatalogPage: React.FC = () => {
                                 levelSubtitle={getLevelSubtitle}
                                 onDeleteCustomBook={handleDeleteCustomBook}
                             />
-                        ))
-                    )}
-                </div>
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );

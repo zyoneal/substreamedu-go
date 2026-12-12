@@ -1,6 +1,8 @@
 package router
 
 import (
+	"time"
+
 	"github.com/gin-contrib/requestid"
 	"github.com/gin-gonic/gin"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/handler"
@@ -9,7 +11,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, idempotencyStore ...middleware.IdempotencyStore) {
+func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh *handler.GroupHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, idempotencyStore ...middleware.IdempotencyStore) {
 
 	r.Use(middleware.MaxBodySize(1 << 20))
 	r.Use(middleware.ValidateContentType())
@@ -84,7 +86,39 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, ah 
 				mutations.POST("/srs/today/refresh", dh.RefreshSRS)
 				mutations.POST("/item/:id/review2", dh.ReviewCard)
 				mutations.GET("/lessons/my", dh.GetMyLessons)
+				mutations.PATCH("/lessons/:id", dh.UpdateLessonPlan)
 				mutations.DELETE("/lessons/:id", dh.DeleteLessonPlan)
+
+				if gh != nil {
+					joinLimiter := middleware.NewRateLimiter(10, time.Minute)
+					groups := mutations.Group("/groups")
+					{
+						groups.GET("", gh.ListGroups)
+						groups.POST("", gh.CreateGroup)
+						groups.POST("/join", middleware.RateLimit(joinLimiter), gh.JoinGroup)
+						groups.GET("/:groupId", gh.GetGroupDetail)
+						groups.PATCH("/:groupId", gh.UpdateGroupSettings)
+						groups.DELETE("/:groupId", gh.DeleteGroup)
+						groups.POST("/:groupId/regenerate-code", gh.RegenerateInviteCode)
+						groups.DELETE("/:groupId/members/:memberId", gh.RemoveMember)
+						groups.POST("/:groupId/leave", gh.LeaveGroup)
+						groups.POST("/:groupId/lessons", gh.AssignLesson)
+						groups.DELETE("/:groupId/lessons/:lessonId", gh.UnassignLesson)
+						groups.GET("/:groupId/assignments", gh.ListGroupAssignments)
+						groups.POST("/:groupId/assignments", gh.CreateAssignment)
+						groups.DELETE("/:groupId/assignments/:assignmentId", gh.DeleteAssignment)
+						groups.GET("/:groupId/word-sets", gh.ListGroupWordSets)
+						groups.POST("/:groupId/word-sets", gh.CreateWordSet)
+						groups.POST("/:groupId/word-sets/words", gh.AddWordToGroup)
+						groups.DELETE("/:groupId/word-sets/:wordSetId", gh.DeleteWordSet)
+						groups.GET("/:groupId/board", gh.GetGroupBoard)
+						groups.PUT("/:groupId/board", gh.SaveGroupBoard)
+					}
+					mutations.GET("/me/assignments", gh.ListMyAssignments)
+					mutations.POST("/assignments/:assignmentId/open", gh.OpenAssignment)
+					mutations.POST("/assignments/:assignmentId/submit", gh.SubmitAssignment)
+					mutations.POST("/word-sets/:wordSetId/adopt", gh.AdoptWordSet)
+				}
 			}
 
 			admin := api.Group("/admin")

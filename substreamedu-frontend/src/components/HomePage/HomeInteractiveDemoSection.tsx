@@ -1,18 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useIntl, FormattedMessage } from 'react-intl';
-import { motion } from 'framer-motion';
 import { Check, ArrowRight, Plus, X, MousePointer, Eye } from 'lucide-react';
 import { AuthService } from '../../services/AuthService';
 import { GuestLimitService } from '../../services/GuestLimitService';
 import styles from './HomePage.module.css';
-
-const fadeUp = {
-  initial: { opacity: 0, y: 20 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-40px' as const },
-  transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
-};
 
 export const HomeInteractiveDemoSection: React.FC = () => {
   const intl = useIntl();
@@ -23,49 +15,35 @@ export const HomeInteractiveDemoSection: React.FC = () => {
     <section className={styles.demoSection}>
       <div className={styles.container}>
         <div className={styles.demoLayout}>
-          <motion.div className={styles.demoText} {...fadeUp}>
-            <span className={styles.sectionEyebrow}>How it works</span>
+          <div className={styles.demoText}>
             <h2 className={styles.sectionTitle}>
-              Drag to select. Translate in context. Save to dictionary.
+              Highlight any phrase to translate it in context and save it to your dictionary.
             </h2>
-          </motion.div>
+          </div>
 
-          <motion.div
-            className={styles.subtitleDemo}
-            {...fadeUp}
-            transition={{ ...fadeUp.transition, delay: 0.1 }}
-          >
+          <div className={styles.subtitleDemo}>
             <div className={styles.demoHeaderRow}>
               <span className={styles.subtitleDemoLabel}>Active listening demo</span>
               <span className={styles.demoCursorBadge}>
-                <MousePointer size={11} strokeWidth={1.75} />
+                <MousePointer size={11} strokeWidth={1.75} aria-hidden="true" />
                 <span>Drag &amp; Highlight</span>
               </span>
             </div>
 
-            <div className={styles.blurHintPill}>
-              <Eye size={10} strokeWidth={1.75} />
-              <span>{isSubtitleRevealed ? 'Click to blur' : 'Hover or click line to unblur'}</span>
-            </div>
-            <div
+            <button
+              type="button"
               className={`${styles.subtitleLineBlurred} ${
                 isSubtitleRevealed ? styles.subtitleLineUnblurredActive : ''
               }`}
+              style={{ width: '100%', textAlign: 'left', border: 'none', background: 'transparent' }}
               onClick={() => setIsSubtitleRevealed((prev) => !prev)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setIsSubtitleRevealed((prev) => !prev);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              title="Click or hover cursor to unblur and reveal"
+              aria-pressed={isSubtitleRevealed}
+              title={isSubtitleRevealed ? 'Blur subtitle line' : 'Reveal subtitle line'}
               data-cursor="reveal"
-              data-cursor-text={isSubtitleRevealed ? 'Click to blur' : 'Hover to reveal'}
             >
+              <Eye size={12} strokeWidth={1.75} aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-2px' }} />
               We should probably take it for granted at this point.
-            </div>
+            </button>
 
             <div className={styles.subtitleLineRevealed}>
               Hey relax, it&apos;s{' '}
@@ -154,10 +132,10 @@ export const HomeInteractiveDemoSection: React.FC = () => {
             <div className={styles.demoCtaRow}>
               <Link to="/youtube-demo" className={styles.demoCtaButton}>
                 <span>Try interactive player with movie scene &amp; subtitles</span>
-                <ArrowRight size={14} className={styles.demoCtaArrow} />
+                <ArrowRight size={14} className={styles.demoCtaArrow} aria-hidden="true" />
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

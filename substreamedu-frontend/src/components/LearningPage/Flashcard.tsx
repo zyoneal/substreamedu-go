@@ -1,8 +1,9 @@
 import React from 'react';
 
-import PlayIcon from 'lucide-react/dist/esm/icons/play';
+import Volume2 from 'lucide-react/dist/esm/icons/volume-2';
 import { useIntl } from 'react-intl';
 import { ExpandCard } from '../ui/ExpandCard';
+import { decodeHtmlEntities } from './utils/storyHighlightUtils';
 import styles from './Flashcard.module.css';
 
 interface FlashcardProps {
@@ -43,54 +44,79 @@ const Flashcard: React.FC<FlashcardProps> = ({
     setImageFailed(false);
   }, [imageUrl]);
 
-
-
-  
   const cleanTranscription = transcription
-    ? transcription.replace(/^[/\[\s]+|[/\]\s]+$/g, '').trim()
+    ? transcription.replace(/^[/[\s]+|[/\]\s]+$/g, '').trim()
     : null;
 
   const wordToGaps = (text: string): string => {
     return text.replace(/[^\s]/g, '_');
   };
 
-  
-  const getProcessedContext = (forceShowWord = false) => {
+  const handleWordAction = (e: React.MouseEvent | React.KeyboardEvent) => {
+    e.stopPropagation();
+    onWordClick();
+  };
+
+  const handlePlayClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onPlayPronunciation();
+  };
+
+  const renderContextNodes = (forceShowWord = false): React.ReactNode => {
     if (!context || !word) {
-      return { __html: '' };
+      return null;
     }
 
-    const cleanContext = context
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
+    const decoded = decodeHtmlEntities(context)
+      .replace(/\u00a0/g, ' ')
+      .trim()
+      .replace(/^["“«]+|["”»]+$/g, '')
       .trim();
 
-    if (!cleanContext) {
-      return { __html: '' };
+    if (!decoded) {
+      return null;
     }
 
     const escapedWord = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(`(${escapedWord})`, 'gi');
+    const parts = decoded.split(regex);
+    const shouldShowWord = forceShowWord || revealLevel >= 1;
 
-    if (forceShowWord || revealLevel >= 1) {
-      // Word revealed - show highlighted
-      const highlighted = cleanContext.replace(regex, '<strong class="' + styles.contextHighlight + '">$1</strong>');
-      return { __html: `"${highlighted}"` };
-    } else {
-      // Word hidden - show gaps
-      const gaps = wordToGaps(word);
-      const withGaps = cleanContext.replace(regex, '<span class="' + styles.contextGap + '">' + gaps + '</span>');
-      return { __html: `"${withGaps}"` };
-    }
+    return (
+      <>
+        &ldquo;
+        {parts.map((part, idx) => {
+          if (!part) return null;
+          const isMatch = part.toLowerCase() === word.toLowerCase();
+          if (!isMatch) {
+            return <React.Fragment key={idx}>{part}</React.Fragment>;
+          }
+          if (shouldShowWord) {
+            return (
+              <button
+                type="button"
+                key={idx}
+                className={styles.contextHighlight}
+                onClick={handleWordAction}
+                style={{ background: 'transparent', border: 'none', padding: 0, font: 'inherit', fontWeight: 600 }}
+              >
+                {part}
+              </button>
+            );
+          }
+          return (
+            <span key={idx} className={styles.contextGap}>
+              {wordToGaps(word)}
+            </span>
+          );
+        })}
+        &rdquo;
+      </>
+    );
   };
 
   const isProduction = cardType === 1;
   const isRevealed = revealLevel >= 1;
-
-
 
   const renderDefinitionTranslation = () => {
     const hasDef = definition && definition.trim();
@@ -104,100 +130,70 @@ const Flashcard: React.FC<FlashcardProps> = ({
     );
   };
 
-  const handleContextClick = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (target.classList.contains(styles.contextHighlight)) {
-      onWordClick();
-    }
+  const renderWordStage = () => {
+    const hasWord = Boolean(word.trim());
+    return (
+      <div className={styles.wordSection}>
+        <h1 className={styles.word}>
+          <button
+            type="button"
+            onClick={handleWordAction}
+            style={{ all: 'inherit', background: 'transparent', border: 'none', padding: 0, margin: 0, cursor: 'pointer' }}
+          >
+            {word}
+          </button>
+        </h1>
+
+        {hasWord ? (
+          <button
+            type="button"
+            onClick={handlePlayClick}
+            className={`${styles.phoneticPill} ${!cleanTranscription ? styles.phoneticPillIconOnly : ''} ${isPlaying ? styles.playing : ''}`}
+            disabled={isPlaying}
+            aria-label="Listen to pronunciation"
+          >
+            <Volume2 className={styles.audioIcon} aria-hidden="true" />
+            {cleanTranscription && (
+              <span className={styles.transcription}>[{cleanTranscription}]</span>
+            )}
+          </button>
+        ) : (
+          cleanTranscription && (
+            <p className={styles.transcriptionStandalone}>[{cleanTranscription}]</p>
+          )
+        )}
+      </div>
+    );
+  };
+
+  const renderContextBlock = () => {
+    const nodes = renderContextNodes(true);
+    if (!nodes) return null;
+    return (
+      <div className={styles.contextSection}>
+        <p className={styles.context}>{nodes}</p>
+      </div>
+    );
   };
 
   const renderFrontContent = () => {
-    const contextContent = context && (
-      <div className={styles.contextSection} onClick={handleContextClick}>
-        <p className={styles.context} dangerouslySetInnerHTML={getProcessedContext(true)} />
-      </div>
-    );
-
     if (isProduction) {
-      return (
-        <>
-          {renderDefinitionTranslation()}
-        </>
-      );
+      return <>{renderDefinitionTranslation()}</>;
     }
     return (
       <>
-        <div className={styles.wordSection}>
-          <h1
-            className={styles.word}
-            onClick={onWordClick}
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onWordClick();
-              }
-            }}
-          >
-            {word}
-          </h1>
-          {cleanTranscription && <p className={styles.transcription}>[{cleanTranscription}]</p>}
-          {word.trim() && (
-            <button
-              onClick={onPlayPronunciation}
-              className={`${styles.playButton} ${isPlaying ? styles.playing : ''}`}
-              disabled={isPlaying}
-              aria-label="Listen to pronunciation"
-            >
-              <PlayIcon className={styles.playIcon} />
-            </button>
-          )}
-        </div>
-        {contextContent}
+        {renderWordStage()}
+        {renderContextBlock()}
       </>
     );
   };
 
   const renderBackContent = () => {
-    const contextContent = context && (
-      <div className={styles.contextSection} onClick={handleContextClick}>
-        <p className={styles.context} dangerouslySetInnerHTML={getProcessedContext(true)} />
-      </div>
-    );
-
     return (
       <div className={styles.backContent}>
         {!isProduction && renderDefinitionTranslation()}
-        {isProduction && (
-          <div className={styles.wordSection}>
-            <h1
-              className={styles.word}
-              onClick={onWordClick}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onWordClick();
-                }
-              }}
-            >
-              {word}
-            </h1>
-            {cleanTranscription && <p className={styles.transcription}>[{cleanTranscription}]</p>}
-            {word.trim() && (
-              <button
-                onClick={onPlayPronunciation}
-                className={`${styles.playButton} ${isPlaying ? styles.playing : ''}`}
-                disabled={isPlaying}
-                aria-label="Listen to pronunciation"
-              >
-                <PlayIcon className={styles.playIcon} />
-              </button>
-            )}
-          </div>
-        )}
-
-        {isProduction && contextContent}
+        {isProduction && renderWordStage()}
+        {isProduction && renderContextBlock()}
 
         {Boolean(note && note.trim()) && (
           <div className={styles.noteSection}>

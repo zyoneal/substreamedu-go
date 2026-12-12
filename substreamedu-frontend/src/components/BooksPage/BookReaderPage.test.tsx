@@ -202,4 +202,22 @@ describe('BookReaderPage', () => {
             })
         );
     });
+
+    it('opens a fresh unread book on the front cover and flips open into Chapter 1', async () => {
+        renderReader('curated-aesops-fables');
+
+        await waitFor(() => {
+            expect(screen.getByTestId('page-flip-book')).toBeInTheDocument();
+            expect(screen.getByText(/Click or drag corner to open/i)).toBeInTheDocument();
+        });
+
+        const nextPageBtn = screen.getByRole('button', { name: 'Next page' });
+        fireEvent.click(nextPageBtn);
+
+        await waitFor(() => {
+            expect(
+                screen.getByRole('heading', { level: 2, name: /The Tortoise and the Hare/i })
+            ).toBeInTheDocument();
+        });
+    });
 });

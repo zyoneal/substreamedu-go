@@ -19,12 +19,12 @@ services:
       timeout: 5s
       retries: 5
     command: >
-      postgres -c shared_buffers=128MB -c effective_cache_size=256MB -c maintenance_work_mem=32MB -c checkpoint_timeout=15min -c checkpoint_completion_target=0.9 -c wal_buffers=8MB -c default_statistics_target=100 -c random_page_cost=2.0 -c effective_io_concurrency=50 -c work_mem=2MB -c min_wal_size=128MB -c max_wal_size=512MB -c max_connections=100
+      postgres -c shared_buffers=192MB -c effective_cache_size=512MB -c maintenance_work_mem=32MB -c checkpoint_timeout=15min -c checkpoint_completion_target=0.9 -c wal_buffers=8MB -c default_statistics_target=100 -c random_page_cost=2.0 -c effective_io_concurrency=50 -c work_mem=2MB -c min_wal_size=128MB -c max_wal_size=512MB -c max_connections=150
     deploy:
       resources:
         limits:
           cpus: '1.0'
-          memory: 512M
+          memory: 768M
     restart: unless-stopped
     stop_grace_period: 30s
 

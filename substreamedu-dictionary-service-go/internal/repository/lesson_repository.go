@@ -200,6 +200,55 @@ func (r *LessonRepository) GetByUserID(ctx context.Context, userID string) ([]dt
 	return results, nil
 }
 
+// UpdateLesson updates an existing lesson owned by the given user
+func (r *LessonRepository) UpdateLesson(ctx context.Context, lessonID string, userID string, req dto.SaveLessonRequest) (*dto.LessonResponse, error) {
+	idUUID, err := uuid.Parse(lessonID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid lesson_id: %w", err)
+	}
+	userUUID, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user_id: %w", err)
+	}
+
+	contentBytes, err := json.Marshal(req.Content)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal lesson content: %w", err)
+	}
+
+	var token, mediaSource, youtubeID string
+	var createdAt, updatedAt time.Time
+	query := `
+		UPDATE lessons
+		SET title = $1, target_level = $2, content = $3, updated_at = NOW()
+		WHERE id = $4 AND user_id = $5
+		RETURNING share_token, COALESCE(media_source, ''), COALESCE(youtube_id, ''), created_at, updated_at
+	`
+	err = r.db.QueryRow(ctx, query, req.Title, req.TargetLevel, contentBytes, idUUID, userUUID).Scan(
+		&token, &mediaSource, &youtubeID, &createdAt, &updatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errors.New("lesson not found or not owned by user")
+		}
+		return nil, fmt.Errorf("failed to update lesson: %w", err)
+	}
+
+	uidStr := userUUID.String()
+	return &dto.LessonResponse{
+		ID:          idUUID.String(),
+		UserID:      &uidStr,
+		ShareToken:  token,
+		Title:       req.Title,
+		TargetLevel: req.TargetLevel,
+		MediaSource: mediaSource,
+		YoutubeID:   youtubeID,
+		Content:     req.Content,
+		CreatedAt:   createdAt,
+		UpdatedAt:   updatedAt,
+	}, nil
+}
+
 // DeleteByID removes a lesson if it belongs to the given user
 func (r *LessonRepository) DeleteByID(ctx context.Context, lessonID string, userID string) error {
 	idUUID, err := uuid.Parse(lessonID)

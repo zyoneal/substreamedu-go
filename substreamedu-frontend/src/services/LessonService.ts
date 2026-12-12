@@ -183,4 +183,16 @@ export const LessonService = {
       throw new Error(response.data.message || "Failed to delete lesson");
     }
   },
+
+  async updateLesson(id: string, req: SaveLessonRequest): Promise<LessonResponse> {
+    const response = await axiosService.patch(
+      `${baseURL}${urls.dictionary}/lessons/${encodeURIComponent(id)}`,
+      req
+    );
+    const result = response.data?.data || response.data;
+    if (result && result.id) {
+      return result;
+    }
+    throw new Error(response.data?.message || "Failed to update lesson");
+  },
 };

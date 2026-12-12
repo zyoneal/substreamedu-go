@@ -43,24 +43,24 @@ export class YouTubeMusicService {
         const resetTime = Date.now() + (24 * 60 * 60 * 1000);
         localStorage.setItem(QUOTA_RESET_TIME_KEY, resetTime.toString());
 
-        debugWarn('🚨 YouTube API quota exceeded. Falling back to Spotify until tomorrow.');
+        debugWarn('YouTube API quota exceeded. Falling back to Spotify until tomorrow.');
     }
 
         private static clearQuotaExceeded(): void {
         localStorage.removeItem(QUOTA_STORAGE_KEY);
         localStorage.removeItem(QUOTA_RESET_TIME_KEY);
-        debugLog('✅ YouTube API quota reset');
+        debugLog('YouTube API quota reset');
     }
 
     static async searchMusic(query: string, limit: number = 20): Promise<EnhancedSong[]> {
         
         if (this.isQuotaExceeded()) {
-            debugLog('🚨 YouTube quota already exceeded, skipping search');
+            debugLog('YouTube quota already exceeded, skipping search');
             throw new Error('QUOTA_EXCEEDED');
         }
 
         try {
-            debugLog('🎵 Searching YouTube Music (via proxy) for:', query);
+            debugLog('Searching YouTube Music (via proxy) for:', query);
 
             const response = await axiosService.get<InternalYoutubeVideoDto[]>(
                 '/api/youtube/search',
@@ -71,7 +71,7 @@ export class YouTubeMusicService {
                 }
             );
 
-            debugLog(`✅ Found ${response.data.length} YouTube videos`);
+            debugLog(`Found ${response.data.length} YouTube videos`);
 
             return response.data.slice(0, limit).map(item => {
                 const { title, artist } = this.parseMusicTitle(item.title);
@@ -100,7 +100,7 @@ export class YouTubeMusicService {
                     const errorMessage = typeof errorData === 'string' ? errorData : JSON.stringify(errorData);
 
                     if (errorMessage.includes('quotaExceeded')) {
-                        debugError('❌ YouTube API quota exceeded');
+                        debugError('YouTube API quota exceeded');
                         this.markQuotaExceeded();
                         throw new Error('QUOTA_EXCEEDED');
                     }

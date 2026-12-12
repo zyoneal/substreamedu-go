@@ -743,3 +743,209 @@ export function findPhraseMatch(text: string, searchPhrase: string, startIndex: 
 
     return { found: false, nextSearchIndex: text.length };
 }
+
+export interface DictionaryHighlightEntry {
+    term: string;
+    translation: string;
+}
+
+export interface TextHighlightMatch {
+    start: number;
+    end: number;
+    term: string;
+    translation: string;
+    originalText: string;
+}
+
+interface IndexedPhraseEntry {
+    entry: DictionaryHighlightEntry;
+    phraseTokens: TextToken[];
+}
+
+export interface DictionaryMatchIndex {
+    singleWordBuckets: Map<string, DictionaryHighlightEntry[]>;
+    phraseBuckets: Map<string, IndexedPhraseEntry[]>;
+    singleWordCache: Map<string, DictionaryHighlightEntry | null>;
+}
+
+function getFirstCharBucketsForWord(word: string): Set<string> {
+    const lower = stripPossessive(word.toLowerCase());
+    const chars = new Set<string>();
+    if (!lower) return chars;
+    chars.add(lower[0]);
+
+    const irregulars = BASE_TO_IRREGULARS.get(lower);
+    if (irregulars) {
+        irregulars.forEach((form) => {
+            if (form) chars.add(form[0]);
+        });
+    }
+
+    const bases = IRREGULAR_TO_BASES.get(lower);
+    if (bases) {
+        bases.forEach((base) => {
+            if (base) chars.add(base[0]);
+            const siblings = BASE_TO_IRREGULARS.get(base);
+            if (siblings) {
+                siblings.forEach((form) => {
+                    if (form) chars.add(form[0]);
+                });
+            }
+        });
+    }
+
+    return chars;
+}
+
+/**
+ * Pre-indexes dictionary entries by first-character buckets (including irregular paradigms)
+ * and maintains a per-token match cache so highlighting thousands of subtitle lines against
+ * thousands of dictionary words runs in O(total_tokens) instead of O(lines * dictionary_size).
+ */
+export function buildDictionaryMatchIndex(entries: DictionaryHighlightEntry[]): DictionaryMatchIndex {
+    const singleWordBuckets = new Map<string, DictionaryHighlightEntry[]>();
+    const phraseBuckets = new Map<string, IndexedPhraseEntry[]>();
+
+    const sorted = [...entries]
+        .filter((e) => e.term && e.term.trim().length > 0)
+        .sort((a, b) => b.term.length - a.term.length);
+
+    for (const entry of sorted) {
+        const trimmed = entry.term.trim();
+        const phraseTokens = tokenizeText(trimmed);
+        if (phraseTokens.length === 0) continue;
+
+        if (phraseTokens.length === 1) {
+            const word = phraseTokens[0].text;
+            const buckets = getFirstCharBucketsForWord(word);
+            buckets.forEach((ch) => {
+                let list = singleWordBuckets.get(ch);
+                if (!list) {
+                    list = [];
+                    singleWordBuckets.set(ch, list);
+                }
+                list.push({ term: word, translation: entry.translation });
+            });
+        } else {
+            const firstWord = phraseTokens[0].text;
+            const buckets = getFirstCharBucketsForWord(firstWord);
+            const indexed: IndexedPhraseEntry = { entry, phraseTokens };
+            buckets.forEach((ch) => {
+                let list = phraseBuckets.get(ch);
+                if (!list) {
+                    list = [];
+                    phraseBuckets.set(ch, list);
+                }
+                list.push(indexed);
+            });
+        }
+    }
+
+    return {
+        singleWordBuckets,
+        phraseBuckets,
+        singleWordCache: new Map<string, DictionaryHighlightEntry | null>(),
+    };
+}
+
+/**
+ * Finds all non-overlapping dictionary matches (phrases and single words, longest-first)
+ * in `text` using a pre-built DictionaryMatchIndex.
+ */
+export function findAllDictionaryMatches(text: string, index: DictionaryMatchIndex): TextHighlightMatch[] {
+    if (!text) return [];
+    const tokens = tokenizeText(text);
+    if (tokens.length === 0) return [];
+
+    const matches: TextHighlightMatch[] = [];
+    const isOverlapping = (start: number, end: number): boolean =>
+        matches.some((m) => start < m.end && end > m.start);
+
+    // 1. Multi-word phrases first (each bucket is already sorted longest-first)
+    if (index.phraseBuckets.size > 0) {
+        for (let i = 0; i < tokens.length; i++) {
+            const firstToken = tokens[i];
+            const ch = firstToken.text[0]?.toLowerCase();
+            if (!ch) continue;
+            const candidates = index.phraseBuckets.get(ch);
+            if (!candidates) continue;
+
+            for (const { entry, phraseTokens } of candidates) {
+                if (i + phraseTokens.length > tokens.length) continue;
+
+                let allMatched = true;
+                for (let j = 0; j < phraseTokens.length; j++) {
+                    const candidateToken = tokens[i + j];
+                    const phraseToken = phraseTokens[j];
+                    if (j > 0) {
+                        const gap = text.slice(tokens[i + j - 1].end, candidateToken.start);
+                        if (!/^[\s-]+$/.test(gap)) {
+                            allMatched = false;
+                            break;
+                        }
+                    }
+                    if (!matchesEnglishWord(candidateToken.text, phraseToken.text)) {
+                        allMatched = false;
+                        break;
+                    }
+                }
+
+                if (allMatched) {
+                    const lastToken = tokens[i + phraseTokens.length - 1];
+                    const lastPhraseToken = phraseTokens[phraseTokens.length - 1];
+                    const start = firstToken.start;
+                    const end = getPhraseEndOffset(lastToken, lastPhraseToken.text);
+                    if (!isOverlapping(start, end)) {
+                        matches.push({
+                            start,
+                            end,
+                            term: entry.term,
+                            translation: entry.translation,
+                            originalText: text.slice(start, end),
+                        });
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Single words with per-token memoization
+    if (index.singleWordBuckets.size > 0) {
+        for (const token of tokens) {
+            const lower = token.text.toLowerCase();
+            let matchedEntry = index.singleWordCache.get(lower);
+
+            if (matchedEntry === undefined) {
+                matchedEntry = null;
+                const ch = lower[0];
+                const bucket = ch ? index.singleWordBuckets.get(ch) : undefined;
+                if (bucket) {
+                    for (const candidate of bucket) {
+                        if (matchesEnglishWord(token.text, candidate.term)) {
+                            matchedEntry = candidate;
+                            break;
+                        }
+                    }
+                }
+                index.singleWordCache.set(lower, matchedEntry);
+            }
+
+            if (matchedEntry) {
+                const start = token.start;
+                const end = getWordHighlightEnd(token, matchedEntry.term);
+                if (!isOverlapping(start, end)) {
+                    matches.push({
+                        start,
+                        end,
+                        term: matchedEntry.term,
+                        translation: matchedEntry.translation,
+                        originalText: text.slice(start, end),
+                    });
+                }
+            }
+        }
+    }
+
+    return matches;
+}

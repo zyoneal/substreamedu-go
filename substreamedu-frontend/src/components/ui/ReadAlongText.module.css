@@ -13,9 +13,9 @@
 
 .active {
   opacity: 1;
-  transform: translateY(-1px);
+  transform: translateY(0);
   text-decoration: underline;
-  text-decoration-color: var(--color-primary, #0045e6);
+  text-decoration-color: var(--color-primary);
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
 }

@@ -1,5 +1,5 @@
 ---
-description: Review git diff for real bugs. Optionally pass a base branch/commit, defaults to develop.
+description: Review git diff for real bugs. Optionally pass a base branch/commit, defaults to origin/main.
 argument-hint: "[base-branch-or-commit]"
 allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git status:*), Read
 ---
@@ -23,26 +23,26 @@ Review the staged/unstaged diff for real bugs only. Do NOT guess or speculate. R
 3. Analyze for bugs. Focus on:
    - Logic errors and incorrect conditionals
    - Inverted boolean logic or changed condition semantics
-   - Null pointer risks introduced by this change
-   - Exception replaced by silent fallback
-   - Removed or weakened validation, authorization, sanitization
+   - Nil-pointer / nullish dereference risks introduced by this change
+   - Swallowed error or silent fallback (ignored Go `err`, empty `catch` block, swallowed rejection)
+   - Removed or weakened validation, authorization, or sanitization
    - Data loss or silent overwrites
-   - Lost fields during object rebuild / copy / builder migration
+   - Lost fields during struct/object rebuild, copy, or DTO mapping
    - Changed defaults, early returns, or comparison semantics
-   - Equality changes (== vs equals, null safety)
-   - Concurrency issues (only when explicitly evidenced)
-   - Security issues
+   - Equality and zero-value bugs (`===` vs `==`, Go zero-value vs nil pointer, shared slice/map mutation)
+   - Concurrency / race issues (goroutine leaks, missing context cancellation, shared state)
+   - Security issues (missing JWT `userId` scoping, IDOR, injection, XSS)
 
 4. For each candidate issue, ask:
    - Is this definitely caused by this diff (not pre-existing)?
    - What is the concrete runtime impact?
    - Can the impact be observed from this code path?
-   - For "exception → silent fallback": what does the caller receive and can it distinguish error from success?
+   - For swallowed errors / silent fallbacks: what does the caller receive and can it distinguish error from success?
    - Does the git log suggest this was intentional?
 
 5. Reporting threshold:
    - Treat as high-priority and review carefully:
-      - Exception → silent fallback
+      - Swallowed errors / silent fallbacks
       - Removed validation / authorization / sanitization
    - Report them if they can lead to incorrect or unsafe behavior
    - For other categories: report only when runtime impact is clear and concrete

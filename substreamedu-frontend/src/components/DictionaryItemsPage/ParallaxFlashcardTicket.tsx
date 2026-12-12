@@ -273,15 +273,25 @@ export const ParallaxFlashcardTicket: React.FC<ParallaxFlashcardTicketProps> = (
                     </div>
 
                     <div className={styles.cardContent} data-depth="0.9">
-                        <h2
-                            className={styles.wordTitle}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onYouGlishClick(card.highlightedText);
-                            }}
-                            title="Click to go to YouGlish"
-                        >
-                            {card.highlightedText}
+                        <h2 className={styles.wordTitle}>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onYouGlishClick(card.highlightedText);
+                                }}
+                                title="Click to go to YouGlish"
+                                style={{
+                                    all: 'inherit',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    padding: 0,
+                                    margin: 0,
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {card.highlightedText}
+                            </button>
                         </h2>
                         {transcription && (
                             <span className={styles.transcription}>[{transcription}]</span>

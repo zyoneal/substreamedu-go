@@ -60,6 +60,6 @@
 
 1. **Sub-Millisecond Route Dispatch**: Reverse proxy and Go Gateway dispatch overhead stays below `5ms` at p95 under standard load.
 2. **Zero-Trust Auth Enforcement**: 100% of mutation routes (`POST`, `PUT`, `PATCH`, `DELETE`) across all microservices require authenticated and validated identity; no route trusts arbitrary `userId` query params or spoofed headers.
-3. **Zero UI Emojis & Strict Token Compliance**: Frontend strictly adheres to the Cinematic Espresso theme (`#0d0c0b` canvas, `e-Ukraine` typography, JetBrains Mono metrics, zero un-themed raw hex values).
+3. **Zero UI Emojis & Strict Token Compliance**: Frontend strictly adheres to [`DESIGN.md`](file:///Users/test/Desktop/substreamedu-go/DESIGN.md) ("Quiet Instrument" Dual-Surface: Light `#ffffff` / Cinema `#0a0a0a`, `Geist` + `Geist Mono` typography, zero un-themed raw hex values).
 4. **Zero-Downtime Rollouts**: Automated deployment completes via `deploy.sh` without HTTP 502/503 dropped requests, utilizing rolling container swaps and dynamic Caddy TLS reload.
 5. **Deterministic Database State**: All databases (`sse_iam`, `substreamedu_dictionary`, `substreamedu_media`) execute versioned, idempotent migrations tracked in `schema_migrations`.

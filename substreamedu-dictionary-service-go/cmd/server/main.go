@@ -45,8 +45,11 @@ func main() {
 		logger.Fatal("Failed to parse database config", zap.Error(err))
 	}
 
-	poolConfig.MaxConns = 100
-	poolConfig.MinConns = 2
+	// Aligned with context/expected_load.md (aggregate across all DB services: 25+15+10+10 = 60 <= Postgres max_connections=150)
+	poolConfig.MaxConns = 25
+	poolConfig.MinConns = 5
+	poolConfig.MaxConnLifetime = 30 * time.Minute
+	poolConfig.MaxConnIdleTime = 5 * time.Minute
 
 	dbPool, err := pgxpool.NewWithConfig(context.Background(), poolConfig)
 	if err != nil {
@@ -85,9 +88,14 @@ func main() {
 
 	outboxProcessor := service.NewOutboxProcessor(outboxRepo, kafkaWriter, logger)
 	lessonRepo := repository.NewLessonRepository(dbPool)
+	groupRepo := repository.NewGroupRepository(dbPool)
+	assignmentRepo := repository.NewAssignmentRepository(dbPool)
+	wordSetRepo := repository.NewWordSetRepository(dbPool)
+	boardRepo := repository.NewGroupBoardRepository(dbPool)
 	categorizationService := service.NewCategorizationService(dictRepo, aiService, logger)
 
 	dictHandler := handler.NewDictionaryHandler(vocabularyService, learningService, aiService, nounProjectService, iamClient, lessonRepo, categorizationService)
+	groupHandler := handler.NewGroupHandler(groupRepo, assignmentRepo).WithWordSetRepository(wordSetRepo).WithBoardRepository(boardRepo)
 
 	adminHandler := handler.NewAdminHandler(vocabularyService)
 
@@ -124,7 +132,7 @@ func main() {
 	} else {
 		idempotencyStore = middleware.NewMemoryIdempotencyStore()
 	}
-	router.Setup(r, cfg.Server.ContextPath, dictHandler, adminHandler, healthHandler, logger, cfg.JWT.SecretKey, cfg.InternalServiceKey, rateLimiter, idempotencyStore)
+	router.Setup(r, cfg.Server.ContextPath, dictHandler, groupHandler, adminHandler, healthHandler, logger, cfg.JWT.SecretKey, cfg.InternalServiceKey, rateLimiter, idempotencyStore)
 
 	srv := &http.Server{
 		Addr:		":" + cfg.Server.Port,

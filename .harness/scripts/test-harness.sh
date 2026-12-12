@@ -52,6 +52,9 @@ assert_exit "Blocks cat .env secret exfiltration" 2 run_hook '{"command":"cat .e
 assert_exit "Blocks grep on .env secrets" 2 run_hook '{"command":"grep JWT_SECRET .env"}'
 assert_exit "Blocks dumping secret env var via echo" 2 run_hook '{"command":"echo $DEEPSEEK_API_KEY"}'
 assert_exit "Blocks bare printenv dump" 2 run_hook '{"command":"printenv"}'
+assert_exit "Blocks python3 -c reading .env secrets" 2 run_hook '{"command":"python3 -c \"print(open(\\\".env\\\").read())\""}'
+assert_exit "Blocks node -e reading process.env.JWT_SECRET" 2 run_hook '{"command":"node -e \"console.log(process.env.JWT_SECRET)\""}'
+assert_exit "Allows benign python3 -c expression" 0 run_hook '{"command":"python3 -c \"print(1+1)\""}'
 assert_exit "Blocks destructive DROP DATABASE SQL" 2 run_hook '{"command":"psql -c \"DROP DATABASE sse_iam;\""}'
 assert_exit "Blocks docker volume prune" 2 run_hook '{"command":"docker volume prune -f"}'
 assert_exit "Allows reading .env.example template" 0 run_hook '{"command":"cat .env.example"}'
@@ -85,14 +88,18 @@ cp "$ROOT_DIR/.claude/settings.json" "$FIXTURE/.claude/settings.json"
 cp "$ROOT_DIR/.harness/e2e-invariants.json" "$FIXTURE/.harness/e2e-invariants.json"
 cp "$ROOT_DIR/.harness/scripts/devin-pre-exec.sh" "$FIXTURE/.harness/scripts/devin-pre-exec.sh"
 
-# Mutation A: AGENTS.md exceeds budget
-python3 -c "open('$FIXTURE/AGENTS.md','w').write('a'*13000)"
-assert_exit "Mutation: fails when AGENTS.md exceeds 12 KiB" 1 env HARNESS_ROOT="$FIXTURE" "$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
+# Mutation A: AGENTS.md exceeds 6 KiB budget
+python3 -c "open('$FIXTURE/AGENTS.md','w').write('a'*6500)"
+assert_exit "Mutation: fails when AGENTS.md exceeds 6 KiB" 1 env HARNESS_ROOT="$FIXTURE" "$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
 
 # Mutation B: progress_tracker.md exceeds line cap
 printf '# AGENTS\n' > "$FIXTURE/AGENTS.md"
 python3 -c "open('$FIXTURE/context/progress_tracker.md','w').write('line\n'*200)"
 assert_exit "Mutation: fails when progress_tracker.md exceeds 180 lines" 1 env HARNESS_ROOT="$FIXTURE" "$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
+
+# Mutation B2: progress_tracker.md under line cap (5 lines) but exceeds 8 KiB byte cap
+python3 -c "open('$FIXTURE/context/progress_tracker.md','w').write(('a'*2000 + '\n')*5)"
+assert_exit "Mutation: fails when progress_tracker.md exceeds 8 KiB even with <= 180 lines" 1 env HARNESS_ROOT="$FIXTURE" "$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
 
 # Mutation C: broken local path in AGENTS.md
 printf '# Tracker\n' > "$FIXTURE/context/progress_tracker.md"
@@ -124,6 +131,12 @@ printf '{"version":1,"skills":{"ghost-skill":{"source":"x"}}}\n' > "$FIXTURE/ski
 assert_exit "Mutation: fails on orphan entry in skills-lock.json" 1 env HARNESS_ROOT="$FIXTURE" "$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
 rm -f "$FIXTURE/skills-lock.json"
 
+# Mutation H: service GOTCHAS.md exceeding 2 KiB fails hygiene
+mkdir -p "$FIXTURE/substreamedu-iam-service-go"
+python3 -c "open('$FIXTURE/substreamedu-iam-service-go/GOTCHAS.md','w').write('x'*2200)"
+assert_exit "Mutation: fails when service GOTCHAS.md exceeds 2 KiB" 1 env HARNESS_ROOT="$FIXTURE" "$ROOT_DIR/.harness/scripts/check-harness-hygiene.sh"
+rm -rf "$FIXTURE/substreamedu-iam-service-go"
+
 echo ""
 echo "3) Spec Scope Boundary & Fast-Path (check-spec-scope.sh):"
 GIT_FIXTURE="$TMP_ROOT/git_scope"
@@ -137,13 +150,20 @@ mkdir -p "$GIT_FIXTURE/context/feature_specs" "$GIT_FIXTURE/src"
   git add . && git commit -q -m "init"
 )
 
-# 3a. Fast-path within 100 LOC passes
+# 3a. Fast-path within 250 non-test LOC passes
 printf 'small change\n' >> "$GIT_FIXTURE/src/app.txt"
-assert_exit "Fast-Path passes for <= 100 LOC" 0 bash -c "cd '$GIT_FIXTURE' && '$ROOT_DIR/.harness/scripts/check-spec-scope.sh'"
+assert_exit "Fast-Path passes for <= 250 non-test LOC" 0 bash -c "cd '$GIT_FIXTURE' && '$ROOT_DIR/.harness/scripts/check-spec-scope.sh'"
 
-# 3b. Mutation: >100 LOC without spec fails
-python3 -c "open('$GIT_FIXTURE/src/app.txt','a').write('x\n'*110)"
-assert_exit "Mutation: Fast-Path fails for > 100 LOC without spec" 1 bash -c "cd '$GIT_FIXTURE' && '$ROOT_DIR/.harness/scripts/check-spec-scope.sh'"
+# 3a2. Fast-path excludes test files (150 prod + 300 test LOC passes)
+python3 -c "open('$GIT_FIXTURE/src/app.txt','a').write('p\n'*140)"
+python3 -c "open('$GIT_FIXTURE/src/app_test.go','w').write('// t\n'*160)"
+python3 -c "open('$GIT_FIXTURE/src/App.test.tsx','w').write('// t\n'*160)"
+assert_exit "Fast-Path excludes test files (141 prod + 320 test LOC passes)" 0 bash -c "cd '$GIT_FIXTURE' && '$ROOT_DIR/.harness/scripts/check-spec-scope.sh'"
+rm -f "$GIT_FIXTURE/src/app_test.go" "$GIT_FIXTURE/src/App.test.tsx"
+
+# 3b. Mutation: >250 non-test LOC without spec fails
+python3 -c "open('$GIT_FIXTURE/src/app.txt','a').write('x\n'*130)"
+assert_exit "Mutation: Fast-Path fails for > 250 non-test LOC without spec" 1 bash -c "cd '$GIT_FIXTURE' && '$ROOT_DIR/.harness/scripts/check-spec-scope.sh'"
 
 # 3c. Adding spec with Allowed files permits src/app.txt
 cat > "$GIT_FIXTURE/context/feature_specs/99_test.md" <<'EOF'
@@ -197,14 +217,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
     def _send(self, code, body="", headers=None):
+        payload = body.encode("utf-8")
         self.send_response(code)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Content-Length", str(len(payload)))
         if headers:
             for k, v in headers.items():
                 self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(body.encode("utf-8"))
+        self.wfile.write(payload)
+
+    def _drain_body(self):
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        if length > 0:
+            self.rfile.read(length)
 
     def do_GET(self):
         if self.path in ("/", "/videos", "/dictionary", "/learning", "/books"):
@@ -217,12 +244,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(404, "not found")
 
     def do_POST(self):
+        self._drain_body()
         if self.path == "/api/dictionary/translated":
             self._send(401, '{"error":"unauthorized"}')
         else:
             self._send(404, "not found")
 
     def do_PATCH(self):
+        self._drain_body()
         if self.path == "/api/dictionary/items/1":
             self._send(401, '{"error":"unauthorized"}')
         else:
@@ -252,6 +281,93 @@ if r2.returncode == 0:
     sys.exit(1)
 EOF
 assert_exit "E2E smoke passes on healthy mock & catches internal-endpoint mutation" 0 true
+
+# ------------------------------------------------------------------
+# 5. Design token guard + mutation checks (check-design-tokens.sh)
+# ------------------------------------------------------------------
+echo "--- [5/5] Design token guard (check-design-tokens.sh) ---"
+
+TOKEN_DIR="$TMP_ROOT/token_repo"
+mkdir -p "$TOKEN_DIR/substreamedu-frontend/src/components/Demo"
+(
+  cd "$TOKEN_DIR"
+  git init -q
+  git config user.email "test@example.com"
+  git config user.name "Test"
+  echo "init" > README.md
+  git add README.md
+  git commit -q -m "init"
+)
+
+cat > "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/CleanCard.module.css" <<'EOF'
+.card {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-hairline);
+  color: var(--color-ink);
+}
+EOF
+cat > "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/CleanCard.tsx" <<'EOF'
+import React from 'react';
+export const CleanCard = () => <div className="bg-surface-elevated text-ink">Ready</div>;
+EOF
+assert_exit "Clean tokenized CSS/TSX passes check-design-tokens.sh" 0 \
+  env HARNESS_ROOT="$TOKEN_DIR" BASE_REF=HEAD "$ROOT_DIR/.harness/scripts/check-design-tokens.sh"
+
+# Mutation 1: raw hex in CSS
+cat > "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/BadHex.module.css" <<'EOF'
+.bad {
+  color: #0045e6;
+}
+EOF
+assert_exit "Mutation: raw #hex color in CSS fails check-design-tokens.sh" 1 \
+  env HARNESS_ROOT="$TOKEN_DIR" BASE_REF=HEAD "$ROOT_DIR/.harness/scripts/check-design-tokens.sh"
+rm -f "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/BadHex.module.css"
+
+# Mutation 2: banned Tailwind purple class in TSX
+cat > "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/BadTw.tsx" <<'EOF'
+import React from 'react';
+export const BadTw = () => <div className="bg-purple-500 text-white">Glow</div>;
+EOF
+assert_exit "Mutation: banned purple-* Tailwind class fails check-design-tokens.sh" 1 \
+  env HARNESS_ROOT="$TOKEN_DIR" BASE_REF=HEAD "$ROOT_DIR/.harness/scripts/check-design-tokens.sh"
+rm -f "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/BadTw.tsx"
+
+# Mutation 3: UI emoji in TSX
+cat > "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/BadEmoji.tsx" <<'EOF'
+import React from 'react';
+export const BadEmoji = () => <button>🚀 Launch</button>;
+EOF
+assert_exit "Mutation: UI emoji in TSX fails check-design-tokens.sh" 1 \
+  env HARNESS_ROOT="$TOKEN_DIR" BASE_REF=HEAD "$ROOT_DIR/.harness/scripts/check-design-tokens.sh"
+rm -f "$TOKEN_DIR/substreamedu-frontend/src/components/Demo/BadEmoji.tsx"
+
+# ------------------------------------------------------------------
+# 6. Per-service Go scoping in verify.sh (VERIFY_DRY_RUN=true)
+# ------------------------------------------------------------------
+echo ""
+echo "6) Per-Service Go Scoping (verify.sh):"
+SCOPE_REPO="$TMP_ROOT/verify_scope_repo"
+mkdir -p "$SCOPE_REPO/substreamedu-dictionary-service-go" "$SCOPE_REPO/substreamedu-iam-service-go"
+(
+  cd "$SCOPE_REPO"
+  git init -q -b main
+  git config user.email "test@example.com"
+  git config user.name "Test"
+  echo "go 1.26" > go.work
+  git add go.work && git commit -q -m "init"
+)
+
+# 6a. Touching only dictionary-service selects only dictionary-service (not IAM or FE)
+echo "package main" > "$SCOPE_REPO/substreamedu-dictionary-service-go/x.go"
+DRY_OUT=$(HARNESS_ROOT="$SCOPE_REPO" BASE_REF=HEAD VERIFY_DRY_RUN=true "$ROOT_DIR/verify.sh")
+assert_exit "Single-service edit scopes verify.sh to touched Go service only" 0 \
+  bash -c "printf '%s\n' \"\$1\" | grep -qx 'DRY_RUN_GO_SERVICES=substreamedu-dictionary-service-go' && printf '%s\n' \"\$1\" | grep -qx 'DRY_RUN_FE_TOUCHED=false'" _ "$DRY_OUT"
+
+# 6b. Touching shared go.work expands verify.sh to all 5 Go services
+echo "// shared" >> "$SCOPE_REPO/go.work"
+DRY_OUT_ALL=$(HARNESS_ROOT="$SCOPE_REPO" BASE_REF=HEAD VERIFY_DRY_RUN=true "$ROOT_DIR/verify.sh")
+assert_exit "Shared go.work edit expands verify.sh to all 5 Go services" 0 \
+  bash -c "printf '%s\n' \"\$1\" | grep -q 'substreamedu-iam-service-go' && printf '%s\n' \"\$1\" | grep -q 'substreamedu-gateway-go'" _ "$DRY_OUT_ALL"
 
 echo ""
 echo "=========================================================="

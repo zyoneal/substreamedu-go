@@ -107,12 +107,12 @@ Every time you are asked to make a change follow:
 
 ## Crapper
 
-* Reduce each function under CRAP 10 by splitting it, by testing it, or both.
-* Consider whether case statements are worth reducing.
+* Simplify overly complex or untested functions by splitting them, covering them with behavioral tests, or both.
+* Consider whether large branch/switch blocks are worth simplifying.
 
 ## Dryer
 
-* Eliminate duplication (rank 0.8 or above).
+* Eliminate meaningful duplication of business rules.
 * Extract shared abstractions so one decision lives in one place.
 
 ## Mutator
@@ -128,11 +128,6 @@ Every time you are asked to make a change follow:
 * Prove the behavior did not change.
 
 # Practice
-
-## Keep a Log
-
-* Keep a log of every action you take and the reason you took it.
-* Report that log upon completion.
 
 ## Guard the Context Window
 

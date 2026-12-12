@@ -47,8 +47,10 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                 >
                     <div className={styles.termColumn}>
                         <div>
-                            <span
+                            <button
+                                type="button"
                                 className={styles.termText}
+                                style={{ background: 'transparent', border: 'none', padding: 0, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
                                 onClick={e => {
                                     e.stopPropagation();
                                     onYouGlishClick(item.highlightedText);
@@ -56,7 +58,7 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                                 title="Click to go to YouGlish"
                             >
                                 {item.highlightedText}
-                            </span>
+                            </button>
                             {cleanTranscription(item.transcription) && (
                                 <div className={styles.transcriptionList}>[{cleanTranscription(item.transcription)}]</div>
                             )}

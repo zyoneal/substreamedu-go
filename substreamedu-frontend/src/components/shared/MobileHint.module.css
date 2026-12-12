@@ -5,12 +5,10 @@
     right: 0;
     bottom: 0;
     background: rgba(10, 10, 10, 0.45);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    display: flex;
+display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 10000;
+    z-index: var(--z-popover);
     padding: 20px;
     animation: fadeIn 0.3s ease-out;
 }
@@ -18,19 +16,15 @@
 @keyframes fadeIn {
     from {
         opacity: 0;
-        backdrop-filter: blur(0px);
-        -webkit-backdrop-filter: blur(0px);
-    }
+}
 
     to {
         opacity: 1;
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-    }
+}
 }
 
 .mobileHintContent {
-    background: #f5f3ef;
+    background: var(--color-canvas);
     border: 1px solid rgba(10, 10, 10, 0.12);
     border-radius: 24px;
     padding: 32px 28px;
@@ -64,7 +58,7 @@
     font-weight: 700;
     font-size: 1.5rem;
     line-height: 1.25;
-    color: #0a0a0a;
+    color: var(--color-ink);
     text-align: center;
     letter-spacing: -0.025em;
 }
@@ -82,7 +76,7 @@
     font-family: 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 1rem;
     line-height: 1.55;
-    color: #4a4a48;
+    color: var(--color-body);
 }
 
 .mobileHintStep:last-child {
@@ -95,27 +89,26 @@
     left: 0;
     top: 0;
     font-size: 1.25rem;
-    color: #0a0a0a;
+    color: var(--color-ink);
     font-weight: bold;
 }
 
 .mobileHintHighlight {
     font-weight: 700;
-    color: #0a0a0a;
+    color: var(--color-ink);
 }
 
 .closeHintButton {
-    background: #0a0a0a;
+    background: var(--color-ink);
     border: none;
-    border-radius: 9999px;
+    border-radius: var(--rounded-md);
     padding: 14px 24px;
     width: 100%;
     font-family: 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 700;
     font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: #f5f3ef;
+letter-spacing: 0.14em;
+    color: var(--color-canvas);
     cursor: pointer;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
@@ -127,8 +120,8 @@
 }
 
 .closeHintButton:hover {
-    background: #262626;
-    transform: translateY(-1px);
+    background: var(--color-primary-hover);
+    transform: translateY(0);
 }
 
 .closeHintButton:active {
@@ -179,4 +172,8 @@
     .closeHintButton:hover {
         transform: none;
     }
+}
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }

@@ -30,7 +30,7 @@ Components must remain thin display layers. Never mix business logic, direct net
 ```
 src/components/Feature/
 ├── Feature.tsx             # Thin view layer: binds UI state to JSX markup
-├── Feature.module.css      # Scoped styling (strictly under 200 lines)
+├── Feature.module.css      # Scoped styling using tokens from src/styles/tokens.css
 ├── Feature.test.tsx        # Component tests (RTL + userEvent)
 ├── useFeatureLogic.ts      # Pure React hook: state, handlers, form validation
 └── featureService.ts       # Service layer: Axios/Fetch calls, API error handling
@@ -39,7 +39,7 @@ src/components/Feature/
 ### Component Invariants:
 - **Zero Business Logic in `.tsx`**: Calculations, data transformations, and validation regex live in hooks or pure `.logic.ts` utilities.
 - **Zero Raw Network Calls in `.tsx`**: HTTP calls live exclusively in `*Service.ts`.
-- **Loading & Disabled States**: Every interactive control triggering an async action MUST display a loading indicator and be disabled during in-flight requests (Rule 11).
+- **Loading & Disabled States**: Interactive controls triggering async mutations display a loading indicator and prevent double-submit during in-flight requests (unless intentionally optimistic/fire-and-forget).
 
 ---
 
@@ -115,9 +115,12 @@ useEffect(() => {
 
 ---
 
-## 4. Performance & Memoization Discipline
+## 4. Performance, Bundles & Memoization Discipline
 
 Do not pre-emptively wrap every function or component in `useCallback` or `React.memo`:
+- **Eliminate Async Waterfalls**: Start independent requests in parallel (`Promise.all`) instead of awaiting them sequentially.
+- **Keep Bundles Lean**: Lazy-load heavy routes/modals/editors with `React.lazy` + `Suspense`, and import directly from modules rather than pulling in large icon/utility barrel files.
+- **Narrow Subscriptions & Derived State**: Compute derived values during render and subscribe to narrow primitives/booleans instead of whole objects that trigger cascade re-renders.
 - **`React.memo`**: Apply only to heavy components that render frequently with identical props (e.g., individual subtitle rows in a 1,000-line list).
 - **`useMemo`**: Apply only for expensive computations (sorting/filtering large datasets > 200 items).
 - **Virtualization**: Use windowing (`react-window` or virtual scrolling) for long collections.
@@ -146,4 +149,4 @@ Before completing work on a React module:
 1. `npx tsc --noEmit` runs with 0 errors.
 2. `npm run lint` passes without warnings.
 3. Unit tests pass: `npm test -- <ComponentName>.test.tsx --watchAll=false`.
-4. File line count limits are respected (TSX: $\le$ 250 lines, CSS Module: $\le$ 200 lines).
+4. Decompose by responsibility and readability (Deep Modules) rather than arbitrary line-count quotas.

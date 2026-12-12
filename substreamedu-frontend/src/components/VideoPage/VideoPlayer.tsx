@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import YouTube, { YouTubePlayer } from 'react-youtube';
 import { DictionaryService } from '../../services/DictionaryService';
+import { GroupService } from '../../services/GroupService';
 import { AuthService } from '../../services/AuthService';
 import { VideoPlayerModals } from './components/VideoPlayerModals';
 import { SubtitleSelectionBar } from './components/SubtitleSelectionBar';
@@ -34,7 +35,7 @@ import { createPortal } from 'react-dom';
 import MobileHint from '../shared/MobileHint';
 import { Modal } from '../ui/modal';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
-import { useUserDictionaryItemsLight } from '../../hooks/useDictionary';
+import { SaveWordData, useUserDictionaryItemsLight } from '../../hooks/useDictionary';
 import { debugLog, debugError } from '../../utils/debug';
 import {
     Subtitle,
@@ -51,6 +52,8 @@ interface VideoPlayerProps {
     isExtractingSubtitles?: boolean;
     onSelectAnotherVideo?: () => void;
     isOnboarding?: boolean;
+    targetGroupId?: string;
+    targetGroupName?: string;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -61,6 +64,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     isExtractingSubtitles = false,
     onSelectAnotherVideo,
     isOnboarding = false,
+    targetGroupId,
+    targetGroupName,
 }) => {
     const { learningLanguage: contextLearningLanguage, fluentLanguage, setIsPlayerActive } = useContext(LanguageContext);
     const learningLanguage = contextLearningLanguage || 'en';
@@ -69,6 +74,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const intl = useIntl();
     const isMountedRef = useRef(true);
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+    const [isSavingToGroup, setIsSavingToGroup] = useState(false);
     const [notification, setNotification] = useState<string | null>(null);
     const [dictionaryItems, setDictionaryItems] = useState<DictionaryItem[]>([]);
     const [highlightedWords, setHighlightedWords] = useState<DictionaryItem[]>([]);
@@ -290,6 +296,55 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         showNotification,
     });
 
+    const groupSaveWordMutation = useMemo(() => {
+        if (!targetGroupId) return undefined;
+        const label = targetGroupName || 'group';
+        return {
+            isPending: isSavingToGroup,
+            mutate: async (data: SaveWordData) => {
+                setIsSavingToGroup(true);
+                try {
+                    const cleanTitle = (data.resourceName || '').replace(/^yt:/, '').trim() || 'Video Lesson Words';
+                    const result = await GroupService.addWordToGroup(targetGroupId, {
+                        wordSetTitle: cleanTitle,
+                        text: data.highlightedText,
+                        translation: data.translation ?? undefined,
+                        context: data.context ?? undefined,
+                        definition: data.definition ?? undefined,
+                    });
+                    const localItem: DictionaryItem = {
+                        id: Date.now(),
+                        resourceName: cleanTitle,
+                        highlightedText: result.item.text,
+                        translatedText: result.item.translation,
+                        context: result.item.context,
+                        definition: result.item.definition,
+                    };
+                    setDictionaryItems((prev) =>
+                        prev.some((it) => it.highlightedText?.toLowerCase() === localItem.highlightedText?.toLowerCase())
+                            ? prev
+                            : [...prev, localItem]
+                    );
+                    setHighlightedWords((prev) =>
+                        prev.some((it) => it.highlightedText?.toLowerCase() === localItem.highlightedText?.toLowerCase())
+                            ? prev
+                            : [...prev, localItem]
+                    );
+                    setIsPopoverOpen(false);
+                    showNotification(
+                        result.alreadyExists
+                            ? `"${data.highlightedText}" is already saved in ${label}`
+                            : `Saved "${data.highlightedText}" to ${label}`
+                    );
+                } catch {
+                    showNotification(`Failed to save word to ${label}. Please try again.`);
+                } finally {
+                    setIsSavingToGroup(false);
+                }
+            },
+        };
+    }, [targetGroupId, targetGroupName, isSavingToGroup, showNotification]);
+
     // 9. Subtitle Translation & Dictionary hook
     const {
         translationData,
@@ -323,6 +378,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         setHighlightedWords,
         setOnboardingStep,
         onRequireLanguageSelection: () => setShowLanguageOverlay(true),
+        customSaveWordMutation: groupSaveWordMutation,
         isPopoverOpen,
         setIsPopoverOpen,
     });
@@ -341,9 +397,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         currentSubtitle,
     });
 
-    // 2x Silence Speed-Up during long gaps without subtitles
+    // 2x Silence Speed-Up during long gaps without subtitles.
+    // Always uses raw media playback time (without subtitle display delay) so speech audio is never sped up when -2s delay is active.
     useEffect(() => {
-        const currentTimeMs = (currentTime + effectiveDelay) * 1000;
+        const currentTimeMs = currentTime * 1000;
         const targetRate = evaluateSilenceSpeedup({
             currentTimeMs,
             isPlaying,
@@ -358,7 +415,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 videoRef.current.playbackRate = targetRate;
             }
         }
-    }, [currentTime, isPlaying, skipSilence, subtitlesForVideo, effectiveDelay, videoId, youtubePlayerRef, videoRef]);
+    }, [currentTime, isPlaying, skipSilence, subtitlesForVideo, videoId, youtubePlayerRef, videoRef]);
 
     // Subtitle card loading on filename/videoId change
     useEffect(() => {
@@ -598,6 +655,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     )}
 
                     <div
+                        data-surface="espresso"
                         className={`${styles.videoWithSubtitles} ${isFullscreen ? styles.fullscreenContainer : ''} ${videoId ? styles.hasYoutube : ''}`}
                         style={isFullscreen ? {
                             position: 'relative',
@@ -683,7 +741,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                                 ? 'Your device (likely Chromebook) cannot decode this specific MP4/MKV video track. Only audio is playing.'
                                                 : (sessionStorage.getItem('videoSource') === 'googledrive' || (videoUrl && videoUrl.includes('drive.google.com')))
                                                     ? 'The video could not be streamed from Google Drive. Ensure the file sharing is set to "Anyone with the link can view", the file is an MP4/WebM video, and daily download limits are not exceeded.'
-                                                    : 'An error occurred while trying to play this video.'}
+                                                    : 'Could not play this video. Try reloading the page or using an MP4 (H.264) file.'}
                                         </p>
                                         <div className={styles.playbackErrorAdvice}>
                                             <strong>Tip:</strong>{' '}

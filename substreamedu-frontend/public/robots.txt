@@ -1,12 +1,40 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Allow: /
-
 Disallow: /login
 Disallow: /admin
 Disallow: /learning
 Disallow: /telegramBot
 Disallow: /tt
 Disallow: /dashboard
+Disallow: /profile
+Disallow: /groups
+Disallow: /lessons
+Disallow: /ui-kit
+
+# Explicitly allow AI search & answer-engine crawlers on public pages
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /login
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /groups
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /login
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /groups
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /login
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /groups
 
 Sitemap: https://substreamedu.com/sitemap.xml

@@ -1,216 +1,195 @@
-/* ================================================
-   QUICK START 1-CLICK VIDEO PICKS (PIXZEN MONOCHROME EDITORIAL)
-   ================================================ */
+/* ==========================================================================
+   QUICK START VIDEO PICKS — Unframed Media Grid ("Quiet Instrument")
+   Spec 107 Workstream A / DESIGN.md §4.3: media objects without frames.
+   Zero raw #hex, zero hover lifts, zero card shadows, zero pill chips.
+   ========================================================================== */
 
 .container {
-  width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
 }
 
 .header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
 }
 
 .title {
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--color-ink, #0a0a0a);
-  letter-spacing: -0.02em;
-  margin: 0;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
 }
 
 .subtitle {
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
-  font-size: 13.5px;
-  color: var(--color-mute, #8e8e8e);
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--color-mute);
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
-}
-
-@media (max-width: 1180px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--spacing-xl);
 }
 
 .card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-surface-elevated, #eae7e1);
-  border: 1px solid var(--color-border-hairline, rgba(10, 10, 10, 0.12));
-  border-radius: 18px;
-  overflow: hidden;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.card:hover {
-  background: var(--color-canvas, #f5f3ef);
-  border-color: var(--color-ink, #0a0a0a);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(10, 10, 10, 0.08);
-}
-
-.card:active {
-  transform: scale(0.985);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .card:focus-visible {
-  outline: 2px solid var(--color-ink, #0a0a0a);
-  outline-offset: 2px;
-}
-
-.thumbWrapper {
-  position: relative;
-  width: 100%;
-  padding-top: 56.25%;
-  background: #0a0a0a;
-  overflow: hidden;
-}
-
-.thumbImg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.card:hover .thumbImg {
-  transform: scale(1.03);
-}
-
-.playOverlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 10, 10, 0.18);
-  transition: background-color 0.2s ease;
-}
-
-.card:hover .playOverlay {
-  background: rgba(10, 10, 10, 0.32);
-}
-
-.playIconCircle {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(245, 243, 239, 0.9);
-  border: 1px solid rgba(10, 10, 10, 0.16);
-  color: #0a0a0a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-left: 2px;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease;
-  backdrop-filter: blur(8px);
-}
-
-.card:hover .playIconCircle {
-  transform: scale(1.08);
-  background: #0a0a0a;
-  color: #f5f3ef;
-}
-
-.levelBadge {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: rgba(245, 243, 239, 0.92);
-  border: 1px solid rgba(10, 10, 10, 0.14);
-  color: #0a0a0a;
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 3px 10px;
-  border-radius: 9999px;
-  backdrop-filter: blur(8px);
-}
-
-.cardContent {
-  padding: 18px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex-grow: 1;
-}
-
-.cardTitle {
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-ink, #0a0a0a);
-  letter-spacing: -0.02em;
-  margin: 0;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.cardDesc {
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
-  font-size: 13.5px;
-  color: var(--color-body, #4a4a48);
-  margin: 0;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.card:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 4px;
+    border-radius: var(--rounded-lg);
 }
 
 .cardLoading {
-  border-color: var(--color-ink, #0a0a0a) !important;
-  cursor: wait !important;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.thumbWrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--rounded-lg);
+    overflow: hidden;
+    background-color: var(--color-surface-soft);
+    border: 1px solid var(--color-hairline);
+}
+
+.thumbImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .card:hover .thumbImg {
+        opacity: 0.88;
+    }
+}
+
+.playOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .card:hover .playOverlay {
+        opacity: 1;
+    }
+}
+
+.playIconCircle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
 }
 
 .playIconCircleActive {
-  background: #0a0a0a !important;
-  color: #f5f3ef !important;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
 }
 
 .spinner {
-  animation: qspin 0.75s linear infinite;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--color-hairline-strong);
+    border-top-color: currentColor;
+    border-radius: 50%;
 }
 
-@keyframes qspin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.levelBadge {
+    position: absolute;
+    left: var(--spacing-sm);
+    bottom: var(--spacing-sm);
+    padding: var(--spacing-xxs) var(--spacing-sm);
+    border-radius: var(--rounded-sm);
+    background-color: rgba(0, 0, 0, 0.72);
+    color: var(--color-on-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.cardContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.cardTitle {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .card:hover .cardTitle {
+        color: var(--color-accent);
+    }
+}
+
+.cardDesc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-body);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
 }

@@ -29,7 +29,7 @@ const MobileHint: React.FC<MobileHintProps> = ({
     return (
         <div
             className={styles.mobileHint}
-            onClick={handleBackdropClick}
+            onMouseDown={handleBackdropClick}
             onKeyDown={handleKeyDown}
             role="dialog"
             aria-modal="true"

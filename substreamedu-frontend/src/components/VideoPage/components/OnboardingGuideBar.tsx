@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useIntl } from 'react-intl';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark';
 import Check from 'lucide-react/dist/esm/icons/check';
 import X from 'lucide-react/dist/esm/icons/x';
@@ -43,7 +43,7 @@ export const OnboardingGuideBar: React.FC<OnboardingGuideBarProps> = ({
                             <>
                                 <span className={styles.stepPill}>1 / 2</span>
                                 <span className={styles.stepTitle}>
-                                    <Sparkles size={13} className={styles.stepIcon} />
+                                    <Lightbulb size={13} className={styles.stepIcon} />
                                     {intl.formatMessage({
                                         id: 'onboarding.step1Title',
                                         defaultMessage: 'Step 1 of 2: Click to Translate'
@@ -69,7 +69,7 @@ export const OnboardingGuideBar: React.FC<OnboardingGuideBarProps> = ({
                                     <Check size={11} strokeWidth={3} />
                                 </span>
                                 <span className={`${styles.stepTitle} ${styles.completedTitle}`}>
-                                    <Sparkles size={13} className={styles.stepIcon} />
+                                    <Lightbulb size={13} className={styles.stepIcon} />
                                     {intl.formatMessage({
                                         id: 'onboarding.completedTitle',
                                         defaultMessage: 'First Phrase Saved!'

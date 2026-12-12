@@ -1,14 +1,39 @@
-import React from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { GraduationCap } from 'lucide-react';
 import { PlanCard } from './components/PlanCard';
 import { PromoSection } from './components/PromoSection';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
+import { AuthContext } from '../../store/AuthContext';
+import { userService } from '../../services/UserService';
 import styles from './styles/layout.module.css';
 
 const SubscribePage: React.FC = () => {
     usePixzenTheme();
     const intl = useIntl();
+    const { isLoggedIn } = useContext(AuthContext);
+    const [isPremium, setIsPremium] = useState(false);
+
+    useEffect(() => {
+        if (!isLoggedIn) {
+            setIsPremium(false);
+            return;
+        }
+        let cancelled = false;
+        userService
+            .getCabinetInfo()
+            .then((response) => {
+                if (!cancelled) {
+                    setIsPremium(Boolean(response.data?.isPremium));
+                }
+            })
+            .catch(() => {
+                // Keep default non-premium state if cabinet info cannot be loaded.
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isLoggedIn]);
 
     const plans = [
         {
@@ -84,6 +109,11 @@ const SubscribePage: React.FC = () => {
                                 ctaLink={plan.cta.link}
                                 highlight={plan.highlight}
                                 badge={plan.badge}
+                                isActive={isPremium}
+                                activeText={intl.formatMessage({
+                                    id: 'paymentPage.alreadyActive',
+                                    defaultMessage: 'Already active',
+                                })}
                             />
                         ))}
                     </div>
@@ -118,7 +148,7 @@ const SubscribePage: React.FC = () => {
                         </p>
                     </div>
 
-                    <PromoSection />
+                    {!isPremium && <PromoSection />}
                 </section>
             </main>
         </div>

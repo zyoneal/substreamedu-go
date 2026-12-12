@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import './styles/tokens.css';
 @import './typography.css';
 @import './styles/pixzen.css';
 
@@ -7,135 +7,25 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: 'e-Ukraine';
-  src: url('./assets/fonts/e-Ukraine-Regular.otf') format('opentype');
-  font-weight: 400;
+  font-family: 'Geist';
+  src: url('./assets/fonts/geist/Geist-Variable.woff2') format('woff2');
+  font-weight: 400 600;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'e-Ukraine';
-  src: url('./assets/fonts/e-Ukraine-Bold.otf') format('opentype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-Ukraine';
-  src: url('./assets/fonts/e-Ukraine-Medium.otf') format('opentype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-Ukraine';
-  src: url('./assets/fonts/e-Ukraine-Thin.otf') format('opentype');
-  font-weight: 100;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-Ukraine';
-  src: url('./assets/fonts/e-Ukraine-UltraLight.otf') format('opentype');
-  font-weight: 200;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-Ukraine';
-  src: url('./assets/fonts/e-Ukraine-Light.otf') format('opentype');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-UkraineHead';
-  src: url('./assets/fonts/e-UkraineHead-Light.otf') format('opentype');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-UkraineHead';
-  src: url('./assets/fonts/e-UkraineHead-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-UkraineHead';
-  src: url('./assets/fonts/e-UkraineHead-Medium.otf') format('opentype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'e-UkraineHead';
-  src: url('./assets/fonts/e-UkraineHead-Bold.otf') format('opentype');
-  font-weight: 700;
+  font-family: 'Geist Mono';
+  src: url('./assets/fonts/geist/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  /* Warm Cinematic Espresso Theme */
-  --color-canvas: #0d0c0b;
-  --color-surface: #141312;
-  --color-surface-elevated: #1a1917;
-  --color-surface-soft: #1a1917;
-  
-  --color-primary: #0045e6;
-  --color-on-primary: #ffffff;
-  
-  --color-ink: #ede8e0;
-  --color-body: #9e988f;
-  --color-mute: #7e7972;
-
-  /* Brand & Semantic Accents */
-  --accent: #faf92f;
-  --color-accent: #faf92f;
-  --accent-hover: #e6e52b;
-  --color-danger: #ef4444;
-  --color-success: #22c55e;
-  --color-focus-ring: rgba(250, 249, 47, 0.65);
-
-  /* Borders */
-  --color-hairline: #282522;
-  --color-hairline-strong: #3d3934;
-
-  /* Typography */
-  --font-display: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-body: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-
-  /* Spacing */
-  --spacing-xxs: 2px;
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 12px;
-  --spacing-lg: 16px;
-  --spacing-xl: 24px;
-  --spacing-xxl: 32px;
-  --spacing-section: 88px;
-
-  /* Radius */
-  --rounded-none: 0px;
-  --rounded-sm: 6px;
-  --rounded-md: 8px;
-  --rounded-lg: 12px;
-  --rounded-xl: 16px;
-  --rounded-full: 9999px;
-
-  font-size: 100%;
+  --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html {
@@ -149,10 +39,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-size: 16px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.6;
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   background-color: var(--color-canvas);
   color: var(--color-ink);
@@ -160,29 +50,29 @@ body {
 
 #root {
   background-color: var(--color-canvas);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 ::selection {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: var(--color-ink);
   color: var(--color-canvas);
 }
 
 ::-moz-selection {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: var(--color-ink);
   color: var(--color-canvas);
 }
 
 body.authenticated {
   opacity: 0;
-  min-height: 100vh;
-  transition: opacity 0.5s ease-in-out;
+  min-height: 100dvh;
+  transition: opacity var(--duration-base) var(--ease-out);
   background-color: var(--color-canvas);
 }
 
 body.authenticated.background-loaded {
   opacity: 1;
-  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity var(--duration-slow) var(--ease-out);
 }
 
 body.authenticated.background-fallback {
@@ -191,24 +81,25 @@ body.authenticated.background-fallback {
 
 p {
   margin-top: 0;
-  margin-bottom: 1.5em;
-  max-width: 65ch;
+  margin-bottom: 1.25em;
+  max-width: 68ch;
   text-wrap: pretty;
   font-size: 16px;
-  line-height: 24px;
-  font-weight: 300;
+  line-height: 1.6;
+  font-weight: 400;
   text-align: left;
 }
 
 .container,
 .max-w-prose {
-  max-width: 65ch;
+  max-width: 68ch;
 }
 
 a {
   font-family: var(--font-body);
   font-weight: 400;
   text-decoration: underline;
+  text-underline-offset: 3px;
   text-transform: none;
 }
 
@@ -219,7 +110,7 @@ a {
 button {
   font-family: var(--font-body);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.2;
   letter-spacing: 0;
   text-rendering: optimizeLegibility;
 }
@@ -234,12 +125,17 @@ textarea {
   text-rendering: optimizeLegibility;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 h1, .h1 {
   font-family: var(--font-display);
-  font-size: 56px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  font-weight: 500;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 600;
   margin-top: 0;
   margin-bottom: 0.5em;
   text-wrap: balance;
@@ -248,10 +144,10 @@ h1, .h1 {
 
 h2, .h2 {
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: 32px;
   line-height: 1.15;
-  letter-spacing: -0.015em;
-  font-weight: 500;
+  letter-spacing: -0.025em;
+  font-weight: 600;
   margin-top: 1.5em;
   margin-bottom: 0.5em;
   text-wrap: balance;
@@ -260,21 +156,22 @@ h2, .h2 {
 
 h3, .h3 {
   font-family: var(--font-display);
-  font-size: 28px;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  font-weight: 500;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 600;
   margin-top: 1.5em;
   margin-bottom: 0.5em;
+  text-wrap: balance;
   color: var(--color-ink);
 }
 
 h4, .h4 {
   font-family: var(--font-body);
-  font-size: 24px;
-  line-height: 1.3;
-  letter-spacing: -0.005em;
-  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  font-weight: 600;
   margin-top: 1.25em;
   margin-bottom: 0.5em;
   color: var(--color-ink);
@@ -282,9 +179,9 @@ h4, .h4 {
 
 h5, .h5 {
   font-family: var(--font-body);
-  font-size: 20px;
+  font-size: 16px;
   line-height: 1.4;
-  font-weight: 500;
+  font-weight: 600;
   margin-top: 1em;
   margin-bottom: 0.5em;
   color: var(--color-ink);
@@ -292,8 +189,8 @@ h5, .h5 {
 
 h6, .h6 {
   font-family: var(--font-body);
-  font-size: 18px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.4;
   font-weight: 500;
   margin-top: 1em;
   margin-bottom: 0.5em;
@@ -310,14 +207,8 @@ code {
 }
 
 @keyframes slideInFromTop {
-  from {
-    transform: translateY(-8px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+  from { transform: translateY(-6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes fadeIn {
@@ -331,11 +222,11 @@ code {
 }
 
 .animate-slideInFromTop {
-  animation: slideInFromTop 0.3s ease-out forwards;
+  animation: slideInFromTop var(--duration-base) var(--ease-out) forwards;
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.3s ease-out forwards;
+  animation: fadeIn var(--duration-base) var(--ease-out) forwards;
 }
 
 .animate-pulse {
@@ -344,20 +235,20 @@ code {
 
 .transition-all {
   transition-property: transform, opacity, color, background-color, border-color, box-shadow;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--duration-fast);
 }
 
 .transition-transform {
   transition-property: transform;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--duration-fast);
 }
 
 .transition-colors {
   transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--duration-fast);
 }
 
 .line-clamp-3 {
@@ -379,11 +270,6 @@ code {
   }
 }
 
-/* ==========================================================================
-   Apple Design Accessibility Standards
-   ========================================================================== */
-
-/* Respect user's motion preference (eliminates vestibular discomfort) */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
@@ -393,7 +279,6 @@ code {
   }
 }
 
-/* Respect user's transparency preference (solid opaque surfaces) */
 @media (prefers-reduced-transparency: reduce) {
   .header_container,
   .backdrop,
@@ -401,15 +286,6 @@ code {
   [class*="backdropBlur"] {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    background-color: var(--color-surface, #141312) !important;
-  }
-}
-
-/* Enhanced contrast mode */
-@media (prefers-contrast: more) {
-  :root {
-    --color-hairline: #4a453f;
-    --color-hairline-strong: #706a62;
-    --color-mute: #8a857d;
+    background-color: var(--color-surface, #0a0a0a) !important;
   }
 }
