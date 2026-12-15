@@ -20,6 +20,8 @@ import { SwipeDeck, SwipeDeckHandle } from '../ui/SwipeDeck';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SessionFilterBar } from './components/SessionFilterBar';
 import { SentencePairWorkspace } from './components/SentencePairWorkspace';
+import { VoiceRecallWorkspace } from './components/VoiceRecallWorkspace';
+import { isVoiceRecallEnabled } from '../../constants/featureFlags';
 import { useFlashcardsSession, DictionaryItem, Rating } from './hooks/useFlashcardsSession';
 import { useFlashcardsKeyboard } from './hooks/useFlashcardsKeyboard';
 import { highlightStoryText, decodeHtmlEntities } from './utils/storyHighlightUtils';
@@ -28,7 +30,7 @@ import styles from './Flashcards.module.css';
 
 export type { DictionaryItem, Rating };
 
-export type StudyMode = 'swipe' | 'sentence_pair';
+export type StudyMode = 'swipe' | 'sentence_pair' | 'voice_recall';
 
 export interface FlashcardsProps {
     onStartActivePractice?: (words: Array<{ word: string; translation?: string; definition?: string; context?: string }>) => void;
@@ -303,6 +305,17 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             value: 'sentence_pair',
             label: intl.formatMessage({ id: 'flashcards.mode.sentencePair', defaultMessage: '2-Word Sentence' }),
         },
+        ...(isVoiceRecallEnabled()
+            ? [
+                  {
+                      value: 'voice_recall' as StudyMode,
+                      label: intl.formatMessage({
+                          id: 'flashcards.mode.voiceRecall',
+                          defaultMessage: 'Voice Recall',
+                      }),
+                  },
+              ]
+            : []),
     ];
 
     return (
@@ -363,7 +376,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                             </div>
                         </div>
                     ) : currentWord ? (
-                        <div className={`w-full ${studyMode === 'sentence_pair' ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-6 relative perspective-1000 z-0`}>
+                        <div className={`w-full ${studyMode === 'sentence_pair' || studyMode === 'voice_recall' ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-6 relative perspective-1000 z-0`}>
                             <div className={styles.progressWrap}>
                                 <div
                                     className={styles.progressTrack}
@@ -384,7 +397,21 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 )}
                             </div>
 
-                            {studyMode === 'sentence_pair' ? (
+                            {studyMode === 'voice_recall' ? (
+                                <VoiceRecallWorkspace
+                                    cards={currentPair}
+                                    learningLanguage={learningLanguage || 'en'}
+                                    fluentLanguage={fluentLanguage || 'ru'}
+                                    playingItemId={playingItemId}
+                                    onPlayPronunciation={(text, id) =>
+                                        playTTS(text, id, learningLanguage || 'en')
+                                    }
+                                    onWordClick={redirectToYouglish}
+                                    onCompletePair={(cardIds, rating, elapsedMs) =>
+                                        handleBatchRating(cardIds, rating, elapsedMs)
+                                    }
+                                />
+                            ) : studyMode === 'sentence_pair' ? (
                                 <SentencePairWorkspace
                                     cards={currentPair}
                                     learningLanguage={learningLanguage || 'en'}

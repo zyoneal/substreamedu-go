@@ -36,6 +36,10 @@ export interface EvaluateSentenceResult {
   word_checks?: EvaluateSentenceWordCheck[];
 }
 
+export interface VoiceEvaluateResult extends EvaluateSentenceResult {
+  transcript: string;
+}
+
 export type SRSItemKind = 'all' | 'words' | 'phrases';
 
 export interface SRSSessionFilters {
@@ -505,6 +509,35 @@ const DictionaryService = {
     } catch (error) {
       console.error("Error evaluating sentence pair:", error);
       throw new Error("Failed to evaluate sentence");
+    }
+  },
+
+  async evaluateVoiceSentence(
+    audio: Blob,
+    words: EvaluateSentenceTargetWord[],
+    learningLanguage: string,
+    fluentLanguage?: string
+  ): Promise<VoiceEvaluateResult> {
+    try {
+      const formData = new FormData();
+      const ext = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'm4a' : 'webm';
+      formData.append('audio', audio, `voice-recall.${ext}`);
+      formData.append('words', JSON.stringify(words));
+      formData.append('learningLanguage', learningLanguage || 'en');
+      if (fluentLanguage) {
+        formData.append('fluentLanguage', fluentLanguage);
+      }
+
+      const response = await axiosService.post(`/api/dictionary/practice/voice-evaluate`, formData, {
+        timeout: 20000,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data?.data || response.data;
+    } catch (error) {
+      console.error("Error evaluating voice sentence:", error);
+      throw new Error("Failed to evaluate voice recording");
     }
   },
 

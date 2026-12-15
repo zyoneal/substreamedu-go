@@ -3,11 +3,15 @@ package handler
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	json "github.com/goccy/go-json"
+	"github.com/google/uuid"
+	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 )
 
@@ -187,6 +191,157 @@ func (h *DictionaryHandler) EvaluateSentence(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: result})
+}
+
+// VoiceEvaluateSentence transcribes a short learner audio clip via Groq Whisper and evaluates
+// spoken usage of 1–3 target lexemes (Spec 130).
+func (h *DictionaryHandler) VoiceEvaluateSentence(c *gin.Context) {
+	// Zero-Trust Auth: require verified userId from JWT middleware
+	userID, exists := c.Get("userId")
+	if !exists || userID == nil {
+		c.JSON(http.StatusUnauthorized, dto.ApiResponse{Status: "error", Message: "unauthorized"})
+		return
+	}
+	if uid, ok := userID.(uuid.UUID); ok {
+		if !h.checkLimit(c, uid, "translation") {
+			return
+		}
+	} else if uidStr, ok := userID.(string); ok {
+		if parsedUID, err := uuid.Parse(uidStr); err == nil {
+			if !h.checkLimit(c, parsedUID, "translation") {
+				return
+			}
+		}
+	}
+
+	// Enforce 2 MB audio ceiling (+ 64 KB multipart overhead)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, client.MaxAudioBytes+64*1024)
+	if err := c.Request.ParseMultipartForm(client.MaxAudioBytes + 64*1024); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			c.JSON(http.StatusRequestEntityTooLarge, dto.ApiResponse{Status: "error", Message: "audio exceeds 2 MB limit"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "invalid multipart form"})
+		return
+	}
+
+	file, header, err := c.Request.FormFile("audio")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "audio file is required"})
+		return
+	}
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil {
+			return
+		}
+	}()
+
+	audioBytes, err := io.ReadAll(io.LimitReader(file, client.MaxAudioBytes+1))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "failed to read audio upload"})
+		return
+	}
+	if len(audioBytes) == 0 {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "audio payload is empty"})
+		return
+	}
+	if len(audioBytes) > client.MaxAudioBytes {
+		c.JSON(http.StatusRequestEntityTooLarge, dto.ApiResponse{Status: "error", Message: "audio exceeds 2 MB limit"})
+		return
+	}
+
+	contentType := header.Header.Get("Content-Type")
+	if contentType == "" {
+		contentType = http.DetectContentType(audioBytes)
+	}
+	if _, _, ok := client.NormalizeAudioMIME(contentType); !ok {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "unsupported audio MIME type"})
+		return
+	}
+
+	var targets []dto.EvaluateSentenceTargetWord
+	if rawWords := strings.TrimSpace(c.PostForm("words")); rawWords != "" {
+		if err := json.Unmarshal([]byte(rawWords), &targets); err != nil {
+			c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "words must be a valid JSON array"})
+			return
+		}
+	} else if singleWord := strings.TrimSpace(c.PostForm("word")); singleWord != "" {
+		targets = []dto.EvaluateSentenceTargetWord{
+			{Word: singleWord, Meaning: strings.TrimSpace(c.PostForm("meaning"))},
+		}
+	}
+
+	filtered := make([]dto.EvaluateSentenceTargetWord, 0, len(targets))
+	for _, t := range targets {
+		if strings.TrimSpace(t.Word) != "" {
+			filtered = append(filtered, t)
+		}
+	}
+	if len(filtered) == 0 {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "at least one target word is required"})
+		return
+	}
+	if len(filtered) > 3 {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "at most 3 target words are supported for voice recall"})
+		return
+	}
+
+	learningLang := strings.TrimSpace(c.PostForm("learningLanguage"))
+	if learningLang == "" {
+		learningLang = strings.TrimSpace(c.PostForm("language"))
+	}
+	if learningLang == "" {
+		learningLang = "en"
+	}
+	fluentLang := strings.TrimSpace(c.PostForm("fluentLanguage"))
+
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+	defer cancel()
+
+	transcript, err := h.aiService.TranscribeAudio(ctx, audioBytes, header.Filename, contentType, learningLang)
+	if err != nil {
+		switch {
+		case errors.Is(err, client.ErrAudioTooLarge):
+			c.JSON(http.StatusRequestEntityTooLarge, dto.ApiResponse{Status: "error", Message: err.Error()})
+		case errors.Is(err, client.ErrUnsupportedAudioType), errors.Is(err, client.ErrAudioEmpty), errors.Is(err, client.ErrEmptyTranscript):
+			c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: err.Error()})
+		case errors.Is(err, client.ErrSTTNotConfigured):
+			c.JSON(http.StatusServiceUnavailable, dto.ApiResponse{Status: "error", Message: err.Error()})
+		case errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded):
+			c.JSON(http.StatusGatewayTimeout, dto.ApiResponse{Status: "error", Message: "Voice transcription timed out."})
+		default:
+			c.JSON(http.StatusBadGateway, dto.ApiResponse{Status: "error", Message: "Failed to transcribe audio."})
+		}
+		return
+	}
+
+	evalReq := dto.EvaluateSentenceRequest{
+		Words:            filtered,
+		Sentence:         transcript,
+		LearningLanguage: learningLang,
+		FluentLanguage:   fluentLang,
+	}
+	evalRes, err := h.aiService.EvaluateSentence(ctx, evalReq)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			c.JSON(http.StatusGatewayTimeout, dto.ApiResponse{Status: "error", Message: "Voice evaluation timed out."})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		return
+	}
+
+	resp := dto.VoiceEvaluateResponse{
+		Transcript:      transcript,
+		IsCorrect:       evalRes.IsCorrect,
+		Status:          evalRes.Status,
+		Feedback:        evalRes.Feedback,
+		ImprovedVersion: evalRes.ImprovedVersion,
+		MissingWords:    evalRes.MissingWords,
+		WordChecks:      evalRes.WordChecks,
+	}
+	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: resp})
 }
 
 func (h *DictionaryHandler) AnalyzeGrammar(c *gin.Context) {

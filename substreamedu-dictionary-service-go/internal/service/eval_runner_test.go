@@ -29,35 +29,35 @@ const (
 )
 
 type translationEvalCase struct {
-	ID              string                `json:"id"`
-	Category        string                `json:"category"`
-	Request         dto.DictionaryRequest `json:"request"`
-	MockResponse    string                `json:"mock_response"`
-	MustContainAny  []string              `json:"must_contain_any"`
-	MustNotContain  []string              `json:"must_not_contain"`
+	ID             string                `json:"id"`
+	Category       string                `json:"category"`
+	MockResponse   string                `json:"mock_response"`
+	MustContainAny []string              `json:"must_contain_any"`
+	MustNotContain []string              `json:"must_not_contain"`
+	Request        dto.DictionaryRequest `json:"request"`
 }
 
 type sentenceEvalCase struct {
 	ID                 string                      `json:"id"`
 	Category           string                      `json:"category"`
-	Request            dto.EvaluateSentenceRequest `json:"request"`
 	MockResponse       string                      `json:"mock_response"`
+	Request            dto.EvaluateSentenceRequest `json:"request"`
+	ExpectMissingWords []string                    `json:"expect_missing_words"`
 	SimulateHTTPError  bool                        `json:"simulate_http_error"`
 	ExpectIsCorrect    bool                        `json:"expect_is_correct"`
-	ExpectMissingWords []string                    `json:"expect_missing_words"`
 }
 
 type lessonGroundingEvalCase struct {
-	ID                           string                    `json:"id"`
-	Category                     string                    `json:"category"`
-	Request                      dto.GenerateLessonRequest `json:"request"`
-	MockResponse                 string                    `json:"mock_response"`
-	SimulateHTTPError            bool                      `json:"simulate_http_error"`
-	ExpectPartial                bool                      `json:"expect_partial"`
-	ExpectMinVocab               int                       `json:"expect_min_vocab"`
-	ExpectMinDropped             int                       `json:"expect_min_dropped"`
 	ExpectMaxDropped             *int                      `json:"expect_max_dropped,omitempty"`
 	ExpectSnappedSec             *float64                  `json:"expect_snapped_sec,omitempty"`
+	ID                           string                    `json:"id"`
+	Category                     string                    `json:"category"`
+	MockResponse                 string                    `json:"mock_response"`
+	Request                      dto.GenerateLessonRequest `json:"request"`
+	ExpectMinVocab               int                       `json:"expect_min_vocab"`
+	ExpectMinDropped             int                       `json:"expect_min_dropped"`
+	SimulateHTTPError            bool                      `json:"simulate_http_error"`
+	ExpectPartial                bool                      `json:"expect_partial"`
 	ExpectTeachingExampleGrammar bool                      `json:"expect_teaching_example_grammar"`
 }
 
@@ -65,30 +65,30 @@ type evalCaseResult struct {
 	ID          string   `json:"id"`
 	Flow        string   `json:"flow"`
 	Category    string   `json:"category"`
+	Detail      string   `json:"detail,omitempty"`
+	Tags        []string `json:"failure_tags,omitempty"`
+	LatencyMs   int64    `json:"latency_ms"`
 	Passed      bool     `json:"passed"`
 	SchemaValid bool     `json:"schema_valid"`
-	LatencyMs   int64    `json:"latency_ms"`
-	Tags        []string `json:"failure_tags,omitempty"`
-	Detail      string   `json:"detail,omitempty"`
 }
 
 type evalFlowSummary struct {
-	Flow              string  `json:"flow"`
-	Total             int     `json:"total"`
-	Passed            int     `json:"passed"`
-	PassRate          float64 `json:"pass_rate"`
-	SchemaValidRate   float64 `json:"schema_valid_rate"`
-	LatencyP50Ms      int64   `json:"latency_p50_ms"`
-	LatencyP95Ms      int64   `json:"latency_p95_ms"`
+	Flow            string  `json:"flow"`
+	Total           int     `json:"total"`
+	Passed          int     `json:"passed"`
+	PassRate        float64 `json:"pass_rate"`
+	SchemaValidRate float64 `json:"schema_valid_rate"`
+	LatencyP50Ms    int64   `json:"latency_p50_ms"`
+	LatencyP95Ms    int64   `json:"latency_p95_ms"`
 }
 
 type evalSuiteReport struct {
 	Mode        string            `json:"mode"`
 	GeneratedAt string            `json:"generated_at"`
-	TotalCases  int               `json:"total_cases"`
-	PassedCases int               `json:"passed_cases"`
 	Flows       []evalFlowSummary `json:"flows"`
 	Results     []evalCaseResult  `json:"results"`
+	TotalCases  int               `json:"total_cases"`
+	PassedCases int               `json:"passed_cases"`
 }
 
 func loadEvalJSON[T any](t *testing.T, filename string) []T {
@@ -104,7 +104,7 @@ func loadEvalJSON[T any](t *testing.T, filename string) []T {
 
 func newMockEvalAIService(t *testing.T, responseBody string, forceError bool) (*AIService, func()) {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		if forceError {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			_, _ = w.Write([]byte(`{"error":"simulated provider outage"}`))

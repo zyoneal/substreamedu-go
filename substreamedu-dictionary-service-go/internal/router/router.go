@@ -63,6 +63,7 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 			api.POST("/session-summary", dh.GenerateSessionSummary)
 			api.POST("/practice/generate-exercises", dh.GeneratePracticeExercises)
 			api.POST("/practice/evaluate-sentence", dh.EvaluateSentence)
+			api.POST("/practice/voice-evaluate", dh.VoiceEvaluateSentence)
 			api.POST("/grammar/analyze", dh.AnalyzeGrammar)
 
 			// Teacher Lesson Builder routes
