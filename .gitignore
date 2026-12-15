@@ -37,3 +37,6 @@ Thumbs.db
 *.swp
 .autopilot/serve.*
 .harness/e2e/screenshots/
+.notary/
+__pycache__/
+*.pyc
