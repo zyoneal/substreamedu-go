@@ -30,8 +30,8 @@ export const isUsageLimitsEnabled = (): boolean =>
 
 /**
  * Controls whether the Voice Recall speaking drill mode is shown on /learning (Spec 130).
- * Default: false until validated in staging/prod.
- * Set REACT_APP_ENABLE_VOICE_RECALL=true to enable.
+ * Default: true (enabled).
+ * Set REACT_APP_ENABLE_VOICE_RECALL=false to disable.
  */
 export const isVoiceRecallEnabled = (): boolean =>
-  parseEnvFlag(process.env.REACT_APP_ENABLE_VOICE_RECALL, false);
+  parseEnvFlag(process.env.REACT_APP_ENABLE_VOICE_RECALL, true);
