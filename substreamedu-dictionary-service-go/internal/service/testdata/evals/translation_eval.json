@@ -1,0 +1,159 @@
+[
+  {
+    "id": "tr-01-idiom-break-a-leg",
+    "category": "idiom",
+    "request": {
+      "highlightedText": "break a leg",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "You're going to do great on stage tonight — break a leg!"
+    },
+    "mock_response": "ни пуха ни пера / удачи\n\nИдиома, используемая для пожелания удачи перед выступлением.",
+    "must_contain_any": ["удачи", "ни пуха"],
+    "must_not_contain": ["сломай ногу"]
+  },
+  {
+    "id": "tr-02-idiom-bite-the-bullet",
+    "category": "idiom",
+    "request": {
+      "highlightedText": "bite the bullet",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "I hate going to the dentist, but I just have to bite the bullet and book an appointment."
+    },
+    "mock_response": "стиснуть зубы и решиться / пересилить себя\n\nСделать что-то неприятное, но неизбежное.",
+    "must_contain_any": ["стиснуть", "решиться", "пересилить", "смириться"],
+    "must_not_contain": ["укусить пулю"]
+  },
+  {
+    "id": "tr-03-phrasal-put-off",
+    "category": "phrasal_verb",
+    "request": {
+      "highlightedText": "put off",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "Don't put off studying until the night before the exam."
+    },
+    "mock_response": "откладывать на потом\n\nФразовый глагол: переносить дело на более поздний срок.",
+    "must_contain_any": ["откладывать", "отложить", "переносить"],
+    "must_not_contain": ["выключать"]
+  },
+  {
+    "id": "tr-04-phrasal-run-out-of",
+    "category": "phrasal_verb",
+    "request": {
+      "highlightedText": "run out of",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "We ran out of coffee this morning so I had to drink tea."
+    },
+    "mock_response": "закончиться / иссякнуть (о запасах)\n\nУ нас закончился кофе.",
+    "must_contain_any": ["законч", "кончил", "иссяк"],
+    "must_not_contain": ["выбежать из"]
+  },
+  {
+    "id": "tr-05-phrasal-bring-up",
+    "category": "phrasal_verb",
+    "request": {
+      "highlightedText": "bring up",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "Please don't bring up politics during dinner."
+    },
+    "mock_response": "поднимать тему / заводить разговор\n\nНе затрагивай политику за ужином.",
+    "must_contain_any": ["поднимать", "заводить", "затрагивать", "упоминать"],
+    "must_not_contain": ["воспитывать"]
+  },
+  {
+    "id": "tr-06-polysemy-bank-river",
+    "category": "polysemy",
+    "request": {
+      "highlightedText": "bank",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "We sat on the grassy bank watching the boats drift downstream."
+    },
+    "mock_response": "берег (реки)\n\nВ данном контексте означает берег водоёма.",
+    "must_contain_any": ["берег"],
+    "must_not_contain": ["финансовое учреждение"]
+  },
+  {
+    "id": "tr-07-polysemy-charge-price",
+    "category": "polysemy",
+    "request": {
+      "highlightedText": "charge",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "How much do they charge for delivery?"
+    },
+    "mock_response": "взимать плату / брать (деньги)\n\nСколько они берут за доставку?",
+    "must_contain_any": ["взимать", "берут", "брать", "плат", "стоит"],
+    "must_not_contain": ["заряжать батарею"]
+  },
+  {
+    "id": "tr-08-polysemy-spring-season",
+    "category": "polysemy",
+    "request": {
+      "highlightedText": "spring",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "A hidden metal spring inside the lock had snapped."
+    },
+    "mock_response": "пружина\n\nМеталлическая пружина внутри замка.",
+    "must_contain_any": ["пружин"],
+    "must_not_contain": ["весна"]
+  },
+  {
+    "id": "tr-09-false-friend-actually",
+    "category": "false_friend",
+    "request": {
+      "highlightedText": "actually",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "I thought he was joking, but he actually moved to Lisbon."
+    },
+    "mock_response": "на самом деле / действительно\n\nУказывает на реальное положение дел, вопреки ожиданиям.",
+    "must_contain_any": ["на самом деле", "действительно", "фактически"],
+    "must_not_contain": ["актуально"]
+  },
+  {
+    "id": "tr-10-false-friend-sympathetic",
+    "category": "false_friend",
+    "request": {
+      "highlightedText": "sympathetic",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "She was very sympathetic when she heard about my loss."
+    },
+    "mock_response": "сочувствующий / участливый\n\nПроявляющий сочувствие и понимание.",
+    "must_contain_any": ["сочувств", "участлив", "понимающ"],
+    "must_not_contain": ["симпатичная внешность"]
+  },
+  {
+    "id": "tr-11-collocation-make-sense",
+    "category": "collocation",
+    "request": {
+      "highlightedText": "make sense",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "Once you see the full timeline, everything starts to make sense."
+    },
+    "mock_response": "иметь смысл / становиться понятным\n\nВсё начинает складываться в логичную картину.",
+    "must_contain_any": ["смысл", "понятн", "логич"],
+    "must_not_contain": ["делать чувство"]
+  },
+  {
+    "id": "tr-12-partial-word-context",
+    "category": "partial_highlight",
+    "request": {
+      "highlightedText": "resilient",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "An idea is like a resilient parasite.",
+      "disableLemmatization": false
+    },
+    "mock_response": "живучий / устойчивый\n\nСпособный быстро восстанавливаться и противостоять трудностям.",
+    "must_contain_any": ["живуч", "устойчив", "стойк"],
+    "must_not_contain": []
+  }
+]

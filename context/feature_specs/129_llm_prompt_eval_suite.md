@@ -25,3 +25,6 @@ Prompt or fallback changes are currently verified ad-hoc; regressions in idiom h
 - `substreamedu-dictionary-service-go/internal/service/eval_runner_test.go`
 - `substreamedu-dictionary-service-go/internal/service/testdata/evals/`
 - `docs/PRODUCT_ROADMAP.md`
+- `.agents/skills/notary/`
+- `.agents/skills/commit-archaeologist/`
+- `.gitignore`

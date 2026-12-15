@@ -1,0 +1,155 @@
+[
+  {
+    "id": "lg-01-clean-grounded-ai",
+    "category": "grounded_ai",
+    "request": {
+      "title": "Inception Scene",
+      "target_level": "B2",
+      "subtitles": [
+        {"text": "We need to go deeper into the subconscious mind.", "start": 12.5, "end": 15.0},
+        {"text": "An idea is like a resilient parasite.", "start": 16.0, "end": 19.5},
+        {"text": "Once an idea has taken hold of the brain it is almost impossible to eradicate.", "start": 20.0, "end": 25.0}
+      ]
+    },
+    "mock_response": "{\"title\":\"Inception Scene\",\"level\":\"B2\",\"summary\":\"Exploring how ideas take hold in the mind.\",\"vocabulary\":[{\"word\":\"resilient\",\"translation\":\"устойчивый\",\"context_sentence\":\"An idea is like a resilient parasite.\",\"timestamp_sec\":16.0}],\"grammar_focus\":[{\"rule\":\"Present Perfect for lasting state\",\"explanation\":\"Shows an action with ongoing impact.\",\"example_from_video\":\"Once an idea has taken hold of the brain it is almost impossible to eradicate.\"}],\"comprehension_questions\":[{\"question\":\"What is an idea compared to?\",\"options\":[\"A resilient parasite\",\"A quiet dream\",\"A locked door\",\"A lost map\"],\"answer\":\"A resilient parasite\"}],\"speaking_prompts\":[\"Why can a single idea be hard to forget?\"]}",
+    "expect_partial": false,
+    "expect_min_vocab": 1,
+    "expect_max_dropped": 0
+  },
+  {
+    "id": "lg-02-hallucinated-vocab-dropped",
+    "category": "hallucination_guard",
+    "request": {
+      "title": "Kitchen Dialogue",
+      "target_level": "B1",
+      "subtitles": [
+        {"text": "Please pass the olive oil before the pan gets too hot.", "start": 4.0, "end": 8.0},
+        {"text": "We should simmer the sauce slowly for ten minutes.", "start": 8.5, "end": 13.0}
+      ]
+    },
+    "mock_response": "{\"title\":\"Kitchen Dialogue\",\"level\":\"B1\",\"summary\":\"Cooking together.\",\"vocabulary\":[{\"word\":\"simmer\",\"translation\":\"томить\",\"context_sentence\":\"We should simmer the sauce slowly for ten minutes.\",\"timestamp_sec\":8.5},{\"word\":\"quantum entanglement\",\"translation\":\"квантовая запутанность\",\"context_sentence\":\"Quantum entanglement rules the cosmos.\",\"timestamp_sec\":999.0}],\"grammar_focus\":[],\"comprehension_questions\":[],\"speaking_prompts\":[\"What dish do you cook most often?\"]}",
+    "expect_partial": true,
+    "expect_min_vocab": 1,
+    "expect_min_dropped": 1
+  },
+  {
+    "id": "lg-03-timestamp-snapping",
+    "category": "timestamp_snap",
+    "request": {
+      "title": "Coffee Shop",
+      "target_level": "A2",
+      "subtitles": [
+        {"text": "Could I get a double espresso with oat milk, please?", "start": 32.0, "end": 36.0},
+        {"text": "Sure, I will bring it over to your table in a minute.", "start": 37.0, "end": 41.0}
+      ]
+    },
+    "mock_response": "{\"title\":\"Coffee Shop\",\"level\":\"A2\",\"summary\":\"Ordering coffee.\",\"vocabulary\":[{\"word\":\"espresso\",\"translation\":\"эспрессо\",\"context_sentence\":\"Could I get a double espresso with oat milk, please?\",\"timestamp_sec\":999.0}],\"grammar_focus\":[],\"comprehension_questions\":[],\"speaking_prompts\":[\"How do you order coffee in English?\"]}",
+    "expect_partial": true,
+    "expect_min_vocab": 1,
+    "expect_snapped_sec": 32.0
+  },
+  {
+    "id": "lg-04-empty-subtitles-partial",
+    "category": "partial_empty",
+    "request": {
+      "title": "Silent Clip",
+      "target_level": "B1",
+      "subtitles": []
+    },
+    "simulate_http_error": true,
+    "expect_partial": true,
+    "expect_min_vocab": 0
+  },
+  {
+    "id": "lg-05-very-short-subtitles-partial",
+    "category": "partial_short",
+    "request": {
+      "title": "Quick Greeting",
+      "target_level": "A1",
+      "subtitles": [
+        {"text": "Hi!", "start": 1.0, "end": 2.0},
+        {"text": "OK.", "start": 3.0, "end": 4.0}
+      ]
+    },
+    "simulate_http_error": true,
+    "expect_partial": true,
+    "expect_min_vocab": 0
+  },
+  {
+    "id": "lg-06-repetitive-subtitles-dedup",
+    "category": "repetitive_cues",
+    "request": {
+      "title": "Chant Clip",
+      "target_level": "B1",
+      "subtitles": [
+        {"text": "We should have respected the agreement before leaving.", "start": 0.0, "end": 4.0},
+        {"text": "We should have respected the agreement before leaving.", "start": 5.0, "end": 9.0},
+        {"text": "We should have respected the agreement before leaving.", "start": 10.0, "end": 14.0},
+        {"text": "We should have respected the agreement before leaving.", "start": 15.0, "end": 19.0}
+      ]
+    },
+    "simulate_http_error": true,
+    "expect_partial": false,
+    "expect_min_vocab": 1
+  },
+  {
+    "id": "lg-07-malformed-ai-json-fallback",
+    "category": "fallback_malformed_json",
+    "request": {
+      "title": "Design Critique",
+      "target_level": "B2",
+      "subtitles": [
+        {"text": "The typography feels uncluttered and deliberate across every screen.", "start": 10.0, "end": 15.0},
+        {"text": "Let us simplify the navigation hierarchy before the release.", "start": 16.0, "end": 21.0}
+      ]
+    },
+    "mock_response": "```json\n{not valid json at all",
+    "expect_partial": false,
+    "expect_min_vocab": 1
+  },
+  {
+    "id": "lg-08-outage-algorithmic-fallback",
+    "category": "fallback_outage",
+    "request": {
+      "title": "Travel Vlog",
+      "target_level": "B1",
+      "subtitles": [
+        {"text": "The overnight train arrived in Lisbon right before sunrise.", "start": 2.0, "end": 6.5},
+        {"text": "We wandered through narrow cobblestone streets looking for breakfast.", "start": 7.0, "end": 12.0}
+      ]
+    },
+    "simulate_http_error": true,
+    "expect_partial": false,
+    "expect_min_vocab": 1
+  },
+  {
+    "id": "lg-09-multilingual-subtitles",
+    "category": "multilingual",
+    "request": {
+      "title": "Bilingual Interview",
+      "target_level": "B2",
+      "subtitles": [
+        {"text": "Мы обсуждали устойчивость систем под высокой нагрузкой.", "start": 5.0, "end": 10.0},
+        {"text": "Resilience matters most when external providers start timing out.", "start": 11.0, "end": 16.0}
+      ]
+    },
+    "simulate_http_error": true,
+    "expect_partial": false,
+    "expect_min_vocab": 1
+  },
+  {
+    "id": "lg-10-synthetic-teaching-example-separated",
+    "category": "source_separation",
+    "request": {
+      "title": "Podcast Excerpt",
+      "target_level": "B2",
+      "subtitles": [
+        {"text": "Consistency beats intensity when building a daily reading habit.", "start": 14.0, "end": 19.0}
+      ]
+    },
+    "mock_response": "{\"title\":\"Podcast Excerpt\",\"level\":\"B2\",\"summary\":\"Habit formation.\",\"vocabulary\":[{\"word\":\"consistency\",\"translation\":\"постоянство\",\"context_sentence\":\"Consistency beats intensity when building a daily reading habit.\",\"timestamp_sec\":14.0}],\"grammar_focus\":[{\"pattern\":\"Present Simple for general truths\",\"explanation\":\"Used for timeless principles.\",\"example_from_video\":\"\",\"exercise_gap_fill\":\"Water ___ at 100 degrees Celsius.\",\"exercise_answer\":\"boils\"}],\"comprehension_questions\":[],\"speaking_prompts\":[\"How do you stay consistent with study habits?\"]}",
+    "expect_partial": true,
+    "expect_min_vocab": 1,
+    "expect_teaching_example_grammar": true
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "id": "se-01-single-natural",
+    "category": "single_word_natural",
+    "request": {
+      "word": "resilient",
+      "sentence": "Small coastal towns have to be resilient after winter storms.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":true,\"status\":\"natural\",\"feedback\":\"Natural usage of resilient.\",\"improved_version\":\"Small coastal towns have to be resilient after winter storms.\",\"word_checks\":[{\"word\":\"resilient\",\"used\":true,\"accurate\":true}]}",
+    "expect_is_correct": true,
+    "expect_missing_words": []
+  },
+  {
+    "id": "se-02-single-missing",
+    "category": "single_word_missing",
+    "request": {
+      "word": "resilient",
+      "sentence": "Small coastal towns recover quickly after storms.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":false,\"status\":\"incorrect\",\"feedback\":\"Target word resilient is missing.\",\"improved_version\":\"Small coastal towns are resilient after storms.\",\"missing_words\":[\"resilient\"],\"word_checks\":[{\"word\":\"resilient\",\"used\":false,\"accurate\":false}]}",
+    "expect_is_correct": false,
+    "expect_missing_words": ["resilient"]
+  },
+  {
+    "id": "se-03-pair-both-natural",
+    "category": "pair_natural",
+    "request": {
+      "words": [
+        {"word": "put off", "translation": "откладывать"},
+        {"word": "deadline", "translation": "крайний срок"}
+      ],
+      "sentence": "We cannot put off this review because the deadline is tomorrow.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":true,\"status\":\"natural\",\"feedback\":\"Great pairing of both target expressions.\",\"improved_version\":\"We cannot put off this review because the deadline is tomorrow.\",\"word_checks\":[{\"word\":\"put off\",\"used\":true,\"accurate\":true},{\"word\":\"deadline\",\"used\":true,\"accurate\":true}]}",
+    "expect_is_correct": true,
+    "expect_missing_words": []
+  },
+  {
+    "id": "se-04-pair-missing-one",
+    "category": "pair_missing_word",
+    "request": {
+      "words": [
+        {"word": "put off", "translation": "откладывать"},
+        {"word": "deadline", "translation": "крайний срок"}
+      ],
+      "sentence": "We cannot put off this review any longer.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":false,\"status\":\"incorrect\",\"feedback\":\"You used put off well, but deadline is missing.\",\"improved_version\":\"We cannot put off this review because the deadline is tomorrow.\",\"missing_words\":[\"deadline\"],\"word_checks\":[{\"word\":\"put off\",\"used\":true,\"accurate\":true},{\"word\":\"deadline\",\"used\":false,\"accurate\":false}]}",
+    "expect_is_correct": false,
+    "expect_missing_words": ["deadline"]
+  },
+  {
+    "id": "se-05-contradiction-guard-inaccurate",
+    "category": "contradiction_guard",
+    "request": {
+      "words": [
+        {"word": "resilient", "translation": "устойчивый"},
+        {"word": "reluctant", "translation": "неохотный"}
+      ],
+      "sentence": "She was resilient to sign the contract because she was reluctant.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":true,\"status\":\"natural\",\"feedback\":\"Good try, though resilient does not mean hesitant.\",\"improved_version\":\"She was reluctant to sign the contract, yet remained resilient under pressure.\",\"word_checks\":[{\"word\":\"resilient\",\"used\":true,\"accurate\":false},{\"word\":\"reluctant\",\"used\":true,\"accurate\":true}]}",
+    "expect_is_correct": false,
+    "expect_missing_words": []
+  },
+  {
+    "id": "se-06-contradiction-guard-missing",
+    "category": "contradiction_guard",
+    "request": {
+      "words": [
+        {"word": "alleviate", "translation": "облегчать"},
+        {"word": "fatigue", "translation": "усталость"}
+      ],
+      "sentence": "A short walk can alleviate stress.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":true,\"status\":\"natural\",\"feedback\":\"Nice sentence!\",\"improved_version\":\"A short walk can alleviate fatigue.\",\"word_checks\":[{\"word\":\"alleviate\",\"used\":true,\"accurate\":true},{\"word\":\"fatigue\",\"used\":false,\"accurate\":false}]}",
+    "expect_is_correct": false,
+    "expect_missing_words": ["fatigue"]
+  },
+  {
+    "id": "se-07-malformed-json-fallback-present",
+    "category": "fallback_malformed_json",
+    "request": {
+      "words": [
+        {"word": "clarity", "translation": "ясность"},
+        {"word": "concise", "translation": "лаконичный"}
+      ],
+      "sentence": "A concise summary brings clarity to the whole team.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "NOT VALID JSON {{{ broken output",
+    "expect_is_correct": true,
+    "expect_missing_words": []
+  },
+  {
+    "id": "se-08-malformed-json-fallback-missing",
+    "category": "fallback_malformed_json",
+    "request": {
+      "words": [
+        {"word": "clarity", "translation": "ясность"},
+        {"word": "concise", "translation": "лаконичный"}
+      ],
+      "sentence": "A concise summary helps the team.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "NOT VALID JSON {{{ broken output",
+    "expect_is_correct": false,
+    "expect_missing_words": ["clarity"]
+  },
+  {
+    "id": "se-09-provider-outage-fallback",
+    "category": "fallback_outage",
+    "request": {
+      "words": [
+        {"word": "momentum", "translation": "импульс"}
+      ],
+      "sentence": "Daily reviews keep your learning momentum strong.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "simulate_http_error": true,
+    "expect_is_correct": true,
+    "expect_missing_words": []
+  },
+  {
+    "id": "se-10-three-word-sentence",
+    "category": "multi_word",
+    "request": {
+      "words": [
+        {"word": "reliable", "translation": "надёжный"},
+        {"word": "backup", "translation": "резервная копия"},
+        {"word": "prevent", "translation": "предотвращать"}
+      ],
+      "sentence": "A reliable backup can prevent hours of rework.",
+      "learning_language": "en",
+      "fluent_language": "ru"
+    },
+    "mock_response": "{\"is_correct\":true,\"status\":\"natural\",\"feedback\":\"All three words are used accurately and naturally.\",\"improved_version\":\"A reliable backup can prevent hours of rework.\",\"word_checks\":[{\"word\":\"reliable\",\"used\":true,\"accurate\":true},{\"word\":\"backup\",\"used\":true,\"accurate\":true},{\"word\":\"prevent\",\"used\":true,\"accurate\":true}]}",
+    "expect_is_correct": true,
+    "expect_missing_words": []
+  }
+]
