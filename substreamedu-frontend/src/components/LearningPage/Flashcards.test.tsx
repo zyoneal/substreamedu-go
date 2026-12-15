@@ -1,5 +1,6 @@
 import React from 'react';
 import fs from 'fs';
+import { webcrypto } from 'crypto';
 import path from 'path';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
@@ -30,6 +31,7 @@ jest.mock('../../services/DictionaryService', () => ({
   DictionaryService: {
     fetchSRSToday: jest.fn(),
     reviewCard2Button: jest.fn(),
+    fetchReviewRepeat: jest.fn(),
     refreshSRSSession: jest.fn(),
     generateSessionSummary: jest.fn(),
     evaluateSentencePair: jest.fn(),
@@ -46,6 +48,7 @@ jest.mock('../../hooks/useTTS', () => ({
 const mockCards = [
   {
     id: 101,
+    totalReviews: 0,
     resourceName: 'Movie 1',
     highlightedText: 'tenure',
     translatedText: 'бессрочный контракт',
@@ -62,6 +65,7 @@ const mockCards = [
   },
   {
     id: 102,
+    totalReviews: 0,
     resourceName: 'Movie 2',
     highlightedText: 'serendipity',
     translatedText: 'счастливая случайность',
@@ -101,8 +105,11 @@ describe('Flashcards SRS Session Queue Invariants', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
+    localStorage.setItem('userId', 'alice');
+    Object.defineProperty(window, 'crypto', { configurable: true, value: webcrypto });
     sessionStorage.clear();
 
+    (DictionaryService.fetchReviewRepeat as jest.Mock).mockReset();
     (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({
       cards: [...mockCards],
       totalDictionarySize: 2,
@@ -122,6 +129,106 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       fluentStory: 'Fluent story text',
       questions: ['Question 1'],
     });
+  });
+
+  it('waits for the final receipt and sends the original operation again after reconnect', async () => {
+    const send = DictionaryService.reviewCard2Button as jest.Mock;
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({ cards: [mockCards[0]], totalDictionarySize: 1 });
+    renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    const online = jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.keyDown(window, { key: '2' });
+      await screen.findByText(/offline.*saved on this device/i);
+      expect(send).not.toHaveBeenCalled();
+      expect(DictionaryService.generateSessionSummary).not.toHaveBeenCalled();
+      const saved = localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('srs:reviews:'))!)!;
+      expect(saved).not.toContain('tenure');
+      online.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      expect(send.mock.calls[0][3]).toEqual({ reviewId: JSON.parse(saved)[0].reviewId, expectedReviews: 0 });
+      await waitFor(() => expect(DictionaryService.generateSessionSummary).toHaveBeenCalledTimes(1));
+    } finally { online.mockRestore(); }
+  });
+
+  it('restores a confirmed repeat omitted from the daily deck after reload', async () => {
+    const send = DictionaryService.reviewCard2Button as jest.Mock;
+    send.mockRejectedValueOnce(Error('timeout')).mockResolvedValueOnce({ repeatInSession: true });
+    const page = renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.keyDown(window, { key: '2' });
+    await screen.findByRole('button', { name: 'Retry' });
+    page.unmount();
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({ cards: [], totalDictionarySize: 1 });
+    (DictionaryService.fetchReviewRepeat as jest.Mock).mockResolvedValue({ ...mockCards[0], totalReviews: 1 });
+    renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.keyDown(window, { key: '2' });
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(3));
+    expect(send.mock.calls[2][3].expectedReviews).toEqual(1);
+  });
+
+  it('keeps an earlier confirmed repeat when the next answer is interrupted', async () => {
+    const send = DictionaryService.reviewCard2Button as jest.Mock;
+    send.mockResolvedValueOnce({ repeatInSession: true }).mockRejectedValueOnce(Error('timeout'));
+    const page = renderComponent();
+    for (const name of ['tenure', 'serendipity']) {
+      await screen.findByRole('heading', { name });
+      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.keyDown(window, { key: '2' });
+    }
+    await screen.findByRole('button', { name: 'Retry' });
+    page.unmount();
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({ cards: [], totalDictionarySize: 2 });
+    const repeat = DictionaryService.fetchReviewRepeat as jest.Mock;
+    repeat.mockResolvedValueOnce({ ...mockCards[0], totalReviews: 1 });
+    const recovered = renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    expect(repeat).toHaveBeenCalledWith(101, send.mock.calls[0][3].reviewId, 0);
+    recovered.unmount();
+    repeat.mockResolvedValueOnce(null);
+    renderComponent();
+    await waitFor(() => expect(repeat).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('tenure')).not.toBeInTheDocument();
+  });
+
+  it('blocks an earlier account after a switch during initial loading', async () => {
+    let finish!: (data: unknown) => void;
+    (DictionaryService.fetchSRSToday as jest.Mock).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    renderComponent();
+    await waitFor(() => expect(DictionaryService.fetchSRSToday).toHaveBeenCalled());
+    localStorage.setItem('userId', 'bob');
+    fireEvent(window, new Event('storage'));
+    finish({ cards: mockCards, totalDictionarySize: 2 });
+    await screen.findByRole('button', { name: 'Reload' });
+    expect(screen.queryByText('tenure')).not.toBeInTheDocument();
+  });
+
+  it('replays after remount and requires acknowledgement before refreshing a stale card', async () => {
+    const send = DictionaryService.reviewCard2Button as jest.Mock;
+    send.mockRejectedValueOnce(Error('timeout')).mockRejectedValueOnce({ response: { status: 409, data: { code: 'review_conflict' } } });
+    const page = renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.keyDown(window, { key: '2' });
+    await screen.findByRole('button', { name: 'Retry' });
+    page.unmount();
+    renderComponent();
+    const dismiss = await screen.findByRole('button', { name: /dismiss outdated answer/i });
+    expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+    expect(DictionaryService.fetchSRSToday).toHaveBeenCalledTimes(1);
+    (DictionaryService.fetchSRSToday as jest.Mock).mockRejectedValueOnce(Error('offline'));
+    fireEvent.click(dismiss);
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(screen.queryByText('tenure')).not.toBeInTheDocument();
+    fireEvent.click(retry);
+    await screen.findByRole('heading', { name: 'tenure' });
+    expect(DictionaryService.fetchSRSToday).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('requires 2 rounds for new cards when rating "Good" (FSRS repeatInSession flow)', async () => {
@@ -152,7 +259,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
-      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', expect.any(Number));
+      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
     });
 
     // Card 2: 'serendipity'
@@ -163,7 +270,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
-      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number));
+      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
     });
 
     // --- ROUND 2 (Both cards must repeat in session!) ---
@@ -233,7 +340,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.keyDown(window, { key: '1' });
 
     await waitFor(() => {
-      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'forgot', expect.any(Number));
+      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'forgot', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
     });
 
     // Card 2 ('serendipity'): Rate "Good" -> completes immediately
@@ -244,7 +351,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
-      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number));
+      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
     });
 
     // --- ROUND 2 ---
@@ -468,7 +575,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       fireEvent.keyDown(window, { key: '2' });
 
       await waitFor(() => {
-        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', 4500);
+        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', 4500, expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
       });
     } finally {
       dateNowSpy.mockRestore();
@@ -505,7 +612,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
 
       await waitFor(() => {
         // 4500ms - 2000ms reading allowance = 2500ms (< 3000ms -> EASY)
-        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(501, 'remember', 2500);
+        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(501, 'remember', 2500, expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
       });
     } finally {
       dateNowSpy.mockRestore();
@@ -522,8 +629,9 @@ describe('Flashcards SRS Session Queue Invariants', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'serendipity' });
 
-    // User closes tab and returns 2 hours later on the same day; backend fetchSRSToday now only returns card 102
+    // On same-tab return, the daily deck excludes 101 but its receipt remains current.
     unmount();
+    (DictionaryService.fetchReviewRepeat as jest.Mock).mockResolvedValueOnce({ ...mockCards[0], totalReviews: 1 });
     (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValueOnce({
       cards: [mockCards[1]],
       totalDictionarySize: 2,
@@ -722,8 +830,8 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       fireEvent.click(nextPairBtn);
 
       await waitFor(() => {
-        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', expect.any(Number));
-        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number));
+        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
+        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
       });
 
       // Both cards completed -> advances cleanly to post-session story stage

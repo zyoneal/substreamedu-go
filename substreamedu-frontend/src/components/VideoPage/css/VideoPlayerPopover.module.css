@@ -1698,14 +1698,11 @@ margin-bottom: 4px;
     transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
-.noteInput:focus {
-    border-color: var(--color-ink);
-    box-shadow: none;
-}
-
+.noteInput:focus,
 .noteInput:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-hairline);
 }
 
 .noteInput::placeholder {

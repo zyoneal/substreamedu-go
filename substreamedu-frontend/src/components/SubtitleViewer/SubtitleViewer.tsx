@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SubtitleService } from '../../services/SubtitleService';
 import { cleanSubtitleText, cleanSubtitleSelection } from '../../utils/subtitleCleaner';
 import { buildDictionaryMatchIndex, findAllDictionaryMatches } from '../../utils/englishMorphology';
+import { useEnglishLexicon } from '../../utils/englishLexicon';
 
 import styles from './css/SubtitleViewer.module.css';
 import { LanguageContext } from "../LanguageContext";
@@ -68,6 +69,7 @@ interface SelectionPosition {
 
 const SubtitleViewer: React.FC = () => {
     usePixzenTheme();
+    const lexiconReady = useEnglishLexicon();
     const intl = useIntl();
     const { learningLanguage: contextLearningLanguage, fluentLanguage } = useContext(LanguageContext);
     const learningLanguage = contextLearningLanguage || 'en';
@@ -197,7 +199,8 @@ const SubtitleViewer: React.FC = () => {
             return { term, translation: uniqueTranslations.join(', ') };
         });
         return buildDictionaryMatchIndex(entries);
-    }, [wordMap]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [wordMap, lexiconReady]);
 
     const highlightedSubtitles = React.useMemo(() => {
         if (!Array.isArray(subtitles) || subtitles.length === 0) return [];

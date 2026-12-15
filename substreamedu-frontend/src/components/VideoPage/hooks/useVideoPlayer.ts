@@ -1,6 +1,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { YouTubePlayer } from 'react-youtube';
+import { videoJumpTime } from '../../../utils/videoTimestampUtils';
 import { debugError } from '../../../utils/debug';
 
 
@@ -335,12 +336,13 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
         const storedTime = sessionStorage.getItem('videoCurrentTime');
         const storedVideoUrl = sessionStorage.getItem('videoUrl');
 
-        if (storedTime && storedVideoUrl === videoUrl) {
-            const time = parseFloat(storedTime);
+        const time = videoJumpTime(videoUrl) ??
+            (storedTime && storedVideoUrl === videoUrl ? parseFloat(storedTime) : undefined);
+        if (time !== undefined && Number.isFinite(time) && time >= 0) {
             setIsPlaying(true);
             setTimeout(() => {
-                if (youtubePlayerRef.current) {
-                    youtubePlayerRef.current.seekTo(time, true);
+                if (youtubePlayerRef.current === event.target) {
+                    event.target.seekTo(time, true);
                     setCurrentTime(time);
                 }
             }, 500);
@@ -353,6 +355,10 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
     const handleVideoMetadata = useCallback(() => {
         if (videoRef.current) {
             setDuration(videoRef.current.duration);
+            const jump = videoJumpTime(videoUrl);
+            if (jump !== undefined && jump < videoRef.current.duration) {
+                videoRef.current.currentTime = jump;
+            }
             
             
             if (videoRef.current.duration > 0 &&
@@ -368,7 +374,7 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
                 }, 2000);
             }
         }
-    }, []);
+    }, [videoUrl]);
 
     
     const handleVideoError = useCallback(() => {

@@ -23,6 +23,7 @@ import { EnhancedSongSearchService } from '../../services/EnhancedSongSearchServ
 import { EnhancedSong } from '../../types/song.types';
 import recommendedSongsData from '../../data/recommendedSongs.json';
 import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
+import { useEnglishLexicon } from '../../utils/englishLexicon';
 
 type Track = {
     id: string;
@@ -141,6 +142,7 @@ export default function SongSearchPlayer() {
     const [note, setNote] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
+    const lexiconReady = useEnglishLexicon();
 
 
     const [selectedText, setSelectedText] = useState<string | null>(null);
@@ -300,7 +302,8 @@ export default function SongSearchPlayer() {
         }
 
         return result;
-    }, [dictionaryItems]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dictionaryItems, lexiconReady]);
 
     const highlightedLyricsHtml = useMemo(() => highlightText(lyrics), [lyrics, highlightText]);
 

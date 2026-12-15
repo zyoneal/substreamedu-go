@@ -24,6 +24,42 @@ describe('useVideoPlayer hook', () => {
         consoleErrorSpy.mockRestore();
     });
 
+    it.each([0, 83])('seeks a dictionary link to %i seconds even after another video', time => {
+        jest.useFakeTimers();
+        const videoUrl = 'https://www.youtube.com/watch?v=hsUkTQ1YTOQ';
+        window.history.replaceState({}, '', '/videos?videoUrl=' + encodeURIComponent(videoUrl) + '&t=' + time);
+        sessionStorage.setItem('videoUrl', 'https://youtu.be/d9gkFenaKFs');
+        sessionStorage.setItem('videoCurrentTime', '15');
+        const { result, unmount } = renderHook(() => useVideoPlayer({ videoUrl }));
+        const player = { getDuration: () => 120, seekTo: jest.fn() };
+        try {
+            act(() => result.current.handlePlayerReady({ target: player as unknown as import('react-youtube').YouTubePlayer }));
+            act(() => { jest.advanceTimersByTime(500); });
+            expect(player.seekTo).toHaveBeenCalledWith(time, true);
+        } finally {
+            unmount();
+            jest.useRealTimers();
+            window.history.replaceState({}, '', '/');
+            sessionStorage.clear();
+        }
+    });
+
+    it('applies a dictionary jump when a direct video loads metadata', () => {
+        const videoUrl = 'https://example.com/video.mp4';
+        window.history.replaceState({}, '', '/videos?videoUrl=' + encodeURIComponent(videoUrl) + '&t=83');
+        const { result, unmount } = renderHook(() => useVideoPlayer({ videoUrl }));
+        const video = document.createElement('video');
+        Object.defineProperties(video, { duration: { value: 120 }, videoWidth: { value: 800 } });
+        Object.defineProperty(result.current.videoRef, 'current', { value: video, writable: true });
+        try {
+            act(() => result.current.handleVideoMetadata());
+            expect(video.currentTime).toBe(83);
+        } finally {
+            unmount();
+            window.history.replaceState({}, '', '/');
+        }
+    });
+
     it('gracefully handles and suppresses AbortError when play() is interrupted by DOM removal or pause', async () => {
         const { result } = renderHook(() =>
             useVideoPlayer({

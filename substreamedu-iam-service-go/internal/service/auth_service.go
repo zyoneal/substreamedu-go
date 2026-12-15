@@ -12,15 +12,17 @@ import (
 	"github.com/substreamedu/substreamedu-iam-service/internal/cache"
 	"github.com/substreamedu/substreamedu-iam-service/internal/dto"
 	"github.com/substreamedu/substreamedu-iam-service/internal/model"
+	"github.com/substreamedu/substreamedu-iam-service/internal/repository"
 	"go.uber.org/zap"
 )
 
 type AuthService struct {
-	userService	*UserService
-	mailService	*MailService
-	jwtService	*JWTService
-	otpCache	*cache.OTPCache
-	logger		*zap.Logger
+	userService   *UserService
+	mailService   *MailService
+	jwtService    *JWTService
+	otpCache      *cache.OTPCache
+	analyticsRepo repository.AnalyticsRepository
+	logger        *zap.Logger
 }
 
 func NewAuthService(
@@ -31,11 +33,35 @@ func NewAuthService(
 	logger *zap.Logger,
 ) *AuthService {
 	return &AuthService{
-		userService:	userService,
-		mailService:	mailService,
-		jwtService:	jwtService,
-		otpCache:	otpCache,
-		logger:		logger,
+		userService: userService,
+		mailService: mailService,
+		jwtService:  jwtService,
+		otpCache:    otpCache,
+		logger:      logger,
+	}
+}
+
+// SetAnalyticsRepository wires the analytics repository for recording canonical server-side signup events.
+func (s *AuthService) SetAnalyticsRepository(repo repository.AnalyticsRepository) {
+	s.analyticsRepo = repo
+}
+
+func (s *AuthService) recordCanonicalSignup(ctx context.Context, user *model.User, method string) {
+	if s.analyticsRepo == nil || user == nil {
+		return
+	}
+	uid := user.ID.String()
+	dedupKey := "signup:" + uid
+	err := s.analyticsRepo.RecordEvent(ctx, model.RecordEventInput{
+		EventName: "signup",
+		UserID:    &uid,
+		DedupKey:  &dedupKey,
+		Properties: map[string]interface{}{
+			"method": method,
+		},
+	})
+	if err != nil {
+		s.logger.Warn("Failed to record canonical signup event", zap.String("userId", uid), zap.Error(err))
 	}
 }
 
@@ -107,9 +133,13 @@ func (s *AuthService) VerifyOTPAndAuthenticate(ctx context.Context, email, otp s
 		return nil, apperror.ErrInvalidOTP
 	}
 
-	user, err := s.userService.FindOrCreateByEmail(ctx, email)
+	user, isNew, err := s.userService.FindOrCreateByEmailWithStatus(ctx, email)
 	if err != nil {
 		return nil, apperror.Internal(fmt.Sprintf("Failed to find or create user: %v", err), err)
+	}
+
+	if isNew {
+		s.recordCanonicalSignup(ctx, user, "otp")
 	}
 
 	token, err := s.jwtService.GenerateToken(user)
@@ -120,20 +150,26 @@ func (s *AuthService) VerifyOTPAndAuthenticate(ctx context.Context, email, otp s
 	s.otpCache.Delete(email)
 
 	return &dto.AuthResponse{
-		UserID:		user.ID,
-		Token:		token,
-		Email:		user.Email,
-		Role:		user.Role,
-		IsPremium:	user.IsPremium,
+		UserID:    user.ID,
+		Token:     token,
+		Email:     user.Email,
+		Role:      user.Role,
+		IsPremium: user.IsPremium,
+		IsNewUser: isNew,
+		CreatedAt: user.CreatedAt,
 	}, nil
 }
 
 func (s *AuthService) AuthenticateGoogleUser(ctx context.Context, email string) (*dto.AuthResponse, error) {
 	s.logger.Info("Processing Google authentication", zap.String("email", email))
 
-	user, err := s.userService.FindOrCreateGoogleUser(ctx, email)
+	user, isNew, err := s.userService.FindOrCreateGoogleUserWithStatus(ctx, email)
 	if err != nil {
 		return nil, apperror.Internal("Failed to find or create Google user", err)
+	}
+
+	if isNew {
+		s.recordCanonicalSignup(ctx, user, "google")
 	}
 
 	token, err := s.jwtService.GenerateToken(user)
@@ -142,11 +178,13 @@ func (s *AuthService) AuthenticateGoogleUser(ctx context.Context, email string) 
 	}
 
 	return &dto.AuthResponse{
-		UserID:		user.ID,
-		Token:		token,
-		Email:		user.Email,
-		Role:		user.Role,
-		IsPremium:	user.IsPremium,
+		UserID:    user.ID,
+		Token:     token,
+		Email:     user.Email,
+		Role:      user.Role,
+		IsPremium: user.IsPremium,
+		IsNewUser: isNew,
+		CreatedAt: user.CreatedAt,
 	}, nil
 }
 

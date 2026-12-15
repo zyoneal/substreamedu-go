@@ -5,11 +5,37 @@ import (
 	"time"
 )
 
+// Subtitle fetch status constants shared across media-service responses and headers.
+const (
+	SubtitleStatusReady           = "ready"
+	SubtitleStatusNoTrack         = "no_track"
+	SubtitleStatusTransientError  = "transient_error"
+	SubtitleStatusProcessingError = "processing_error"
+
+	SubtitleSourceDemo    = "demo"
+	SubtitleSourceYouTube = "youtube"
+
+	SubtitleCodeTransientError  = "SUBTITLES_TRANSIENT_ERROR"
+	SubtitleCodeProcessingError = "SUBTITLES_PROCESSING_ERROR"
+)
+
+// ApiResponse is the standard JSON envelope returned by media-service endpoints.
 type ApiResponse struct {
-	Success		bool		`json:"success"`
-	Message		string		`json:"message,omitempty"`
-	Data		interface{}	`json:"data"`
-	Timestamp	time.Time	`json:"timestamp"`
+	Timestamp time.Time   `json:"timestamp"`
+	Data      interface{} `json:"data"`
+	Retryable *bool       `json:"retryable,omitempty"`
+	Message   string      `json:"message,omitempty"`
+	Code      string      `json:"code,omitempty"`
+	Success   bool        `json:"success"`
+}
+
+// YoutubeSubtitlesResult captures cues alongside explicit fetch status and source classification.
+type YoutubeSubtitlesResult struct {
+	Status    string                `json:"status"`
+	Source    string                `json:"source"`
+	Message   string                `json:"message,omitempty"`
+	Subtitles []SubtitleResponseDto `json:"subtitles"`
+	Retryable bool                  `json:"retryable"`
 }
 
 type UserMediaStatsDto struct {

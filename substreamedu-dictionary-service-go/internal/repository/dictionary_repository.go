@@ -97,15 +97,25 @@ func (r *DictionaryRepository) UpdateWordWithSiblings(ctx context.Context, userI
 }
 
 func (r *DictionaryRepository) FindByID(ctx context.Context, id int64) (*model.Dictionary, error) {
-	var d model.Dictionary
-	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
-		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
-		       created_on, difficulty_score, lapses, consecutive_success, 
+	return scanDictionaryCard(r.db.QueryRow(ctx, cardSelect+" WHERE id = $1", id))
+}
+
+// FindReviewCard locks a card owned by the caller until the review transaction ends.
+func FindReviewCard(ctx context.Context, tx pgx.Tx, user uuid.UUID, id int64) (*model.Dictionary, error) {
+	return scanDictionaryCard(tx.QueryRow(ctx, cardSelect+" WHERE id = $1 AND user_id = $2 FOR UPDATE", id, user))
+}
+
+const cardSelect = `SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status,
+		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date,
+		       created_on, difficulty_score, lapses, consecutive_success,
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
 		       COALESCE(definition, ''), COALESCE(image_url, ''), is_leech, stability, retrievability, rolling_retention, card_type, COALESCE(category, ''),
 		       timestamp_sec, COALESCE(source_url, ''), COALESCE(note, '')
-		FROM dictionary WHERE id = $1`, id).Scan(
+		FROM dictionary`
+
+func scanDictionaryCard(row pgx.Row) (*model.Dictionary, error) {
+	var d model.Dictionary
+	err := row.Scan(
 		&d.ID, &d.UserID, &d.Word, &d.Translation, &d.Transcription, &d.Context, &d.Source, &d.Status,
 		&d.EaseFactor, &d.Interval, &d.RepetitionLevel, &d.LastReviewed, &d.NextRepetitionDate,
 		&d.CreatedAt, &d.DifficultyScore, &d.Lapses, &d.ConsecutiveSuccess,

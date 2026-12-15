@@ -1,6 +1,5 @@
 import { axiosService } from './AxiosService';
 import { urls } from '../constants/urls';
-import { AuthService } from './AuthService';
 import { debugLog } from '../utils/debug';
 
 export interface UTMParams {
@@ -15,23 +14,42 @@ export interface UTMParams {
 
 export interface OpenPlayerProps {
   source: 'youtube' | 'upload' | 'googledrive' | 'onboarding' | 'demo';
+  /** @deprecated Stripped before transmission to avoid storing personal media URLs. */
   videoUrl?: string;
+  /** @deprecated Stripped before transmission to avoid storing personal media titles. */
   videoTitle?: string;
   hasSubtitles?: boolean;
 }
 
 export interface SelectWordProps {
-  text: string;
+  /** @deprecated Stripped before transmission to avoid storing personal text. */
+  text?: string;
   isSingleWord: boolean;
+  /** @deprecated Stripped before transmission to avoid storing personal sentences. */
   sentence?: string;
   source?: string;
+  format?: string;
 }
 
 export interface SaveWordProps {
-  text: string;
+  /** @deprecated Stripped before transmission to avoid storing personal text. */
+  text?: string;
+  /** @deprecated Stripped before transmission to avoid storing personal translations. */
   translation?: string;
+  /** @deprecated Stripped before transmission to avoid storing personal resource names. */
   resourceName?: string;
-  status: 'success' | 'failed' | 'guest_blocked';
+  source?: string;
+  format?: string;
+  status: 'attempt' | 'success' | 'failed' | 'guest_blocked';
+  eventId?: string;
+}
+
+export interface ReviewWordProps {
+  status: 'attempt' | 'success' | 'failed' | 'conflict';
+  rating?: number | 'remember' | 'forgot';
+  reviewId?: string;
+  format?: string;
+  source?: string;
 }
 
 export interface ReturnD2Props {
@@ -42,6 +60,55 @@ export interface ReturnD2Props {
 
 const UTM_STORAGE_KEY = 'substreamedu_utm_params';
 const ANON_ID_STORAGE_KEY = 'substreamedu_anonymous_id';
+
+const ALLOWED_SOURCES = new Set([
+  'youtube',
+  'upload',
+  'googledrive',
+  'onboarding',
+  'demo',
+  'video',
+  'video_player',
+  'book',
+  'text',
+  'song',
+  'subtitle',
+  'flashcards',
+  'active_practice',
+  'pending_autosave',
+]);
+
+const sanitizeSource = (raw?: string): string | undefined => {
+  if (!raw) return undefined;
+  const normalized = raw.trim().toLowerCase();
+  return ALLOWED_SOURCES.has(normalized) ? normalized : 'content';
+};
+
+const getTimezoneOffsetMin = (): number => {
+  try {
+    // JS getTimezoneOffset returns inverted sign (UTC+2 -> -120). Negate to standard UTC offset (+120).
+    const offset = -new Date().getTimezoneOffset();
+    if (!Number.isFinite(offset)) return 0;
+    return Math.max(-720, Math.min(840, Math.round(offset)));
+  } catch {
+    return 0;
+  }
+};
+
+const getLocalDateString = (): string => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const createEventId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `evt_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
+};
 
 const getStoredUTMs = (): UTMParams => {
   if (typeof window === 'undefined') return {};
@@ -95,22 +162,30 @@ const getOrCreateAnonymousId = (): string => {
   }
 };
 
-const sendBackendEvent = async (eventName: string, properties: Record<string, any> = {}): Promise<void> => {
+const sendBackendEvent = async (
+  eventName: string,
+  properties: Record<string, any> = {},
+  eventId?: string,
+): Promise<void> => {
   const anonymousId = getOrCreateAnonymousId();
-  const userId = AuthService.getUserId() || undefined;
   const utms = getStoredUTMs();
+  const timezoneOffsetMin = getTimezoneOffsetMin();
 
+  // Identity (userId) is never sent in the payload; the backend derives it
+  // strictly from the verified Authorization JWT header (Zero-Trust).
   const payload = {
     event: eventName,
+    eventId: eventId || createEventId(),
+    anonymousId,
+    timezoneOffsetMin,
     properties: {
       ...utms,
       ...properties,
+      timezoneOffsetMin,
+      localDate: getLocalDateString(),
       timestamp: new Date().toISOString(),
-      url: typeof window !== 'undefined' ? window.location.href : '',
       pathname: typeof window !== 'undefined' ? window.location.pathname : '',
     },
-    anonymousId,
-    userId,
   };
 
   debugLog(`[Analytics] ${eventName}:`, payload);
@@ -138,96 +213,79 @@ export const AnalyticsService = {
     debugLog('[Analytics] Reset session');
   },
 
-  trackSignup: (method: 'google' | 'otp', email?: string, extra: Record<string, any> = {}): void => {
+  trackSignup: (method: 'google' | 'otp', _email?: string, extra: Record<string, any> = {}): void => {
+    const { email: _ignoredEmail, ...safeExtra } = extra;
     sendBackendEvent('signup', {
       method,
-      email,
-      ...extra,
+      ...safeExtra,
     });
   },
 
   trackOpenPlayer: (props: OpenPlayerProps): void => {
-    sendBackendEvent('open_player', props);
+    sendBackendEvent('open_player', {
+      source: sanitizeSource(props.source),
+      format: props.source,
+      hasSubtitles: Boolean(props.hasSubtitles),
+    });
   },
 
   trackSelectWord: (props: SelectWordProps): void => {
-    sendBackendEvent('select_word', props);
+    sendBackendEvent('select_word', {
+      isSingleWord: Boolean(props.isSingleWord),
+      source: sanitizeSource(props.source),
+      format: props.format || 'subtitle',
+    });
   },
 
   trackSaveWord: (props: SaveWordProps): void => {
-    sendBackendEvent('save_word', props);
+    sendBackendEvent(
+      'save_word',
+      {
+        status: props.status,
+        source: sanitizeSource(props.source),
+        format: props.format || 'dictionary',
+      },
+      props.eventId,
+    );
+  },
+
+  trackReviewWord: (props: ReviewWordProps): void => {
+    const eventId = props.reviewId ? `rev_${props.reviewId}_${props.status}` : undefined;
+    sendBackendEvent(
+      'review_word',
+      {
+        status: props.status,
+        rating: props.rating,
+        reviewId: props.reviewId,
+        format: props.format || 'flashcards',
+        source: sanitizeSource(props.source) || 'flashcards',
+      },
+      eventId,
+    );
   },
 
   trackReturnD2: (props: ReturnD2Props): void => {
-    sendBackendEvent('return_d2', props);
+    sendBackendEvent('return_d2', {
+      daysSinceSignup: props.daysSinceSignup,
+    });
   },
 
   trackOnboardingHintShown: (props: Record<string, any> = {}): void => {
-    sendBackendEvent('onboarding_hint_shown', props);
+    sendBackendEvent('onboarding_hint_shown', {
+      source: sanitizeSource(props.source),
+    });
   },
 
   trackOnboardingHintDismissed: (reason: string = 'selection'): void => {
     sendBackendEvent('onboarding_hint_dismissed', { reason });
   },
 
-  checkAndTrackReturnD2: (userId: string, createdAtInput?: string | Date | null): void => {
-    if (!userId || typeof window === 'undefined') return;
-
-    const trackKey = `substreamedu_return_d2_${userId}`;
-    try {
-      if (localStorage.getItem(trackKey) === 'true') {
-        return;
-      }
-    } catch {
-      return;
-    }
-
-    let signupTime: number | null = null;
-    if (createdAtInput) {
-      const d = new Date(createdAtInput);
-      if (!isNaN(d.getTime())) {
-        signupTime = d.getTime();
-      }
-    }
-
-    if (!signupTime) {
-      try {
-        const stored = localStorage.getItem(`substreamedu_signup_date_${userId}`);
-        if (stored) {
-          const d = new Date(stored);
-          if (!isNaN(d.getTime())) {
-            signupTime = d.getTime();
-          }
-        }
-      } catch {}
-    }
-
-    if (!signupTime) {
-      try {
-        localStorage.setItem(`substreamedu_signup_date_${userId}`, new Date().toISOString());
-      } catch {}
-      return;
-    }
-
-    const now = Date.now();
-    const diffHours = (now - signupTime) / (1000 * 60 * 60);
-
-    const signupDate = new Date(signupTime);
-    const currentDate = new Date(now);
-    const day1 = new Date(signupDate.getFullYear(), signupDate.getMonth(), signupDate.getDate()).getTime();
-    const day2 = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate()).getTime();
-    const calendarDayDiff = Math.round((day2 - day1) / (1000 * 60 * 60 * 24));
-
-    // Calendar day 1 or window between 20h and 54h
-    if (calendarDayDiff === 1 || (diffHours >= 20 && diffHours <= 54)) {
-      AnalyticsService.trackReturnD2({
-        userId,
-        signupDate: new Date(signupTime).toISOString(),
-        daysSinceSignup: calendarDayDiff,
-      });
-      try {
-        localStorage.setItem(trackKey, 'true');
-      } catch {}
-    }
+  /**
+   * @deprecated Retention (D1/D7/D30) is computed server-side from confirmed
+   * learning actions in the learner's local calendar day. Retained as a no-op
+   * for backward compatibility with existing callers.
+   */
+  checkAndTrackReturnD2: (_userId: string, _createdAtInput?: string | Date | null): void => {
+    // Intentionally no-op: page opens and localStorage dates must not drive retention.
   },
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Film, Music, Type, Folder } from 'lucide-react';
+import { Play, Film, Music, Type, Folder, Users } from 'lucide-react';
 
 export interface DictionaryResource {
     groupName: string;
@@ -30,7 +30,7 @@ export interface DictionaryItem {
 }
 
 export interface SourceCategory {
-    type: 'youtube' | 'movies' | 'songs' | 'text' | 'other';
+    type: 'youtube' | 'movies' | 'songs' | 'text' | 'groups' | 'other';
     name: string;
     icon: React.ElementType;
     tag: string;
@@ -70,9 +70,12 @@ export const getHighlightedParts = (
     }
 };
 
-export const getSourceType = (resourceName: string): 'youtube' | 'movies' | 'songs' | 'text' | 'other' => {
+export const getSourceType = (resourceName: string): 'youtube' | 'movies' | 'songs' | 'text' | 'groups' | 'other' => {
     const name = resourceName.trim().toLowerCase();
 
+    if (name.startsWith('class:') || name.startsWith('group:')) {
+        return 'groups';
+    }
     if (name === 'youtube' || name === 'video subtitle' || name.startsWith('yt:')) {
         return 'youtube';
     }
@@ -92,6 +95,7 @@ export const getSourceIcon = (sourceType: string): React.ElementType => {
         case 'movies': return Film;
         case 'text': return Type;
         case 'songs': return Music;
+        case 'groups': return Users;
         default: return Folder;
     }
 };

@@ -3,7 +3,7 @@ import {UserDto} from '../interfaces/response/UserDto';
 import {IRes} from '../types/IRes';
 import {AuthService} from './AuthService';
 import {axiosService} from './AxiosService';
-import {UpdateUserDto} from "../interfaces/request/UpdateUserDto";
+import {UpdateProfileDto, UpdateUserDto} from "../interfaces/request/UpdateUserDto";
 
 const userService = {
 
@@ -18,6 +18,10 @@ const userService = {
 
   updateUserInfo: (user: UpdateUserDto, userId: string): IRes<void> => {
     return axiosService.put(`${baseURL}${urls.users}/${userId}`, user);
+  },
+
+  updateProfile: (payload: UpdateProfileDto): IRes<UserDto> => {
+    return axiosService.patch(`${baseURL}${urls.users}/me/profile`, payload);
   },
 
 };

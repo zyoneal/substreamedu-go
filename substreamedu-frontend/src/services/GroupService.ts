@@ -23,6 +23,8 @@ export interface LearningGroup {
 export interface GroupMemberProgress {
     userId: string;
     email: string;
+    displayName?: string;
+    avatarUrl?: string;
     role: GroupRole;
     joinedAt: string;
     totalWords: number;

@@ -20,6 +20,14 @@ jest.mock('lucide-react/dist/esm/icons/play', () => () => <span data-testid="ico
 jest.mock('lucide-react/dist/esm/icons/zap', () => () => <span data-testid="icon-zap" />);
 jest.mock('lucide-react/dist/esm/icons/alert-triangle', () => () => <span data-testid="icon-alert" />);
 
+// Keep header tests independent of network requests that outlive the player.
+jest.mock('../../../services/SubtitleService', () => ({
+    SubtitleService: { fetchSubtitlesForYoutube: async () => [] },
+}));
+jest.mock('../../../services/RegionService', () => ({
+    RegionService: { getRegion: async () => 'US' },
+}));
+
 // Minimal mocks for heavy subcomponents
 jest.mock('../components/VideoTranslationPopover', () => ({
     VideoTranslationPopover: () => null
@@ -113,7 +121,8 @@ describe('VideoPlayer Header & Replace Button', () => {
         expect(screen.queryByRole('button', { name: /replace/i })).not.toBeInTheDocument();
 
         fireEvent.click(exitButton);
-        expect(localStorage.getItem('substreamedu_onboarding_completed')).toBe('true');
+        expect(localStorage.getItem('substreamedu_onboarding_completed')).toBeNull();
+        expect(localStorage.getItem('substreamedu_onboarding_dismissed')).toBe('true');
     });
 
     it('renders Exit button linking to / for guests when onboarding is true on non-demo routes', () => {

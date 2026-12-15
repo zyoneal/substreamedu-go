@@ -110,7 +110,13 @@ const SubtitleService = {
         }
     },
 
-    async fetchSubtitlesForYoutube(videoId: string): Promise<any[]> {
+    async fetchSubtitlesForYoutubeWithStatus(videoId: string): Promise<{
+        status: 'ready' | 'no_track' | 'transient_error' | 'processing_error';
+        source: 'demo' | 'youtube';
+        subtitles: any[];
+        retryable: boolean;
+        message?: string;
+    }> {
         const presetSubtitlesMap: Record<string, string> = {
             'hsUkTQ1YTOQ': '/subtitles/hsUkTQ1YTOQ.json',
             'd9gkFenaKFs': '/subtitles/d9gkFenaKFs.json',
@@ -124,20 +130,97 @@ const SubtitleService = {
                 const url = `${process.env.PUBLIC_URL || ''}${presetPath}`;
                 const response = await axios.get(url);
                 if (Array.isArray(response.data) && response.data.length > 0) {
-                    return response.data;
+                    return {
+                        status: 'ready',
+                        source: 'demo',
+                        subtitles: response.data,
+                        retryable: false,
+                    };
                 }
             } catch (presetError) {
                 console.warn(`Failed to load preset subtitles for ${videoId}, falling back to API:`, presetError);
             }
         }
 
+        const expectedSource: 'demo' | 'youtube' = presetPath ? 'demo' : 'youtube';
+
         try {
             const response = await axiosService.get(`${baseURL}${urls.youtube}/${videoId}`);
-            return response.data;
-        } catch (error) {
+            const headerStatus = (response.headers?.['x-subtitle-status'] || '').toLowerCase();
+            const headerSource = (response.headers?.['x-subtitle-source'] || '').toLowerCase();
+            const source: 'demo' | 'youtube' = headerSource === 'demo' ? 'demo' : expectedSource;
+            const cues = Array.isArray(response.data) ? response.data : [];
+
+            if (cues.length > 0) {
+                return {
+                    status: 'ready',
+                    source,
+                    subtitles: cues,
+                    retryable: false,
+                };
+            }
+            if (headerStatus === 'transient_error') {
+                return {
+                    status: 'transient_error',
+                    source,
+                    subtitles: [],
+                    retryable: true,
+                    message: 'Temporarily unable to load subtitles. Please try again.',
+                };
+            }
+            if (headerStatus === 'processing_error') {
+                return {
+                    status: 'processing_error',
+                    source,
+                    subtitles: [],
+                    retryable: false,
+                    message: 'Subtitles could not be processed for this video.',
+                };
+            }
+            return {
+                status: 'no_track',
+                source,
+                subtitles: [],
+                retryable: false,
+                message: 'No subtitles found for this video.',
+            };
+        } catch (error: any) {
             console.error("Error fetching youtube subtitles:", error);
-            throw new Error("Failed to load youtube subtitles.");
+            const httpStatus = error?.response?.status;
+            const errData = error?.response?.data;
+            const errCode = (errData?.code || '').toUpperCase();
+            const headerStatus = (error?.response?.headers?.['x-subtitle-status'] || '').toLowerCase();
+
+            if (
+                httpStatus === 422 ||
+                errCode === 'SUBTITLES_PROCESSING_ERROR' ||
+                headerStatus === 'processing_error'
+            ) {
+                return {
+                    status: 'processing_error',
+                    source: expectedSource,
+                    subtitles: [],
+                    retryable: false,
+                    message: errData?.message || 'Subtitles could not be processed for this video.',
+                };
+            }
+
+            return {
+                status: 'transient_error',
+                source: expectedSource,
+                subtitles: [],
+                retryable: true,
+                message: errData?.message || 'Temporarily unable to load subtitles. Please try again.',
+            };
         }
+    },
+
+    async fetchSubtitlesForYoutube(videoId: string): Promise<any[]> {
+        const result = await this.fetchSubtitlesForYoutubeWithStatus(videoId);
+        if (result.status === 'transient_error' || result.status === 'processing_error') {
+            throw new Error(result.message || 'Failed to load youtube subtitles.');
+        }
+        return result.subtitles;
     },
 
     async fetchSubtitlesForDemoVideo(fileId: string): Promise<any[]> {

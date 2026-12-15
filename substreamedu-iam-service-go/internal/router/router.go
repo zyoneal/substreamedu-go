@@ -90,6 +90,7 @@ func (r *Router) Setup() *gin.Engine {
 			auth.POST("/events",
 				middleware.RateLimit(r.eventsLimiter),
 				middleware.MaxBodySize(4096),
+				middleware.OptionalAuthMiddleware(r.jwtService),
 				r.analyticsHandler.RecordEvent,
 			)
 		}
@@ -97,6 +98,7 @@ func (r *Router) Setup() *gin.Engine {
 		users := api.Group("/users")
 		users.Use(middleware.AuthMiddleware(r.jwtService))
 		{
+			users.PATCH("/me/profile", r.userHandler.UpdateProfile)
 			users.GET("/:userId", r.userHandler.GetUserDetails)
 		}
 
@@ -117,6 +119,7 @@ func (r *Router) Setup() *gin.Engine {
 			internal.GET("/user/:userId/usage", r.usageHandler.GetUsage)
 			internal.POST("/user/:userId/usage/increment", r.usageHandler.IncrementUsage)
 			internal.POST("/user/:userId/usage/decrement", r.usageHandler.DecrementUsage)
+			internal.POST("/users/profiles", r.userHandler.GetUsersProfiles)
 		}
 
 		actuator := api.Group("/actuator")

@@ -25,7 +25,8 @@ export const useVideoOnboarding = ({
                     return false;
                 }
             }
-            return localStorage.getItem('substreamedu_onboarding_completed') === 'true';
+            return localStorage.getItem('substreamedu_onboarding_completed') === 'true' ||
+                localStorage.getItem('substreamedu_onboarding_dismissed') === 'true';
         } catch {
             return false;
         }
@@ -50,18 +51,16 @@ export const useVideoOnboarding = ({
     const handleDismissOnboarding = useCallback(() => {
         setOnboardingDismissed(true);
         try {
-            localStorage.setItem('substreamedu_onboarding_completed', 'true');
+            localStorage.setItem('substreamedu_onboarding_dismissed', 'true');
             sessionStorage.removeItem('videoUrl');
             sessionStorage.removeItem('videoFileName');
             sessionStorage.removeItem('videoCurrentTime');
-            if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('substreamedu:onboarding_completed'));
-            }
         } catch {}
     }, []);
 
     useEffect(() => {
         const handleOnboardingCompleted = () => {
+            setOnboardingStep('completed');
             setOnboardingDismissed(true);
         };
         window.addEventListener('substreamedu:onboarding_completed', handleOnboardingCompleted);
@@ -73,18 +72,6 @@ export const useVideoOnboarding = ({
             setOnboardingStep(2);
         }
     }, [isPopoverOpen, onboardingStep]);
-
-    useEffect(() => {
-        const handleGuestSave = () => {
-            setOnboardingStep('completed');
-            setOnboardingDismissed(true);
-            try {
-                localStorage.setItem('substreamedu_onboarding_completed', 'true');
-            } catch {}
-        };
-        window.addEventListener('substreamedu:guest_save_reached', handleGuestSave);
-        return () => window.removeEventListener('substreamedu:guest_save_reached', handleGuestSave);
-    }, []);
 
     const activePreset = useMemo(() => {
         return ONBOARDING_PRESETS.find(p => p.url === videoUrl || (videoId && p.url.includes(videoId))) || ONBOARDING_PRESETS[0];

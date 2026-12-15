@@ -27,6 +27,29 @@ describe('DictionaryService & SRS Session Invariants', () => {
     jest.clearAllMocks();
   });
 
+  describe('review receipts', () => {
+    const operation = { reviewId: 'r1', expectedReviews: 3 };
+    const send = () => DictionaryService.reviewCard2Button(42, 'remember', 800, operation);
+
+    it('posts the stable operation and accepts only the matching receipt', async () => {
+      const post = axiosService.post as jest.Mock;
+      post.mockResolvedValueOnce({ data: { reviewId: 'r1', totalReviews: 4, repeatInSession: true } });
+      await expect(send()).resolves.toEqual({ repeatInSession: true });
+      expect(post).toHaveBeenCalledWith('/api/dictionary/item/42/review-sync',
+        { ...operation, rating: 'remember', responseTimeMs: 800 }, { timeout: 10000 });
+    });
+
+    it.each([
+      { reviewId: 'other', totalReviews: 4, repeatInSession: true },
+      { reviewId: 'r1', totalReviews: 3, repeatInSession: true },
+      { reviewId: 'r1', totalReviews: 4 },
+    ])('retains unconfirmed answers without falling back to a legacy endpoint', async data => {
+      (axiosService.post as jest.Mock).mockResolvedValueOnce({ data });
+      await expect(send()).rejects.toThrow('Unconfirmed review');
+      expect(axiosService.post).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('fetchDashboardStats', () => {
     it('correctly maps session breakdown fields from backend', async () => {
       const mockBackendStats = {

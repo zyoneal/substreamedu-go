@@ -28,8 +28,7 @@ const useAuth = (navigate: NavigateFunction) => {
                 }
                 const userId = AuthService.getUserId();
                 if (userId) {
-                    AnalyticsService.identify(userId, { email: accessUser, roles });
-                    AnalyticsService.checkAndTrackReturnD2(userId);
+                    AnalyticsService.identify(userId, { roles });
                 }
             }
         };

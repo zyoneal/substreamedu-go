@@ -36,10 +36,11 @@ describe('useVideoOnboarding', () => {
         });
 
         expect(result.current.onboardingDismissed).toBe(true);
-        expect(localStorage.getItem('substreamedu_onboarding_completed')).toBe('true');
+        expect(localStorage.getItem('substreamedu_onboarding_completed')).toBeNull();
+        expect(localStorage.getItem('substreamedu_onboarding_dismissed')).toBe('true');
     });
 
-    it('handles guest save reached event', () => {
+    it('keeps onboarding available until the guest save is confirmed', () => {
         const { result } = renderHook(() =>
             useVideoOnboarding({
                 videoUrl: '',
@@ -53,7 +54,8 @@ describe('useVideoOnboarding', () => {
             window.dispatchEvent(new CustomEvent('substreamedu:guest_save_reached'));
         });
 
-        expect(result.current.onboardingStep).toBe('completed');
-        expect(result.current.onboardingDismissed).toBe(true);
+        expect(result.current.onboardingStep).toBe(1);
+        expect(result.current.onboardingDismissed).toBe(false);
+        expect(localStorage.getItem('substreamedu_onboarding_completed')).toBeNull();
     });
 });

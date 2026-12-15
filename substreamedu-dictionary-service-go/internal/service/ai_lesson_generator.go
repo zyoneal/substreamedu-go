@@ -2,9 +2,11 @@ package service
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 )
@@ -13,7 +15,17 @@ var (
 	lessonFileExtRegex    = regexp.MustCompile(`(?i)\.(srt|vtt|mp4|mkv|avi|mov|wmv|flv|webm|sub|ass)$`)
 	lessonReleaseTagRegex = regexp.MustCompile(`(?i)\b(1080p|720p|2160p|480p|4k|bluray|brrip|webrip|web-dl|hdrip|dvdrip|x264|x265|h264|h265|hevc|aac|ac3|dts|proper|repack|yify|yts|rarbg)\b.*$`)
 	lessonMultiSpaceRegex = regexp.MustCompile(`\s+`)
+	cueTimestampRegex     = regexp.MustCompile(`\b(\d{1,2}):(\d{2})\b`)
+	quotedSnippetRegex    = regexp.MustCompile(`"([^"]{4,})"`)
 )
+
+type indexedSubtitleCue struct {
+	Text     string
+	NormText string
+	Index    int
+	Start    float64
+	End      float64
+}
 
 // SanitizeLessonTitle cleans raw filenames, release tags, and strips blob:/http: URLs
 // so that technical identifiers never leak into user-facing Lesson Studio fields.
@@ -40,37 +52,500 @@ func SanitizeLessonTitle(raw string) string {
 
 // SampleSubtitlesEvenly selects up to maxCues substantive cues distributed evenly across the entire video timeline.
 func SampleSubtitlesEvenly(subtitles []dto.SubtitleCueDTO, maxCues int) []dto.SubtitleCueDTO {
+	indexed := sampleIndexedSubtitlesEvenly(subtitles, maxCues)
+	if len(indexed) == 0 {
+		return nil
+	}
+	out := make([]dto.SubtitleCueDTO, 0, len(indexed))
+	for _, c := range indexed {
+		out = append(out, dto.SubtitleCueDTO{Start: c.Start, End: c.End, Text: c.Text})
+	}
+	return out
+}
+
+func buildIndexedCues(subtitles []dto.SubtitleCueDTO) []indexedSubtitleCue {
+	if len(subtitles) == 0 {
+		return nil
+	}
+	out := make([]indexedSubtitleCue, 0, len(subtitles))
+	for idx, cue := range subtitles {
+		txt := strings.TrimSpace(cue.Text)
+		if txt == "" {
+			continue
+		}
+		end := cue.End
+		if end < cue.Start {
+			end = cue.Start
+		}
+		out = append(out, indexedSubtitleCue{
+			Index:    idx,
+			Start:    cue.Start,
+			End:      end,
+			Text:     txt,
+			NormText: strings.ToLower(lessonMultiSpaceRegex.ReplaceAllString(txt, " ")),
+		})
+	}
+	return out
+}
+
+func sampleIndexedSubtitlesEvenly(subtitles []dto.SubtitleCueDTO, maxCues int) []indexedSubtitleCue {
 	if len(subtitles) == 0 || maxCues <= 0 {
 		return nil
 	}
-	filtered := make([]dto.SubtitleCueDTO, 0, len(subtitles))
-	for _, cue := range subtitles {
-		txt := strings.TrimSpace(cue.Text)
-		if len(txt) >= 12 {
-			filtered = append(filtered, cue)
-		}
-	}
-	if len(filtered) == 0 {
-		filtered = subtitles
-	}
-	if len(filtered) <= maxCues {
-		return filtered
+	all := buildIndexedCues(subtitles)
+	if len(all) == 0 {
+		return nil
 	}
 
-	result := make([]dto.SubtitleCueDTO, 0, maxCues)
-	step := float64(len(filtered)-1) / float64(maxCues-1)
+	// Deduplicate repeated lines while preserving earliest cue index and timestamp.
+	dedupSubstantive := make([]indexedSubtitleCue, 0, len(all))
+	dedupAll := make([]indexedSubtitleCue, 0, len(all))
+	seenNorm := make(map[string]bool, len(all))
+	for _, cue := range all {
+		if seenNorm[cue.NormText] {
+			continue
+		}
+		seenNorm[cue.NormText] = true
+		dedupAll = append(dedupAll, cue)
+		if utf8.RuneCountInString(cue.Text) >= 12 {
+			dedupSubstantive = append(dedupSubstantive, cue)
+		}
+	}
+
+	pool := dedupSubstantive
+	if len(pool) == 0 {
+		pool = dedupAll
+	}
+	if len(pool) <= maxCues {
+		return pool
+	}
+
+	result := make([]indexedSubtitleCue, 0, maxCues)
+	step := float64(len(pool)-1) / float64(maxCues-1)
 	lastIdx := -1
 	for i := 0; i < maxCues; i++ {
 		idx := int(float64(i)*step + 0.5)
-		if idx >= len(filtered) {
-			idx = len(filtered) - 1
+		if idx >= len(pool) {
+			idx = len(pool) - 1
 		}
 		if idx != lastIdx {
-			result = append(result, filtered[idx])
+			result = append(result, pool[idx])
 			lastIdx = idx
 		}
 	}
 	return result
+}
+
+func cueToRef(c indexedSubtitleCue) *dto.LessonCueRef {
+	return &dto.LessonCueRef{
+		CueIndex: c.Index,
+		StartSec: c.Start,
+		EndSec:   c.End,
+		Quote:    c.Text,
+	}
+}
+
+var irregularLessonWordforms = map[string]string{
+	"was": "be", "were": "be", "been": "be", "am": "be", "is": "be", "are": "be",
+	"went": "go", "gone": "go",
+	"had": "have", "has": "have",
+	"did": "do", "does": "do", "done": "do",
+	"told": "tell", "met": "meet", "grew": "grow", "grown": "grow",
+	"said": "say", "took": "take", "taken": "take",
+	"made": "make", "came": "come", "found": "find",
+	"gave": "give", "given": "give", "thought": "think",
+	"knew": "know", "known": "know", "saw": "see", "seen": "see",
+	"felt": "feel", "kept": "keep", "left": "leave",
+	"brought": "bring", "wrote": "write", "written": "write",
+	"understood": "understand", "ran": "run",
+	"spoke": "speak", "spoken": "speak",
+	"broke": "break", "broken": "break",
+	"chose": "choose", "chosen": "choose",
+	"drove": "drive", "driven": "drive",
+	"ate": "eat", "eaten": "eat",
+	"fell": "fall", "fallen": "fall",
+	"forgot": "forget", "forgotten": "forget",
+	"children": "child", "men": "man", "women": "woman",
+	"better": "good", "best": "good", "worse": "bad", "worst": "bad",
+}
+
+func isASCIIAlpha(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < 'a' || s[i] > 'z' {
+			return false
+		}
+	}
+	return len(s) > 0
+}
+
+func stemWordform(w string) string {
+	w = strings.ToLower(strings.TrimSpace(w))
+	if w == "" {
+		return ""
+	}
+	if base, ok := irregularLessonWordforms[w]; ok {
+		return base
+	}
+	if !isASCIIAlpha(w) {
+		return w
+	}
+	switch {
+	case strings.HasSuffix(w, "ies") && len(w) > 4:
+		w = w[:len(w)-3] + "y"
+	case strings.HasSuffix(w, "ied") && len(w) > 4:
+		w = w[:len(w)-3] + "y"
+	case strings.HasSuffix(w, "ing") && len(w) > 5:
+		w = w[:len(w)-3]
+		if len(w) >= 3 && w[len(w)-1] == w[len(w)-2] {
+			w = w[:len(w)-1]
+		}
+	case strings.HasSuffix(w, "ed") && len(w) > 4:
+		w = w[:len(w)-2]
+		if len(w) >= 3 && w[len(w)-1] == w[len(w)-2] {
+			w = w[:len(w)-1]
+		}
+	case strings.HasSuffix(w, "es") && len(w) > 4:
+		w = w[:len(w)-2]
+	case strings.HasSuffix(w, "s") && len(w) > 3 && !strings.HasSuffix(w, "ss"):
+		w = w[:len(w)-1]
+	}
+	// Normalize trailing silent 'e' on longer stems so "believe"/"believing" and "realize"/"realized" align.
+	if len(w) >= 5 && strings.HasSuffix(w, "e") {
+		w = w[:len(w)-1]
+	}
+	return w
+}
+
+func extractNormalizedTokens(s string) []string {
+	var tokens []string
+	var cur strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			cur.WriteRune(r)
+		} else if cur.Len() > 0 {
+			tokens = append(tokens, cur.String())
+			cur.Reset()
+		}
+	}
+	if cur.Len() > 0 {
+		tokens = append(tokens, cur.String())
+	}
+	return tokens
+}
+
+func cueMatchesPhrase(cueText, phrase string) bool {
+	phraseTokens := extractNormalizedTokens(phrase)
+	if len(phraseTokens) == 0 {
+		return false
+	}
+	cueTokens := extractNormalizedTokens(cueText)
+	if len(cueTokens) == 0 {
+		return false
+	}
+
+	cueExact := make(map[string]bool, len(cueTokens))
+	cueStems := make(map[string]bool, len(cueTokens))
+	for _, tok := range cueTokens {
+		cueExact[tok] = true
+		cueStems[stemWordform(tok)] = true
+	}
+
+	for _, pt := range phraseTokens {
+		if !cueExact[pt] && !cueStems[stemWordform(pt)] {
+			return false
+		}
+	}
+	return true
+}
+
+func cueMatchesQuote(cueText, quote string) bool {
+	qNorm := strings.ToLower(strings.TrimSpace(lessonMultiSpaceRegex.ReplaceAllString(quote, " ")))
+	if qNorm == "" {
+		return false
+	}
+	cNorm := strings.ToLower(strings.TrimSpace(lessonMultiSpaceRegex.ReplaceAllString(cueText, " ")))
+	if strings.Contains(cNorm, qNorm) || (len(cNorm) >= 8 && strings.Contains(qNorm, cNorm)) {
+		return true
+	}
+
+	qTokens := extractNormalizedTokens(qNorm)
+	cTokens := extractNormalizedTokens(cNorm)
+	if len(qTokens) == 0 || len(cTokens) == 0 {
+		return false
+	}
+
+	cStems := make(map[string]bool, len(cTokens))
+	for _, tok := range cTokens {
+		cStems[tok] = true
+		cStems[stemWordform(tok)] = true
+	}
+
+	matched := 0
+	for _, qt := range qTokens {
+		if cStems[qt] || cStems[stemWordform(qt)] {
+			matched++
+		}
+	}
+	if len(qTokens) == 1 {
+		return matched == 1
+	}
+	return matched >= 2 && float64(matched)/float64(len(qTokens)) >= 0.6
+}
+
+func timestampInCueRange(ts float64, cue indexedSubtitleCue, toleranceSec float64) bool {
+	return ts >= cue.Start-toleranceSec && ts <= cue.End+toleranceSec
+}
+
+func parseTimestampSeconds(text string) (float64, bool) {
+	m := cueTimestampRegex.FindStringSubmatch(text)
+	if len(m) != 3 {
+		return 0, false
+	}
+	var mins, secs int
+	if _, err := fmt.Sscanf(m[1], "%d", &mins); err != nil {
+		return 0, false
+	}
+	if _, err := fmt.Sscanf(m[2], "%d", &secs); err != nil || secs >= 60 {
+		return 0, false
+	}
+	return float64(mins*60 + secs), true
+}
+
+func findCueForVocab(item dto.LessonVocabularyItem, cues []indexedSubtitleCue) (indexedSubtitleCue, bool) {
+	if len(cues) == 0 {
+		return indexedSubtitleCue{}, false
+	}
+	// Pass 1: near claimed timestamp AND matching word/context
+	for _, cue := range cues {
+		if timestampInCueRange(item.TimestampSec, cue, 5.0) &&
+			(cueMatchesPhrase(cue.Text, item.Word) || cueMatchesQuote(cue.Text, item.Context)) {
+			return cue, true
+		}
+	}
+	// Pass 2: anywhere in transcript matching both word and context
+	for _, cue := range cues {
+		if cueMatchesPhrase(cue.Text, item.Word) && cueMatchesQuote(cue.Text, item.Context) {
+			return cue, true
+		}
+	}
+	// Pass 3: anywhere in transcript matching target word (with wordforms)
+	for _, cue := range cues {
+		if cueMatchesPhrase(cue.Text, item.Word) {
+			return cue, true
+		}
+	}
+	return indexedSubtitleCue{}, false
+}
+
+func findCueForQuote(quote string, cues []indexedSubtitleCue) (indexedSubtitleCue, bool) {
+	for _, cue := range cues {
+		if cueMatchesQuote(cue.Text, quote) {
+			return cue, true
+		}
+	}
+	return indexedSubtitleCue{}, false
+}
+
+// GroundLessonPlan verifies every scene-level claim, quote, and timestamp against the
+// provided subtitles (with wordform matching), drops fabricated quotes/timestamps, labels
+// synthetic teaching examples separately, and reports incomplete sections before publishing.
+func GroundLessonPlan(plan *dto.LessonPlan, subtitles []dto.SubtitleCueDTO, providerUsed string) *dto.LessonPlan {
+	if plan == nil {
+		return nil
+	}
+	cues := buildIndexedCues(subtitles)
+	groundedCount := 0
+	droppedUnverified := 0
+
+	// 1. Ground vocabulary items
+	verifiedVocab := make([]dto.LessonVocabularyItem, 0, len(plan.Vocabulary))
+	seenWords := make(map[string]bool, len(plan.Vocabulary))
+	for _, item := range plan.Vocabulary {
+		wordKey := strings.ToLower(strings.TrimSpace(item.Word))
+		if wordKey == "" || seenWords[wordKey] {
+			continue
+		}
+		cue, ok := findCueForVocab(item, cues)
+		if !ok {
+			droppedUnverified++
+			continue
+		}
+		seenWords[wordKey] = true
+		item.TimestampSec = cue.Start
+		item.Context = cue.Text
+		item.SourceType = dto.LessonSourceTranscriptQuote
+		item.CueRef = cueToRef(cue)
+		verifiedVocab = append(verifiedVocab, item)
+		groundedCount++
+	}
+	plan.Vocabulary = verifiedVocab
+
+	// 2. Ground grammar points (distinguish transcript quotes vs synthetic teaching examples)
+	verifiedGrammar := make([]dto.LessonGrammarPoint, 0, len(plan.GrammarFocus))
+	for _, gf := range plan.GrammarFocus {
+		if cue, ok := findCueForQuote(gf.ExampleFromVideo, cues); ok {
+			gf.ExampleFromVideo = cue.Text
+			gf.SourceType = dto.LessonSourceTranscriptQuote
+			gf.CueRef = cueToRef(cue)
+			verifiedGrammar = append(verifiedGrammar, gf)
+			groundedCount++
+			continue
+		}
+		if providerUsed == "ai" &&
+			strings.TrimSpace(gf.Pattern) != "" &&
+			strings.TrimSpace(gf.ExerciseGapFill) != "" &&
+			strings.TrimSpace(gf.ExerciseAnswer) != "" {
+			gf.SourceType = dto.LessonSourceTeachingExample
+			gf.CueRef = nil
+			verifiedGrammar = append(verifiedGrammar, gf)
+			continue
+		}
+		droppedUnverified++
+	}
+	plan.GrammarFocus = verifiedGrammar
+
+	// 3. Ground comprehension questions
+	verifiedQuestions := make([]dto.LessonQuestion, 0, len(plan.ComprehensionQuestions))
+	for _, q := range plan.ComprehensionQuestions {
+		if len(q.Options) == 0 || strings.TrimSpace(q.Question) == "" {
+			droppedUnverified++
+			continue
+		}
+		if q.CorrectIndex < 0 || q.CorrectIndex >= len(q.Options) {
+			q.CorrectIndex = 0
+		}
+
+		// Already has a cue_ref from the algorithmic generator: verify index & text.
+		if q.CueRef != nil {
+			matched := false
+			for _, cue := range cues {
+				if cue.Index == q.CueRef.CueIndex && cueMatchesQuote(cue.Text, q.CueRef.Quote) {
+					q.CueRef = cueToRef(cue)
+					q.SourceType = dto.LessonSourceTranscriptQuote
+					matched = true
+					break
+				}
+			}
+			if matched {
+				verifiedQuestions = append(verifiedQuestions, q)
+				groundedCount++
+				continue
+			}
+		}
+
+		combinedText := q.Question + " " + q.Explanation
+		tsSec, hasTS := parseTimestampSeconds(combinedText)
+		snippets := quotedSnippetRegex.FindAllStringSubmatch(q.Question, -1)
+
+		var matchedCue indexedSubtitleCue
+		foundCue := false
+		if hasTS {
+			for _, cue := range cues {
+				if math.Abs(cue.Start-tsSec) <= 5.0 || timestampInCueRange(tsSec, cue, 5.0) {
+					if len(snippets) == 0 {
+						matchedCue = cue
+						foundCue = true
+						break
+					}
+					for _, sn := range snippets {
+						if cueMatchesQuote(cue.Text, sn[1]) || cueMatchesPhrase(cue.Text, sn[1]) {
+							matchedCue = cue
+							foundCue = true
+							break
+						}
+					}
+					if foundCue {
+						break
+					}
+				}
+			}
+			if !foundCue {
+				// Claimed a specific timestamp not supported by the transcript -> drop fabricated question.
+				droppedUnverified++
+				continue
+			}
+		} else if len(snippets) > 0 {
+			for _, sn := range snippets {
+				if cue, ok := findCueForQuote(sn[1], cues); ok {
+					matchedCue = cue
+					foundCue = true
+					break
+				}
+			}
+		}
+
+		if foundCue {
+			q.CueRef = cueToRef(matchedCue)
+			q.SourceType = dto.LessonSourceTranscriptQuote
+			verifiedQuestions = append(verifiedQuestions, q)
+			groundedCount++
+			continue
+		}
+
+		// General comprehension question from AI without fabricated timestamp: verify token overlap with transcript.
+		if providerUsed == "ai" && len(cues) > 0 {
+			qTokens := extractNormalizedTokens(q.Question + " " + strings.Join(q.Options, " "))
+			bestOverlap := 0
+			var bestCue indexedSubtitleCue
+			for _, cue := range cues {
+				overlap := 0
+				for _, qt := range qTokens {
+					if len(qt) >= 4 && !lessonStopWords[qt] && cueMatchesPhrase(cue.Text, qt) {
+						overlap++
+					}
+				}
+				if overlap > bestOverlap {
+					bestOverlap = overlap
+					bestCue = cue
+				}
+			}
+			if bestOverlap >= 2 {
+				q.CueRef = cueToRef(bestCue)
+				q.SourceType = dto.LessonSourceTranscriptQuote
+				verifiedQuestions = append(verifiedQuestions, q)
+				groundedCount++
+				continue
+			}
+			q.CueRef = nil
+			q.SourceType = dto.LessonSourceTeachingExample
+			verifiedQuestions = append(verifiedQuestions, q)
+			continue
+		}
+
+		droppedUnverified++
+	}
+	plan.ComprehensionQuestions = verifiedQuestions
+
+	// 4. Draft completeness status
+	incomplete := make([]string, 0, 3)
+	if len(plan.Vocabulary) == 0 {
+		incomplete = append(incomplete, "vocabulary")
+	}
+	if len(plan.ComprehensionQuestions) == 0 {
+		incomplete = append(incomplete, "comprehension_questions")
+	}
+	if len(plan.GrammarFocus) == 0 {
+		incomplete = append(incomplete, "grammar_focus")
+	}
+
+	isPartial := len(incomplete) > 0
+	suggestedAction := ""
+	if len(cues) == 0 {
+		suggestedAction = "No usable subtitles were found in this fragment. Load subtitles or select a video segment with dialogue before publishing."
+	} else if isPartial {
+		suggestedAction = "This fragment does not contain enough varied dialogue for all lesson sections. Select a longer fragment or complete the missing sections manually before publishing."
+	}
+
+	plan.DraftStatus = &dto.LessonDraftStatus{
+		IsPartial:          isPartial,
+		IncompleteSections: incomplete,
+		SuggestedAction:    suggestedAction,
+		GroundedQuoteCount: groundedCount,
+		DroppedUnverified:  droppedUnverified,
+		ProviderUsed:       providerUsed,
+	}
+
+	return plan
 }
 
 type curatedLexeme struct {
@@ -154,7 +629,6 @@ func isLikelyProperNoun(rawToken string, tokenIndex int, prevRawToken string) bo
 	if !unicode.IsUpper(runes[0]) {
 		return false
 	}
-	// If the entire token is uppercase (e.g., SHOUTING in subtitles), treat carefully
 	allUpper := true
 	for _, r := range runes {
 		if unicode.IsLetter(r) && !unicode.IsUpper(r) {
@@ -176,11 +650,14 @@ func isLikelyProperNoun(rawToken string, tokenIndex int, prevRawToken string) bo
 	return true
 }
 
-func cleanAlphaWord(raw string) string {
-	trimmed := strings.Trim(raw, ",.?!\"'`:;()[]{}-—…")
+func cleanLetterWord(raw string) string {
+	trimmed := strings.Trim(raw, ",.?!\"'`:;()[]{}-—…«»¡¿")
 	lower := strings.ToLower(trimmed)
+	if lower == "" {
+		return ""
+	}
 	for _, r := range lower {
-		if r < 'a' || r > 'z' {
+		if !unicode.IsLetter(r) {
 			return ""
 		}
 	}
@@ -197,43 +674,46 @@ func buildDescriptiveDefinition(word, cueText, level string) (string, string) {
 		cefr = "B1"
 	}
 
-	switch {
-	case strings.HasSuffix(word, "ly") && len(word) > 5:
-		base := strings.TrimSuffix(word, "ly")
-		return fmt.Sprintf("Adverb of manner ('%s'): describes how an action or state occurs (%s + -ly).", word, base), cefr
-	case strings.HasSuffix(word, "tion") || strings.HasSuffix(word, "sion"):
-		return fmt.Sprintf("Abstract noun ('%s'): denotes a process, state, or concept discussed in the scene.", word), "B2"
-	case strings.HasSuffix(word, "ment") && len(word) > 6:
-		return fmt.Sprintf("Noun ('%s'): refers to an action, outcome, or formal condition in context.", word), "B1"
-	case strings.HasSuffix(word, "ness") && len(word) > 6:
-		base := strings.TrimSuffix(word, "ness")
-		return fmt.Sprintf("Noun ('%s'): the quality, state, or condition of being %s.", word, base), "B1"
-	case strings.HasSuffix(word, "able") || strings.HasSuffix(word, "ible"):
-		return fmt.Sprintf("Adjective ('%s'): capable of or characterized by the quality described in the dialogue.", word), "B2"
-	case strings.HasSuffix(word, "ful") || strings.HasSuffix(word, "less") || strings.HasSuffix(word, "ous") || strings.HasSuffix(word, "ive"):
-		return fmt.Sprintf("Descriptive adjective ('%s'): characterizes a person, idea, or situation in the scene.", word), "B1"
-	case strings.HasSuffix(word, "ing") && len(word) > 6:
-		return fmt.Sprintf("Gerund / active participle ('%s'): expresses an ongoing action or attitude in the speaker's statement.", word), cefr
-	case strings.HasSuffix(word, "ed") && len(word) > 6:
-		return fmt.Sprintf("Past verb / participial form ('%s'): describes a completed action or state in the narrative.", word), cefr
-	default:
-		if len(word) >= 9 {
-			cefr = "B2"
+	if isASCIIAlpha(word) {
+		switch {
+		case strings.HasSuffix(word, "ly") && len(word) > 5:
+			base := strings.TrimSuffix(word, "ly")
+			return fmt.Sprintf("Adverb of manner ('%s'): describes how an action or state occurs (%s + -ly).", word, base), cefr
+		case strings.HasSuffix(word, "tion") || strings.HasSuffix(word, "sion"):
+			return fmt.Sprintf("Abstract noun ('%s'): denotes a process, state, or concept discussed in the scene.", word), "B2"
+		case strings.HasSuffix(word, "ment") && len(word) > 6:
+			return fmt.Sprintf("Noun ('%s'): refers to an action, outcome, or formal condition in context.", word), "B1"
+		case strings.HasSuffix(word, "ness") && len(word) > 6:
+			base := strings.TrimSuffix(word, "ness")
+			return fmt.Sprintf("Noun ('%s'): the quality, state, or condition of being %s.", word, base), "B1"
+		case strings.HasSuffix(word, "able") || strings.HasSuffix(word, "ible"):
+			return fmt.Sprintf("Adjective ('%s'): capable of or characterized by the quality described in the dialogue.", word), "B2"
+		case strings.HasSuffix(word, "ful") || strings.HasSuffix(word, "less") || strings.HasSuffix(word, "ous") || strings.HasSuffix(word, "ive"):
+			return fmt.Sprintf("Descriptive adjective ('%s'): characterizes a person, idea, or situation in the scene.", word), "B1"
+		case strings.HasSuffix(word, "ing") && len(word) > 6:
+			return fmt.Sprintf("Gerund / active participle ('%s'): expresses an ongoing action or attitude in the speaker's statement.", word), cefr
+		case strings.HasSuffix(word, "ed") && len(word) > 6:
+			return fmt.Sprintf("Past verb / participial form ('%s'): describes a completed action or state in the narrative.", word), cefr
 		}
-		return fmt.Sprintf("Content vocabulary ('%s') used in the dialogue: \"%s\"", word, truncateSentence(cueText, 80)), cefr
 	}
+
+	if utf8.RuneCountInString(word) >= 9 {
+		cefr = "B2"
+	}
+	return fmt.Sprintf("Content vocabulary ('%s') used in the dialogue: \"%s\"", word, truncateSentence(cueText, 80)), cefr
 }
 
 func truncateSentence(s string, maxLen int) string {
 	s = strings.TrimSpace(s)
-	if len(s) <= maxLen {
+	runes := []rune(s)
+	if len(runes) <= maxLen {
 		return s
 	}
-	return strings.TrimSpace(s[:maxLen-3]) + "..."
+	return strings.TrimSpace(string(runes[:maxLen-3])) + "..."
 }
 
 func extractLessonVocabulary(subtitles []dto.SubtitleCueDTO, level string) []dto.LessonVocabularyItem {
-	sampled := SampleSubtitlesEvenly(subtitles, 100)
+	sampled := sampleIndexedSubtitlesEvenly(subtitles, 100)
 	vocabList := make([]dto.LessonVocabularyItem, 0, 6)
 	seenWords := make(map[string]bool)
 
@@ -248,7 +728,7 @@ func extractLessonVocabulary(subtitles []dto.SubtitleCueDTO, level string) []dto
 			if isLikelyProperNoun(rawTok, idx, prevTok) {
 				continue
 			}
-			w := cleanAlphaWord(rawTok)
+			w := cleanLetterWord(rawTok)
 			if w == "" || seenWords[w] {
 				continue
 			}
@@ -257,9 +737,11 @@ func extractLessonVocabulary(subtitles []dto.SubtitleCueDTO, level string) []dto
 				vocabList = append(vocabList, dto.LessonVocabularyItem{
 					Word:         w,
 					Definition:   entry.Definition,
-					Context:      strings.TrimSpace(cue.Text),
+					Context:      cue.Text,
 					TimestampSec: cue.Start,
 					CEFR:         entry.CEFR,
+					SourceType:   dto.LessonSourceTranscriptQuote,
+					CueRef:       cueToRef(cue),
 				})
 				if len(vocabList) >= 6 {
 					return vocabList
@@ -268,7 +750,7 @@ func extractLessonVocabulary(subtitles []dto.SubtitleCueDTO, level string) []dto
 		}
 	}
 
-	// Pass 2: Pick content words (len >= 6, not proper nouns, not stopwords) across the video
+	// Pass 2: Pick substantive content words (len >= 6 runes, not proper nouns, not stopwords)
 	for _, cue := range sampled {
 		rawTokens := strings.Fields(cue.Text)
 		for idx, rawTok := range rawTokens {
@@ -279,8 +761,8 @@ func extractLessonVocabulary(subtitles []dto.SubtitleCueDTO, level string) []dto
 			if isLikelyProperNoun(rawTok, idx, prevTok) {
 				continue
 			}
-			w := cleanAlphaWord(rawTok)
-			if len(w) < 6 || lessonStopWords[w] || seenWords[w] {
+			w := cleanLetterWord(rawTok)
+			if utf8.RuneCountInString(w) < 6 || lessonStopWords[w] || seenWords[w] {
 				continue
 			}
 			seenWords[w] = true
@@ -288,9 +770,11 @@ func extractLessonVocabulary(subtitles []dto.SubtitleCueDTO, level string) []dto
 			vocabList = append(vocabList, dto.LessonVocabularyItem{
 				Word:         w,
 				Definition:   def,
-				Context:      strings.TrimSpace(cue.Text),
+				Context:      cue.Text,
 				TimestampSec: cue.Start,
 				CEFR:         cefr,
+				SourceType:   dto.LessonSourceTranscriptQuote,
+				CueRef:       cueToRef(cue),
 			})
 			if len(vocabList) >= 6 {
 				return vocabList
@@ -341,12 +825,12 @@ var lessonGrammarSpecs = []grammarDetectorSpec{
 }
 
 func extractLessonGrammarFocus(subtitles []dto.SubtitleCueDTO) []dto.LessonGrammarPoint {
-	sampled := SampleSubtitlesEvenly(subtitles, 120)
+	sampled := sampleIndexedSubtitlesEvenly(subtitles, 120)
 
 	for _, spec := range lessonGrammarSpecs {
 		for _, cue := range sampled {
-			sentence := strings.TrimSpace(cue.Text)
-			if len(sentence) < 18 {
+			sentence := cue.Text
+			if utf8.RuneCountInString(sentence) < 18 {
 				continue
 			}
 			loc := spec.Regex.FindStringIndex(sentence)
@@ -360,45 +844,42 @@ func extractLessonGrammarFocus(subtitles []dto.SubtitleCueDTO) []dto.LessonGramm
 						ExampleFromVideo: sentence,
 						ExerciseGapFill:  gapFill,
 						ExerciseAnswer:   matchedPhrase,
+						SourceType:       dto.LessonSourceTranscriptQuote,
+						CueRef:           cueToRef(cue),
 					},
 				}
 			}
 		}
 	}
 
-	// Fallback if no regex pattern matched: build an authentic gap-fill from the richest subtitle sentence
+	// Fallback if no regex pattern matched: build an authentic gap-fill from a real subtitle sentence.
 	for _, cue := range sampled {
-		sentence := strings.TrimSpace(cue.Text)
+		sentence := cue.Text
 		words := strings.Fields(sentence)
 		if len(words) >= 6 {
 			targetIdx := len(words) / 2
 			answer := strings.Trim(words[targetIdx], ",.?!\"';:")
-			if len(answer) >= 3 {
+			if utf8.RuneCountInString(answer) >= 3 {
 				wordsCopy := make([]string, len(words))
 				copy(wordsCopy, words)
 				wordsCopy[targetIdx] = "___"
 				return []dto.LessonGrammarPoint{
 					{
 						Pattern:          "Sentence Structure & Contextual Collocation",
-						Rule:             "Pay attention to how verbs, modifiers, and complements combine naturally in spoken English dialogue.",
+						Rule:             "Pay attention to how verbs, modifiers, and complements combine naturally in spoken dialogue.",
 						ExampleFromVideo: sentence,
 						ExerciseGapFill:  strings.Join(wordsCopy, " "),
 						ExerciseAnswer:   answer,
+						SourceType:       dto.LessonSourceTranscriptQuote,
+						CueRef:           cueToRef(cue),
 					},
 				}
 			}
 		}
 	}
 
-	return []dto.LessonGrammarPoint{
-		{
-			Pattern:          "Contextual Discourse & Clause Linkers",
-			Rule:             "Use connecting adverbs and subordinating conjunctions to link causes, contrasts, and narrative events naturally.",
-			ExampleFromVideo: "She wanted to understand the speaker clearly, so she paused and reviewed the subtitle cue.",
-			ExerciseGapFill:  "She wanted to understand the speaker clearly, ___ she paused and reviewed the subtitle cue.",
-			ExerciseAnswer:   "so",
-		},
-	}
+	// Never fabricate a fake video quote when subtitles lack a usable sentence.
+	return []dto.LessonGrammarPoint{}
 }
 
 func formatCueTimestamp(sec float64) string {
@@ -411,71 +892,79 @@ func formatCueTimestamp(sec float64) string {
 	return fmt.Sprintf("%02d:%02d", mins, secs)
 }
 
-func buildComprehensionQuestions(title string, subtitles []dto.SubtitleCueDTO, vocab []dto.LessonVocabularyItem) []dto.LessonQuestion {
-	sampled := SampleSubtitlesEvenly(subtitles, 30)
-	if len(sampled) == 0 {
-		return []dto.LessonQuestion{
-			{
-				Question:     fmt.Sprintf("What is the primary learning goal of studying \"%s\" with interactive subtitles?", title),
-				Type:         "multiple-choice",
-				Options:      []string{"Understanding authentic vocabulary and grammar in natural context", "Memorizing isolated word lists without context", "Skipping spoken dialogue entirely", "Ignoring pronunciation and rhythm"},
-				CorrectIndex: 0,
-				Explanation:  "Learning vocabulary and grammar directly from authentic dialogue anchors meaning in real context.",
-			},
+func buildComprehensionQuestions(subtitles []dto.SubtitleCueDTO, vocab []dto.LessonVocabularyItem) []dto.LessonQuestion {
+	sampled := sampleIndexedSubtitlesEvenly(subtitles, 30)
+	// Keep only cues with enough substance (>= 3 words) to form real comprehension questions.
+	substantive := make([]indexedSubtitleCue, 0, len(sampled))
+	for _, cue := range sampled {
+		if len(strings.Fields(cue.Text)) >= 3 {
+			substantive = append(substantive, cue)
 		}
+	}
+	if len(substantive) == 0 {
+		return []dto.LessonQuestion{}
 	}
 
 	questions := make([]dto.LessonQuestion, 0, 3)
+	usedCueIdx := make(map[int]bool, 3)
 
-	// Question 1: Grounded in an actual vocabulary item and its context sentence
-	if len(vocab) > 0 && vocab[0].Context != "" {
+	// Question 1: Grounded in a verified vocabulary item and its cue
+	if len(vocab) > 0 && vocab[0].Context != "" && vocab[0].CueRef != nil {
 		v := vocab[0]
 		ts := formatCueTimestamp(v.TimestampSec)
-		distractors := []string{
-			"A technical instruction unrelated to the speakers' situation",
-			"A formal apology for arriving late to a business meeting",
-			"A weather forecast warning about an upcoming storm",
-		}
+		usedCueIdx[v.CueRef.CueIndex] = true
 		questions = append(questions, dto.LessonQuestion{
 			Question: fmt.Sprintf("At %s, the dialogue states: \"%s\" — how is the word \"%s\" used here?", ts, truncateSentence(v.Context, 95), v.Word),
 			Type:     "multiple-choice",
 			Options: []string{
 				v.Definition,
-				distractors[0],
-				distractors[1],
-				distractors[2],
+				"A technical instruction unrelated to the speakers' situation",
+				"A formal apology for arriving late to a business meeting",
+				"A weather forecast warning about an upcoming storm",
 			},
 			CorrectIndex: 0,
 			Explanation:  fmt.Sprintf("In this scene (%s), \"%s\" means: %s", ts, v.Word, v.Definition),
+			SourceType:   dto.LessonSourceTranscriptQuote,
+			CueRef:       v.CueRef,
 		})
 	}
 
-	// Question 2: True/False grounded in a middle scene from the transcript
-	midCue := sampled[len(sampled)/2]
-	midTs := formatCueTimestamp(midCue.Start)
-	questions = append(questions, dto.LessonQuestion{
-		Question:     fmt.Sprintf("True or False: At %s in the video, the speaker says \"%s\"", midTs, truncateSentence(midCue.Text, 100)),
-		Type:         "true-false",
-		Options:      []string{"True", "False"},
-		CorrectIndex: 0,
-		Explanation:  fmt.Sprintf("This exact line appears in the transcript at %s.", midTs),
-	})
+	// Question 2: True/False grounded in a distinct middle cue
+	midCue := substantive[len(substantive)/2]
+	if !usedCueIdx[midCue.Index] || len(questions) == 0 {
+		usedCueIdx[midCue.Index] = true
+		midTs := formatCueTimestamp(midCue.Start)
+		questions = append(questions, dto.LessonQuestion{
+			Question:     fmt.Sprintf("True or False: At %s in the video, the speaker says \"%s\"", midTs, truncateSentence(midCue.Text, 100)),
+			Type:         "true-false",
+			Options:      []string{"True", "False"},
+			CorrectIndex: 0,
+			Explanation:  fmt.Sprintf("This exact line appears in the transcript at %s.", midTs),
+			SourceType:   dto.LessonSourceTranscriptQuote,
+			CueRef:       cueToRef(midCue),
+		})
+	}
 
-	// Question 3: Multiple-choice comparing actual dialogue cues from the transcript
-	lastCue := sampled[len(sampled)-1]
-	lastTs := formatCueTimestamp(lastCue.Start)
-	questions = append(questions, dto.LessonQuestion{
-		Question: fmt.Sprintf("Which statement is directly expressed in the dialogue around %s?", lastTs),
-		Type:     "multiple-choice",
-		Options: []string{
-			truncateSentence(lastCue.Text, 90),
-			"The speakers decide to cancel the entire project and leave the country immediately.",
-			"A narrator explains the mathematical formula behind quantum mechanics.",
-			"The characters agree that silence is better than speaking any language.",
-		},
-		CorrectIndex: 0,
-		Explanation:  fmt.Sprintf("At %s, the transcript directly records: \"%s\"", lastTs, truncateSentence(lastCue.Text, 110)),
-	})
+	// Question 3: Multiple-choice grounded in a distinct final cue
+	lastCue := substantive[len(substantive)-1]
+	if !usedCueIdx[lastCue.Index] {
+		usedCueIdx[lastCue.Index] = true
+		lastTs := formatCueTimestamp(lastCue.Start)
+		questions = append(questions, dto.LessonQuestion{
+			Question: fmt.Sprintf("Which statement is directly expressed in the dialogue around %s?", lastTs),
+			Type:     "multiple-choice",
+			Options: []string{
+				truncateSentence(lastCue.Text, 90),
+				"The speakers decide to cancel the entire project and leave the country immediately.",
+				"A narrator explains the mathematical formula behind quantum mechanics.",
+				"The characters agree that silence is better than speaking any language.",
+			},
+			CorrectIndex: 0,
+			Explanation:  fmt.Sprintf("At %s, the transcript directly records: \"%s\"", lastTs, truncateSentence(lastCue.Text, 110)),
+			SourceType:   dto.LessonSourceTranscriptQuote,
+			CueRef:       cueToRef(lastCue),
+		})
+	}
 
 	return questions
 }
@@ -488,31 +977,8 @@ func (s *AIService) generateAlgorithmicLessonPlan(req dto.GenerateLessonRequest)
 	title := SanitizeLessonTitle(req.Title)
 
 	vocabList := extractLessonVocabulary(req.Subtitles, level)
-	if len(vocabList) == 0 {
-		vocabList = []dto.LessonVocabularyItem{
-			{
-				Word:         "perspective",
-				Definition:   "A particular attitude towards or way of regarding something; a point of view.",
-				Context:      "Examining key points from different perspectives.",
-				TimestampSec: 10.0,
-				CEFR:         level,
-			},
-			{
-				Word:         "clarification",
-				Definition:   "The action of making a statement or situation less confused and more comprehensible.",
-				Context:      "Seeking clarification on key dialogue lines.",
-				TimestampSec: 25.0,
-				CEFR:         level,
-			},
-			{
-				Word:         "nuance",
-				Definition:   "A subtle difference in or shade of meaning, expression, or sound.",
-				Context:      "Notice the cultural nuance in the phrasing.",
-				TimestampSec: 45.0,
-				CEFR:         level,
-			},
-		}
-	}
+	grammarFocus := extractLessonGrammarFocus(req.Subtitles)
+	questions := buildComprehensionQuestions(req.Subtitles, vocabList)
 
 	vocabWordsPreview := make([]string, 0, 3)
 	for i := 0; i < len(vocabList) && i < 3; i++ {
@@ -520,27 +986,43 @@ func (s *AIService) generateAlgorithmicLessonPlan(req dto.GenerateLessonRequest)
 	}
 	vocabSummary := strings.Join(vocabWordsPreview, ", ")
 
-	grammarFocus := extractLessonGrammarFocus(req.Subtitles)
-	questions := buildComprehensionQuestions(title, req.Subtitles, vocabList)
-
-	firstPromptQuote := title
-	if len(req.Subtitles) > 0 && strings.TrimSpace(req.Subtitles[0].Text) != "" {
-		firstPromptQuote = truncateSentence(req.Subtitles[0].Text, 85)
+	summary := fmt.Sprintf("CEFR %s draft based on \"%s\".", level, title)
+	if vocabSummary != "" {
+		summary = fmt.Sprintf("CEFR %s lesson based on \"%s\", focusing on contextual vocabulary (%s), grammar in authentic dialogue, and listening comprehension.", level, title, vocabSummary)
 	}
 
-	return &dto.LessonPlan{
-		Title:            title,
-		Level:            level,
-		EstimatedTimeMin: 45,
-		Summary:          fmt.Sprintf("CEFR %s lesson based on \"%s\", focusing on contextual vocabulary (%s), grammar in authentic dialogue, and listening comprehension.", level, title, vocabSummary),
-		Vocabulary:       vocabList,
-		ComprehensionQuestions: questions,
-		GrammarFocus:     grammarFocus,
-		SpeakingPrompts: []string{
-			fmt.Sprintf("Consider the line \"%s\" from \"%s\". Do you agree with the speaker's point of view? Why or why not?", firstPromptQuote, title),
+	speakingPrompts := make([]string, 0, 3)
+	sampled := sampleIndexedSubtitlesEvenly(req.Subtitles, 5)
+	if len(sampled) > 0 {
+		speakingPrompts = append(speakingPrompts,
+			fmt.Sprintf("Consider the line \"%s\" from \"%s\". Do you agree with the speaker's point of view? Why or why not?", truncateSentence(sampled[0].Text, 85), title),
+		)
+	}
+	if vocabSummary != "" {
+		speakingPrompts = append(speakingPrompts,
 			fmt.Sprintf("Use at least two target words (%s) to describe a real situation or conversation from your own life.", vocabSummary),
-			"Which moment or statement in this video stood out to you the most, and how would you react in that situation?",
-		},
-		HomeworkIdea: fmt.Sprintf("Write a 4-5 sentence reflection or record a 60-second voice note about \"%s\" using at least 3 target vocabulary words (%s).", title, vocabSummary),
+		)
 	}
+	speakingPrompts = append(speakingPrompts,
+		"Which moment or statement in this video stood out to you the most, and how would you react in that situation?",
+	)
+
+	homework := fmt.Sprintf("Write a 4-5 sentence reflection or record a 60-second voice note about \"%s\".", title)
+	if vocabSummary != "" {
+		homework = fmt.Sprintf("Write a 4-5 sentence reflection or record a 60-second voice note about \"%s\" using target vocabulary (%s).", title, vocabSummary)
+	}
+
+	plan := &dto.LessonPlan{
+		Title:                  title,
+		Level:                  level,
+		EstimatedTimeMin:       45,
+		Summary:                summary,
+		Vocabulary:             vocabList,
+		ComprehensionQuestions: questions,
+		GrammarFocus:           grammarFocus,
+		SpeakingPrompts:        speakingPrompts,
+		HomeworkIdea:           homework,
+	}
+
+	return GroundLessonPlan(plan, req.Subtitles, "transcript_fallback")
 }

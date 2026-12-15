@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
+import { videoSeconds } from '../utils/videoTimestampUtils';
+import { confirmWordSave } from './confirmWordSave';
 import { useQueryClient } from '@tanstack/react-query';
 import { AuthService } from '../services/AuthService';
 import { GuestLimitService } from '../services/GuestLimitService';
@@ -23,18 +25,16 @@ export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
 
         isProcessingRef.current = true;
 
-        // Restore video URL and timecode in sessionStorage if available
-        if (pending.videoUrl) {
-            sessionStorage.setItem('videoUrl', pending.videoUrl);
-        }
-        if (pending.timecode !== undefined) {
-            sessionStorage.setItem('videoCurrentTime', pending.timecode.toString());
-        }
+        // LoginPage handles navigation. Never read a different player's session on retry.
+        const sourceUrl = pending.videoUrl;
+        const timestampSec = videoSeconds(pending.timecode);
 
         const executeAutoSave = async () => {
             try {
                 debugLog('Auto-saving pending word after login:', pending.highlightedText);
-                await SubtitleService.processHighlightedTextAfterTranslation({
+                const saved = await SubtitleService.processHighlightedTextAfterTranslation({
+                    sourceUrl,
+                    timestampSec,
                     resourceName: pending.resourceName || 'Unknown Resource',
                     highlightedText: pending.highlightedText,
                     context: pending.context || pending.highlightedText,
@@ -46,27 +46,17 @@ export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
                     imageUrl: pending.imageUrl || null,
                 });
 
-                AnalyticsService.trackSaveWord({
-                    text: pending.highlightedText,
-                    translation: pending.translation || undefined,
-                    resourceName: pending.resourceName,
-                    status: 'success',
-                });
+                confirmWordSave(pending, !!saved.alreadyExists);
 
                 // Invalidate dictionary queries so UI immediately sees the saved word
                 queryClient.invalidateQueries({ queryKey: ['dictionaryItems'] });
                 queryClient.invalidateQueries({ queryKey: ['dictionaryResources'] });
 
-                const successMsg = `Saved "${pending.highlightedText}" to your dictionary!`;
+                const successMsg = saved.alreadyExists
+                    ? `"${pending.highlightedText}" is already in your dictionary.`
+                    : `Saved "${pending.highlightedText}" to your dictionary!`;
                 setSavedNotification(successMsg);
                 GuestLimitService.clearPendingSaveWord();
-                try {
-                    localStorage.setItem('substreamedu_onboarding_completed', 'true');
-                    if (typeof window !== 'undefined') {
-                        window.dispatchEvent(new CustomEvent('substreamedu:onboarding_completed'));
-                    }
-                } catch {}
-
                 // Automatically clear notification after 5s
                 setTimeout(() => {
                     setSavedNotification(null);

@@ -5,6 +5,7 @@ import {
     MatchResult,
     findPhraseMatch,
     findWordMatch,
+    getCanonicalLemmas,
 } from '../../../utils/englishMorphology';
 import { DictionaryItem } from '../types';
 import styles from '../css/VideoPlayerPopover.module.css';
@@ -105,7 +106,15 @@ export const renderHighlightedSubtitle = (
         srsTier: SrsTier;
         isPhrase: boolean;
         isExact: boolean;
+        matchedTerm: string;
     }> = [];
+
+    const sharesCanonicalLemma = (a: string, b: string): boolean => {
+        if (a === b) return true;
+        const lemmasA = getCanonicalLemmas(a);
+        const lemmasB = getCanonicalLemmas(b);
+        return lemmasA.some((l) => lemmasB.includes(l));
+    };
 
     for (const searchTerm of sortedSearchTerms) {
         const entry = wordMap.get(searchTerm)!;
@@ -132,6 +141,7 @@ export const renderHighlightedSubtitle = (
                     allMatches.push({
                         start, end, translations: uniqueTranslations, definition: '',
                         originalText: originalWord, srsTier: entry.srsTier, isPhrase, isExact,
+                        matchedTerm: searchTerm,
                     });
                 } else if (
                     (!isPhrase && !overlapping.isPhrase) ||
@@ -144,7 +154,11 @@ export const renderHighlightedSubtitle = (
                         overlapping.translations = uniqueTranslations;
                         overlapping.srsTier = entry.srsTier;
                         overlapping.isExact = true;
-                    } else if (isExact === overlapping.isExact) {
+                        overlapping.matchedTerm = searchTerm;
+                    } else if (
+                        isExact === overlapping.isExact &&
+                        (isExact || sharesCanonicalLemma(searchTerm, overlapping.matchedTerm))
+                    ) {
                         overlapping.translations = mergeTranslations(overlapping.translations, uniqueTranslations);
                         if (entry.srsTier === 'mastered' || (entry.srsTier === 'learning' && overlapping.srsTier === 'new')) {
                             overlapping.srsTier = entry.srsTier;

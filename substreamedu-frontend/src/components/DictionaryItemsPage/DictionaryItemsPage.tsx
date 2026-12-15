@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Download from 'lucide-react/dist/esm/icons/download';
@@ -7,6 +7,7 @@ import Shuffle from 'lucide-react/dist/esm/icons/shuffle';
 import Play from 'lucide-react/dist/esm/icons/play';
 
 import { useTTS } from '../../hooks/useTTS';
+import { YouTubeService, extractRawYouTubeId } from '../../services/YouTubeService';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { DictionaryTermsList } from './DictionaryTermsList';
 import { ParallaxFlashcardTicket } from './ParallaxFlashcardTicket';
@@ -32,6 +33,23 @@ const DictionaryItemsPage: React.FC = () => {
     const { resourceName } = useParams<{ resourceName: string }>();
     const navigate = useNavigate();
     const { play: playTTS, playingItemId } = useTTS();
+    const [resolvedPageTitle, setResolvedPageTitle] = useState<string | null>(null);
+
+    useEffect(() => {
+        setResolvedPageTitle(null);
+        if (!resourceName || !extractRawYouTubeId(resourceName)) {
+            return;
+        }
+        let cancelled = false;
+        YouTubeService.resolveTitleIfYouTubeId(resourceName).then((resolved) => {
+            if (!cancelled && resolved && resolved !== resourceName) {
+                setResolvedPageTitle(resolved);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [resourceName]);
 
     const {
         dictionaryItems, currentIndex, setCurrentIndex, error, flipped,
@@ -59,7 +77,7 @@ const DictionaryItemsPage: React.FC = () => {
                         <ArrowLeft size={18} aria-hidden="true" />
                     </button>
                     <div className={styles.titleSection}>
-                        <h1 className={styles.pageTitle}>{resourceName?.replace(/_/g, ' ')}</h1>
+                        <h1 className={styles.pageTitle}>{resolvedPageTitle || resourceName?.replace(/_/g, ' ')}</h1>
                         <span className={styles.itemCount}>
                             {totalCount > 0 ? `${dictionaryItems.length} / ${totalCount}` : `${dictionaryItems.length}`} terms
                         </span>

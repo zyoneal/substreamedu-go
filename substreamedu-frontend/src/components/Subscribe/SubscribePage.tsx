@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { GraduationCap } from 'lucide-react';
 import { PlanCard } from './components/PlanCard';
@@ -6,6 +7,7 @@ import { PromoSection } from './components/PromoSection';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { AuthContext } from '../../store/AuthContext';
 import { userService } from '../../services/UserService';
+import { isPricingEnabled } from '../../constants/featureFlags';
 import styles from './styles/layout.module.css';
 
 const SubscribePage: React.FC = () => {
@@ -70,6 +72,34 @@ const SubscribePage: React.FC = () => {
             },
         },
     ];
+
+    if (!isPricingEnabled()) {
+        return (
+            <div className={styles.themeContainer}>
+                <div className="pixzenGrain" aria-hidden="true" />
+                <main className={styles.mainContent}>
+                    <section className={styles.heroSection}>
+                        <div className={styles.heroContent}>
+                            <div className={styles.headerGroup}>
+                                <span className={styles.eyebrow}>OPEN BETA</span>
+                                <h1 className={styles.displayTitle}>
+                                    Everything is free during beta.
+                                </h1>
+                            </div>
+                            <p className={styles.description}>
+                                Paid plans and usage limits are paused while SubStreamEdu is in open beta.
+                                Enjoy unlimited contextual AI translations, dictionary saves, FSRS flashcards,
+                                and teacher workspaces at no cost.
+                            </p>
+                            <Link to="/youtube-demo?onboarding=true" className={styles.teacherBannerLink}>
+                                Start learning for free
+                            </Link>
+                        </div>
+                    </section>
+                </main>
+            </div>
+        );
+    }
 
     return (
         <div className={styles.themeContainer}>

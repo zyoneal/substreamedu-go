@@ -10,6 +10,10 @@ export interface SubtitleOverlayProps {
     currentSubtitle: string | null;
     isLoadingSubtitles: boolean;
     hasNoSubtitlesForVideo: boolean;
+    subtitleLoadStatus?: 'idle' | 'loading' | 'ready' | 'no_track' | 'transient_error' | 'processing_error';
+    subtitleLoadMessage?: string | null;
+    onRetrySubtitles?: () => void;
+    onUploadSubtitles?: () => void;
     activeGrammarPoint: DetectedGrammarPoint | null;
     blurSubtitles: boolean;
     isMobile: boolean;
@@ -32,6 +36,10 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
     currentSubtitle,
     isLoadingSubtitles,
     hasNoSubtitlesForVideo,
+    subtitleLoadStatus,
+    subtitleLoadMessage,
+    onRetrySubtitles,
+    onUploadSubtitles,
     activeGrammarPoint,
     blurSubtitles,
     isMobile,
@@ -177,13 +185,107 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                     </div>
                 )}
 
-                {isLoadingSubtitles ? (
+                {isLoadingSubtitles || subtitleLoadStatus === 'loading' ? (
                     <div className={styles.youtubeLoadingPremium}>
                         <div className={styles.loadingPulse}></div>
                         <span>Loading subtitles...</span>
                     </div>
-                ) : hasNoSubtitlesForVideo ? (
-                    <span className={styles.youtubeLoading}>No subtitles found for this video.</span>
+                ) : subtitleLoadStatus === 'transient_error' ? (
+                    <div className={styles.youtubeLoadingPremium} role="status">
+                        <span>{subtitleLoadMessage || 'Temporarily unable to load subtitles.'}</span>
+                        {onRetrySubtitles && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onRetrySubtitles();
+                                }}
+                                style={{
+                                    marginLeft: '10px',
+                                    padding: '4px 10px',
+                                    borderRadius: 'var(--radius-sm, 6px)',
+                                    border: '1px solid var(--color-border)',
+                                    background: 'var(--color-surface)',
+                                    color: 'var(--color-text)',
+                                    cursor: 'pointer',
+                                    fontSize: '0.8rem',
+                                }}
+                            >
+                                Retry
+                            </button>
+                        )}
+                    </div>
+                ) : subtitleLoadStatus === 'processing_error' ? (
+                    <div className={styles.youtubeLoadingPremium} role="status">
+                        <span>{subtitleLoadMessage || 'Subtitles could not be processed for this video.'}</span>
+                        {onUploadSubtitles && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onUploadSubtitles();
+                                }}
+                                style={{
+                                    marginLeft: '10px',
+                                    padding: '4px 10px',
+                                    borderRadius: 'var(--radius-sm, 6px)',
+                                    border: '1px solid var(--color-border)',
+                                    background: 'var(--color-surface)',
+                                    color: 'var(--color-text)',
+                                    cursor: 'pointer',
+                                    fontSize: '0.8rem',
+                                }}
+                            >
+                                Upload SRT/VTT
+                            </button>
+                        )}
+                        {onRetrySubtitles && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onRetrySubtitles();
+                                }}
+                                style={{
+                                    marginLeft: '6px',
+                                    padding: '4px 10px',
+                                    borderRadius: 'var(--radius-sm, 6px)',
+                                    border: '1px solid var(--color-border)',
+                                    background: 'transparent',
+                                    color: 'var(--color-text)',
+                                    cursor: 'pointer',
+                                    fontSize: '0.8rem',
+                                }}
+                            >
+                                Retry
+                            </button>
+                        )}
+                    </div>
+                ) : subtitleLoadStatus === 'no_track' || hasNoSubtitlesForVideo ? (
+                    <div className={styles.youtubeLoading} role="status">
+                        <span>{subtitleLoadMessage || 'No subtitles found for this video.'}</span>
+                        {onUploadSubtitles && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onUploadSubtitles();
+                                }}
+                                style={{
+                                    marginLeft: '10px',
+                                    padding: '4px 10px',
+                                    borderRadius: 'var(--radius-sm, 6px)',
+                                    border: '1px solid var(--color-border)',
+                                    background: 'var(--color-surface)',
+                                    color: 'var(--color-text)',
+                                    cursor: 'pointer',
+                                    fontSize: '0.8rem',
+                                }}
+                            >
+                                Upload SRT/VTT
+                            </button>
+                        )}
+                    </div>
                 ) : currentSubtitle && (
                     <>
                         {activeGrammarPoint && (

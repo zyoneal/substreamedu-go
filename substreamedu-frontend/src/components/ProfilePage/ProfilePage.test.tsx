@@ -14,6 +14,7 @@ import enMessages from '../../locales/en.json';
 jest.mock('../../services/UserService', () => ({
     userService: {
         getCabinetInfo: jest.fn(),
+        updateProfile: jest.fn(),
     },
 }));
 
@@ -202,5 +203,57 @@ describe('ProfilePage', () => {
             expect(mockSetIsLoggedIn).toHaveBeenCalledWith(false);
             expect(mockNavigate).toHaveBeenCalledWith('/login');
         });
+    });
+
+    it('renders display name and avatar, and updates profile via Edit profile modal', async () => {
+        (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
+            data: {
+                id: 'user-3',
+                email: 'learner@example.com',
+                displayName: 'Old Name',
+                avatarUrl: 'https://example.com/avatar.png',
+                telegramToken: 'tg-token-789',
+                isPremium: true,
+                translationCount: 10,
+                savedWordsCount: 5,
+            },
+        });
+        (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValueOnce({
+            totalWords: 5,
+        });
+        (userService.updateProfile as jest.Mock).mockResolvedValueOnce({
+            data: {
+                id: 'user-3',
+                email: 'learner@example.com',
+                displayName: 'Viktor',
+                avatarUrl: undefined,
+                telegramToken: 'tg-token-789',
+                isPremium: true,
+                translationCount: 10,
+                savedWordsCount: 5,
+            },
+        });
+
+        renderPage();
+
+        expect(await screen.findByText('Old Name')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /edit profile$/i }));
+
+        const nameInput = await screen.findByLabelText(/display name/i);
+        expect(nameInput).toHaveValue('Old Name');
+
+        fireEvent.change(nameInput, { target: { value: 'Viktor' } });
+        fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+        fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+        await waitFor(() => {
+            expect(userService.updateProfile).toHaveBeenCalledWith({
+                displayName: 'Viktor',
+                avatarUrl: '',
+            });
+        });
+
+        expect(await screen.findByText('Viktor')).toBeInTheDocument();
     });
 });

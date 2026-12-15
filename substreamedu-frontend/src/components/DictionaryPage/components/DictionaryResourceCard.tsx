@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
+import { YouTubeService, extractRawYouTubeId } from '../../../services/YouTubeService';
 import {
     DictionaryResource,
     getSourceType,
@@ -23,6 +24,24 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
 }) => {
     const sourceType = getSourceType(resource.groupName || '');
     const SourceIcon = getSourceIcon(sourceType);
+    const rawName = resource.groupName || '';
+    const [displayTitle, setDisplayTitle] = useState<string>(rawName || 'Untitled Group');
+
+    useEffect(() => {
+        setDisplayTitle(rawName || 'Untitled Group');
+        if (!extractRawYouTubeId(rawName)) {
+            return;
+        }
+        let cancelled = false;
+        YouTubeService.resolveTitleIfYouTubeId(rawName).then((resolved) => {
+            if (!cancelled && resolved) {
+                setDisplayTitle(resolved);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [rawName]);
 
     if (layout === 'list') {
         return (
@@ -39,7 +58,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
                             <SourceIcon size={15} />
                         </div>
                         <h3 className={styles.listItemTitle}>
-                            {resource.groupName || 'Untitled Group'}
+                            {displayTitle}
                         </h3>
                     </div>
 
@@ -93,7 +112,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
                             <SourceIcon size={18} />
                         </div>
                         <h3 className={styles.groupTitle}>
-                            {resource.groupName || 'Untitled Group'}
+                            {displayTitle}
                         </h3>
                     </div>
                     <span className={styles.groupWordCountPill}>

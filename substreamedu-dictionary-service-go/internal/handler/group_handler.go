@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/repository"
 )
@@ -16,6 +17,7 @@ type GroupHandler struct {
 	assignmentRepo repository.AssignmentRepository
 	wordSetRepo    repository.WordSetRepository
 	boardRepo      repository.GroupBoardRepository
+	iamClient      *client.IAMClient
 }
 
 func NewGroupHandler(repo repository.GroupRepository, assignmentRepo ...repository.AssignmentRepository) *GroupHandler {
@@ -33,6 +35,12 @@ func (h *GroupHandler) WithWordSetRepository(wsRepo repository.WordSetRepository
 
 func (h *GroupHandler) WithBoardRepository(boardRepo repository.GroupBoardRepository) *GroupHandler {
 	h.boardRepo = boardRepo
+	return h
+}
+
+// WithIAMClient configures profile lookups for group members.
+func (h *GroupHandler) WithIAMClient(iamClient *client.IAMClient) *GroupHandler {
+	h.iamClient = iamClient
 	return h
 }
 
@@ -192,6 +200,21 @@ func (h *GroupHandler) GetGroupDetail(c *gin.Context) {
 	if err != nil {
 		mapGroupError(c, err)
 		return
+	}
+
+	if h.iamClient != nil && len(detail.Members) > 0 {
+		ids := make([]uuid.UUID, 0, len(detail.Members))
+		for _, m := range detail.Members {
+			ids = append(ids, m.UserID)
+		}
+		if profiles, profErr := h.iamClient.GetUserProfiles(c.Request.Context(), ids); profErr == nil {
+			for i := range detail.Members {
+				if p, ok := profiles[detail.Members[i].UserID]; ok {
+					detail.Members[i].DisplayName = p.DisplayName
+					detail.Members[i].AvatarURL = p.AvatarURL
+				}
+			}
+		}
 	}
 
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: detail})

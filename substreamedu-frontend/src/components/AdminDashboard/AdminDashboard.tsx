@@ -14,6 +14,20 @@ import styles from './css/AdminDashboard.module.css';
 import AdminService, { User, AnalyticsSummary } from '../../services/AdminService';
 import UserTable from './UserTable';
 
+const formatRate = (rate: number | null | undefined, suffix: string = ''): string => {
+    if (rate === null || rate === undefined || Number.isNaN(rate)) {
+        return 'No data';
+    }
+    return `${rate.toFixed(1)}%${suffix}`;
+};
+
+const formatRatio = (numerator: number, denominator: number, suffix: string = ''): string => {
+    if (denominator <= 0) {
+        return 'No data';
+    }
+    return `${((numerator / denominator) * 100).toFixed(1)}%${suffix}`;
+};
+
 const AdminDashboard: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [totalUsers, setTotalUsers] = useState(0);
@@ -236,18 +250,22 @@ const AdminDashboard: React.FC = () => {
                         </div>
                         {analytics?.funnel && (
                             <div className={styles.funnelBadges}>
-                                <span className={styles.activationBadge} title="Share of all visitors who selected ≥1 word (select_word / totalVisitors)">
-                                    Visitor Activation: {analytics.funnel.activationRate.toFixed(1)}%
+                                <span className={styles.activationBadge} title="Share of all visitors who selected >= 1 word">
+                                    Visitor Activation: {formatRate(analytics.funnel.activationRate)}
                                 </span>
-                                <span className={styles.registeredActivationBadge} title="Share of registered users who selected ≥1 word (select_word / signup)">
-                                    Registered Activation: {
-                                        analytics.funnel.registeredActivationRate !== undefined
-                                            ? analytics.funnel.registeredActivationRate.toFixed(1)
-                                            : (analytics.funnel.signups > 0
-                                                ? ((analytics.funnel.wordSelected / analytics.funnel.signups) * 100).toFixed(1)
-                                                : '0.0')
-                                    }%
+                                <span className={styles.registeredActivationBadge} title="Registered cohort with confirmed save within 24h">
+                                    Registered Activation (24h): {formatRate(analytics.cohort?.activation24h?.rate ?? analytics.funnel.registeredActivationRate)}
                                 </span>
+                                <span className={styles.registeredActivationBadge} title="Registered cohort completing save + later-day review within 7d">
+                                    First Full Cycle (7d): {formatRate(analytics.cohort?.firstFullCycle7d?.rate ?? analytics.funnel.firstFullCycleRate)}
+                                </span>
+                                {analytics.formulaVersion && (
+                                    <span className={styles.activationBadge} title="Formula cutover date; pre-cutover rows are not merged">
+                                        {analytics.formulaVersion}
+                                        {analytics.formulaCutoverAt ? ` · since ${analytics.formulaCutoverAt.slice(0, 10)}` : ''}
+                                        {analytics.legacyEventsExcluded ? ` (${analytics.legacyEventsExcluded} legacy excluded)` : ''}
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>
@@ -270,7 +288,9 @@ const AdminDashboard: React.FC = () => {
                                 <Users size={16} />
                             </div>
                             <div className={styles.funnelCardValue}>{analytics.funnel.totalVisitors}</div>
-                            <div className={styles.funnelCardRate}>All unique sessions</div>
+                            <div className={styles.funnelCardRate}>
+                                {analytics.cohort ? `Guests only: ${analytics.cohort.guestOnlyVisitors}` : 'All unique sessions'}
+                            </div>
                         </div>
 
                         <div className={styles.funnelCard}>
@@ -280,9 +300,7 @@ const AdminDashboard: React.FC = () => {
                             </div>
                             <div className={styles.funnelCardValue}>{analytics.funnel.playerOpened}</div>
                             <div className={styles.funnelCardRate}>
-                                {analytics.funnel.totalVisitors > 0
-                                    ? `${((analytics.funnel.playerOpened / analytics.funnel.totalVisitors) * 100).toFixed(1)}% of visitors`
-                                    : '0%'}
+                                {formatRatio(analytics.funnel.playerOpened, analytics.funnel.totalVisitors, ' of visitors')}
                             </div>
                         </div>
 
@@ -293,46 +311,48 @@ const AdminDashboard: React.FC = () => {
                             </div>
                             <div className={styles.funnelCardValue}>{analytics.funnel.wordSelected}</div>
                             <div className={styles.funnelCardRate}>
-                                {analytics.funnel.playerOpened > 0
-                                    ? `${((analytics.funnel.wordSelected / analytics.funnel.playerOpened) * 100).toFixed(1)}% of players`
-                                    : '0%'}
+                                {formatRatio(analytics.funnel.wordSelected, analytics.funnel.playerOpened, ' of players')}
                             </div>
                         </div>
 
                         <div className={styles.funnelCard}>
                             <div className={styles.funnelCardHeader}>
-                                <span>4. Saved Word</span>
+                                <span>4. Confirmed Saves</span>
                                 <Bookmark size={16} />
                             </div>
                             <div className={styles.funnelCardValue}>{analytics.funnel.wordSaved}</div>
                             <div className={styles.funnelCardRate}>
-                                {analytics.funnel.wordSelected > 0
-                                    ? `${((analytics.funnel.wordSaved / analytics.funnel.wordSelected) * 100).toFixed(1)}% of selects`
-                                    : '0%'}
+                                {analytics.cohort
+                                    ? `${analytics.cohort.saveConfirmed} ok · ${analytics.cohort.saveFailed} failed`
+                                    : formatRatio(analytics.funnel.wordSaved, analytics.funnel.wordSelected, ' of selects')}
                             </div>
                         </div>
 
                         <div className={styles.funnelCard}>
                             <div className={styles.funnelCardHeader}>
-                                <span>Signups</span>
+                                <span>Signups (Cohort)</span>
                                 <UserPlus size={16} />
                             </div>
                             <div className={styles.funnelCardValue}>{analytics.funnel.signups}</div>
                             <div className={styles.funnelCardRate}>
-                                Guest saves: {analytics.funnel.guestSavesAttempted}
+                                Guest saves blocked: {analytics.funnel.guestSavesAttempted}
                             </div>
                         </div>
 
                         <div className={styles.funnelCard}>
                             <div className={styles.funnelCardHeader}>
-                                <span>Return D2</span>
+                                <span>D1 / D7 / D30 Retention</span>
                                 <Calendar size={16} />
                             </div>
-                            <div className={styles.funnelCardValue}>{analytics.funnel.returnD2}</div>
+                            <div className={styles.funnelCardValue}>
+                                {analytics.cohort
+                                    ? formatRate(analytics.cohort.retentionD1.rate)
+                                    : formatRatio(analytics.funnel.returnD2, analytics.funnel.signups)}
+                            </div>
                             <div className={styles.funnelCardRate}>
-                                {analytics.funnel.signups > 0
-                                    ? `${((analytics.funnel.returnD2 / analytics.funnel.signups) * 100).toFixed(1)}% retention`
-                                    : '0%'}
+                                {analytics.cohort
+                                    ? `D7: ${formatRate(analytics.cohort.retentionD7.rate)} · D30: ${formatRate(analytics.cohort.retentionD30.rate)} · WAR: ${analytics.cohort.weeklyActiveRecallUsers}`
+                                    : 'Learning actions only'}
                             </div>
                         </div>
                     </div>
@@ -364,6 +384,7 @@ const AdminDashboard: React.FC = () => {
                                     <option value="open_player">open_player</option>
                                     <option value="select_word">select_word</option>
                                     <option value="save_word">save_word</option>
+                                    <option value="review_word">review_word</option>
                                     <option value="signup">signup</option>
                                     <option value="return_d2">return_d2</option>
                                     <option value="onboarding_hint_shown">onboarding_hint_shown</option>
@@ -394,6 +415,7 @@ const AdminDashboard: React.FC = () => {
                                         if (evt.eventName === 'open_player') badgeClass = styles.badgeOpenPlayer;
                                         else if (evt.eventName === 'select_word') badgeClass = styles.badgeSelectWord;
                                         else if (evt.eventName === 'save_word') badgeClass = styles.badgeSaveWord;
+                                        else if (evt.eventName === 'review_word') badgeClass = styles.badgeSaveWord;
                                         else if (evt.eventName === 'signup') badgeClass = styles.badgeSignup;
                                         else if (evt.eventName === 'return_d2') badgeClass = styles.badgeReturnD2;
                                         else if (evt.eventName === 'onboarding_hint_shown') badgeClass = styles.badgeHintShown;

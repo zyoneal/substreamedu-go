@@ -127,7 +127,6 @@ services:
     networks:
       - backend_net
       - data_net
-      - monitoring_net
     environment:
       - POSTGRES_HOST=postgres
       - POSTGRES_DB_IAM=sse_iam
@@ -145,8 +144,6 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme_redis_pass_32_chars_min}
       - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-substreamedu_secret_internal_key_32_chars}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
-      - OTEL_SERVICE_NAME=iam-service
     depends_on:
       postgres:
         condition: service_healthy
@@ -175,7 +172,6 @@ services:
     networks:
       - backend_net
       - data_net
-      - monitoring_net
     environment:
       - POSTGRES_HOST=postgres
       - POSTGRES_DB_DICTIONARY=substreamedu_dictionary
@@ -195,8 +191,7 @@ services:
       - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-substreamedu_secret_internal_key_32_chars}
       - IAM_SERVICE_URL=http://iam-service:3002
       - SHARED_MEDIA_DIR=${SHARED_MEDIA_DIR:-/var/www/shared_media}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
-      - OTEL_SERVICE_NAME=dictionary-service
+      - ENFORCE_USAGE_LIMITS=${ENFORCE_USAGE_LIMITS:-false}
     volumes:
       - ./shared_media:/var/www/shared_media
     depends_on:
@@ -232,7 +227,6 @@ services:
     networks:
       - backend_net
       - data_net
-      - monitoring_net
     environment:
       - POSTGRES_HOST=postgres
       - POSTGRES_DB_MEDIA=substreamedu_media
@@ -246,8 +240,6 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme_redis_pass_32_chars_min}
       - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-substreamedu_secret_internal_key_32_chars}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
-      - OTEL_SERVICE_NAME=media-service
     depends_on:
       postgres:
         condition: service_healthy
@@ -276,7 +268,6 @@ services:
     networks:
       - backend_net
       - data_net
-      - monitoring_net
     environment:
       - TZ=Europe/Kiev
       - IAM_SERVICE_HOST=iam-service
@@ -290,8 +281,6 @@ services:
       - POSTGRES_USER_APP=${POSTGRES_USER_APP:-${POSTGRES_USER:-substream_app}}
       - POSTGRES_PASSWORD_APP=${POSTGRES_PASSWORD_APP:-${POSTGRES_PASSWORD:-substream_pass}}
       - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-substreamedu_secret_internal_key_32_chars}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
-      - OTEL_SERVICE_NAME=notification-service
     depends_on:
       iam-service:
         condition: service_started
@@ -322,7 +311,6 @@ services:
     networks:
       - frontend_net
       - backend_net
-      - monitoring_net
     environment:
       - IAM_SERVICE_HOST=http://iam-service:3002
       - DICTIONARY_SERVICE_HOST=http://dictionary-service:3003
@@ -331,9 +319,6 @@ services:
       - REDIS_HOST=redis
       - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme_redis_pass_32_chars_min}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:3000,http://localhost:5173}
-      - OTLP_ENDPOINT=jaeger:4317
-      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
-      - OTEL_SERVICE_NAME=gateway
     depends_on:
       iam-service:
         condition: service_started
@@ -368,6 +353,8 @@ services:
         - REACT_APP_GOOGLE_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID}
         - REACT_APP_GOOGLE_API_KEY=${YOUTUBE_API_KEY}
         - REACT_APP_API_URL=${REACT_APP_API_URL:-/api}
+        - REACT_APP_ENABLE_PRICING=${REACT_APP_ENABLE_PRICING:-false}
+        - REACT_APP_ENFORCE_USAGE_LIMITS=${REACT_APP_ENFORCE_USAGE_LIMITS:-false}
     container_name: substreamedu-frontend
     volumes:
       - frontend_assets:/var/www/frontend
@@ -409,104 +396,6 @@ services:
         limits:
           memory: 128M
 
-  # ----------------------------------------------------------------------------
-  # Observability Tier: Metrics, Logs, Traces (Loopback / SSH Tunnel Only)
-  # ----------------------------------------------------------------------------
-  prometheus:
-    image: prom/prometheus:v2.53.0
-    container_name: substreamedu-prometheus
-    networks:
-      - monitoring_net
-    volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    ports:
-      - "127.0.0.1:9090:9090"
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--storage.tsdb.retention.time=7d'
-      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
-      - '--web.console.templates=/usr/share/prometheus/consoles'
-    depends_on:
-      gateway:
-        condition: service_started
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-    restart: unless-stopped
-
-  grafana:
-    image: grafana/grafana:11.2.0
-    container_name: substreamedu-grafana
-    networks:
-      - monitoring_net
-    volumes:
-      - ./grafana/datasources:/etc/grafana/provisioning/datasources
-      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
-      - grafana_data:/var/lib/grafana
-    ports:
-      - "127.0.0.1:3000:3000"
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-changeme_grafana_pass_secure}
-    depends_on:
-      - prometheus
-    deploy:
-      resources:
-        limits:
-          memory: 128M
-    restart: unless-stopped
-
-  loki:
-    image: grafana/loki:3.0.0
-    container_name: substreamedu-loki
-    networks:
-      - monitoring_net
-    ports:
-      - "127.0.0.1:3100:3100"
-    volumes:
-      - ./loki/loki-config.yml:/etc/loki/local-config.yaml
-    command: -config.file=/etc/loki/local-config.yaml
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-    restart: unless-stopped
-
-  promtail:
-    image: grafana/promtail:3.0.0
-    container_name: substreamedu-promtail
-    networks:
-      - monitoring_net
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./promtail/promtail-config.yml:/etc/promtail/config.yml
-    command: -config.file=/etc/promtail/config.yml
-    depends_on:
-      - loki
-    deploy:
-      resources:
-        limits:
-          memory: 128M
-    restart: unless-stopped
-
-  jaeger:
-    image: jaegertracing/all-in-one:1.60.0
-    container_name: substreamedu-jaeger
-    networks:
-      - monitoring_net
-      - backend_net
-    ports:
-      - "127.0.0.1:16686:16686"
-    environment:
-      - COLLECTOR_OTLP_ENABLED=true
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-    restart: unless-stopped
-
 # ==============================================================================
 # Network Segregation Policies (Zero-Trust)
 # ==============================================================================
@@ -520,9 +409,6 @@ networks:
   data_net:
     driver: bridge
     internal: true
-  monitoring_net:
-    driver: bridge
-    internal: false
 
 # ==============================================================================
 # Persistent Volumes
@@ -533,5 +419,3 @@ volumes:
   caddy_data:
   caddy_config:
   frontend_assets:
-  prometheus_data:
-  grafana_data:

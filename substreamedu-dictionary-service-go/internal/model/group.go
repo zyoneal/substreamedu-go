@@ -31,6 +31,8 @@ type LearningGroup struct {
 type GroupMemberProgress struct {
 	UserID           uuid.UUID  `json:"userId"`
 	Email            string     `json:"email"`
+	DisplayName      string     `json:"displayName,omitempty"`
+	AvatarURL        string     `json:"avatarUrl,omitempty"`
 	Role             string     `json:"role"`
 	JoinedAt         time.Time  `json:"joinedAt"`
 	TotalWords       int        `json:"totalWords"`

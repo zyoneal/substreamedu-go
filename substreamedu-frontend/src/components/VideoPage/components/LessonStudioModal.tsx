@@ -39,6 +39,17 @@ interface LessonStudioModalProps {
 
 type TabKey = "overview" | "vocabulary" | "quiz" | "grammar" | "speaking";
 
+const SECTION_LABELS: Record<string, string> = {
+  vocabulary: "Vocabulary",
+  comprehension_questions: "Comprehension",
+  grammar_focus: "Grammar",
+};
+
+const formatSec = (sec: number): string => {
+  const total = Math.max(0, Math.floor(sec));
+  return `${Math.floor(total / 60)}:${(total % 60).toString().padStart(2, "0")}`;
+};
+
 export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
   isOpen,
   onClose,
@@ -65,7 +76,15 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    const incompleteSections = plan
+    ? [
+        ...(plan.vocabulary.length === 0 ? ["vocabulary"] : []),
+        ...(plan.comprehension_questions.length === 0 ? ["comprehension_questions"] : []),
+        ...(plan.grammar_focus.length === 0 ? ["grammar_focus"] : []),
+      ]
+    : [];
+
+  return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
   if (!isOpen) {
@@ -180,6 +199,14 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
     newQuestions[index] = { ...newQuestions[index], [key]: val };
     setPlan({ ...plan, comprehension_questions: newQuestions });
   };
+
+  const incompleteSections = plan
+    ? [
+        ...(plan.vocabulary.length === 0 ? ["vocabulary"] : []),
+        ...(plan.comprehension_questions.length === 0 ? ["comprehension_questions"] : []),
+        ...(plan.grammar_focus.length === 0 ? ["grammar_focus"] : []),
+      ]
+    : [];
 
   return (
     <div
@@ -308,6 +335,31 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
           </div>
         )}
 
+        {/* Partial Draft Warning before publishing */}
+        {plan && incompleteSections.length > 0 && (
+          <div
+            role="status"
+            style={{
+              margin: "0 24px 12px",
+              padding: "10px 14px",
+              borderRadius: "var(--radius-sm, 8px)",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-surface-elevated, var(--color-surface))",
+              color: "var(--color-text)",
+              fontSize: "0.82rem",
+              lineHeight: 1.45,
+            }}
+          >
+            <strong>Partial draft — incomplete sections before publishing:</strong>{" "}
+            {incompleteSections.map((key) => SECTION_LABELS[key] || key).join(", ")}.
+            {plan.draft_status?.suggested_action && (
+              <div style={{ color: "var(--color-mute)", marginTop: "4px" }}>
+                {plan.draft_status.suggested_action}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Body Content */}
         <div className={styles.bodyArea}>
           {isGenerating ? (
@@ -408,6 +460,12 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                     </button>
                   </div>
 
+                  {plan.vocabulary.length === 0 && (
+                    <div className={styles.card} style={{ color: "var(--color-mute)", fontSize: "0.85rem" }}>
+                      No grounded vocabulary items were extracted from this subtitle fragment. Select a richer fragment or click "Add Word" to add items manually.
+                    </div>
+                  )}
+
                   <div className={styles.vocabGrid}>
                     {plan.vocabulary.map((item, idx) => (
                       <div key={idx} className={styles.vocabCard}>
@@ -471,6 +529,15 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                             updateVocabularyItem(idx, "context", e.target.value)
                           }
                         />
+                        {item.source_type === "teaching_example" ? (
+                          <div style={{ fontSize: "0.74rem", color: "var(--color-mute)", marginTop: "4px" }}>
+                            Teaching example (not from video)
+                          </div>
+                        ) : item.cue_ref ? (
+                          <div style={{ fontSize: "0.74rem", color: "var(--color-mute)", marginTop: "4px" }}>
+                            Verified quote ({formatSec(item.cue_ref.start_sec)})
+                          </div>
+                        ) : null}
                         {onSeekToTime && item.timestamp_sec > 0 && (
                           <button
                             className={styles.vocabTimeBtn}
@@ -507,6 +574,12 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                       Comprehension Questions ({plan.comprehension_questions.length})
                     </span>
                   </div>
+
+                  {plan.comprehension_questions.length === 0 && (
+                    <div className={styles.card} style={{ color: "var(--color-mute)", fontSize: "0.85rem" }}>
+                      No grounded comprehension questions could be generated from these subtitles. Try a longer video segment with more dialogue.
+                    </div>
+                  )}
 
                   {plan.comprehension_questions.map((q, idx) => (
                     <div key={idx} className={styles.quizCard}>
@@ -588,6 +661,12 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                     </span>
                   </div>
 
+                  {plan.grammar_focus.length === 0 && (
+                    <div className={styles.card} style={{ color: "var(--color-mute)", fontSize: "0.85rem" }}>
+                      No authentic grammar structures were extracted from this fragment. Try a longer segment with complete sentences.
+                    </div>
+                  )}
+
                   {plan.grammar_focus.map((g, idx) => (
                     <div key={idx} className={styles.grammarPointCard}>
                       <div className={styles.grammarPattern}>{g.pattern}</div>
@@ -601,7 +680,11 @@ export const LessonStudioModal: React.FC<LessonStudioModalProps> = ({
                             fontStyle: "italic",
                           }}
                         >
-                          Video example: "{g.example_from_video}"
+                          {g.source_type === "teaching_example"
+                            ? `Teaching example (not from video): "${g.example_from_video}"`
+                            : g.cue_ref
+                              ? `Verified video quote (${formatSec(g.cue_ref.start_sec)}): "${g.example_from_video}"`
+                              : `Video example: "${g.example_from_video}"`}
                         </div>
                       )}
                       <div className={styles.grammarExerciseBox}>

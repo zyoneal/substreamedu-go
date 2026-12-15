@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -8,6 +10,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/substreamedu/substreamedu-media-service/internal/client"
+	"github.com/substreamedu/substreamedu-media-service/internal/dto"
+	"github.com/substreamedu/substreamedu-media-service/internal/service"
+	"go.uber.org/zap"
 )
 
 func init() {
@@ -224,5 +230,85 @@ func TestGetSubtitlesForVideo_GuestAllowed(t *testing.T) {
 
 		h.GetSubtitlesForVideo(c)
 		assert.Equal(t, http.StatusOK, w.Code, "Guest request to GetSubtitlesForVideo must return 200 OK, not 401 Unauthorized")
+	})
+}
+
+type handlerStubFetcher struct {
+	err error
+	res []dto.SubtitleResponseDto
+}
+
+func (f *handlerStubFetcher) FetchTranscript(_ context.Context, _ string) ([]dto.SubtitleResponseDto, error) {
+	return f.res, f.err
+}
+
+func TestGetSubtitlesForYoutubeVideo_StatusMatrix(t *testing.T) {
+	t.Run("curated demo returns 200 ready with demo source header", func(t *testing.T) {
+		svc := service.NewSubtitleService(nil, &handlerStubFetcher{err: client.ErrSubtitleTransient}, nil, zap.NewNop())
+		h := &MediaHandler{subtitleService: svc}
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Params = gin.Params{{Key: "videoId", Value: "hsUkTQ1YTOQ"}}
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodGet, "/subtitles/youtube/hsUkTQ1YTOQ", nil)
+
+		h.GetSubtitlesForYoutubeVideo(c)
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, dto.SubtitleStatusReady, w.Header().Get("X-Subtitle-Status"))
+		assert.Equal(t, dto.SubtitleSourceDemo, w.Header().Get("X-Subtitle-Source"))
+	})
+
+	t.Run("no_track returns 200 with empty array and X-Subtitle-Status=no_track", func(t *testing.T) {
+		svc := service.NewSubtitleService(nil, &handlerStubFetcher{err: client.ErrNoSubtitleTrack}, nil, zap.NewNop())
+		h := &MediaHandler{subtitleService: svc}
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Params = gin.Params{{Key: "videoId", Value: "abcdefghijk"}}
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodGet, "/subtitles/youtube/abcdefghijk", nil)
+
+		h.GetSubtitlesForYoutubeVideo(c)
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, dto.SubtitleStatusNoTrack, w.Header().Get("X-Subtitle-Status"))
+		var resp dto.ApiResponse
+		assert.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		assert.True(t, resp.Success)
+	})
+
+	t.Run("transient_error returns 503 with retryable=true", func(t *testing.T) {
+		svc := service.NewSubtitleService(nil, &handlerStubFetcher{err: client.ErrSubtitleTransient}, nil, zap.NewNop())
+		h := &MediaHandler{subtitleService: svc}
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Params = gin.Params{{Key: "videoId", Value: "abcdefghijk"}}
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodGet, "/subtitles/youtube/abcdefghijk", nil)
+
+		h.GetSubtitlesForYoutubeVideo(c)
+		assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+		assert.Equal(t, dto.SubtitleStatusTransientError, w.Header().Get("X-Subtitle-Status"))
+		var resp dto.ApiResponse
+		assert.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		assert.False(t, resp.Success)
+		assert.Equal(t, dto.SubtitleCodeTransientError, resp.Code)
+		if assert.NotNil(t, resp.Retryable) {
+			assert.True(t, *resp.Retryable)
+		}
+	})
+
+	t.Run("processing_error returns 422 with retryable=false", func(t *testing.T) {
+		svc := service.NewSubtitleService(nil, &handlerStubFetcher{err: client.ErrSubtitleProcessing}, nil, zap.NewNop())
+		h := &MediaHandler{subtitleService: svc}
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Params = gin.Params{{Key: "videoId", Value: "abcdefghijk"}}
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodGet, "/subtitles/youtube/abcdefghijk", nil)
+
+		h.GetSubtitlesForYoutubeVideo(c)
+		assert.Equal(t, http.StatusUnprocessableEntity, w.Code)
+		assert.Equal(t, dto.SubtitleStatusProcessingError, w.Header().Get("X-Subtitle-Status"))
+		var resp dto.ApiResponse
+		assert.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		assert.Equal(t, dto.SubtitleCodeProcessingError, resp.Code)
+		if assert.NotNil(t, resp.Retryable) {
+			assert.False(t, *resp.Retryable)
+		}
 	})
 }

@@ -92,6 +92,43 @@ paths:
         '200':
           description: Promo code successfully activated
 
+  /auth/events:
+    post:
+      summary: Record Telemetry Event (v2)
+      description: Records whitelisted funnel/learning telemetry with server-verified JWT identity (optional for guests), deduplication via eventId/dedupKey, and strict metadata-only property sanitization (no personal text or email).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event]
+              properties:
+                event:
+                  type: string
+                  enum: [open_player, select_word, save_word, review_word, signup, return_d2, onboarding_hint_shown, onboarding_hint_dismissed]
+                eventId:
+                  type: string
+                anonymousId:
+                  type: string
+                timezoneOffsetMin:
+                  type: integer
+                properties:
+                  type: object
+      responses:
+        '200':
+          description: Event accepted (or deduplicated)
+
+  /admin/analytics:
+    get:
+      summary: Get Cohort Analytics Summary (v2)
+      description: Returns v2 cohort activation (24h), first full cycle (7d), D1/D7/D30 learning-action retention, weekly active recall users, and cutover metadata. Rates are null when denominator is 0.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Analytics summary payload
+
   /users/{userId}:
     get:
       summary: Get User Profile Details

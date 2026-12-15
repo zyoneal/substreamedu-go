@@ -33,6 +33,7 @@ type DictionaryHandler struct {
 	iamClient             *client.IAMClient
 	lessonRepo            *repository.LessonRepository
 	categorizationService *service.CategorizationService
+	enforceUsageLimits    bool
 }
 
 func NewDictionaryHandler(vs *service.VocabularyService, ls *service.LearningService, as *service.AIService, nps *service.NounProjectService, ic *client.IAMClient, lr *repository.LessonRepository, cs *service.CategorizationService) *DictionaryHandler {
@@ -44,7 +45,14 @@ func NewDictionaryHandler(vs *service.VocabularyService, ls *service.LearningSer
 		iamClient:             ic,
 		lessonRepo:            lr,
 		categorizationService: cs,
+		enforceUsageLimits:    false,
 	}
+}
+
+// WithEnforceUsageLimits toggles free-tier translation/save quota checks.
+func (h *DictionaryHandler) WithEnforceUsageLimits(enabled bool) *DictionaryHandler {
+	h.enforceUsageLimits = enabled
+	return h
 }
 
 func (h *DictionaryHandler) getUserId(c *gin.Context) (uuid.UUID, bool) {
@@ -75,6 +83,10 @@ func (h *DictionaryHandler) getOptionalUserId(c *gin.Context) *uuid.UUID {
 }
 
 func (h *DictionaryHandler) checkLimit(c *gin.Context, userID uuid.UUID, limitType string) bool {
+	if !h.enforceUsageLimits {
+		return true
+	}
+
 	if c.GetBool("isPremium") {
 		return true
 	}

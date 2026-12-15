@@ -33,15 +33,37 @@ type AuthResponse struct {
 	Email		string		`json:"email"`
 	Role		string		`json:"role"`
 	IsPremium	bool		`json:"isPremium"`
+	IsNewUser	bool		`json:"isNewUser"`
+	CreatedAt	time.Time	`json:"createdAt"`
 }
 
 type UserDTO struct {
 	ID			uuid.UUID	`json:"id"`
 	Email			string		`json:"email"`
+	DisplayName		*string		`json:"displayName,omitempty"`
+	AvatarURL		*string		`json:"avatarUrl,omitempty"`
 	TelegramToken		*string		`json:"telegramToken,omitempty"`
 	IsPremium		bool		`json:"isPremium"`
 	TranslationCount	int		`json:"translationCount"`
 	SavedWordsCount		int		`json:"savedWordsCount"`
+}
+
+// UpdateProfileRequest leaves omitted profile fields unchanged.
+type UpdateProfileRequest struct {
+	DisplayName *string `json:"displayName"`
+	AvatarURL   *string `json:"avatarUrl"`
+}
+
+// BatchProfilesRequest lists the users whose profile summaries are needed.
+type BatchProfilesRequest struct {
+	UserIDs []string `json:"userIds" binding:"required"`
+}
+
+// UserProfileDTO exposes the display fields used by group members.
+type UserProfileDTO struct {
+	DisplayName *string   `json:"displayName,omitempty"`
+	AvatarURL   *string   `json:"avatarUrl,omitempty"`
+	UserID      uuid.UUID `json:"userId"`
 }
 
 type ApiResponse[T any] struct {

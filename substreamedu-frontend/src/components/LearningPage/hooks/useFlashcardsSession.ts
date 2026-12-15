@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { RepeatRef, reviewId, useReviewSync } from './useReviewSync';
+import { account, AccountChanged, Review } from '../../../services/reviewQueue';
+import { useState, useRef, useCallback } from 'react';
 import { DictionaryService, SRSSessionFilters, SRSItemKind } from '../../../services/DictionaryService';
 import { SessionWord } from '../utils/storyHighlightUtils';
 
@@ -12,6 +14,7 @@ export interface DictionaryItem {
     definition: string | null;
     imageUrl: string | null;
     transcription: string | null;
+    totalReviews?: number;
     repetitionLevel: number;
     interval: number;
     easeFactor: number;
@@ -88,7 +91,7 @@ interface StoredSessionState {
     sessionId: string;
     filterKey?: string;
     wordIds: number[];
-    words?: DictionaryItem[];
+    repeats?: RepeatRef[];
     currentIndex: number;
     answeredIds: number[];
     goodIds?: number[];
@@ -113,7 +116,7 @@ export interface UseFlashcardsSessionReturn {
     completionStage: 'learning' | 'story' | 'finished';
     filters: SRSSessionFilters;
     hasActiveFilters: boolean;
-    isCardInFlight: (id: number) => boolean;
+    sync: ReturnType<typeof useReviewSync>;
     handleRating: (rating: Rating) => void;
     handleBatchRating: (cardIds: number[], rating: Rating, responseTimeMs?: number) => void;
     revealNext: () => void;
@@ -153,7 +156,11 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
     const [answerShownTime, setAnswerShownTime] = useState<number | null>(null);
 
     const [sessionWords, setSessionWords] = useState<SessionWord[]>([]);
-    const inFlightCardIds = useRef<Set<number>>(new Set());
+    const snapshot = useRef('');
+    const repeatRefs = useRef(new Map<number, RepeatRef>());
+    const clearSnapshot = useCallback(() => {
+        try { sessionStorage.removeItem(snapshot.current); } catch { /* optional session cache */ }
+    }, []);
     const [completionStage, setCompletionStage] = useState<'learning' | 'story' | 'finished'>('learning');
 
     const saveSessionState = useCallback((
@@ -166,14 +173,15 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             sessionId,
             filterKey: getFilterKey(filtersRef.current),
             wordIds: words.map(w => w.id),
-            words,
+            repeats: Array.from(repeatRefs.current.values()),
             currentIndex: index,
             answeredIds: Array.from(answered),
             goodIds: Array.from(good),
-            startTime: cardStartTime
+            startTime: Date.now()
         };
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(state));
-    }, [sessionId, cardStartTime]);
+        try { sessionStorage.setItem(snapshot.current, JSON.stringify(state)); }
+        catch { clearSnapshot(); }
+    }, [sessionId, clearSnapshot]);
 
     const fetchReviewWords = useCallback(async (forceRefresh = false, activeFilters: SRSSessionFilters = filtersRef.current) => {
         setLoading(true);
@@ -185,6 +193,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
                 ? await DictionaryService.fetchSRSToday(activeFilters)
                 : await DictionaryService.fetchSRSToday();
             const cards = data.cards || [];
+            repeatRefs.current.clear();
             setReviewWords(cards);
             initialCardsCount.current = cards.length;
             setGoodIds(new Set());
@@ -199,7 +208,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             setAnswerShownTime(null);
             setCardStartTime(Date.now());
 
-            localStorage.removeItem(SESSION_STORAGE_KEY);
+            clearSnapshot();
             setSessionWords([]);
             setCompletionStage('learning');
         } catch (error) {
@@ -207,60 +216,74 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [clearSnapshot]);
 
-    const restoreOrFetchSession = useCallback(async () => {
+    const restoreOrFetchSession = useCallback(async (recovered?: RepeatRef[]) => {
         setLoading(true);
-        const activeFilters = filtersRef.current;
-        const currentFilterKey = getFilterKey(activeFilters);
+        const filters = filtersRef.current;
+        const user = account();
+        snapshot.current = SESSION_STORAGE_KEY + ':' + user;
+        let state: StoredSessionState | undefined;
         try {
-            const savedState = localStorage.getItem(SESSION_STORAGE_KEY);
-            if (savedState) {
-                const state: StoredSessionState = JSON.parse(savedState);
-                const nowMs = Date.now();
-                const sessionAge = nowMs - state.startTime;
-                const isSameDay = new Date(state.startTime).toDateString() === new Date(nowMs).toDateString();
-                const isSameFilter = (state.filterKey || getFilterKey(DEFAULT_SRS_FILTERS)) === currentFilterKey;
-                if (isSameDay && isSameFilter && sessionAge < 24 * 60 * 60 * 1000) {
-                    const sessionData = hasActiveSrsFilters(activeFilters)
-                        ? await DictionaryService.fetchSRSToday(activeFilters)
-                        : await DictionaryService.fetchSRSToday();
-                    setTotalDictionarySize(sessionData.totalDictionarySize);
-                    const freshWords = sessionData.cards || [];
-                    const wordsMap = new Map(freshWords.map(w => [w.id, w]));
-                    const savedWordsMap = new Map((state.words || []).map(w => [w.id, w]));
-
-                    const restoredWords = state.wordIds
-                        .map(id => wordsMap.get(id) ?? savedWordsMap.get(id))
-                        .filter((w): w is DictionaryItem => w !== undefined);
-
-                    if (restoredWords.length > 0) {
-                        setReviewWords(restoredWords);
-                        initialCardsCount.current = Math.max(state.wordIds.length, restoredWords.length);
-                        const restoredGood = (state.goodIds || []).filter(id => Number.isFinite(id));
-                        setGoodIds(new Set(restoredGood));
-                        setSessionTotal(new Set([...restoredWords.map(w => w.id), ...restoredGood]).size);
-                        setRatingsCount(0);
-                        setShowCheckpoint(false);
-                        checkpointShown.current = false;
-                        setCurrentIndex(Math.min(state.currentIndex, restoredWords.length - 1));
-                        setAnsweredIds(new Set(state.answeredIds));
-                        setCardStartTime(Date.now());
-                        setLoading(false);
-                        return;
-                    }
-                }
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+            const previous = sessionStorage.getItem(SESSION_STORAGE_KEY);
+            if (previous && previous !== snapshot.current && previous.startsWith(SESSION_STORAGE_KEY + ':')) {
+                sessionStorage.removeItem(previous);
             }
-            await fetchReviewWords(true);
-        } catch (error) {
-            console.error('Failed to restore session:', error);
-            await fetchReviewWords(true);
-        }
-    }, [fetchReviewWords]);
+            sessionStorage.setItem(SESSION_STORAGE_KEY, snapshot.current);
+            const raw = sessionStorage.getItem(snapshot.current);
+            if (raw) {
+                const saved: StoredSessionState = JSON.parse(raw);
+                if (new Date(saved.startTime).toDateString() === new Date(Date.now()).toDateString() &&
+                    saved.filterKey === getFilterKey(filters)) state = saved;
+            }
+        } catch { clearSnapshot(); }
 
-    useEffect(() => {
-        restoreOrFetchSession();
-    }, [restoreOrFetchSession]);
+        if (!state && !recovered) return fetchReviewWords(true);
+        const refs = new Map((state?.repeats || []).map(item => [item.id, item]));
+        for (const item of recovered || []) {
+            if ((refs.get(item.id)?.expectedReviews ?? -1) < item.expectedReviews) refs.set(item.id, item);
+        }
+        const data = hasActiveSrsFilters(filters)
+            ? await DictionaryService.fetchSRSToday(filters)
+            : await DictionaryService.fetchSRSToday();
+        // Today's deck excludes cards already reviewed today. Restore those only
+        // when their last receipt still matches the current card on the server.
+        const words = new Map<number, DictionaryItem>(data.cards.map(card => [card.id, card]));
+        const verified = new Map<number, RepeatRef>();
+        for (const item of Array.from(refs.values())) {
+            if (user !== account()) throw new AccountChanged();
+            const card = await DictionaryService.fetchReviewRepeat(item.id, item.reviewId, item.expectedReviews);
+            if (card) {
+                words.set(item.id, card);
+                verified.set(item.id, item);
+            }
+        }
+        if (user !== account()) throw new AccountChanged();
+        repeatRefs.current = verified;
+        const cards = state && !recovered
+            ? state.wordIds.map(id => words.get(id)).filter((w): w is DictionaryItem => Boolean(w))
+            : [];
+        if (!cards.length) cards.push(...Array.from(words.values()));
+        const index = Math.max(0, Math.min(state?.currentIndex || 0, cards.length - 1));
+        const good = new Set(state?.goodIds || []);
+        const answered = new Set(state?.answeredIds || []);
+        setReviewWords(cards);
+        setTotalDictionarySize(data.totalDictionarySize);
+        initialCardsCount.current = cards.length;
+        setGoodIds(good);
+        setAnsweredIds(answered);
+        setSessionTotal(new Set([...cards.map(card => card.id), ...Array.from(good)]).size);
+        setCurrentIndex(index);
+        setRevealLevel(0);
+        setAnswerShownTime(null);
+        setCardStartTime(Date.now());
+        if (cards.length) saveSessionState(cards, index, answered, good);
+        else clearSnapshot();
+        setLoading(false);
+    }, [clearSnapshot, fetchReviewWords, saveSessionState]);
+
+    const sync = useReviewSync(restoreOrFetchSession, clearSnapshot);
 
     const handleRefresh = useCallback(() => {
         fetchReviewWords(true, filtersRef.current);
@@ -269,21 +292,21 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
     const applyFilters = useCallback((nextFilters: SRSSessionFilters) => {
         setFilters(nextFilters);
         filtersRef.current = nextFilters;
-        localStorage.removeItem(SESSION_STORAGE_KEY);
+        clearSnapshot();
         fetchReviewWords(false, nextFilters);
-    }, [fetchReviewWords]);
+    }, [fetchReviewWords, clearSnapshot]);
 
     const resetFilters = useCallback(() => {
         applyFilters(DEFAULT_SRS_FILTERS);
     }, [applyFilters]);
 
     const handleFinishEarly = useCallback(() => {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
+        clearSnapshot();
         setShowCheckpoint(false);
         setReviewWords([]);
         setRevealLevel(0);
         setCompletionStage(sessionWords.length > 0 ? 'story' : 'finished');
-    }, [sessionWords.length]);
+    }, [sessionWords.length, clearSnapshot]);
 
     const handleContinueCheckpoint = useCallback(() => {
         setShowCheckpoint(false);
@@ -323,217 +346,97 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         }
     }, [currentIndex, reviewWords, revealLevel]);
 
-    const handleRating = useCallback((rating: Rating) => {
-        const word = reviewWords[currentIndex];
-        if (!word || inFlightCardIds.current.has(word.id)) return;
-
-        inFlightCardIds.current.add(word.id);
-
-        if (navigator.vibrate) {
-            navigator.vibrate(rating === 'again' ? 20 : 10);
-        }
-
-        let nextSessionWords = sessionWords;
-        const wordText = word.highlightedText || '';
-        if (!sessionWords.find(i => i.word === wordText)) {
-            nextSessionWords = [
-                ...sessionWords,
-                {
-                    word: wordText,
-                    translation: word.translatedText || '',
-                    definition: word.definition || '',
-                    context: word.context || ''
-                }
-            ];
-            setSessionWords(nextSessionWords);
-        }
-
-        const recallEndTime = answerShownTime ?? Date.now();
-        const rawElapsedMs = Math.max(0, recallEndTime - cardStartTime);
-        const responseTimeMs = normalizeRecallLatencyMs(rawElapsedMs, word);
-
-        const newAnsweredIds = new Set(answeredIds);
-        newAnsweredIds.add(word.id);
-        const newGoodIds = new Set(goodIds);
-        if (rating === 'good') newGoodIds.add(word.id);
-
-        const updatedList = [...reviewWords];
-        const currentRef = updatedList[currentIndex];
-
-        updatedList.splice(currentIndex, 1);
-
-        if (rating === 'again') {
-            updatedList.push(currentRef);
-        }
-
-        setAnsweredIds(newAnsweredIds);
-        setGoodIds(newGoodIds);
-        setReviewWords(updatedList);
-        setRevealLevel(0);
-        setAnswerShownTime(null);
-        setCardStartTime(Date.now());
-        setDirection(1);
-
-        const nextIdx = currentIndex >= updatedList.length
-            ? Math.max(0, updatedList.length - 1)
-            : currentIndex;
-        setCurrentIndex(nextIdx);
-
-        const nextRatingsCount = ratingsCount + 1;
-        setRatingsCount(nextRatingsCount);
-        if (nextRatingsCount >= SESSION_CHECKPOINT && !checkpointShown.current && updatedList.length > 0) {
-            checkpointShown.current = true;
-            setShowCheckpoint(true);
-        }
-
-        saveSessionState(updatedList, nextIdx, newAnsweredIds, newGoodIds);
-
-        if (updatedList.length === 0) {
-            localStorage.removeItem(SESSION_STORAGE_KEY);
-            if (nextSessionWords.length > 0) {
-                setCompletionStage('story');
-            } else {
-                setCompletionStage('finished');
-            }
-        }
-
-        const apiRating = rating === 'again' ? 'forgot' : 'remember';
-        DictionaryService.reviewCard2Button(word.id, apiRating, responseTimeMs)
-            .then(result => {
-                if (rating === 'good' && result && result.repeatInSession) {
-                    setReviewWords(prev => {
-                        const next = [...prev, result.card || currentRef];
-                        saveSessionState(next, nextIdx, newAnsweredIds, newGoodIds);
-                        return next;
-                    });
-                    setCompletionStage(prev => (prev !== 'learning' ? 'learning' : prev));
-                }
-            })
-            .catch(error => {
-                console.error('Review card background sync failed:', error);
-            })
-            .finally(() => {
-                inFlightCardIds.current.delete(word.id);
-            });
-    }, [
-        reviewWords,
-        currentIndex,
-        cardStartTime,
-        answerShownTime,
-        answeredIds,
-        goodIds,
-        ratingsCount,
-        saveSessionState,
-        sessionWords
-    ]);
-
     const handleBatchRating = useCallback((cardIds: number[], rating: Rating, explicitResponseTimeMs?: number) => {
         const uniqueIds = Array.from(new Set(cardIds));
         const ratedCards = uniqueIds
             .map(id => reviewWords.find(w => w.id === id))
-            .filter((w): w is DictionaryItem => Boolean(w && !inFlightCardIds.current.has(w.id)));
+            .filter((w): w is DictionaryItem => Boolean(w));
 
         if (ratedCards.length === 0) return;
 
-        ratedCards.forEach(card => inFlightCardIds.current.add(card.id));
-
-        if (navigator.vibrate) {
-            navigator.vibrate(rating === 'again' ? 20 : 10);
-        }
-
-        let nextSessionWords = [...sessionWords];
-        for (const word of ratedCards) {
-            const wordText = word.highlightedText || '';
-            if (wordText && !nextSessionWords.find(i => i.word === wordText)) {
-                nextSessionWords = [
-                    ...nextSessionWords,
-                    {
-                        word: wordText,
-                        translation: word.translatedText || '',
-                        definition: word.definition || '',
-                        context: word.context || ''
-                    }
-                ];
-            }
-        }
-        if (nextSessionWords.length !== sessionWords.length) {
-            setSessionWords(nextSessionWords);
-        }
-
-        const ratedIdSet = new Set(ratedCards.map(c => c.id));
-        const newAnsweredIds = new Set(answeredIds);
-        const newGoodIds = new Set(goodIds);
-        for (const card of ratedCards) {
-            newAnsweredIds.add(card.id);
-            if (rating === 'good') {
-                newGoodIds.add(card.id);
-            }
-        }
-
-        const updatedList = reviewWords.filter(w => !ratedIdSet.has(w.id));
-        if (rating === 'again') {
-            updatedList.push(...ratedCards);
-        }
-
-        setAnsweredIds(newAnsweredIds);
-        setGoodIds(newGoodIds);
-        setReviewWords(updatedList);
-        setRevealLevel(0);
-        setAnswerShownTime(null);
-        setCardStartTime(Date.now());
-        setDirection(1);
-
-        const nextIdx = currentIndex >= updatedList.length
-            ? Math.max(0, updatedList.length - 1)
-            : currentIndex;
-        setCurrentIndex(nextIdx);
-
-        const nextRatingsCount = ratingsCount + ratedCards.length;
-        setRatingsCount(nextRatingsCount);
-        if (nextRatingsCount >= SESSION_CHECKPOINT && !checkpointShown.current && updatedList.length > 0) {
-            checkpointShown.current = true;
-            setShowCheckpoint(true);
-        }
-
-        saveSessionState(updatedList, nextIdx, newAnsweredIds, newGoodIds);
-
-        if (updatedList.length === 0) {
-            localStorage.removeItem(SESSION_STORAGE_KEY);
-            if (nextSessionWords.length > 0) {
-                setCompletionStage('story');
-            } else {
-                setCompletionStage('finished');
-            }
-        }
-
-        const rawElapsedMs = Math.max(0, (answerShownTime ?? Date.now()) - cardStartTime);
-        const apiRating = rating === 'again' ? 'forgot' : 'remember';
-
-        ratedCards.forEach(card => {
-            const responseTimeMs = typeof explicitResponseTimeMs === 'number'
+        const elapsed = Math.max(0, (answerShownTime ?? Date.now()) - cardStartTime);
+        const batch: Review[] = ratedCards.map(card => ({
+            id: card.id,
+            reviewId: reviewId(),
+            expectedReviews: card.totalReviews ?? -1,
+            rating: rating === 'again' ? 'forgot' : 'remember',
+            responseTimeMs: Math.min(2147483647, explicitResponseTimeMs !== undefined
                 ? Math.max(MIN_NORMALIZED_RECALL_MS, Math.round(explicitResponseTimeMs))
-                : normalizeRecallLatencyMs(rawElapsedMs, card);
+                : Math.max(1, Math.round(normalizeRecallLatencyMs(elapsed, card)))),
+        }));
+        sync.submit(batch, repeat => {
+            if (navigator.vibrate) {
+                navigator.vibrate(rating === 'again' ? 20 : 10);
+            }
 
-            DictionaryService.reviewCard2Button(card.id, apiRating, responseTimeMs)
-                .then(result => {
-                    if (rating === 'good' && result && result.repeatInSession) {
-                        setReviewWords(prev => {
-                            if (prev.some(item => item.id === card.id)) {
-                                return prev;
-                            }
-                            const next = [...prev, result.card || card];
-                            saveSessionState(next, nextIdx, newAnsweredIds, newGoodIds);
-                            return next;
-                        });
-                        setCompletionStage(prev => (prev !== 'learning' ? 'learning' : prev));
-                    }
-                })
-                .catch(error => {
-                    console.error('Batch review card background sync failed:', error);
-                })
-                .finally(() => {
-                    inFlightCardIds.current.delete(card.id);
-                });
+            let nextSessionWords = [...sessionWords];
+            for (const word of ratedCards) {
+                const wordText = word.highlightedText || '';
+                if (wordText && !nextSessionWords.find(i => i.word === wordText)) {
+                    nextSessionWords = [
+                        ...nextSessionWords,
+                        {
+                            word: wordText,
+                            translation: word.translatedText || '',
+                            definition: word.definition || '',
+                            context: word.context || ''
+                        }
+                    ];
+                }
+            }
+            if (nextSessionWords.length !== sessionWords.length) {
+                setSessionWords(nextSessionWords);
+            }
+
+            const ratedIdSet = new Set(ratedCards.map(c => c.id));
+            const newAnsweredIds = new Set(answeredIds);
+            const newGoodIds = new Set(goodIds);
+            for (const card of ratedCards) {
+                newAnsweredIds.add(card.id);
+                if (rating === 'good') {
+                    newGoodIds.add(card.id);
+                }
+            }
+
+            for (const { id, reviewId, expectedReviews } of batch) {
+                if (repeat.has(id)) repeatRefs.current.set(id, { id, reviewId, expectedReviews });
+                else repeatRefs.current.delete(id);
+            }
+            const updatedList = reviewWords.filter(w => !ratedIdSet.has(w.id));
+            for (const card of ratedCards) {
+                if (repeat.has(card.id)) updatedList.push({ ...card, totalReviews: card.totalReviews! + 1 });
+            }
+
+            setAnsweredIds(newAnsweredIds);
+            setGoodIds(newGoodIds);
+            setReviewWords(updatedList);
+            setRevealLevel(0);
+            setAnswerShownTime(null);
+            setCardStartTime(Date.now());
+            setDirection(1);
+
+            const nextIdx = currentIndex >= updatedList.length
+                ? Math.max(0, updatedList.length - 1)
+                : currentIndex;
+            setCurrentIndex(nextIdx);
+
+            const nextRatingsCount = ratingsCount + ratedCards.length;
+            setRatingsCount(nextRatingsCount);
+            if (nextRatingsCount >= SESSION_CHECKPOINT && !checkpointShown.current && updatedList.length > 0) {
+                checkpointShown.current = true;
+                setShowCheckpoint(true);
+            }
+
+            saveSessionState(updatedList, nextIdx, newAnsweredIds, newGoodIds);
+
+            if (updatedList.length === 0) {
+                clearSnapshot();
+                if (nextSessionWords.length > 0) {
+                    setCompletionStage('story');
+                } else {
+                    setCompletionStage('finished');
+                }
+            }
         });
     }, [
         reviewWords,
@@ -544,12 +447,15 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         goodIds,
         ratingsCount,
         saveSessionState,
-        sessionWords
+        sessionWords,
+        sync,
+        clearSnapshot
     ]);
 
-    const isCardInFlight = useCallback((id: number): boolean => {
-        return inFlightCardIds.current.has(id);
-    }, []);
+    const handleRating = useCallback((rating: Rating) => {
+        const card = reviewWords[currentIndex];
+        if (card) handleBatchRating([card.id], rating);
+    }, [currentIndex, reviewWords, handleBatchRating]);
 
     return {
         reviewWords,
@@ -569,7 +475,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         completionStage,
         filters,
         hasActiveFilters: hasActiveSrsFilters(filters),
-        isCardInFlight,
+        sync,
         handleRating,
         handleBatchRating,
         revealNext,

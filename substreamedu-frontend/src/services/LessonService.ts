@@ -1,12 +1,32 @@
 import { baseURL, urls } from "../constants/urls";
 import { axiosService } from "./AxiosService";
 
+export type LessonSourceType = "transcript_quote" | "teaching_example";
+
+export interface LessonCueRef {
+  cue_index: number;
+  start_sec: number;
+  end_sec: number;
+  quote: string;
+}
+
+export interface LessonDraftStatus {
+  is_partial: boolean;
+  incomplete_sections?: string[];
+  suggested_action?: string;
+  grounded_quote_count: number;
+  dropped_unverified?: number;
+  provider_used?: string;
+}
+
 export interface LessonVocabularyItem {
   word: string;
   definition: string;
   context: string;
   timestamp_sec: number;
   cefr: string;
+  source_type?: LessonSourceType;
+  cue_ref?: LessonCueRef;
 }
 
 export interface LessonQuestion {
@@ -15,6 +35,8 @@ export interface LessonQuestion {
   options: string[];
   correct_index: number;
   explanation: string;
+  source_type?: LessonSourceType;
+  cue_ref?: LessonCueRef;
 }
 
 export interface LessonGrammarPoint {
@@ -23,6 +45,8 @@ export interface LessonGrammarPoint {
   example_from_video: string;
   exercise_gap_fill: string;
   exercise_answer: string;
+  source_type?: LessonSourceType;
+  cue_ref?: LessonCueRef;
 }
 
 export interface LessonPlan {
@@ -35,6 +59,7 @@ export interface LessonPlan {
   grammar_focus: LessonGrammarPoint[];
   speaking_prompts: string[];
   homework_idea: string;
+  draft_status?: LessonDraftStatus;
 }
 
 export interface GenerateLessonRequest {

@@ -25,6 +25,27 @@ export interface PaginatedUsers {
     total: number;
 }
 
+export interface MetricRate {
+    numerator: number;
+    denominator: number;
+    rate: number | null;
+}
+
+export interface CohortMetrics {
+    registeredUsers: number;
+    guestOnlyVisitors: number;
+    saveAttempts: number;
+    saveConfirmed: number;
+    saveFailed: number;
+    reviewConfirmed: number;
+    activation24h: MetricRate;
+    firstFullCycle7d: MetricRate;
+    retentionD1: MetricRate;
+    retentionD7: MetricRate;
+    retentionD30: MetricRate;
+    weeklyActiveRecallUsers: number;
+}
+
 export interface FunnelStats {
     totalVisitors: number;
     playerOpened: number;
@@ -33,8 +54,9 @@ export interface FunnelStats {
     guestSavesAttempted: number;
     signups: number;
     returnD2: number;
-    activationRate: number;
-    registeredActivationRate?: number;
+    activationRate: number | null;
+    registeredActivationRate?: number | null;
+    firstFullCycleRate?: number | null;
 }
 
 export interface AnalyticsEventItem {
@@ -47,7 +69,11 @@ export interface AnalyticsEventItem {
 }
 
 export interface AnalyticsSummary {
+    formulaVersion?: string;
+    formulaCutoverAt?: string;
+    legacyEventsExcluded?: number;
     funnel: FunnelStats;
+    cohort?: CohortMetrics;
     recentEvents: AnalyticsEventItem[];
 }
 

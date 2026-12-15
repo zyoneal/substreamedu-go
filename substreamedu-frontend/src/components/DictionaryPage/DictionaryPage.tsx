@@ -20,7 +20,7 @@ import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import Tag from 'lucide-react/dist/esm/icons/tag';
 import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import { Upload } from 'lucide-react';
+import { Upload, Users } from 'lucide-react';
 
 import { Skeleton } from '../ui/Skeleton';
 import { Input } from '../ui/input';
@@ -161,6 +161,11 @@ const DictionaryPage: React.FC = () => {
             key: 'songs',
             label: intl.formatMessage({ id: 'dictionary.categories.songs', defaultMessage: 'Lyrics' }),
             icon: Music
+        },
+        {
+            key: 'groups',
+            label: intl.formatMessage({ id: 'dictionary.categories.groups', defaultMessage: 'Groups' }),
+            icon: Users
         }
     ];
 

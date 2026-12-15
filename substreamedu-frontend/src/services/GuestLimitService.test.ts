@@ -1,9 +1,20 @@
 import { GuestLimitService } from './GuestLimitService';
 
 describe('GuestLimitService', () => {
+    const originalLimits = process.env.REACT_APP_ENFORCE_USAGE_LIMITS;
+
     beforeEach(() => {
         localStorage.clear();
         sessionStorage.clear();
+        process.env.REACT_APP_ENFORCE_USAGE_LIMITS = 'true';
+    });
+
+    afterEach(() => {
+        if (originalLimits === undefined) {
+            delete process.env.REACT_APP_ENFORCE_USAGE_LIMITS;
+        } else {
+            process.env.REACT_APP_ENFORCE_USAGE_LIMITS = originalLimits;
+        }
     });
 
     it('defaults to 15 limit and tracks count correctly', () => {

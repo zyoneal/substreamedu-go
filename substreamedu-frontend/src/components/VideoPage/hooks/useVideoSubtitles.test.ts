@@ -1,5 +1,6 @@
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { useVideoSubtitles } from './useVideoSubtitles';
+import { SubtitleService } from '../../../services/SubtitleService';
 
 jest.mock('../../../services/SubtitleService', () => ({
     SubtitleService: {
@@ -9,6 +10,12 @@ jest.mock('../../../services/SubtitleService', () => ({
         fetchSubtitlesForYoutube: jest.fn().mockResolvedValue([
             { id: 1, name: 'yt.srt', text: 'YouTube subtitle', startTimeMs: 0, endTimeMs: 3000 }
         ]),
+        fetchSubtitlesForYoutubeWithStatus: jest.fn().mockResolvedValue({
+            status: 'ready',
+            source: 'youtube',
+            subtitles: [{ id: 1, name: 'yt.srt', text: 'YouTube subtitle', startTimeMs: 0, endTimeMs: 3000 }],
+            retryable: false,
+        }),
         fetchSubtitleFileContent: jest.fn().mockResolvedValue('1\n00:00:00,000 --> 00:00:02,000\nLocal sub'),
     }
 }));
@@ -78,6 +85,26 @@ describe('useVideoSubtitles', () => {
         expect(Array.isArray(sanitized)).toBe(true);
     });
 
+    it('tracks the actual cue even when its text repeats', () => {
+        jest.useFakeTimers();
+        const video = document.createElement('video');
+        const { result, unmount } = renderHook(() => useVideoSubtitles({ ...defaultProps, videoRef: { current: video } }));
+        try {
+            act(() => result.current.setSubtitlesForVideo([
+                { id: 1, name: 'movie', text: 'Wait!', startTimeMs: 0, endTimeMs: 1000 },
+                { id: 2, name: 'movie', text: 'Wait!', startTimeMs: 83000, endTimeMs: 85000 },
+            ]));
+            act(() => { jest.advanceTimersByTime(100); });
+            expect(result.current.currentCueStartMs).toBe(0);
+            video.currentTime = 84;
+            act(() => { jest.advanceTimersByTime(100); });
+            expect(result.current.currentCueStartMs).toBe(83000);
+        } finally {
+            unmount();
+            jest.useRealTimers();
+        }
+    });
+
     it('handles delay change correctly', () => {
         const { result } = renderHook(() => useVideoSubtitles(defaultProps));
 
@@ -86,5 +113,50 @@ describe('useVideoSubtitles', () => {
         });
 
         expect(result.current.delay).toBe(1.5);
+    });
+
+    it('separates transient_error from no_track and retries without resetting video playback position', async () => {
+        const fetchWithStatus = jest.mocked(SubtitleService.fetchSubtitlesForYoutubeWithStatus);
+        fetchWithStatus
+            .mockResolvedValueOnce({
+                status: 'transient_error',
+                source: 'youtube',
+                subtitles: [],
+                retryable: true,
+                message: 'Temporarily unable to load subtitles.',
+            })
+            .mockResolvedValueOnce({
+                status: 'ready',
+                source: 'youtube',
+                subtitles: [{ id: 1, name: 'yt.srt', text: 'Recovered cue', startTimeMs: 40000, endTimeMs: 44000 }],
+                retryable: false,
+            });
+
+        const seekTo = jest.fn();
+        const playerRef = { current: { getCurrentTime: () => 42, seekTo } };
+
+        const { result, unmount } = renderHook(() =>
+            useVideoSubtitles({
+                ...defaultProps,
+                videoId: 'abcdefghijk',
+                youtubePlayerRef: playerRef,
+            }),
+        );
+
+        try {
+            await waitFor(() => expect(result.current.youtubeSubsStatus).toBe('transient_error'));
+            expect(sessionStorage.getItem('videoSubtitles')).toBeNull();
+
+            act(() => {
+                result.current.retryYoutubeSubtitles();
+            });
+
+            await waitFor(() => expect(result.current.youtubeSubsStatus).toBe('ready'));
+            expect(result.current.subtitlesForVideo).toHaveLength(1);
+            expect(seekTo).not.toHaveBeenCalled();
+            expect(defaultProps.setCurrentTime).not.toHaveBeenCalledWith(0);
+        } finally {
+            unmount();
+        }
     });
 });

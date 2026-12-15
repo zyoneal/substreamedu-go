@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 type JWTConfig struct {
@@ -23,6 +24,7 @@ type Config struct {
 	IAMServiceURL	string
 	InternalServiceKey string
 	OTLPEndpoint	string
+	EnforceUsageLimits bool
 }
 
 type NounProjectConfig struct {
@@ -127,6 +129,19 @@ func Load() *Config {
 		IAMServiceURL:	getEnv("IAM_SERVICE_URL", "http://iam-service:3002"),
 		InternalServiceKey: getEnv("INTERNAL_SERVICE_KEY", ""),
 		OTLPEndpoint:	getEnv("OTLP_ENDPOINT", "jaeger:4317"),
+		EnforceUsageLimits: getEnvBool("ENFORCE_USAGE_LIMITS", false),
+	}
+}
+
+func getEnvBool(key string, defaultValue bool) bool {
+	val := strings.TrimSpace(strings.ToLower(os.Getenv(key)))
+	switch val {
+	case "true", "1", "yes":
+		return true
+	case "false", "0", "no":
+		return false
+	default:
+		return defaultValue
 	}
 }
 

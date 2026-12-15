@@ -123,6 +123,22 @@ func AuthMiddleware(jwtService *service.JWTService) gin.HandlerFunc {
 	}
 }
 
+// OptionalAuthMiddleware extracts verified JWT claims when a valid Bearer token
+// is present, and continues as an anonymous request otherwise.
+func OptionalAuthMiddleware(jwtService *service.JWTService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
+		if strings.HasPrefix(authHeader, "Bearer ") {
+			tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+			if claims, err := jwtService.ValidateToken(tokenString); err == nil && claims != nil {
+				c.Set("userID", claims.ID)
+				c.Set("userRole", claims.Role)
+			}
+		}
+		c.Next()
+	}
+}
+
 func AdminMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, _ := c.Get("userRole")

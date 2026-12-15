@@ -362,24 +362,25 @@ const DictionaryService = {
     }
   },
 
-    async reviewCard2Button(id: number, rating: 'forgot' | 'remember', responseTimeMs: number): Promise<{
-    card: any;
-    nextIntervalDays: number;
-    repeatInSession: boolean;
-    stability: number;
-    retrievability: number;
-    isLeech: boolean;
-  }> {
-    try {
-      const response = await axiosService.post(`/api/dictionary/item/${id}/review2`, {
-        rating,
-        responseTimeMs
-      });
-      return response.data;
-    } catch (error) {
-      console.error("Error reviewing card:", error);
-      throw new Error("Failed to review card");
+  async reviewCard2Button(
+    id: number, rating: 'forgot' | 'remember', responseTimeMs: number,
+    operation: { reviewId: string; expectedReviews: number }
+  ): Promise<{ repeatInSession: boolean }> {
+    const { data } = await axiosService.post(`/api/dictionary/item/${id}/review-sync`, {
+      ...operation, rating, responseTimeMs
+    }, { timeout: 10000 });
+    if (data?.reviewId !== operation.reviewId || data.totalReviews !== operation.expectedReviews + 1 ||
+        typeof data.repeatInSession !== 'boolean') {
+      throw new Error('Unconfirmed review');
     }
+    return { repeatInSession: data.repeatInSession };
+  },
+
+  async fetchReviewRepeat(id: number, reviewId: string, expectedReviews: number) {
+    const { status, data } = await axiosService.get(`/api/dictionary/item/${id}/review-sync/${reviewId}`, { timeout: 10000 });
+    if (status === 204) return null;
+    if (data?.id !== id || data.totalReviews !== expectedReviews + 1) throw new Error('Invalid repeat');
+    return data;
   },
 
   async refreshSRSSession(): Promise<void> {

@@ -21,6 +21,13 @@ type UsageInfo struct {
 	SavedWordsCount  int
 }
 
+// UserProfileInfo contains the group-facing identity fields returned by IAM.
+type UserProfileInfo struct {
+	DisplayName string    `json:"displayName,omitempty"`
+	AvatarURL   string    `json:"avatarUrl,omitempty"`
+	UserID      uuid.UUID `json:"userId"`
+}
+
 type usageCacheEntry struct {
 	info      UsageInfo
 	expiresAt time.Time
@@ -260,4 +267,75 @@ func (c *IAMClient) DecrementUsage(ctx context.Context, userID uuid.UUID, usageT
 
 	c.InvalidateCache(userID)
 	return nil
+}
+
+// GetUserProfiles fetches profile summaries in one request and indexes them by user ID.
+func (c *IAMClient) GetUserProfiles(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]UserProfileInfo, error) {
+	if len(userIDs) == 0 {
+		return map[uuid.UUID]UserProfileInfo{}, nil
+	}
+
+	strIDs := make([]string, 0, len(userIDs))
+	for _, id := range userIDs {
+		strIDs = append(strIDs, id.String())
+	}
+	jsonBody, err := json.Marshal(map[string][]string{"userIds": strIDs})
+	if err != nil {
+		return nil, fmt.Errorf("marshal profile ids: %w", err)
+	}
+
+	url := fmt.Sprintf("%s/auth-service/auth/internal/users/profiles", c.baseURL)
+	val, err := c.breaker.Execute(func() (interface{}, error) {
+		var apiResp struct {
+			Data    []UserProfileInfo `json:"data"`
+			Success bool              `json:"success"`
+		}
+
+		req, reqErr := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(jsonBody))
+		if reqErr != nil {
+			return nil, reqErr
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if c.internalServiceKey != "" {
+			req.Header.Set("X-Internal-Service-Key", c.internalServiceKey)
+		}
+
+		resp, doErr := c.httpClient.Do(req)
+		if doErr != nil {
+			return nil, doErr
+		}
+		defer func() {
+			if closeErr := resp.Body.Close(); closeErr != nil && c.logger != nil {
+				c.logger.Warn("Failed to close IAM profile response", zap.Error(closeErr))
+			}
+		}()
+
+		if resp.StatusCode != http.StatusOK {
+			return nil, &resilience.HTTPStatusError{
+				StatusCode: resp.StatusCode,
+				Message:    fmt.Sprintf("IAM returned status %d", resp.StatusCode),
+			}
+		}
+
+		if decodeErr := json.NewDecoder(resp.Body).Decode(&apiResp); decodeErr != nil {
+			return nil, fmt.Errorf("decode profiles response: %w", decodeErr)
+		}
+		if !apiResp.Success {
+			return nil, fmt.Errorf("IAM returned unsuccessful profiles response")
+		}
+		return apiResp.Data, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	list, ok := val.([]UserProfileInfo)
+	if !ok {
+		return nil, fmt.Errorf("unexpected IAM profile result type %T", val)
+	}
+	result := make(map[uuid.UUID]UserProfileInfo, len(list))
+	for _, p := range list {
+		result[p.UserID] = p
+	}
+	return result, nil
 }

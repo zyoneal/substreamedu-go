@@ -31,6 +31,7 @@ import {
 } from '../../services/GroupService';
 import { DictionaryService } from '../../services/DictionaryService';
 import { LessonResponse, LessonService } from '../../services/LessonService';
+import { YouTubeService, extractRawYouTubeId } from '../../services/YouTubeService';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import {
     Badge,
@@ -53,6 +54,7 @@ import {
     Textarea,
 } from '../ui';
 import { GroupBoardPanel } from './GroupBoardPanel';
+import { getProfileInitial } from '../ProfilePage/avatarUtils';
 import styles from './GroupDetailPage.module.css';
 
 const formatShortDate = (iso?: string): string => {
@@ -189,6 +191,26 @@ const GroupDetailPage: React.FC = () => {
             setAssignments(assignmentList);
             setWordSets(setList);
             setPersonalWords(buildPersonalWordsMap(myDictItems));
+
+            const unresolvedSets = setList.filter((ws) => Boolean(extractRawYouTubeId(ws.title)));
+            if (unresolvedSets.length > 0) {
+                Promise.all(
+                    unresolvedSets.map(async (ws) => ({
+                        id: ws.id,
+                        title: await YouTubeService.resolveTitleIfYouTubeId(ws.title),
+                    }))
+                )
+                    .then((resolved) => {
+                        const titleById = new Map(resolved.map((r) => [r.id, r.title]));
+                        setWordSets((prev) =>
+                            prev.map((ws) => {
+                                const nextTitle = titleById.get(ws.id);
+                                return nextTitle && nextTitle !== ws.title ? { ...ws, title: nextTitle } : ws;
+                            })
+                        );
+                    })
+                    .catch(() => {});
+            }
         } catch {
             setError('Could not load this group. You may not have access to it.');
         } finally {
@@ -892,12 +914,26 @@ const GroupDetailPage: React.FC = () => {
                                     <RowList>
                                         {studentMembers.map((member) => {
                                             const showStats = isTeacher || member.totalWords > 0 || member.reviewsLast7Days > 0;
+                                            const primaryLabel = member.displayName?.trim() || member.email || 'Student';
                                             return (
                                                 <Row
                                                     key={member.userId}
+                                                    leading={
+                                                        <div className={styles.memberAvatar} aria-hidden="true">
+                                                            {member.avatarUrl ? (
+                                                                <img
+                                                                    src={member.avatarUrl}
+                                                                    alt=""
+                                                                    className={styles.memberAvatarImage}
+                                                                />
+                                                            ) : (
+                                                                <span>{getProfileInitial(member.displayName, member.email)}</span>
+                                                            )}
+                                                        </div>
+                                                    }
                                                     title={
                                                         <span className={styles.memberTitle}>
-                                                            <span>{member.email || 'Student'}</span>
+                                                            <span>{primaryLabel}</span>
                                                             {isTeacher && member.isAtRisk && (
                                                                 <Badge variant="danger">At risk</Badge>
                                                             )}
@@ -913,7 +949,7 @@ const GroupDetailPage: React.FC = () => {
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                aria-label={`Remove ${member.email}`}
+                                                                aria-label={`Remove ${primaryLabel}`}
                                                                 onClick={() => setMemberToRemove(member)}
                                                             >
                                                                 <UserMinus size={16} strokeWidth={1.75} aria-hidden="true" />

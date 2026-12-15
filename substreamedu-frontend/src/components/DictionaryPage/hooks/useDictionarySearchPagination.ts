@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { IntlShape } from 'react-intl';
-import { Play, Film, Music, Type } from 'lucide-react';
+import { Play, Film, Music, Type, Users } from 'lucide-react';
 import {
     DictionaryItem,
     DictionaryResource,
@@ -147,6 +147,14 @@ export const useDictionarySearchPagination = ({
                 icon: Music,
                 tag: '[LYRICS]',
                 color: '#10b981',
+                resources: [],
+            },
+            {
+                type: 'groups',
+                name: intl.formatMessage({ id: 'dictionary.categories.groups', defaultMessage: 'Groups' }),
+                icon: Users,
+                tag: '[GROUPS]',
+                color: 'var(--color-accent)',
                 resources: [],
             },
         ];

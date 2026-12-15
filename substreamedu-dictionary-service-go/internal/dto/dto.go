@@ -43,6 +43,9 @@ type DictionaryItemDto struct {
 	SourceUrl		string		`json:"sourceUrl,omitempty"`
 	Note			string		`json:"note,omitempty"`
 	AlreadyExists		bool		`json:"alreadyExists,omitempty"`
+
+	// TotalReviews is the version submitted with the next flashcard answer.
+	TotalReviews int `json:"totalReviews"`
 }
 
 type LexemeLightDto struct {
@@ -385,3 +388,17 @@ type CategorizeBatchResponse struct {
 	IsComplete  bool `json:"isComplete"`
 }
 
+// SyncReviewRequest identifies one answer and the card version it was based on.
+type SyncReviewRequest struct {
+	ExpectedReviews *int      `json:"expectedReviews" binding:"required,gte=0,lte=2147483646"`
+	Rating          string    `json:"rating" binding:"required,oneof=forgot remember"`
+	ReviewID        uuid.UUID `json:"reviewId" binding:"required"`
+	ResponseTimeMs  int       `json:"responseTimeMs" binding:"required,gt=0,lte=2147483647"`
+}
+
+// ReviewReceipt records the outcome of an accepted answer for safe retries.
+type ReviewReceipt struct {
+	ReviewID        uuid.UUID `json:"reviewId"`
+	TotalReviews    int       `json:"totalReviews"`
+	RepeatInSession bool      `json:"repeatInSession"`
+}

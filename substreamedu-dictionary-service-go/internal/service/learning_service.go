@@ -2,12 +2,14 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand"
 	"os"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
@@ -185,6 +187,46 @@ func (s *LearningService) ReviewCardWithUserAndLocation(ctx context.Context, use
 		return nil, fmt.Errorf("unauthorized: card does not belong to user")
 	}
 
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer s.rollbackReview(ctx, tx)
+	return s.applyReview(ctx, tx, card, rating, responseTimeMs, loc, nil)
+}
+
+// SyncReview returns the original receipt even when a later review has advanced the card.
+func (s *LearningService) SyncReview(ctx context.Context, user uuid.UUID, id int64, req dto.SyncReviewRequest, loc *time.Location) (*dto.ReviewReceipt, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer s.rollbackReview(ctx, tx)
+	card, err := repository.FindReviewCard(ctx, tx, user, id)
+	if err != nil {
+		return nil, err
+	}
+	receipt, err := repository.ReviewReceiptFor(ctx, tx, user, id, req)
+	if err != nil || receipt != nil {
+		return receipt, err
+	}
+	if card.TotalReviews != *req.ExpectedReviews {
+		return nil, repository.ErrReviewConflict
+	}
+	result, err := s.applyReview(ctx, tx, card, req.Rating, req.ResponseTimeMs, loc, &req)
+	if err != nil {
+		return nil, err
+	}
+	return &dto.ReviewReceipt{ReviewID: req.ReviewID, TotalReviews: card.TotalReviews, RepeatInSession: result.RepeatInSession}, nil
+}
+
+func (s *LearningService) rollbackReview(ctx context.Context, tx pgx.Tx) {
+	if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) && s.logger != nil {
+		s.logger.Warn("Failed to roll back review", zap.Error(err))
+	}
+}
+
+func (s *LearningService) applyReview(ctx context.Context, tx pgx.Tx, card *model.Dictionary, rating string, responseTimeMs int, loc *time.Location, req *dto.SyncReviewRequest) (*dto.ReviewResponseDto, error) {
 	stabilityBefore := card.Stability
 	difficultyBefore := card.EaseFactor
 	stateBefore := card.Status
@@ -218,11 +260,6 @@ func (s *LearningService) ReviewCardWithUserAndLocation(ctx context.Context, use
 		zap.Any("learningDue", card.LearningDue),
 		zap.Int("learningStep", card.LearningStep))
 
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx)
 
 	ratingInt := 3
 	if rating == "forgot" {
@@ -247,8 +284,6 @@ func (s *LearningService) ReviewCardWithUserAndLocation(ctx context.Context, use
 		return nil, err
 	}
 
-	ReviewsTotal.WithLabelValues(rating, card.Status).Inc()
-
 	event := dto.WordReviewedEvent{
 		UserID:		card.UserID,
 		CardID:		card.ID,
@@ -264,10 +299,16 @@ func (s *LearningService) ReviewCardWithUserAndLocation(ctx context.Context, use
 		return nil, err
 	}
 
+	if req != nil {
+		if err := repository.SaveReviewReceipt(ctx, tx, card.UserID, card.ID, *req, result.RepeatInSession); err != nil {
+			return nil, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 
+	ReviewsTotal.WithLabelValues(rating, card.Status).Inc()
 	s.InvalidateCache(ctx, card.UserID)
 
 	response := &dto.ReviewResponseDto{
@@ -418,24 +459,25 @@ func applyCardStateToDictionary(state *fsrs.CardState, d *model.Dictionary) {
 
 func (s *LearningService) mapCardToDto(dw *model.Dictionary) dto.DictionaryItemDto {
 	return dto.DictionaryItemDto{
-		ID:			dw.ID,
-		UserID:			dw.UserID,
-		HighlightedText:	dw.Word,
-		TranslatedText:		dw.Translation,
-		Transcription:		dw.Transcription,
-		Context:		dw.Context,
-		ResourceName:		dw.Source,
-		Status:			dw.Status,
-		NextRepetitionDate:	dw.NextRepetitionDate,
-		DifficultyScore:	dw.DifficultyScore,
-		Definition:		dw.Definition,
-		ImageUrl:		dw.ImageUrl,
-		IsLeech:		dw.IsLeech,
-		Stability:		dw.Stability,
-		Retrievability:		dw.Retrievability,
-		RollingRetention:	dw.RollingRetention,
-		CardType:		dw.CardType,
-		Note:			dw.Note,
+		TotalReviews:       dw.TotalReviews,
+		ID:                 dw.ID,
+		UserID:             dw.UserID,
+		HighlightedText:    dw.Word,
+		TranslatedText:     dw.Translation,
+		Transcription:      dw.Transcription,
+		Context:            dw.Context,
+		ResourceName:       dw.Source,
+		Status:             dw.Status,
+		NextRepetitionDate: dw.NextRepetitionDate,
+		DifficultyScore:    dw.DifficultyScore,
+		Definition:         dw.Definition,
+		ImageUrl:           dw.ImageUrl,
+		IsLeech:            dw.IsLeech,
+		Stability:          dw.Stability,
+		Retrievability:     dw.Retrievability,
+		RollingRetention:   dw.RollingRetention,
+		CardType:           dw.CardType,
+		Note:               dw.Note,
 	}
 }
 
@@ -472,4 +514,14 @@ func interleaveCards(cards []model.Dictionary) []model.Dictionary {
 		}
 	}
 	return cards
+}
+
+// ReviewRepeat returns the current card for a pending in-session repeat.
+func (s *LearningService) ReviewRepeat(ctx context.Context, user uuid.UUID, id int64, reviewID uuid.UUID) (*dto.DictionaryItemDto, error) {
+	card, err := s.repo.FindReviewRepeat(ctx, user, id, reviewID)
+	if err != nil {
+		return nil, err
+	}
+	item := s.mapCardToDto(card)
+	return &item, nil
 }

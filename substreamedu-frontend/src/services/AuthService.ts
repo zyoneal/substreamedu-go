@@ -21,10 +21,10 @@ const AuthService = {
         }
     },
 
-    async verify(email: string, otp: string): Promise<boolean> {
+    async verify(email: string, otp: string): Promise<boolean | { verified: boolean; userId?: string; isNewUser?: boolean; createdAt?: string }> {
         const response = await axiosService.post(urls.auth.verify, { email, otp });
 
-        const { userId, token, email: userEmail, role } = response.data
+        const { userId, token, email: userEmail, role, isNewUser, createdAt } = response.data;
 
         if (userId) {
             this.setUserId(userId);
@@ -39,7 +39,7 @@ const AuthService = {
             this.setAuthoritiesList([role]);
         }
         localStorage.setItem(constants.isLoggedIn, "true");
-        return true;
+        return { verified: true, userId, isNewUser: Boolean(isNewUser), createdAt };
     },
 
     setUserId(userId: string): void {

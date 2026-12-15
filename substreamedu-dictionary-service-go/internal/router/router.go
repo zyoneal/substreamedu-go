@@ -85,6 +85,8 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 				mutations.DELETE("/resources/:name", dh.DeleteResource)
 				mutations.POST("/srs/today/refresh", dh.RefreshSRS)
 				mutations.POST("/item/:id/review2", dh.ReviewCard)
+				mutations.POST("/item/:id/review-sync", dh.SyncReview)
+				mutations.GET("/item/:id/review-sync/:reviewId", dh.ReviewRepeat)
 				mutations.GET("/lessons/my", dh.GetMyLessons)
 				mutations.PATCH("/lessons/:id", dh.UpdateLessonPlan)
 				mutations.DELETE("/lessons/:id", dh.DeleteLessonPlan)

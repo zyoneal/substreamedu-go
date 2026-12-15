@@ -1,0 +1,3 @@
+ALTER TABLE sse_user
+    ADD COLUMN IF NOT EXISTS display_name VARCHAR(80),
+    ADD COLUMN IF NOT EXISTS avatar_url TEXT;

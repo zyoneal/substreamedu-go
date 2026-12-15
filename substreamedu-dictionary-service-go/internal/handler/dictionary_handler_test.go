@@ -181,7 +181,8 @@ func TestCheckLimit_PremiumAndIAMFailure(t *testing.T) {
 	defer iamFailServer.Close()
 
 	h := &DictionaryHandler{
-		iamClient: client.NewIAMClient(iamFailServer.URL, "", zap.NewNop()),
+		iamClient:          client.NewIAMClient(iamFailServer.URL, "", zap.NewNop()),
+		enforceUsageLimits: true,
 	}
 	userID := uuid.New()
 
@@ -204,5 +205,48 @@ func TestCheckLimit_PremiumAndIAMFailure(t *testing.T) {
 		allowed := h.checkLimit(c, userID, "translation")
 		assert.False(t, allowed)
 		assert.Equal(t, http.StatusServiceUnavailable, w.Code, "IAM failure must not return 403 Forbidden which triggers paywall modal")
+	})
+}
+
+func TestCheckLimit_FeatureFlag(t *testing.T) {
+	iamOverLimitServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"success":true,"data":{"isPremium":false,"translationCount":150,"savedWordsCount":80}}`))
+	}))
+	defer iamOverLimitServer.Close()
+
+	userID := uuid.New()
+
+	t.Run("ENFORCE_USAGE_LIMITS=false allows free user over quota during beta", func(t *testing.T) {
+		h := (&DictionaryHandler{
+			iamClient: client.NewIAMClient(iamOverLimitServer.URL, "", zap.NewNop()),
+		}).WithEnforceUsageLimits(false)
+
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/translation/prod", nil)
+
+		assert.True(t, h.checkLimit(c, userID, "translation"))
+		assert.True(t, h.checkLimit(c, userID, "save"))
+		assert.Equal(t, http.StatusOK, w.Code)
+	})
+
+	t.Run("ENFORCE_USAGE_LIMITS=true blocks free user over translation and save quotas with 403", func(t *testing.T) {
+		h := (&DictionaryHandler{
+			iamClient: client.NewIAMClient(iamOverLimitServer.URL, "", zap.NewNop()),
+		}).WithEnforceUsageLimits(true)
+
+		w1 := httptest.NewRecorder()
+		c1, _ := gin.CreateTestContext(w1)
+		c1.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/translation/prod", nil)
+		assert.False(t, h.checkLimit(c1, userID, "translation"))
+		assert.Equal(t, http.StatusForbidden, w1.Code)
+
+		w2 := httptest.NewRecorder()
+		c2, _ := gin.CreateTestContext(w2)
+		c2.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/add-word", nil)
+		assert.False(t, h.checkLimit(c2, userID, "save"))
+		assert.Equal(t, http.StatusForbidden, w2.Code)
 	})
 }

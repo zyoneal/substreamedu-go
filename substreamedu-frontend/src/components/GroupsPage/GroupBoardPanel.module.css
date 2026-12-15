@@ -101,7 +101,7 @@
 }
 
 .errorBox {
-    padding: var(--spacing-2xl);
+    padding: var(--spacing-xxl);
 }
 
 @media (max-width: 768px) {

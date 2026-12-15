@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { useIntl } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { buildFaqItems } from './homePageData';
@@ -25,7 +25,12 @@ export const HomeReviewsFaqSection: React.FC = () => {
         <div className={styles.container}>
           <div className={styles.faqGrid}>
             <div className={styles.faqHeaderCol}>
-              <h2 className={styles.sectionTitle}>Questions and answers</h2>
+              <h2 className={styles.sectionTitle}>
+                <FormattedMessage
+                  id="homePage.faq.sectionTitle"
+                  defaultMessage="Questions and answers"
+                />
+              </h2>
             </div>
 
             <div className={styles.faqList}>
@@ -78,9 +83,14 @@ export const HomeReviewsFaqSection: React.FC = () => {
       <section className={styles.ctaSection}>
         <div className={styles.container}>
           <div className={styles.ctaInner}>
-            <h2 className={styles.ctaTitle}>Learn English from the content you already enjoy.</h2>
+            <h2 className={styles.ctaTitle}>
+              <FormattedMessage
+                id="homePage.cta.title"
+                defaultMessage="Learn English from the content you already enjoy."
+              />
+            </h2>
             <Link to="/login" className={`${styles.btnPrimary} ${styles.ctaBtn}`}>
-              Start free
+              <FormattedMessage id="homePage.cta.button" defaultMessage="Start free" />
               <ArrowRight size={14} className={styles.btnIcon} aria-hidden="true" />
             </Link>
           </div>

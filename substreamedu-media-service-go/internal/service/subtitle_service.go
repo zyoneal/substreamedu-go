@@ -3,12 +3,16 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/redis/go-redis/v9"
+	"github.com/substreamedu/substreamedu-media-service/internal/client"
 	"github.com/substreamedu/substreamedu-media-service/internal/dto"
 	"github.com/substreamedu/substreamedu-media-service/internal/model"
 	"github.com/substreamedu/substreamedu-media-service/internal/parser"
@@ -16,6 +20,11 @@ import (
 	"github.com/substreamedu/substreamedu-media-service/internal/staticsubtitles"
 	"go.uber.org/zap"
 )
+
+var subtitleFetchTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+	Name: "substreamedu_subtitle_fetch_total",
+	Help: "Total YouTube subtitle fetch outcomes split by source (demo vs youtube) and status.",
+}, []string{"source", "status"})
 
 type TranscriptFetcher interface {
 	FetchTranscript(ctx context.Context, videoID string) ([]dto.SubtitleResponseDto, error)
@@ -170,26 +179,104 @@ func (s *SubtitleService) invalidateCache(ctx context.Context, userID uuid.UUID,
 	}
 }
 
-func (s *SubtitleService) GetSubtitlesForYoutubeVideo(ctx context.Context, videoID string) ([]dto.SubtitleResponseDto, error) {
+// GetSubtitlesForYoutubeVideoWithStatus fetches YouTube subtitles and explicitly
+// distinguishes ready cues, missing tracks, transient upstream errors, and processing errors.
+func (s *SubtitleService) GetSubtitlesForYoutubeVideoWithStatus(ctx context.Context, videoID string) *dto.YoutubeSubtitlesResult {
 	if preset, ok := staticsubtitles.Get(videoID); ok {
-		s.logger.Info("Using embedded preset subtitles for curated video", zap.String("videoId", videoID), zap.Int("count", len(preset)))
-		return preset, nil
+		subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceDemo, dto.SubtitleStatusReady).Inc()
+		if s.logger != nil {
+			s.logger.Info("Using embedded preset subtitles for curated video", zap.String("videoId", videoID), zap.Int("count", len(preset)))
+		}
+		return &dto.YoutubeSubtitlesResult{
+			Status:    dto.SubtitleStatusReady,
+			Source:    dto.SubtitleSourceDemo,
+			Subtitles: preset,
+		}
 	}
 
 	if s.transcriptFetcher == nil {
-		s.logger.Warn("Transcript fetcher not initialized", zap.String("videoId", videoID))
-		return []dto.SubtitleResponseDto{}, nil
+		subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceYouTube, dto.SubtitleStatusTransientError).Inc()
+		if s.logger != nil {
+			s.logger.Warn("Transcript fetcher not initialized", zap.String("videoId", videoID))
+		}
+		return &dto.YoutubeSubtitlesResult{
+			Status:    dto.SubtitleStatusTransientError,
+			Source:    dto.SubtitleSourceYouTube,
+			Message:   "Subtitle service is temporarily unavailable. Please try again.",
+			Subtitles: []dto.SubtitleResponseDto{},
+			Retryable: true,
+		}
 	}
 
 	result, err := s.transcriptFetcher.FetchTranscript(ctx, videoID)
 	if err != nil {
-		s.logger.Error("Failed to fetch YouTube transcript",
-			zap.String("videoId", videoID),
-			zap.Error(err))
-		return []dto.SubtitleResponseDto{}, nil
+		switch {
+		case errors.Is(err, client.ErrNoSubtitleTrack):
+			subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceYouTube, dto.SubtitleStatusNoTrack).Inc()
+			return &dto.YoutubeSubtitlesResult{
+				Status:    dto.SubtitleStatusNoTrack,
+				Source:    dto.SubtitleSourceYouTube,
+				Message:   "No subtitles found for this video.",
+				Subtitles: []dto.SubtitleResponseDto{},
+				Retryable: false,
+			}
+		case errors.Is(err, client.ErrSubtitleProcessing):
+			subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceYouTube, dto.SubtitleStatusProcessingError).Inc()
+			if s.logger != nil {
+				s.logger.Error("Failed to process YouTube transcript payload", zap.String("videoId", videoID), zap.Error(err))
+			}
+			return &dto.YoutubeSubtitlesResult{
+				Status:    dto.SubtitleStatusProcessingError,
+				Source:    dto.SubtitleSourceYouTube,
+				Message:   "Subtitles could not be processed for this video.",
+				Subtitles: []dto.SubtitleResponseDto{},
+				Retryable: false,
+			}
+		default:
+			subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceYouTube, dto.SubtitleStatusTransientError).Inc()
+			if s.logger != nil {
+				s.logger.Error("Transient failure fetching YouTube transcript", zap.String("videoId", videoID), zap.Error(err))
+			}
+			return &dto.YoutubeSubtitlesResult{
+				Status:    dto.SubtitleStatusTransientError,
+				Source:    dto.SubtitleSourceYouTube,
+				Message:   "Temporarily unable to load subtitles. Please try again.",
+				Subtitles: []dto.SubtitleResponseDto{},
+				Retryable: true,
+			}
+		}
 	}
 
-	return result, nil
+	if len(result) == 0 {
+		subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceYouTube, dto.SubtitleStatusNoTrack).Inc()
+		return &dto.YoutubeSubtitlesResult{
+			Status:    dto.SubtitleStatusNoTrack,
+			Source:    dto.SubtitleSourceYouTube,
+			Message:   "No subtitles found for this video.",
+			Subtitles: []dto.SubtitleResponseDto{},
+			Retryable: false,
+		}
+	}
+
+	subtitleFetchTotal.WithLabelValues(dto.SubtitleSourceYouTube, dto.SubtitleStatusReady).Inc()
+	return &dto.YoutubeSubtitlesResult{
+		Status:    dto.SubtitleStatusReady,
+		Source:    dto.SubtitleSourceYouTube,
+		Subtitles: result,
+	}
+}
+
+// GetSubtitlesForYoutubeVideo returns YouTube subtitle cues or a typed fetch/processing error.
+func (s *SubtitleService) GetSubtitlesForYoutubeVideo(ctx context.Context, videoID string) ([]dto.SubtitleResponseDto, error) {
+	res := s.GetSubtitlesForYoutubeVideoWithStatus(ctx, videoID)
+	switch res.Status {
+	case dto.SubtitleStatusTransientError:
+		return nil, client.ErrSubtitleTransient
+	case dto.SubtitleStatusProcessingError:
+		return nil, client.ErrSubtitleProcessing
+	default:
+		return res.Subtitles, nil
+	}
 }
 
 func (s *SubtitleService) CountUploadedSubtitles(ctx context.Context, userID uuid.UUID) (int, error) {

@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -75,6 +76,44 @@ func NewYouTubeTranscriptClient(logger *zap.Logger) *YouTubeTranscriptClient {
 
 var ytVideoIDRegex = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_-]{10}$`)
 
+var (
+	// ErrNoSubtitleTrack indicates the video has no caption tracks available.
+	ErrNoSubtitleTrack = errors.New("no subtitle tracks available for this video")
+	// ErrSubtitleTransient indicates a temporary upstream, network, timeout, or rate-limit failure.
+	ErrSubtitleTransient = errors.New("temporary failure fetching subtitles")
+	// ErrSubtitleProcessing indicates caption data was returned in an unreadable or corrupt format.
+	ErrSubtitleProcessing = errors.New("failed to parse subtitle payload")
+)
+
+func classifyStrategyErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, ErrNoSubtitleTrack) || errors.Is(err, ErrSubtitleTransient) || errors.Is(err, ErrSubtitleProcessing) {
+		return err
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return fmt.Errorf("%w: %v", ErrSubtitleTransient, err)
+	}
+	msg := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(msg, "no caption tracks"),
+		strings.Contains(msg, "no captions"),
+		strings.Contains(msg, "subtitles are disabled"),
+		strings.Contains(msg, "no subtitles found"),
+		strings.Contains(msg, "no transcript"):
+		return fmt.Errorf("%w: %v", ErrNoSubtitleTrack, err)
+	case strings.Contains(msg, "unmarshal"),
+		strings.Contains(msg, "decode"),
+		strings.Contains(msg, "xml"),
+		strings.Contains(msg, "parse"),
+		strings.Contains(msg, "syntax"):
+		return fmt.Errorf("%w: %v", ErrSubtitleProcessing, err)
+	default:
+		return fmt.Errorf("%w: %v", ErrSubtitleTransient, err)
+	}
+}
+
 func (c *YouTubeTranscriptClient) FetchTranscript(ctx context.Context, videoID string) ([]dto.SubtitleResponseDto, error) {
 	if !ytVideoIDRegex.MatchString(videoID) {
 		return nil, fmt.Errorf("invalid video ID: %s", videoID)
@@ -87,6 +126,26 @@ func (c *YouTubeTranscriptClient) FetchTranscript(ctx context.Context, videoID s
 		return cached, nil
 	}
 
+	var sawTransient, sawProcessing, sawNoTrack error
+
+	recordErr := func(err error) {
+		classified := classifyStrategyErr(err)
+		switch {
+		case errors.Is(classified, ErrSubtitleTransient):
+			if sawTransient == nil {
+				sawTransient = classified
+			}
+		case errors.Is(classified, ErrSubtitleProcessing):
+			if sawProcessing == nil {
+				sawProcessing = classified
+			}
+		case errors.Is(classified, ErrNoSubtitleTrack):
+			if sawNoTrack == nil {
+				sawNoTrack = classified
+			}
+		}
+	}
+
 	c.logger.Debug("Attempting Strategy A: InnerTube API", zap.String("videoId", videoID))
 	result, err := c.fetchFromInnerTube(ctx, videoID)
 	if err == nil && len(result) > 0 {
@@ -94,13 +153,16 @@ func (c *YouTubeTranscriptClient) FetchTranscript(ctx context.Context, videoID s
 		c.cache.set(videoID, result, 1*time.Hour)
 		return result, nil
 	}
-	c.logger.Warn("Strategy A (InnerTube) failed", zap.String("videoId", videoID), zap.Error(err))
+	if err != nil {
+		recordErr(err)
+		c.logger.Warn("Strategy A (InnerTube) failed", zap.String("videoId", videoID), zap.Error(err))
+	}
 
 	select {
 	case c.ytDlpSemaphore <- struct{}{}:
 	case <-ctx.Done():
 		c.logger.Warn("yt-dlp semaphore acquire cancelled", zap.String("videoId", videoID))
-		return nil, ctx.Err()
+		return nil, fmt.Errorf("%w: %v", ErrSubtitleTransient, ctx.Err())
 	}
 	c.logger.Info("Attempting Strategy B: yt-dlp", zap.String("videoId", videoID))
 	result, err = c.fetchViaYtDlp(ctx, videoID)
@@ -110,7 +172,10 @@ func (c *YouTubeTranscriptClient) FetchTranscript(ctx context.Context, videoID s
 		c.cache.set(videoID, result, 1*time.Hour)
 		return result, nil
 	}
-	c.logger.Warn("Strategy B failed", zap.String("videoId", videoID), zap.Error(err))
+	if err != nil {
+		recordErr(err)
+		c.logger.Warn("Strategy B failed", zap.String("videoId", videoID), zap.Error(err))
+	}
 
 	c.logger.Info("Attempting Strategy C: Scraper Fallback", zap.String("videoId", videoID))
 	result, err = c.fetchFromYouTube(ctx, videoID)
@@ -119,7 +184,10 @@ func (c *YouTubeTranscriptClient) FetchTranscript(ctx context.Context, videoID s
 		c.cache.set(videoID, result, 1*time.Hour)
 		return result, nil
 	}
-	c.logger.Warn("Strategy C failed", zap.String("videoId", videoID), zap.Error(err))
+	if err != nil {
+		recordErr(err)
+		c.logger.Warn("Strategy C failed", zap.String("videoId", videoID), zap.Error(err))
+	}
 
 	c.logger.Info("Attempting Strategy D: Invidious Fallback", zap.String("videoId", videoID))
 	result, err = c.fetchFromInvidious(ctx, videoID)
@@ -128,9 +196,21 @@ func (c *YouTubeTranscriptClient) FetchTranscript(ctx context.Context, videoID s
 		c.cache.set(videoID, result, 1*time.Hour)
 		return result, nil
 	}
+	if err != nil {
+		recordErr(err)
+	}
 
 	c.logger.Error("All transcript strategies failed", zap.String("videoId", videoID), zap.Error(err))
-	return []dto.SubtitleResponseDto{}, nil
+	if sawTransient != nil {
+		return nil, sawTransient
+	}
+	if sawProcessing != nil {
+		return nil, sawProcessing
+	}
+	if sawNoTrack != nil {
+		return nil, sawNoTrack
+	}
+	return nil, ErrNoSubtitleTrack
 }
 
 type innerTubeRequest struct {

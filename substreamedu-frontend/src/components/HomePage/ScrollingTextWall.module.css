@@ -1,5 +1,0 @@
-/* Decorative scrolling ghost text wall disabled per DESIGN.md §7 & §10 */
-.wall {
-  display: none;
-  pointer-events: none;
-}

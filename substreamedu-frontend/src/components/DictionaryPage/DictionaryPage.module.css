@@ -211,10 +211,11 @@
     color: var(--color-mute);
 }
 
+.dictionarySearch:focus,
 .dictionarySearch:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
     border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-hairline);
 }
 
 .searchClearBtn {
@@ -1074,11 +1075,13 @@
     resize: vertical;
 }
 
+.modalInput:focus,
 .modalInput:focus-visible,
+.importTextarea:focus,
 .importTextarea:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
     border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-hairline);
 }
 
 .modalCancelBtn,

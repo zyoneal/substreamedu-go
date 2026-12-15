@@ -1,5 +1,7 @@
+import { persistentVideoUrl } from '../utils/videoTimestampUtils';
 import { AuthService } from './AuthService';
 import { getGuestTranslationLimit } from '../constants/limits';
+import { isUsageLimitsEnabled } from '../constants/featureFlags';
 
 const GUEST_TRANSLATION_COUNT_KEY = 'substreamedu_guest_translation_count';
 export const GUEST_MAX_TRANSLATIONS = getGuestTranslationLimit();
@@ -33,11 +35,17 @@ export const GuestLimitService = {
   },
 
   getRemaining: (): number => {
+    if (!isUsageLimitsEnabled()) {
+      return Number.MAX_SAFE_INTEGER;
+    }
     const count = GuestLimitService.getCount();
     return Math.max(0, getGuestTranslationLimit() - count);
   },
 
   hasReachedLimit: (): boolean => {
+    if (!isUsageLimitsEnabled()) {
+      return false;
+    }
     return GuestLimitService.getCount() >= getGuestTranslationLimit();
   },
 
@@ -52,6 +60,10 @@ export const GuestLimitService = {
   },
 
   checkGuestTranslationAllowed: (): boolean => {
+    // If usage limits feature flag is disabled (open beta), allow unlimited translations
+    if (!isUsageLimitsEnabled()) {
+      return true;
+    }
     // If user is logged in, guest limit does not apply
     if (AuthService.getUserEmail()) {
       return true;
@@ -85,7 +97,19 @@ export const GuestLimitService = {
   getPendingSaveWord: (): PendingSaveWord | null => {
     try {
       const data = localStorage.getItem(PENDING_SAVE_WORD_KEY);
-      return data ? JSON.parse(data) : null;
+      if (!data) return null;
+      const draft: PendingSaveWord = JSON.parse(data);
+      // Older clients copied the last video into drafts from unrelated pages.
+      const path = draft.returnUrl?.split(/[?#]/)[0];
+      const fromOtherPage = path && path !== '/' &&
+        !['/videos', '/movies', '/demo', '/youtube-demo'].includes(path);
+      const time = draft.timecode;
+      return {
+        ...draft,
+        videoUrl: fromOtherPage ? undefined : persistentVideoUrl(draft.videoUrl),
+        timecode: !fromOtherPage && typeof time === 'number' && Number.isFinite(time) && time >= 0
+          ? time : undefined,
+      };
     } catch {
       return null;
     }

@@ -1,13 +1,9 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
-// Mock direct ESM icon imports for Jest
-jest.mock('lucide-react/dist/esm/icons/x', () => (props: any) => <span data-testid="icon-x" {...props} />);
-
-jest.mock('./pixzen/ManifestoReveal', () => ({ text }: { text: string }) => <p>{text}</p>);
 
 import HomePage from './HomePage';
 
@@ -33,10 +29,7 @@ jest.mock('../SEO/SEO', () => ({
   SEO: () => <div data-testid="mock-seo" />
 }));
 
-// Mock ScrollingTextWall to avoid canvas/animation overhead
-jest.mock('./ScrollingTextWall', () => () => <div data-testid="mock-scrolling-text-wall" />);
-
-describe('HomePage Demo Modal', () => {
+describe('HomePage', () => {
   const renderHomePage = () => {
     return render(
       <IntlProvider locale="en" messages={{}}>
@@ -51,15 +44,9 @@ describe('HomePage Demo Modal', () => {
     renderHomePage();
     const heading = screen.getByRole('heading', {
       level: 1,
-      name: 'Learn English from movies, music, and books.',
+      name: 'Learn English from content you love.',
     });
     expect(heading).toBeInTheDocument();
-  });
-
-  it('renders Watch demo button on hero section', () => {
-    renderHomePage();
-    const demoBtn = screen.getByRole('button', { name: /watch demo/i });
-    expect(demoBtn).toBeInTheDocument();
   });
 
   it('renders Try with a YouTube video button leading to /youtube-demo?onboarding=true', () => {
@@ -67,153 +54,29 @@ describe('HomePage Demo Modal', () => {
     const tryBtn = screen.getByRole('link', { name: /try with a youtube video/i });
     expect(tryBtn).toBeInTheDocument();
     expect(tryBtn).toHaveAttribute('href', '/youtube-demo?onboarding=true');
+    expect(screen.queryByRole('button', { name: /watch demo/i })).not.toBeInTheDocument();
   });
 
-  it('opens demo modal when Watch demo is clicked and can be closed via close button', async () => {
+  it('renders vertical promo walkthrough hero with interactive chapter controls', () => {
     renderHomePage();
-    const demoBtn = screen.getByRole('button', { name: /watch demo/i });
+    const promoHero = screen.getByTestId('home-promo-section');
+    expect(promoHero).toBeInTheDocument();
 
-    // Click Watch demo
+    const video = within(promoHero).getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe('/promo_en.mp4');
+
+    const smartPlayerBtn = within(promoHero).getByRole('button', { name: /Smart Listening Controls/i });
     act(() => {
-      fireEvent.click(demoBtn);
+      fireEvent.click(smartPlayerBtn);
     });
-
-    // Close button should be accessible and present in the DOM
-    const closeBtn = screen.getByRole('button', { name: /close modal/i });
-    expect(closeBtn).toBeInTheDocument();
-
-    // Video should be present with movies_example.mp4
-    const video = document.querySelector('video');
-    expect(video).toBeInTheDocument();
-    const source = video?.querySelector('source');
-    expect(source?.getAttribute('src')).toBe('/movies_example.mp4');
-
-    // Start free CTA link should be present in modal footer
-    const modalCtaLinks = screen.getAllByRole('link', { name: /start free/i });
-    expect(modalCtaLinks.length).toBeGreaterThanOrEqual(1);
-    const modalCta = modalCtaLinks[modalCtaLinks.length - 1];
-    expect(modalCta).toHaveAttribute('href', '/login');
-
-    // Click close button
-    act(() => {
-      fireEvent.click(closeBtn);
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /video walkthrough/i })).not.toBeInTheDocument();
-    });
+    expect(video.currentTime).toBeGreaterThan(7);
   });
 
-  it('renders interactive demo dock with all 3 instant sandbox options without requiring signup', () => {
+  it('reserves space for the portrait promo before the video loads', () => {
     renderHomePage();
-    const demoDock = screen.getByTestId('hero-demo-dock');
-    expect(demoDock).toBeInTheDocument();
-
-    const movieDemoLink = within(demoDock).getByRole('link', { name: /movie player/i });
-    expect(movieDemoLink).toBeInTheDocument();
-    expect(movieDemoLink).toHaveAttribute('href', '/youtube-demo');
-
-    const songDemoLink = within(demoDock).getByRole('link', { name: /synced lyrics/i });
-    expect(songDemoLink).toBeInTheDocument();
-    expect(songDemoLink).toHaveAttribute('href', '/songs-demo');
-
-    const textDemoLink = within(demoDock).getByRole('link', { name: /ai stories/i });
-    expect(textDemoLink).toBeInTheDocument();
-    expect(textDemoLink).toHaveAttribute('href', '/texts-demo');
-
-    expect(within(demoDock).queryByRole('link', { name: /graded books/i })).not.toBeInTheDocument();
-  });
-
-  it('toggles Grammar Spotlight badge, 3x repeat state, and keyboard subtitle reveal in HeroCinemaPlayer', () => {
-    renderHomePage();
-    const heroPlayer = screen.getByTestId('hero-cinema-player');
-
-    // Grammar Spotlight button toggles grammar badge
-    const grammarBtn = within(heroPlayer).getByRole('button', { name: /grammar in this video/i });
-    expect(grammarBtn).toHaveAttribute('aria-pressed', 'false');
-    act(() => {
-      fireEvent.click(grammarBtn);
-    });
-    expect(grammarBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(within(heroPlayer).getByText(/idiom \/ phrase/i)).toBeInTheDocument();
-
-    // 3x Repeat pill toggles active state
-    const repeatBtn = within(heroPlayer).getByRole('button', { name: /3x repeat current subtitle/i });
-    expect(repeatBtn).toHaveAttribute('aria-pressed', 'false');
-    act(() => {
-      fireEvent.click(repeatBtn);
-    });
-    expect(repeatBtn).toHaveAttribute('aria-pressed', 'true');
-
-    // Keyboard accessibility on blurred subtitle line
-    const subtitleLine = within(heroPlayer).getByRole('button', { name: /hey relax/i });
-    act(() => {
-      fireEvent.keyDown(subtitleLine, { key: 'Enter' });
-    });
-    expect(within(heroPlayer).getByRole('button', { name: /^blur subtitles$/i })).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('renders interactive HeroCinemaPlayer with subtitle blur and contextual translation card', () => {
-    renderHomePage();
-    const heroPlayer = screen.getByTestId('hero-cinema-player');
-    expect(heroPlayer).toBeInTheDocument();
-
-    // Verify real player quick action controls (Blur pill & Repeat pill)
-    expect(within(heroPlayer).getByRole('button', { name: /blur subtitles \(active\)/i })).toBeInTheDocument();
-    expect(within(heroPlayer).getByRole('button', { name: /3x repeat current subtitle/i })).toBeInTheDocument();
-
-    // Verify initial scene (Interstellar) and that highlightWord stays unblurred while context is blurred
-    expect(within(heroPlayer).getAllByText(/interstellar/i).length).toBeGreaterThanOrEqual(1);
-    expect(within(heroPlayer).getAllByText(/no problem/i).length).toBeGreaterThanOrEqual(1);
-    const subtitleLine = within(heroPlayer).getByRole('button', { name: /hey relax/i });
-    expect(within(subtitleLine).getByText(/Hey relax/i).className).toMatch(/blurredContext/);
-    expect(within(subtitleLine).getByText('no problem').className).toMatch(/selectionHighlight/);
-    expect(within(subtitleLine).getByText('no problem').className).not.toMatch(/blurredContext/);
-
-    // Verify subtitle reveal toggle
-    const blurButton = within(heroPlayer).getByRole('button', { name: /blur subtitles \(active\)/i });
-    expect(blurButton).toBeInTheDocument();
-    act(() => {
-      fireEvent.click(blurButton);
-    });
-    expect(within(heroPlayer).getByRole('button', { name: /^blur subtitles$/i })).toHaveAttribute('aria-pressed', 'false');
-
-    // Verify contextual translation popover and save button
-    const saveBtn = within(heroPlayer).getByRole('button', { name: /save word to dictionary/i });
-    expect(saveBtn).toBeInTheDocument();
-    act(() => {
-      fireEvent.click(saveBtn);
-    });
-    expect(within(heroPlayer).getByRole('button', { name: /saved to dictionary/i })).toBeInTheDocument();
-
-    // Verify spring pagination dots switch to Slide 2 (FSRS Flashcard Review)
-    const reviewDot = within(heroPlayer).getByRole('tab', { name: /review as fsrs flashcard/i });
-    act(() => {
-      fireEvent.click(reviewDot);
-    });
-    expect(reviewDot).toHaveAttribute('aria-selected', 'true');
-
-    const revealBtn = within(heroPlayer).getByRole('button', { name: /tap to reveal translation/i });
-    act(() => {
-      fireEvent.click(revealBtn);
-    });
-    const goodBtn = within(heroPlayer).getByRole('button', { name: /good/i });
-    act(() => {
-      fireEvent.click(goodBtn);
-    });
-    expect(within(heroPlayer).getByText(/scheduled in 3 days/i)).toBeInTheDocument();
-  });
-
-  it('locks mobile hero headline to a consistent 2-line height to prevent layout jump', () => {
-    const homeCss = fs.readFileSync(path.join(__dirname, 'HomePage.module.css'), 'utf8');
-    const pixzenCss = fs.readFileSync(path.join(__dirname, 'pixzen', 'pixzen.module.css'), 'utf8');
-
-    const mobileHeroBlock = homeCss.slice(homeCss.indexOf('@media (max-width: 768px)'));
-    expect(mobileHeroBlock).toMatch(/\.heroTitle\s*\{[^}]*min-height:\s*2\.3em/);
-
-    const mobilePixzenBlock = pixzenCss.slice(pixzenCss.indexOf('@media (max-width: 768px)'));
-    expect(mobilePixzenBlock).toMatch(/\.headlineCycler\s*\{[^}]*min-height:\s*2\.3em/);
-    expect(mobilePixzenBlock).toMatch(/\.headlineItem\s*\{[^}]*max-width:\s*9\.5em/);
+    const video = screen.getByLabelText(/25-second product promo video/i);
+    expect(video.parentElement).toHaveClass('videoViewport');
+    const css = fs.readFileSync(path.join(__dirname, 'HomePromoSection.module.css'), 'utf8');
+    expect(css).toMatch(/\.videoViewport\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*16/);
   });
 });
-

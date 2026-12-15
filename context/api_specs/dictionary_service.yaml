@@ -108,6 +108,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/SRSStats'
 
+  /item/{id}/review-sync/{reviewId}:
+    get:
+      summary: Restore a current in-session repeat after interruption
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: reviewId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Daily card matching the latest repeat receipt for this account
+        '204':
+          description: No current repeat
+        '503':
+          description: Retry later
+
+  /item/{id}/review-sync:
+    post:
+      summary: Confirm one flashcard answer or replay its original receipt
+      description: Use totalReviews from the daily card. Keep reviewId and the payload unchanged on retries. The first successful delivery sets the scheduling day.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reviewId, expectedReviews, rating, responseTimeMs]
+              properties:
+                reviewId: { type: string, format: uuid }
+                expectedReviews: { type: integer, minimum: 0, maximum: 2147483646 }
+                rating: { type: string, enum: [forgot, remember] }
+                responseTimeMs: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        '200':
+          description: Committed receipt retained until card deletion
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reviewId, totalReviews, repeatInSession]
+                properties:
+                  reviewId: { type: string, format: uuid }
+                  totalReviews: { type: integer }
+                  repeatInSession: { type: boolean }
+        '400':
+          description: Invalid operation
+        '401':
+          description: Sign-in required
+        '409':
+          description: review_conflict for unavailable card, stale count or changed payload
+        '503':
+          description: Retry the same operation
+
   /item/{id}/review2:
     post:
       summary: Submit Flashcard Review Rating
@@ -239,24 +299,34 @@ paths:
   /lessons/generate:
     post:
       summary: Generate Interactive Teacher Lesson Plan
-      description: Generates vocabulary, authentic transcript grammar gap-fill exercises, comprehension questions, and speaking prompts via stratified full-video subtitle sampling.
+      description: Generates transcript-grounded vocabulary, grammar gap-fill exercises, comprehension questions, and speaking prompts. Every scene quote carries a verified cue_ref and source_type ("transcript_quote" vs "teaching_example"); insufficient subtitles return an explicit partial draft with draft_status.incomplete_sections and suggested_action.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [subtitles]
               properties:
-                videoTitle:
+                title:
+                  type: string
+                language:
+                  type: string
+                target_level:
                   type: string
                 subtitles:
                   type: array
                   items:
-                    type: string
+                    type: object
+                    properties:
+                      start:
+                        type: number
+                      end:
+                        type: number
+                      text:
+                        type: string
       responses:
         '200':
-          description: Generated lesson worksheet payload
+          description: Generated lesson worksheet payload with cue_ref grounding and draft_status metadata
 
   /practice/evaluate-sentence:
     post:

@@ -14,8 +14,19 @@ jest.mock('../../services/UserService', () => ({
 }));
 
 describe('SubscribePage', () => {
+    const originalPricing = process.env.REACT_APP_ENABLE_PRICING;
+
     beforeEach(() => {
         jest.clearAllMocks();
+        process.env.REACT_APP_ENABLE_PRICING = 'true';
+    });
+
+    afterEach(() => {
+        if (originalPricing === undefined) {
+            delete process.env.REACT_APP_ENABLE_PRICING;
+        } else {
+            process.env.REACT_APP_ENABLE_PRICING = originalPricing;
+        }
     });
 
     const renderPage = (isLoggedIn = true) =>

@@ -2,14 +2,21 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage } from 'react-intl';
 import { Check, ArrowRight, CreditCard, GraduationCap } from 'lucide-react';
+import { isPricingEnabled } from '../../constants/featureFlags';
 import styles from './HomePage.module.css';
 
 export const HomePricingSection: React.FC = () => {
+  if (!isPricingEnabled()) {
+    return null;
+  }
+
   return (
     <section className={styles.pricingSection}>
       <div className={styles.container}>
         <div className={styles.pricingSectionHeader}>
-          <h2 className={styles.sectionTitle}>Plans</h2>
+          <h2 className={styles.sectionTitle}>
+            <FormattedMessage id="homePage.pricing.sectionTitle" defaultMessage="Plans" />
+          </h2>
         </div>
 
         <div className={styles.pricingGrid}>
@@ -41,7 +48,7 @@ export const HomePricingSection: React.FC = () => {
                 <Check size={13} className={styles.pricingCheck} aria-hidden="true" />
                 <FormattedMessage
                   id="homePage.pricing.free.feature3"
-                  defaultMessage="Google Translate (no context)"
+                  defaultMessage="Contextual AI translation"
                 />
               </li>
             </ul>

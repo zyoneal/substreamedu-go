@@ -130,9 +130,9 @@ letter-spacing: 0.14em;
     padding: 0;
 }
 
+.topicInput:focus,
 .topicInput:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
 }
 
 .topicInput::placeholder {
@@ -315,6 +315,11 @@ letter-spacing: 0.14em;
     flex-direction: column;
     justify-content: space-between;
     box-sizing: border-box;
+    transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.editorCard:focus-within {
+    border-color: var(--color-hairline-strong);
 }
 
 .textInputContainer {
@@ -346,9 +351,9 @@ letter-spacing: 0.14em;
     box-sizing: border-box;
 }
 
+.textInput:focus,
 .textInput:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
 }
 
 .textInput:empty:before {

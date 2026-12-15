@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef, useState, useMemo, useCallback } 
 import YouTube, { YouTubePlayer } from 'react-youtube';
 import { DictionaryService } from '../../services/DictionaryService';
 import { GroupService } from '../../services/GroupService';
+import { YouTubeService, extractRawYouTubeId } from '../../services/YouTubeService';
 import { AuthService } from '../../services/AuthService';
 import { VideoPlayerModals } from './components/VideoPlayerModals';
 import { SubtitleSelectionBar } from './components/SubtitleSelectionBar';
@@ -15,6 +16,7 @@ import { useVideoDimensions } from './hooks/useVideoDimensions';
 import { DEFAULT_VERTICAL_OVERHEAD, SUBTITLE_BAR_VERTICAL_OVERHEAD } from './utils/videoDimensionUtils';
 import { useVideoPlayer } from './hooks/useVideoPlayer';
 import { useWordTooltip } from './hooks/useWordTooltip';
+import { useEnglishLexicon } from '../../utils/englishLexicon';
 import { useVideoOnboarding } from './hooks/useVideoOnboarding';
 import { useVideoModalsState } from './hooks/useVideoModalsState';
 import { useVideoSubtitles } from './hooks/useVideoSubtitles';
@@ -192,6 +194,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         subtitlesForVideo,
         setSubtitlesForVideo,
         currentSubtitle,
+        currentCueStartMs,
         selectedSubtitle,
         setSelectedSubtitle,
         fileName,
@@ -206,6 +209,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         effectiveBlur,
         effectiveDelay,
         isYoutubeSubsLoading,
+        youtubeSubsStatus,
+        youtubeSubsMessage,
+        retryYoutubeSubtitles,
         sanitizeSubtitles,
         getResourceName,
         handleSubtitleClick,
@@ -253,6 +259,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     // 6. Word Tooltip DOM hover hook
     const { tooltipState } = useWordTooltip();
+    const lexiconReady = useEnglishLexicon();
 
     // 7. Video Dimensions hook
     const { playerWidth, toggleMaxFit, handleVideoMetadataWithAspect } = useVideoDimensions({
@@ -304,7 +311,18 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             mutate: async (data: SaveWordData) => {
                 setIsSavingToGroup(true);
                 try {
-                    const cleanTitle = (data.resourceName || '').replace(/^yt:/, '').trim() || 'Video Lesson Words';
+                    const playerTitle =
+                        typeof (youtubePlayerRef.current as any)?.getVideoData === 'function'
+                            ? ((youtubePlayerRef.current as any).getVideoData()?.title || '').trim()
+                            : '';
+                    const candidateTitle =
+                        playerTitle ||
+                        (videoFileName && !extractRawYouTubeId(videoFileName) ? videoFileName.trim() : '') ||
+                        (data.resourceName || '').trim();
+                    const resolvedTitle = candidateTitle
+                        ? await YouTubeService.resolveTitleIfYouTubeId(candidateTitle)
+                        : '';
+                    const cleanTitle = resolvedTitle.replace(/^yt:/, '').trim() || 'Video Lesson Words';
                     const result = await GroupService.addWordToGroup(targetGroupId, {
                         wordSetTitle: cleanTitle,
                         text: data.highlightedText,
@@ -363,6 +381,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         saveToDict,
         isSaving,
     } = useSubtitleTranslation({
+        videoUrl,
+        currentCueStartMs,
         currentSubtitle,
         subtitlesForVideo,
         fluentLanguage,
@@ -540,7 +560,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 undefined,
                 onboardingUnderlineWords
             ),
-        [currentSubtitle, highlightedWords, onboardingUnderlineWords]
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [currentSubtitle, highlightedWords, onboardingUnderlineWords, lexiconReady]
     );
 
     return (
@@ -817,6 +838,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 currentSubtitle={currentSubtitle}
                                 isLoadingSubtitles={isYoutubeSubsLoading || isSearchingSubtitles}
                                 hasNoSubtitlesForVideo={Boolean(videoId && (!subtitlesForVideo || subtitlesForVideo.length === 0))}
+                                subtitleLoadStatus={videoId ? youtubeSubsStatus : undefined}
+                                subtitleLoadMessage={videoId ? youtubeSubsMessage : undefined}
+                                onRetrySubtitles={videoId ? retryYoutubeSubtitles : undefined}
+                                onUploadSubtitles={() => subtitleInputRef.current?.click()}
                                 activeGrammarPoint={activeGrammarPoint}
                                 blurSubtitles={effectiveBlur}
                                 isMobile={isMobile}

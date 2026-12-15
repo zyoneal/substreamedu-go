@@ -370,15 +370,36 @@ func (h *MediaHandler) GetSubtitlesForYoutubeVideo(c *gin.Context) {
 		h.respondError(c, http.StatusBadRequest, "invalid videoId format: must be 11-character YouTube video ID")
 		return
 	}
-	res, err := h.subtitleService.GetSubtitlesForYoutubeVideo(c.Request.Context(), videoID)
-	if err != nil {
-		h.respondError(c, http.StatusInternalServerError, err.Error())
-		return
+	res := h.subtitleService.GetSubtitlesForYoutubeVideoWithStatus(c.Request.Context(), videoID)
+	c.Header("X-Subtitle-Status", res.Status)
+	c.Header("X-Subtitle-Source", res.Source)
+
+	switch res.Status {
+	case dto.SubtitleStatusTransientError:
+		retryable := true
+		c.JSON(http.StatusServiceUnavailable, dto.ApiResponse{
+			Success:   false,
+			Code:      dto.SubtitleCodeTransientError,
+			Retryable: &retryable,
+			Message:   res.Message,
+			Timestamp: time.Now(),
+		})
+	case dto.SubtitleStatusProcessingError:
+		retryable := false
+		c.JSON(http.StatusUnprocessableEntity, dto.ApiResponse{
+			Success:   false,
+			Code:      dto.SubtitleCodeProcessingError,
+			Retryable: &retryable,
+			Message:   res.Message,
+			Timestamp: time.Now(),
+		})
+	default:
+		subs := res.Subtitles
+		if subs == nil {
+			subs = []dto.SubtitleResponseDto{}
+		}
+		h.respondSuccess(c, subs)
 	}
-	if res == nil {
-		res = []dto.SubtitleResponseDto{}
-	}
-	h.respondSuccess(c, res)
 }
 
 func (h *MediaHandler) SearchExternalSubtitles(c *gin.Context) {

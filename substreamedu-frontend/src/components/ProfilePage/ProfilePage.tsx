@@ -4,10 +4,12 @@ import { useIntl } from 'react-intl';
 import {
     AlertCircle,
     ArrowUpRight,
+    Camera,
     CheckCircle2,
     Globe,
     LogOut,
     MessageCircle,
+    Pencil,
     Send,
     Lightbulb,
     Tag,
@@ -22,6 +24,7 @@ import { GroupService, LearningGroup } from '../../services/GroupService';
 import { userService } from '../../services/UserService';
 import { RegionService } from '../../services/RegionService';
 import { UserDto } from '../../interfaces/response/UserDto';
+import { UpdateProfileDto } from '../../interfaces/request/UpdateUserDto';
 import { FREE_SAVED_WORDS_LIMIT, FREE_TRANSLATION_LIMIT } from '../../constants/limits';
 import { SUPPORTED_LANGUAGES } from '../../constants/languageConfig';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
@@ -44,14 +47,11 @@ import {
     Skeleton,
 } from '../ui';
 import type { LoadingButtonState } from '../ui/LoadingToSuccessButton';
+import EditProfileModal from './EditProfileModal';
+import { getProfileInitial } from './avatarUtils';
 import styles from './ProfilePage.module.css';
 
 const TELEGRAM_SUPPORT_URL = 'https://t.me/substreamEdu';
-
-const getEmailInitial = (email?: string): string => {
-    const trimmed = (email || '').trim();
-    return trimmed ? trimmed[0].toUpperCase() : 'U';
-};
 
 const getMeterToneClass = (count: number, limit: number): string => {
     if (count >= limit) return styles.meterDanger;
@@ -75,6 +75,8 @@ const ProfilePage: React.FC = () => {
     const [groupJoinLoading, setGroupJoinLoading] = useState<boolean>(false);
     const [groupJoinError, setGroupJoinError] = useState<string | null>(null);
     const [myGroups, setMyGroups] = useState<LearningGroup[]>([]);
+    const [isEditProfileOpen, setIsEditProfileOpen] = useState<boolean>(false);
+    const [avatarBroken, setAvatarBroken] = useState<boolean>(false);
     const isTeacherAnywhere = myGroups.some((g) => g.myRole === 'teacher');
 
     const { promoCode, setPromoCode, status: promoStatus, message: promoMessage, applyPromo, resetStatus } = usePromo();
@@ -86,6 +88,7 @@ const ProfilePage: React.FC = () => {
             const response = await userService.getCabinetInfo();
             const cabinetUser = response.data;
             setUser(cabinetUser);
+            setAvatarBroken(false);
 
             if (cabinetUser?.isPremium) {
                 try {
@@ -142,6 +145,12 @@ const ProfilePage: React.FC = () => {
         e.preventDefault();
         applyPromo();
     };
+
+    const handleSaveProfile = useCallback(async (payload: UpdateProfileDto) => {
+        const response = await userService.updateProfile(payload);
+        setUser(response.data);
+        setAvatarBroken(false);
+    }, []);
 
     const handleQuickJoinGroup = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -213,12 +222,33 @@ const ProfilePage: React.FC = () => {
                         <Card>
                             <CardContent className={styles.accountCardContent}>
                                 <div className={styles.accountIdentity}>
-                                    <div className={styles.avatar} aria-hidden="true">
-                                        {getEmailInitial(user.email)}
-                                    </div>
+                                    <button
+                                        type="button"
+                                        className={styles.avatarButton}
+                                        onClick={() => setIsEditProfileOpen(true)}
+                                        aria-label="Edit profile photo and name"
+                                    >
+                                        {user.avatarUrl && !avatarBroken ? (
+                                            <img
+                                                src={user.avatarUrl}
+                                                alt=""
+                                                className={styles.avatarImage}
+                                                onError={() => setAvatarBroken(true)}
+                                            />
+                                        ) : (
+                                            <span aria-hidden="true">
+                                                {getProfileInitial(user.displayName, user.email)}
+                                            </span>
+                                        )}
+                                        <span className={styles.avatarEditBadge} aria-hidden="true">
+                                            <Camera size={11} strokeWidth={2} />
+                                        </span>
+                                    </button>
                                     <div className={styles.accountMeta}>
                                         <div className={styles.emailRow}>
-                                            <span className={styles.emailText}>{user.email}</span>
+                                            <span className={styles.emailText}>
+                                                {user.displayName || user.email}
+                                            </span>
                                             <Badge variant={isPremium ? 'accent' : 'default'}>
                                                 {isPremium ? 'Premium' : 'Free plan'}
                                             </Badge>
@@ -232,6 +262,14 @@ const ProfilePage: React.FC = () => {
                                 </div>
 
                                 <div className={styles.accountActions}>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={() => setIsEditProfileOpen(true)}
+                                    >
+                                        <Pencil size={15} strokeWidth={1.75} aria-hidden="true" />
+                                        Edit profile
+                                    </Button>
                                     {isPremium ? (
                                         <Button variant="secondary" asChild>
                                             <Link to="/subscribe">View plans</Link>
@@ -535,6 +573,14 @@ const ProfilePage: React.FC = () => {
                     </div>
                 )}
             </div>
+            {user && (
+                <EditProfileModal
+                    isOpen={isEditProfileOpen}
+                    user={user}
+                    onClose={() => setIsEditProfileOpen(false)}
+                    onSave={handleSaveProfile}
+                />
+            )}
         </div>
     );
 };

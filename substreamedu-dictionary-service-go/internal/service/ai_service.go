@@ -1354,6 +1354,10 @@ Rules:
 		Temperature: 0.4,
 	}
 
+	if len(req.Subtitles) == 0 && strings.TrimSpace(req.Transcript) == "" {
+		return s.generateAlgorithmicLessonPlan(req), nil
+	}
+
 	respStr, err := s.callWithFallback(ctx, dsReq)
 	if err == nil {
 		clean := strings.TrimSpace(respStr)
@@ -1364,21 +1368,28 @@ Rules:
 		}
 
 		var plan dto.LessonPlan
-		if unmarshalErr := json.Unmarshal([]byte(clean), &plan); unmarshalErr == nil && len(plan.Vocabulary) > 0 {
+		if unmarshalErr := json.Unmarshal([]byte(clean), &plan); unmarshalErr == nil {
 			if plan.Level == "" {
 				plan.Level = level
 			}
 			plan.Title = SanitizeLessonTitle(plan.Title)
 			if plan.Title == "Video English Immersion Lesson" && req.Title != "" {
-				plan.Title = req.Title
+				plan.Title = SanitizeLessonTitle(req.Title)
 			}
-			for i := range plan.ComprehensionQuestions {
-				if plan.ComprehensionQuestions[i].CorrectIndex < 0 || plan.ComprehensionQuestions[i].CorrectIndex >= len(plan.ComprehensionQuestions[i].Options) {
-					plan.ComprehensionQuestions[i].CorrectIndex = 0
+
+			grounded := GroundLessonPlan(&plan, req.Subtitles, "ai")
+			// If subtitles have real material but AI hallucinated all vocabulary, fall back to grounded extraction.
+			if len(req.Subtitles) > 0 && len(grounded.Vocabulary) == 0 {
+				fallback := s.generateAlgorithmicLessonPlan(req)
+				if len(fallback.Vocabulary) > 0 || len(fallback.GrammarFocus) > 0 || len(fallback.ComprehensionQuestions) > 0 {
+					if fallback.DraftStatus != nil && grounded.DraftStatus != nil {
+						fallback.DraftStatus.DroppedUnverified += grounded.DraftStatus.DroppedUnverified
+					}
+					return fallback, nil
 				}
 			}
-			return &plan, nil
-		} else if unmarshalErr != nil && s.logger != nil {
+			return grounded, nil
+		} else if s.logger != nil {
 			s.logger.Warn("Failed to unmarshal AI lesson plan JSON, falling back to transcript-grounded generator", zap.Error(unmarshalErr))
 		}
 	} else if s.logger != nil {

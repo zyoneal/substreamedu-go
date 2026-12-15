@@ -84,16 +84,9 @@ const CustomGoogleButton: React.FC = () => {
                 AuthService.setAuthoritiesList([role]);
             }
 
-            AnalyticsService.identify(userId, { email, role, createdAt });
-            const wasRegistered = localStorage.getItem(`substreamedu_registered_${userId}`) === 'true';
-            if (isNewUser || !wasRegistered) {
-                AnalyticsService.trackSignup('google', email);
-                localStorage.setItem(`substreamedu_registered_${userId}`, 'true');
-                if (createdAt) {
-                    localStorage.setItem(`substreamedu_signup_date_${userId}`, createdAt);
-                }
-            } else {
-                AnalyticsService.checkAndTrackReturnD2(userId, createdAt);
+            AnalyticsService.identify(userId, { role, createdAt });
+            if (isNewUser) {
+                AnalyticsService.trackSignup('google');
             }
 
             setIsLoggedIn(true);
@@ -243,15 +236,11 @@ const LoginPage: React.FC = () => {
         try {
             const verifyResult = await AuthService.verify(email, otp);
             if (verifyResult) {
-                const userId = AuthService.getUserId() || '';
-                AnalyticsService.identify(userId, { email });
-                const wasRegistered = localStorage.getItem(`substreamedu_registered_${userId}`) === 'true';
-                if (!wasRegistered) {
-                    AnalyticsService.trackSignup('otp', email);
-                    localStorage.setItem(`substreamedu_registered_${userId}`, 'true');
-                    localStorage.setItem(`substreamedu_signup_date_${userId}`, new Date().toISOString());
-                } else {
-                    AnalyticsService.checkAndTrackReturnD2(userId);
+                const userId = (typeof verifyResult === 'object' ? verifyResult.userId : undefined) || AuthService.getUserId() || '';
+                const isNewUser = typeof verifyResult === 'object' ? Boolean(verifyResult.isNewUser) : false;
+                AnalyticsService.identify(userId);
+                if (isNewUser) {
+                    AnalyticsService.trackSignup('otp');
                 }
 
                 setOtpVerified(true);

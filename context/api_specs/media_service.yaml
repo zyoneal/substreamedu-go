@@ -60,6 +60,25 @@ paths:
         '200':
           description: Subtitle track payload with cues and timestamps
 
+  /subtitles/youtube/{videoId}:
+    get:
+      summary: Get Subtitles for YouTube Video
+      description: Returns subtitle cues for curated demos or arbitrary YouTube videos with explicit X-Subtitle-Status (ready, no_track, transient_error, processing_error) and X-Subtitle-Source (demo, youtube) headers.
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9_][a-zA-Z0-9_-]{10}$'
+      responses:
+        '200':
+          description: Ready subtitle cues (X-Subtitle-Status=ready) or confirmed absence of tracks (X-Subtitle-Status=no_track, data=[])
+        '422':
+          description: Subtitle payload could not be parsed/processed (code=SUBTITLES_PROCESSING_ERROR)
+        '503':
+          description: Temporary upstream/extractor outage; safe to retry (code=SUBTITLES_TRANSIENT_ERROR, retryable=true)
+
   /subtitles/upload:
     post:
       summary: Upload Custom Subtitle File

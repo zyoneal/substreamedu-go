@@ -46,3 +46,29 @@ export const buildVideoJumpUrl = (
 
     return null;
 };
+
+/** Only persist addresses that can be reopened outside the original browser tab. */
+export function persistentVideoUrl(value?: string): string | undefined {
+    if (!value) return undefined;
+    try {
+        const url = new URL(value);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return undefined;
+        // Drive playback uses an API URL. Store the file reference without its query credentials.
+        const driveFile = url.hostname === 'www.googleapis.com' && url.pathname.match(/^\/drive\/v3\/files\/([\w-]+)$/);
+        if (driveFile) return 'https://drive.google.com/uc?export=download&id=' + driveFile[1];
+        return value.trim();
+    } catch {
+        return undefined;
+    }
+}
+
+export function videoSeconds(value?: number): number | undefined {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : undefined;
+}
+
+export function videoJumpTime(videoUrl: string): number | undefined {
+    const params = new URLSearchParams(window.location.search);
+    if ((params.get('v') || params.get('videoUrl')) !== videoUrl) return undefined;
+    const time = params.get('t');
+    return time?.trim() ? videoSeconds(Number(time)) : undefined;
+}

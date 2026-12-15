@@ -316,9 +316,9 @@ padding: 4px 14px;
     height: 100%;
 }
 
+.promoInput:focus,
 .promoInput:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
 }
 
 .promoInput::placeholder {

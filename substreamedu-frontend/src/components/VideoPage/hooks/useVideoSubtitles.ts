@@ -52,13 +52,15 @@ export const useVideoSubtitles = ({
     const [fileName, setFileName] = useState<string>('');
     const [videoFileName, setVideoFileName] = useState<string>('');
     const [selectedSubtitle, setSelectedSubtitle] = useState<string | null>(null);
-    const [currentSubtitle, setCurrentSubtitle] = useState<string | null>(null);
+    const [currentCue, setCurrentCue] = useState<Subtitle | null>(null);
     const [delay, setDelay] = useState<number>(0);
     const [showSubtitles, setShowSubtitles] = useState(true);
     const [blurSubtitles, setBlurSubtitles] = useState<boolean>(() => !isOnboardingMode);
     const effectiveBlur = blurSubtitles;
     const effectiveDelay = delay;
     const [isYoutubeSubsLoading, setIsYoutubeSubsLoading] = useState(false);
+    const [youtubeSubsStatus, setYoutubeSubsStatus] = useState<'idle' | 'loading' | 'ready' | 'no_track' | 'transient_error' | 'processing_error'>('idle');
+    const [youtubeSubsMessage, setYoutubeSubsMessage] = useState<string | null>(null);
     const subtitleInputRef = useRef<HTMLInputElement>(null);
 
     const handleDelayChange = useCallback((newDelay: number) => {
@@ -162,31 +164,63 @@ export const useVideoSubtitles = ({
         }
     }, [videoUrl, videoId]);
 
-    // Auto-fetch YouTube subtitles
-    useEffect(() => {
-        const fetchYoutubeSubtitles = async (id: string) => {
-            try {
-                setIsYoutubeSubsLoading(true);
-                const data = await SubtitleService.fetchSubtitlesForYoutube(id);
-                const sanitized = sanitizeSubtitles(data);
+    const loadYoutubeSubtitles = useCallback(async (id: string) => {
+        try {
+            setIsYoutubeSubsLoading(true);
+            setYoutubeSubsStatus('loading');
+            setYoutubeSubsMessage(null);
+
+            const res = typeof SubtitleService.fetchSubtitlesForYoutubeWithStatus === 'function'
+                ? await SubtitleService.fetchSubtitlesForYoutubeWithStatus(id)
+                : await SubtitleService.fetchSubtitlesForYoutube(id).then((cues) => ({
+                    status: (Array.isArray(cues) && cues.length > 0 ? 'ready' : 'no_track') as 'ready' | 'no_track',
+                    source: 'youtube' as const,
+                    subtitles: cues,
+                    retryable: false,
+                    message: undefined,
+                }));
+
+            if (res.status === 'ready') {
+                const sanitized = sanitizeSubtitles(res.subtitles);
                 setSubtitlesForVideo(sanitized);
-                sessionStorage.setItem('videoSubtitles', JSON.stringify(sanitized || data));
-                if (Array.isArray(data) && data.length > 0) {
-                    setFileName((data[0] as any).name || id);
-                    sessionStorage.setItem('subtitleName', (data[0] as any).name || id);
+                setYoutubeSubsStatus('ready');
+                setYoutubeSubsMessage(null);
+                sessionStorage.setItem('videoSubtitles', JSON.stringify(sanitized || res.subtitles));
+                if (Array.isArray(res.subtitles) && res.subtitles.length > 0) {
+                    setFileName((res.subtitles[0] as any).name || id);
+                    sessionStorage.setItem('subtitleName', (res.subtitles[0] as any).name || id);
                 }
                 await fetchDictionaryItemsForCards(`yt:${id}`);
                 if (onSubtitleSelect) {
                     onSubtitleSelect();
                 }
-            } catch (error) {
-                debugError('Error loading YouTube subtitles:', error);
-                showNotification('Failed to load YouTube subtitles.');
-            } finally {
-                setIsYoutubeSubsLoading(false);
+            } else {
+                setSubtitlesForVideo([]);
+                setYoutubeSubsStatus(res.status);
+                setYoutubeSubsMessage(res.message || null);
+                if (res.status === 'transient_error' || res.status === 'processing_error') {
+                    showNotification(res.message || 'Failed to load YouTube subtitles.');
+                }
             }
-        };
+        } catch (error) {
+            debugError('Error loading YouTube subtitles:', error);
+            setSubtitlesForVideo([]);
+            setYoutubeSubsStatus('transient_error');
+            setYoutubeSubsMessage('Temporarily unable to load subtitles. Please try again.');
+            showNotification('Failed to load YouTube subtitles.');
+        } finally {
+            setIsYoutubeSubsLoading(false);
+        }
+    }, [sanitizeSubtitles, fetchDictionaryItemsForCards, onSubtitleSelect, showNotification]);
 
+    const retryYoutubeSubtitles = useCallback(() => {
+        if (videoId && !isYoutubeSubsLoading) {
+            void loadYoutubeSubtitles(videoId);
+        }
+    }, [videoId, isYoutubeSubsLoading, loadYoutubeSubtitles]);
+
+    // Auto-fetch YouTube subtitles
+    useEffect(() => {
         if (videoId) {
             const storedSubs = sessionStorage.getItem('videoSubtitles');
             const storedSubtitleName = sessionStorage.getItem('subtitleName');
@@ -196,21 +230,22 @@ export const useVideoSubtitles = ({
 
             if (storedSubs && storedSubtitleName && isSameVideo) {
                 const data = JSON.parse(storedSubs);
-                setSubtitlesForVideo(sanitizeSubtitles(data));
-
                 if (Array.isArray(data) && data.length > 0) {
+                    setSubtitlesForVideo(sanitizeSubtitles(data));
+                    setYoutubeSubsStatus('ready');
+                    setYoutubeSubsMessage(null);
                     setFileName((data[0] as any).name || videoId);
                     if (typeof window !== 'undefined' && window.URL && typeof window.URL.createObjectURL === 'function') {
                         setSelectedSubtitle(URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'text/vtt' })));
                     }
-                }
 
-                if (onSubtitleSelect) {
-                    onSubtitleSelect();
+                    if (onSubtitleSelect) {
+                        onSubtitleSelect();
+                    }
+                    return;
                 }
-            } else {
-                fetchYoutubeSubtitles(videoId);
             }
+            void loadYoutubeSubtitles(videoId);
         } else {
             const storedSubtitleName = sessionStorage.getItem('subtitleName');
             if (storedSubtitleName) {
@@ -271,7 +306,7 @@ export const useVideoSubtitles = ({
             const subtitle = subtitlesForVideo.find(
                 (sub) => delayedTime >= sub.startTimeMs && delayedTime <= sub.endTimeMs
             );
-            setCurrentSubtitle(subtitle ? subtitle.text : null);
+            setCurrentCue(subtitle ?? null);
         }
     }, [videoId, youtubePlayerRef, videoRef, subtitlesForVideo, effectiveDelay]);
 
@@ -293,8 +328,8 @@ export const useVideoSubtitles = ({
     return {
         subtitlesForVideo,
         setSubtitlesForVideo,
-        currentSubtitle,
-        setCurrentSubtitle,
+        currentSubtitle: currentCue?.text ?? null,
+        currentCueStartMs: currentCue?.startTimeMs,
         selectedSubtitle,
         setSelectedSubtitle,
         fileName,
@@ -311,6 +346,9 @@ export const useVideoSubtitles = ({
         effectiveBlur,
         effectiveDelay,
         isYoutubeSubsLoading,
+        youtubeSubsStatus,
+        youtubeSubsMessage,
+        retryYoutubeSubtitles,
         sanitizeSubtitles,
         getResourceName,
         handleSubtitleClick,

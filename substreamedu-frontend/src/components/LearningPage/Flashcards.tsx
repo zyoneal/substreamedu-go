@@ -60,7 +60,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         completionStage,
         filters,
         hasActiveFilters,
-        isCardInFlight,
+        sync,
         handleRating,
         handleBatchRating,
         revealNext,
@@ -77,12 +77,12 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     // 2. Keyboard Navigation Hook (disabled during sentence composition so typing never triggers card hotkeys)
     useFlashcardsKeyboard({
-        enabled: studyMode === 'swipe' && !loading && !showCheckpoint && completionStage === 'learning',
+        enabled: sync.status === 'idle' && studyMode === 'swipe' && !loading && !showCheckpoint && completionStage === 'learning',
         currentIndex,
         totalCards: reviewWords.length,
         revealLevel,
         currentCard: currentWord,
-        isInFlight: currentWord ? isCardInFlight(currentWord.id) : false,
+        isInFlight: sync.status !== 'idle',
         onPrevCard: prevCard,
         onNextCard: nextCard,
         onRevealNext: revealNext,
@@ -256,14 +256,33 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         window.open(youglishURL, '_blank');
     };
 
-    if (loading) {
+    if (loading || sync.status !== 'idle') {
+        const messages = {
+            idle: 'Loading...',
+            sending: 'Saving your answer…',
+            offline: 'Offline. Your answer is saved on this device. We’ll retry when you reconnect.',
+            error: 'Could not confirm your answer. Retry to continue.',
+            storage: 'Cannot access saved answers. Keep this tab open, allow browser storage or free up space, then retry.',
+            conflict: 'A card changed or was removed. The outdated answer was not applied.',
+            reload: 'The account or card data changed. Reload to start a fresh session.',
+        };
+        const state = loading && sync.status === 'sending' ? 'idle' : sync.status;
+        const action = state === 'conflict' ? 'Dismiss outdated answer and refresh' :
+            state === 'reload' ? 'Reload' : 'Retry';
         return (
             <div className={styles.pageContainer}>
                 <div className={styles.ambientGlow} />
                 <div className={`${styles.ambientGlow} ${styles.ambientGlowSecond}`} />
                 <div className={styles.content}>
                     <div className={styles.loadingContainer}>
-                        <div className={styles.loadingText}>Loading...</div>
+                        <div role="status" className={styles.loadingText}>
+                            {intl.formatMessage({ id: 'review.sync.' + state, defaultMessage: messages[state] })}
+                        </div>
+                        {state !== 'idle' && state !== 'sending' && (
+                            <button type="button" className={styles.primaryButton} onClick={sync.resume}>
+                                {intl.formatMessage({ id: 'review.sync.action.' + state, defaultMessage: action })}
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -272,7 +291,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     const progressPercent = sessionTotal > 0 ? Math.min(100, (goodIds.size / sessionTotal) * 100) : 0;
     const upcomingCount = Math.min(2, Math.max(0, reviewWords.length - currentIndex - 1));
-    const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1 && !isCardInFlight(currentWord.id));
+    const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1);
     const currentPair = selectCardPair(reviewWords, currentIndex);
 
     const studyModeOptions: { value: StudyMode; label: string }[] = [

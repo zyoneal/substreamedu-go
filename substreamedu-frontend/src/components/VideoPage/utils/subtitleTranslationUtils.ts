@@ -6,13 +6,16 @@ import { SelectionPosition } from '../types';
  */
 export const getExtendedSubtitleContext = (
     subtitlesForVideo: Array<{ text: string; [key: string]: any }> | null,
-    currentSubtitle: string | null
+    currentSubtitle: string | null,
+    cueStartMs?: number
 ): string => {
     if (!Array.isArray(subtitlesForVideo) || !currentSubtitle) {
         return cleanSubtitleSelection(currentSubtitle || '');
     }
 
-    const currentIndex = subtitlesForVideo.findIndex(sub => sub.text === currentSubtitle);
+    const currentIndex = subtitlesForVideo.findIndex(sub =>
+        sub.text === currentSubtitle && (cueStartMs === undefined || sub.startTimeMs === cueStartMs)
+    );
     if (currentIndex === -1) {
         return cleanSubtitleSelection(currentSubtitle);
     }
@@ -36,14 +39,15 @@ export const getExtendedSubtitleContext = (
 export const findSentenceForSubtitle = (
     selected: string | null,
     currentSubtitle: string | null,
-    subtitlesForVideo: Array<{ text: string; [key: string]: any }> | null
+    subtitlesForVideo: Array<{ text: string; [key: string]: any }> | null,
+    cueStartMs?: number
 ): string | null => {
     if (!selected || !currentSubtitle) {
         return null;
     }
 
     try {
-        const fullExtendedContext = getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle);
+        const fullExtendedContext = getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle, cueStartMs);
         const cleanedContext = cleanSubtitleSelection(fullExtendedContext);
         const escapedSelection = selected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

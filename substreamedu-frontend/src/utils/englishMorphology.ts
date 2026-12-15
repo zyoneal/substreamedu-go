@@ -14,6 +14,13 @@
  * - Inflected phrasal verbs and noun phrases (stem from -> stemmed from, give up -> gave up, side effect -> side effects)
  */
 
+import {
+    CLOSED_CLASS_WORDS,
+    isEnglishLexiconLoaded,
+    lookupLexiconForms,
+    lookupLexiconLemmas,
+} from './englishLexicon';
+
 export interface MatchResult {
     found: boolean;
     isValid?: boolean;
@@ -428,6 +435,7 @@ function isSingleSyllableCvc(base: string): boolean {
  */
 function isFormOfBase(candidate: string, base: string, allowDerivational: boolean): boolean {
     if (candidate === base) return true;
+    if (CLOSED_CLASS_WORDS.has(base) || CLOSED_CLASS_WORDS.has(candidate)) return false;
     if (FALSE_COGNATE_PAIRS.has(`${base}:${candidate}`)) return false;
 
     // 1. Irregular paradigms (works even for 2-letter words like go -> went, do -> did, be -> was)
@@ -445,8 +453,15 @@ function isFormOfBase(candidate: string, base: string, allowDerivational: boolea
     if (candidate.startsWith(base)) {
         const suffix = candidate.slice(base.length);
         if (REGULAR_CONSONANT_INITIAL_INFLECTIONS.has(suffix)) return true;
-        if (!singleSyllableCvc && REGULAR_VOWEL_INITIAL_INFLECTIONS.has(suffix)) return true;
-        if (base.endsWith('e') && SILENT_E_DIRECT_SUFFIXES.has(suffix)) return true;
+        if (base.endsWith('e')) {
+            // Words ending in -e take -d/-r/-rs/-st (never -ed/-er/-ers/-est like she + er -> sheer).
+            // Only -ee/-ye/-oe keep the final 'e' before -ing/-ings (seeing, agreeing, dyeing, canoeing).
+            if (SILENT_E_DIRECT_SUFFIXES.has(suffix)) return true;
+            const keepEBeforeIng = base.endsWith('ee') || base.endsWith('ye') || base.endsWith('oe');
+            if (keepEBeforeIng && (suffix === 'ing' || suffix === 'ings')) return true;
+        } else if (!singleSyllableCvc && REGULAR_VOWEL_INITIAL_INFLECTIONS.has(suffix)) {
+            return true;
+        }
         if (allowDerivational) {
             if (DERIVATIONAL_SUFFIXES_MIN3.has(suffix)) return true;
             if (base.length >= 4 && DERIVATIONAL_SUFFIXES_MIN4.has(suffix)) return true;
@@ -541,8 +556,66 @@ function isFormOfBase(candidate: string, base: string, allowDerivational: boolea
 }
 
 /**
+ * Returns canonical lemma(s) for a word using the loaded lexicon and irregular paradigms.
+ * Closed-class function words and non-ASCII words always return only themselves.
+ */
+export function getCanonicalLemmas(rawWord: string): readonly string[] {
+    const word = stripPossessive(rawWord.trim().toLowerCase());
+    if (!word) return [];
+    if (!ASCII_WORD_RE.test(word) || CLOSED_CLASS_WORDS.has(word)) {
+        return [word];
+    }
+
+    const lemmas: string[] = [];
+    const lexLemmas = lookupLexiconLemmas(word);
+    if (lexLemmas) {
+        for (let i = 0; i < lexLemmas.length; i++) {
+            if (!lemmas.includes(lexLemmas[i])) {
+                lemmas.push(lexLemmas[i]);
+            }
+        }
+    }
+
+    const irregularBases = IRREGULAR_TO_BASES.get(word);
+    if (irregularBases) {
+        irregularBases.forEach((base) => {
+            if (!lemmas.includes(base)) {
+                lemmas.push(base);
+            }
+        });
+    }
+
+    if (BASE_TO_IRREGULARS.has(word) && !lemmas.includes(word)) {
+        lemmas.unshift(word);
+    }
+
+    return lemmas.length > 0 ? lemmas : [word];
+}
+
+function matchesIrregularParadigm(candidate: string, saved: string): boolean {
+    const savedIrregulars = BASE_TO_IRREGULARS.get(saved);
+    if (savedIrregulars && savedIrregulars.has(candidate)) return true;
+
+    const candIrregulars = BASE_TO_IRREGULARS.get(candidate);
+    if (candIrregulars && candIrregulars.has(saved)) return true;
+
+    const savedBases = IRREGULAR_TO_BASES.get(saved);
+    if (savedBases) {
+        const basesList = Array.from(savedBases);
+        for (let i = 0; i < basesList.length; i++) {
+            const base = basesList[i];
+            if (candidate === base) return true;
+            const siblings = BASE_TO_IRREGULARS.get(base);
+            if (siblings && siblings.has(candidate)) return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Returns true if a subtitle/text word token matches a saved dictionary word,
- * taking English inflectional and derivational morphology into account.
+ * using lexicon-backed canonical lemmatization with OOV morphological fallback.
  */
 export function matchesEnglishWord(
     candidateRaw: string,
@@ -566,19 +639,48 @@ export function matchesEnglishWord(
         return false;
     }
 
-    // Forward match: saved is base form, candidate is inflected form (strictly inflectional by default
-    // so derivational forms with different meanings like dispose -> disposition do not false-match)
-    if (isFormOfBase(candidate, saved, allowDerivational)) {
+    // Closed-class function words (she, the, her, for, one, etc.): exact/possessive match only
+    if (CLOSED_CLASS_WORDS.has(candidate) || CLOSED_CLASS_WORDS.has(saved)) {
+        return false;
+    }
+
+    // 1. Curated irregular paradigms (always checked first, works even before lexicon loads)
+    if (matchesIrregularParadigm(candidate, saved)) {
         return true;
     }
 
-    // Reverse match (strictly inflectional): saved is an inflected form (e.g. "stemmed" or "went"),
-    // candidate is the base form (e.g. "stem" or "go")
-    if (isFormOfBase(saved, candidate, false)) {
+    // 2. Lexicon-backed canonical lemma intersection (precision-first primary engine)
+    let candidateInLexicon = false;
+    let savedInLexicon = false;
+    if (!allowDerivational && isEnglishLexiconLoaded()) {
+        const candidateLemmas = lookupLexiconLemmas(candidate);
+        const savedLemmas = lookupLexiconLemmas(saved);
+        candidateInLexicon = candidateLemmas !== null;
+        savedInLexicon = savedLemmas !== null;
+
+        if (candidateInLexicon && savedInLexicon) {
+            for (let i = 0; i < candidateLemmas!.length; i++) {
+                if (savedLemmas!.includes(candidateLemmas![i])) {
+                    return true;
+                }
+            }
+            // Both words are known English vocabulary with disjoint lemmas -> reject without heuristic fallback
+            return false;
+        }
+    }
+
+    // 3. OOV / pre-load / derivational heuristic fallback
+    // A known lexicon word cannot be reverse-derived as an inflection of an OOV word (e.g. "need" vs OOV "nee"),
+    // whereas an OOV word CAN be a regular inflection of a known word (e.g. OOV "birthmarks" of known "birthmark").
+    if (!candidateInLexicon && isFormOfBase(candidate, saved, allowDerivational)) {
         return true;
     }
 
-    // Sibling irregular match: e.g. saved "went", subtitle has "gone" (both share base "go")
+    if (!savedInLexicon && isFormOfBase(saved, candidate, false)) {
+        return true;
+    }
+
+    // Sibling irregular + regular inflection match (e.g. saved "went", candidate "going")
     const savedBases = IRREGULAR_TO_BASES.get(saved);
     if (savedBases) {
         const basesList = Array.from(savedBases);
@@ -763,6 +865,9 @@ interface IndexedPhraseEntry {
 }
 
 export interface DictionaryMatchIndex {
+    exactWordMap: Map<string, DictionaryHighlightEntry>;
+    lemmaWordMap: Map<string, DictionaryHighlightEntry[]>;
+    oovSingleWordBuckets: Map<string, DictionaryHighlightEntry[]>;
     singleWordBuckets: Map<string, DictionaryHighlightEntry[]>;
     phraseBuckets: Map<string, IndexedPhraseEntry[]>;
     singleWordCache: Map<string, DictionaryHighlightEntry | null>;
@@ -794,17 +899,37 @@ function getFirstCharBucketsForWord(word: string): Set<string> {
         });
     }
 
+    if (isEnglishLexiconLoaded() && !CLOSED_CLASS_WORDS.has(lower)) {
+        const lexLemmas = lookupLexiconLemmas(lower);
+        if (lexLemmas) {
+            for (let i = 0; i < lexLemmas.length; i++) {
+                const lemma = lexLemmas[i];
+                if (lemma) chars.add(lemma[0]);
+                const forms = lookupLexiconForms(lemma);
+                if (forms) {
+                    for (let j = 0; j < forms.length; j++) {
+                        if (forms[j]) chars.add(forms[j][0]);
+                    }
+                }
+            }
+        }
+    }
+
     return chars;
 }
 
 /**
- * Pre-indexes dictionary entries by first-character buckets (including irregular paradigms)
- * and maintains a per-token match cache so highlighting thousands of subtitle lines against
- * thousands of dictionary words runs in O(total_tokens) instead of O(lines * dictionary_size).
+ * Pre-indexes dictionary entries by exact surface form and canonical lemma (O(1) lookup),
+ * with OOV/pre-load fallback buckets and per-token memoization so highlighting thousands of
+ * subtitle lines against thousands of dictionary words runs in O(total_tokens).
  */
 export function buildDictionaryMatchIndex(entries: DictionaryHighlightEntry[]): DictionaryMatchIndex {
+    const exactWordMap = new Map<string, DictionaryHighlightEntry>();
+    const lemmaWordMap = new Map<string, DictionaryHighlightEntry[]>();
+    const oovSingleWordBuckets = new Map<string, DictionaryHighlightEntry[]>();
     const singleWordBuckets = new Map<string, DictionaryHighlightEntry[]>();
     const phraseBuckets = new Map<string, IndexedPhraseEntry[]>();
+    const lexiconReady = isEnglishLexiconLoaded();
 
     const sorted = [...entries]
         .filter((e) => e.term && e.term.trim().length > 0)
@@ -817,6 +942,39 @@ export function buildDictionaryMatchIndex(entries: DictionaryHighlightEntry[]): 
 
         if (phraseTokens.length === 1) {
             const word = phraseTokens[0].text;
+            const normalized = stripPossessive(word.toLowerCase());
+            const wordEntry: DictionaryHighlightEntry = { term: word, translation: entry.translation };
+
+            if (normalized && !exactWordMap.has(normalized)) {
+                exactWordMap.set(normalized, wordEntry);
+            }
+
+            if (normalized && ASCII_WORD_RE.test(normalized) && !CLOSED_CLASS_WORDS.has(normalized)) {
+                const lemmas = getCanonicalLemmas(normalized);
+                for (let i = 0; i < lemmas.length; i++) {
+                    const lemma = lemmas[i];
+                    let list = lemmaWordMap.get(lemma);
+                    if (!list) {
+                        list = [];
+                        lemmaWordMap.set(lemma, list);
+                    }
+                    list.push(wordEntry);
+                }
+
+                const isInLexicon = lexiconReady && lookupLexiconLemmas(normalized) !== null;
+                if (!isInLexicon) {
+                    const buckets = getFirstCharBucketsForWord(word);
+                    buckets.forEach((ch) => {
+                        let list = oovSingleWordBuckets.get(ch);
+                        if (!list) {
+                            list = [];
+                            oovSingleWordBuckets.set(ch, list);
+                        }
+                        list.push(wordEntry);
+                    });
+                }
+            }
+
             const buckets = getFirstCharBucketsForWord(word);
             buckets.forEach((ch) => {
                 let list = singleWordBuckets.get(ch);
@@ -824,7 +982,7 @@ export function buildDictionaryMatchIndex(entries: DictionaryHighlightEntry[]): 
                     list = [];
                     singleWordBuckets.set(ch, list);
                 }
-                list.push({ term: word, translation: entry.translation });
+                list.push(wordEntry);
             });
         } else {
             const firstWord = phraseTokens[0].text;
@@ -842,6 +1000,9 @@ export function buildDictionaryMatchIndex(entries: DictionaryHighlightEntry[]): 
     }
 
     return {
+        exactWordMap,
+        lemmaWordMap,
+        oovSingleWordBuckets,
         singleWordBuckets,
         phraseBuckets,
         singleWordCache: new Map<string, DictionaryHighlightEntry | null>(),
@@ -910,24 +1071,55 @@ export function findAllDictionaryMatches(text: string, index: DictionaryMatchInd
         }
     }
 
-    // 2. Single words with per-token memoization
-    if (index.singleWordBuckets.size > 0) {
+    // 2. Single words with O(1) exact/lemma lookup + per-token memoization
+    if (index.exactWordMap.size > 0 || index.singleWordBuckets.size > 0) {
+        const lexiconReady = isEnglishLexiconLoaded();
+
         for (const token of tokens) {
             const lower = token.text.toLowerCase();
             let matchedEntry = index.singleWordCache.get(lower);
 
             if (matchedEntry === undefined) {
                 matchedEntry = null;
-                const ch = lower[0];
-                const bucket = ch ? index.singleWordBuckets.get(ch) : undefined;
-                if (bucket) {
-                    for (const candidate of bucket) {
-                        if (matchesEnglishWord(token.text, candidate.term)) {
-                            matchedEntry = candidate;
-                            break;
+                const stripped = stripPossessive(lower);
+
+                // 2a. Exact surface match (O(1), highest priority — also handles closed-class & non-ASCII)
+                const exact = index.exactWordMap.get(stripped);
+                if (exact) {
+                    matchedEntry = exact;
+                } else if (stripped && ASCII_WORD_RE.test(stripped) && !CLOSED_CLASS_WORDS.has(stripped)) {
+                    // 2b. Canonical lemma lookup (O(1))
+                    const tokenLemmas = getCanonicalLemmas(stripped);
+                    for (let i = 0; i < tokenLemmas.length && !matchedEntry; i++) {
+                        const candidates = index.lemmaWordMap.get(tokenLemmas[i]);
+                        if (candidates) {
+                            for (let j = 0; j < candidates.length; j++) {
+                                if (matchesEnglishWord(token.text, candidates[j].term)) {
+                                    matchedEntry = candidates[j];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    // 2c. OOV / pre-load fallback scan (only when token is OOV or index has OOV entries)
+                    if (!matchedEntry) {
+                        const tokenInLexicon = lexiconReady && lookupLexiconLemmas(stripped) !== null;
+                        const ch = stripped[0];
+                        const fallbackBucket = !tokenInLexicon
+                            ? index.singleWordBuckets.get(ch)
+                            : index.oovSingleWordBuckets.get(ch);
+                        if (fallbackBucket) {
+                            for (let i = 0; i < fallbackBucket.length; i++) {
+                                if (matchesEnglishWord(token.text, fallbackBucket[i].term)) {
+                                    matchedEntry = fallbackBucket[i];
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
+
                 index.singleWordCache.set(lower, matchedEntry);
             }
 

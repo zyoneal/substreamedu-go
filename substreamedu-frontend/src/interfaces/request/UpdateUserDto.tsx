@@ -3,3 +3,8 @@ export interface UpdateUserDto {
 	firstName: string;
 	lastName: string;
 }
+
+export interface UpdateProfileDto {
+	displayName?: string;
+	avatarUrl?: string;
+}

@@ -12,6 +12,14 @@ describe('subtitleTranslationUtils', () => {
             { text: 'Third concluding line.' },
         ];
 
+        it('uses the neighbours of the selected occurrence of a repeated line', () => {
+            const cues = [
+                { text: 'Wait!', startTimeMs: 0 }, { text: 'Goodbye.', startTimeMs: 2000 },
+                { text: 'Come here.', startTimeMs: 82000 }, { text: 'Wait!', startTimeMs: 83000 },
+            ];
+            expect(getExtendedSubtitleContext(cues, 'Wait!', 83000)).toBe('Come here. Wait!');
+        });
+
         it('returns combined previous, current, and next subtitles', () => {
             const result = getExtendedSubtitleContext(mockSubtitles, 'Second line with more context.');
             expect(result).toContain('First line of dialogue.');

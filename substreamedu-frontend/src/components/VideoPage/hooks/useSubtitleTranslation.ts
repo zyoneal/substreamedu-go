@@ -1,9 +1,10 @@
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
+import { persistentVideoUrl, videoSeconds } from '../../../utils/videoTimestampUtils';
 import { AxiosError } from 'axios';
 import { useIntl } from 'react-intl';
-import { useQueryClient } from '@tanstack/react-query';
+import { confirmWordSave } from '../../../hooks/confirmWordSave';
 import { SubtitleService } from '../../../services/SubtitleService';
-import { useSaveWord, SaveWordData, SaveWordContext } from '../../../hooks/useDictionary';
+import { useSaveWord, SaveWordData } from '../../../hooks/useDictionary';
 import { AnalyticsService } from '../../../services/AnalyticsService';
 import { debugLog, debugError } from '../../../utils/debug';
 import {
@@ -11,7 +12,6 @@ import {
     TranslationOption,
     SelectionPosition,
     DictionaryItem,
-    ErrorResponse,
 } from '../types';
 import {
     getExtendedSubtitleContext,
@@ -20,6 +20,8 @@ import {
 } from '../utils/subtitleTranslationUtils';
 
 export interface UseSubtitleTranslationParams {
+    videoUrl?: string;
+    currentCueStartMs?: number;
     currentSubtitle: string | null;
     subtitlesForVideo: Array<{ text: string; [key: string]: any }> | null;
     fluentLanguage: string | null;
@@ -94,6 +96,8 @@ const INITIAL_TRANSLATION_DATA: TranslationData = {
 };
 
 export const useSubtitleTranslation = ({
+    videoUrl,
+    currentCueStartMs,
     currentSubtitle,
     subtitlesForVideo,
     fluentLanguage,
@@ -104,7 +108,6 @@ export const useSubtitleTranslation = ({
     playVideo,
     showNotification,
     isMountedRef,
-    dictionaryItems = [],
     setDictionaryItems,
     setHighlightedWords,
     setOnboardingStep,
@@ -115,7 +118,6 @@ export const useSubtitleTranslation = ({
     disableLemmatization = false,
 }: UseSubtitleTranslationParams): UseSubtitleTranslationResult => {
     const intl = useIntl();
-    const queryClient = useQueryClient();
     const disableLemmatizationRef = useRef(disableLemmatization);
     disableLemmatizationRef.current = disableLemmatization;
 
@@ -226,7 +228,20 @@ export const useSubtitleTranslation = ({
         });
     }, []);
 
+    const selectedSource = useRef<Pick<SaveWordData, 'timestampSec' | 'sourceUrl' | 'resourceName' | 'extendedContext'> | null>(null);
+    const captureSource = useCallback(() => ({
+        resourceName: getResourceName(),
+        extendedContext: getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle, currentCueStartMs) || undefined,
+        timestampSec: currentCueStartMs !== undefined
+            ? videoSeconds(currentCueStartMs / 1000)
+            : videoUrl && sessionStorage.getItem('videoUrl') === videoUrl
+                ? videoSeconds(Number.parseFloat(sessionStorage.getItem('videoCurrentTime') || ''))
+                : undefined,
+        sourceUrl: persistentVideoUrl(videoUrl),
+    }), [currentCueStartMs, currentSubtitle, getResourceName, subtitlesForVideo, videoUrl]);
+
     const resetPopoverState = useCallback(() => {
+        selectedSource.current = null;
         setSelectedText(null);
         setSelectedSentence(null);
         originalTranslationRef.current = {
@@ -244,69 +259,51 @@ export const useSubtitleTranslation = ({
         setIsPopoverOpen(false);
     }, [setIsPopoverOpen]);
 
+    // Guard the interval before React renders the pending button state.
+    const savingRef = useRef(false);
+    const reconcileSave = (provisionalId?: number, saved?: DictionaryItem) => {
+        const reconcile = (items: DictionaryItem[]) => {
+            const remaining = items.filter(item => item.id !== provisionalId);
+            if (!saved || remaining.some(item => item.id === saved.id)) return remaining;
+            return [...remaining, saved];
+        };
+        setDictionaryItems?.(reconcile);
+        setHighlightedWords?.(reconcile);
+    };
+
     const defaultSaveWordMutation = useSaveWord({
-        onMutate: async (newData: SaveWordData) => {
-            try {
-                await queryClient.cancelQueries({ queryKey: ['dictionaryItems', 'user'] });
-            } catch {}
-
-            setOnboardingStep?.('completed');
-            try {
-                localStorage.setItem('substreamedu_onboarding_completed', 'true');
-                if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new CustomEvent('substreamedu:onboarding_completed'));
-                }
-            } catch {}
-
-            const previousItems = dictionaryItems;
-
-            const optimisticItem: DictionaryItem = {
-                id: Date.now(),
-                resourceName: newData.resourceName,
-                highlightedText: newData.highlightedText,
-                translatedText: newData.translation || '',
-                context: newData.context,
-                definition: newData.definition || '',
+        onMutate: (word: SaveWordData) => {
+            const provisional: DictionaryItem = {
+                id: -Date.now(),
+                resourceName: word.resourceName,
+                highlightedText: word.highlightedText,
+                translatedText: word.translation || '',
+                context: word.context,
+                definition: word.definition || '',
             };
-
-            setDictionaryItems?.(prev => [...prev, optimisticItem]);
-            setHighlightedWords?.(prev => [...prev, optimisticItem]);
-
-            AnalyticsService.trackSaveWord({
-                text: newData.highlightedText,
-                translation: newData.translation || undefined,
-                resourceName: newData.resourceName,
-                status: 'success',
-            });
-
-            showNotification('The word has been added to the dictionary');
-            setShowSubmitButton(false);
-            setIsPopoverOpen(false);
-            resetPopoverState();
-
-            return { previousItems };
+            setDictionaryItems?.(prev => [...prev, provisional]);
+            setHighlightedWords?.(prev => [...prev, provisional]);
+            return { provisionalId: provisional.id };
         },
-        onError: (err: any, _variables: SaveWordData, context: SaveWordContext | undefined) => {
-            if (context?.previousItems && setDictionaryItems && setHighlightedWords) {
-                setDictionaryItems(context.previousItems);
-                setHighlightedWords(context.previousItems);
+        onSuccess: (saved: DictionaryItem & { alreadyExists?: boolean }, word, context) => {
+            reconcileSave(context?.provisionalId, saved);
+            confirmWordSave(word, !!saved.alreadyExists);
+            setOnboardingStep?.('completed');
+            showNotification(saved.alreadyExists
+                ? 'This word is already in your dictionary.'
+                : 'The word has been added to the dictionary');
+            if (selectedText === word.highlightedText && selectedSentence === word.context) {
+                resetPopoverState();
             }
-            const errorResponse = err as ErrorResponse;
-            const status = err?.status || err?.response?.status;
-            const message = (err?.message || err?.response?.data?.message || '').toLowerCase();
-
-            if (status === 403 || message.includes('save limit') || message.includes('word save')) {
-                window.dispatchEvent(
-                    new CustomEvent('substreamedu:premium_limit_reached', { detail: { type: 'save' } })
-                );
-            } else if (errorResponse?.status === 503 && errorResponse?.message) {
-                setTranslationData(prev => ({ ...prev, translation: errorResponse.message }));
-                setShowSubmitButton(false);
-            } else {
-                showNotification('Failed to save word. Please try again.');
-            }
-            debugError('Mutation failed', err);
         },
+        onError: (err: { status?: number; message?: string }, _word, context) => {
+            reconcileSave(context?.provisionalId);
+            // The shared hook already opens the login or limit prompt.
+            if (err.message === 'GUEST_SAVE_REQUIRES_LOGIN') return;
+            if (err.status === 403 || /save limit|word save/i.test(err.message || '')) return;
+            showNotification('Failed to save word. Please try again.');
+        },
+        onSettled: () => { savingRef.current = false; },
     });
 
     const activeSaveMutation = customSaveWordMutation || defaultSaveWordMutation;
@@ -340,7 +337,7 @@ export const useSubtitleTranslation = ({
                 return;
             }
 
-            const extendedCtx = extended || getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle);
+            const extendedCtx = extended || selectedSource.current?.extendedContext || getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle, currentCueStartMs);
 
             try {
                 const originalResult = await SubtitleService.getTranslationProd({
@@ -442,6 +439,7 @@ export const useSubtitleTranslation = ({
             onRequireLanguageSelection,
             subtitlesForVideo,
             currentSubtitle,
+            currentCueStartMs,
             setIsPopoverOpen,
         ]
     );
@@ -469,14 +467,14 @@ export const useSubtitleTranslation = ({
                 source: getResourceName(),
             });
 
-            const sentence = findSentenceForSubtitle(text, currentSubtitle, subtitlesForVideo);
+            const sentence = findSentenceForSubtitle(text, currentSubtitle, subtitlesForVideo, currentCueStartMs);
             if (sentence) {
                 setSelectedSentence(sentence);
-                const extendedCtx = getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle);
-                fetchTranslation(text, sentence, isSingleWord, extendedCtx);
+                selectedSource.current = captureSource();
+                fetchTranslation(text, sentence, isSingleWord, selectedSource.current.extendedContext);
             }
         },
-        [currentSubtitle, subtitlesForVideo, pauseVideo, showSelectionTooltip, fetchTranslation]
+        [currentSubtitle, subtitlesForVideo, pauseVideo, showSelectionTooltip, fetchTranslation, getResourceName, currentCueStartMs, captureSource]
     );
 
     const handleTextSelection = useCallback(() => {
@@ -499,7 +497,7 @@ export const useSubtitleTranslation = ({
     }, [isMobile, processSelection, setIsPopoverOpen]);
 
     const saveToDict = useCallback(() => {
-        if (!selectedText || !selectedSentence || !isMountedRef.current) return;
+        if (!selectedText || !selectedSentence || !isMountedRef.current || savingRef.current || activeSaveMutation.isPending) return;
 
         const translationDataToSave = {
             translation: translationData.translation,
@@ -508,45 +506,31 @@ export const useSubtitleTranslation = ({
             imageUrl: translationData.showImage ? translationData.imageUrl : null,
         };
 
-        const extendedCtx = getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle);
-        const matchingCue = subtitlesForVideo?.find((s) => s.text === currentSubtitle);
-        let timestampSec: number | undefined;
-        if (typeof matchingCue?.startTimeMs === 'number' && Number.isFinite(matchingCue.startTimeMs)) {
-            timestampSec = Math.max(0, Math.floor(matchingCue.startTimeMs / 1000));
-        } else if (typeof matchingCue?.startTime === 'number' && Number.isFinite(matchingCue.startTime)) {
-            timestampSec = Math.max(0, Math.floor(matchingCue.startTime));
-        } else if (typeof window !== 'undefined') {
-            const storedTime = sessionStorage.getItem('videoCurrentTime');
-            const parsed = storedTime ? parseFloat(storedTime) : Number.NaN;
-            if (Number.isFinite(parsed) && parsed >= 0) {
-                timestampSec = Math.floor(parsed);
-            }
-        }
-        const rawVideoUrl = typeof window !== 'undefined' ? (sessionStorage.getItem('videoUrl') || '').trim() : '';
-        const sourceUrl = (rawVideoUrl.startsWith('http://') || rawVideoUrl.startsWith('https://')) ? rawVideoUrl : undefined;
-
-        activeSaveMutation.mutate({
-            resourceName: getResourceName(),
+        const word: SaveWordData = {
+            ...(selectedSource.current ?? captureSource()),
             highlightedText: selectedText,
             context: selectedSentence,
-            extendedContext: extendedCtx || undefined,
             translation: translationDataToSave.translation || '',
             note: note,
             transcription: translationDataToSave.transcription || '',
             definition: translationDataToSave.definition || '',
             imageUrl: translationDataToSave.imageUrl || '',
-            timestampSec,
-            sourceUrl,
-        });
+        };
+        savingRef.current = true;
+        if (customSaveWordMutation) {
+            Promise.resolve(customSaveWordMutation.mutate(word)).finally(() => { savingRef.current = false; });
+        } else {
+            defaultSaveWordMutation.mutate(word);
+        }
     }, [
         selectedText,
         selectedSentence,
         isMountedRef,
         translationData,
-        subtitlesForVideo,
-        currentSubtitle,
-        activeSaveMutation,
-        getResourceName,
+        captureSource,
+        activeSaveMutation.isPending,
+        customSaveWordMutation,
+        defaultSaveWordMutation,
         note,
     ]);
 

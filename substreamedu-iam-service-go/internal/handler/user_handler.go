@@ -70,14 +70,105 @@ func (h *UserHandler) GetUserDetails(c *gin.Context) {
 		return
 	}
 
-	userDTO := dto.UserDTO{
+	userDTO := toUserDTO(user)
+
+	respondSuccess(c, userDTO)
+}
+
+// UpdateProfile applies display changes for the signed-in user.
+func (h *UserHandler) UpdateProfile(c *gin.Context) {
+	authUserIDVal, exists := c.Get("userID")
+	if !exists {
+		respondError(c, apperror.Unauthorized("User not authenticated"))
+		return
+	}
+
+	var authUserID uuid.UUID
+	var err error
+	switch v := authUserIDVal.(type) {
+	case uuid.UUID:
+		authUserID = v
+	case string:
+		authUserID, err = uuid.Parse(v)
+	default:
+		err = apperror.Unauthorized("Invalid user identity")
+	}
+	if err != nil || authUserID == uuid.Nil {
+		respondError(c, apperror.Unauthorized("Invalid user identity"))
+		return
+	}
+
+	var req dto.UpdateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, apperror.BadRequest("Invalid request payload"))
+		return
+	}
+
+	user, err := h.userService.UpdateProfile(c.Request.Context(), authUserID, req.DisplayName, req.AvatarURL)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+
+	h.logger.Info("User profile updated",
+		zap.String("userId", authUserID.String()),
+	)
+
+	respondSuccess(c, toUserDTO(user))
+}
+
+// GetUsersProfiles returns profile summaries for an internal batch request.
+func (h *UserHandler) GetUsersProfiles(c *gin.Context) {
+	var req dto.BatchProfilesRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, apperror.BadRequest("Invalid request payload"))
+		return
+	}
+	if len(req.UserIDs) > 100 {
+		respondError(c, apperror.BadRequest("At most 100 user IDs may be requested at once"))
+		return
+	}
+
+	ids := make([]uuid.UUID, 0, len(req.UserIDs))
+	seen := make(map[uuid.UUID]struct{}, len(req.UserIDs))
+	for _, raw := range req.UserIDs {
+		uid, err := uuid.Parse(raw)
+		if err != nil {
+			continue
+		}
+		if _, dup := seen[uid]; dup {
+			continue
+		}
+		seen[uid] = struct{}{}
+		ids = append(ids, uid)
+	}
+
+	profiles, err := h.userService.FindProfilesByIDs(c.Request.Context(), ids)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+
+	result := make([]dto.UserProfileDTO, 0, len(profiles))
+	for _, p := range profiles {
+		result = append(result, dto.UserProfileDTO{
+			UserID:      p.UserID,
+			DisplayName: p.DisplayName,
+			AvatarURL:   p.AvatarURL,
+		})
+	}
+	respondSuccess(c, result)
+}
+
+func toUserDTO(user *model.User) dto.UserDTO {
+	return dto.UserDTO{
 		ID:			user.ID,
 		Email:			user.Email,
+		DisplayName:		user.DisplayName,
+		AvatarURL:		user.AvatarURL,
 		TelegramToken:		user.TelegramToken,
 		IsPremium:		user.IsPremium,
 		TranslationCount:	user.TranslationCount,
 		SavedWordsCount:	user.SavedWordsCount,
 	}
-
-	respondSuccess(c, userDTO)
 }

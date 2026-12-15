@@ -64,6 +64,7 @@ export interface SaveWordData {
 }
 
 export interface SaveWordContext {
+    provisionalId?: number;
     previousItems?: any[];
     previousHighlightedWords?: string[];
 }
@@ -76,9 +77,6 @@ export const useSaveWord = (
     return useMutation({
         mutationFn: (data: SaveWordData) => {
             if (!AuthService.getUserEmail()) {
-                const videoUrl = typeof window !== 'undefined' ? (sessionStorage.getItem('videoUrl') || undefined) : undefined;
-                const storedTime = typeof window !== 'undefined' ? sessionStorage.getItem('videoCurrentTime') : null;
-                const timecode = storedTime ? parseFloat(storedTime) : undefined;
                 const returnUrl = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : undefined;
 
                 GuestLimitService.setPendingSaveWord({
@@ -91,8 +89,9 @@ export const useSaveWord = (
                     transcription: data.transcription || undefined,
                     definition: data.definition || undefined,
                     imageUrl: data.imageUrl || undefined,
-                    videoUrl,
-                    timecode,
+                    // Snapshot the selected cue, not a later playback position from session storage.
+                    videoUrl: data.sourceUrl,
+                    timecode: data.timestampSec,
                     returnUrl,
                 });
 
@@ -128,7 +127,7 @@ export const useSaveWord = (
                 });
             }
             (options as any)?.onError?.(err, variables, context);
-            console.error("Mutation failed", err);
+            if (err?.message !== 'GUEST_SAVE_REQUIRES_LOGIN') console.error("Mutation failed", err);
         },
 
         onMutate: options?.onMutate,

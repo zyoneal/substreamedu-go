@@ -130,4 +130,57 @@ describe('SubtitleOverlay Component', () => {
         fireEvent.touchStart(paragraph!);
         expect(paragraph).toHaveClass('isRevealed');
     });
+
+    it('shows Retry action for transient_error and invokes onRetrySubtitles', () => {
+        const onRetry = jest.fn();
+        render(
+            <SubtitleOverlay
+                {...defaultProps}
+                currentSubtitle={null}
+                subtitleLoadStatus="transient_error"
+                subtitleLoadMessage="Temporarily unable to load subtitles."
+                onRetrySubtitles={onRetry}
+            />,
+        );
+
+        expect(screen.getByText(/Temporarily unable to load subtitles/i)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+        expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows Upload SRT/VTT action for no_track and invokes onUploadSubtitles', () => {
+        const onUpload = jest.fn();
+        render(
+            <SubtitleOverlay
+                {...defaultProps}
+                currentSubtitle={null}
+                subtitleLoadStatus="no_track"
+                onUploadSubtitles={onUpload}
+            />,
+        );
+
+        expect(screen.getByText(/No subtitles found for this video/i)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Upload SRT\/VTT/i }));
+        expect(onUpload).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows Upload SRT/VTT and Retry actions for processing_error', () => {
+        const onUpload = jest.fn();
+        const onRetry = jest.fn();
+        render(
+            <SubtitleOverlay
+                {...defaultProps}
+                currentSubtitle={null}
+                subtitleLoadStatus="processing_error"
+                onUploadSubtitles={onUpload}
+                onRetrySubtitles={onRetry}
+            />,
+        );
+
+        expect(screen.getByText(/could not be processed/i)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Upload SRT\/VTT/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+        expect(onUpload).toHaveBeenCalledTimes(1);
+        expect(onRetry).toHaveBeenCalledTimes(1);
+    });
 });

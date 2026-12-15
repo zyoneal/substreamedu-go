@@ -17,7 +17,7 @@ import ScrollToTop from './components/ScrollToTop';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
 
 import { CheckCircle2, X } from 'lucide-react';
-import enMessages from './locales/en.json';
+import { resolveBrowserLocale, getLocaleMessages } from './locales/homeTranslations';
 import { AnalyticsService } from './services/AnalyticsService';
 import { usePendingWordAutoSave } from './hooks/usePendingWordAutoSave';
 
@@ -134,6 +134,15 @@ const App: React.FC = () => {
         return '';
     });
 
+    const uiLocale = useMemo(() => resolveBrowserLocale(), []);
+    const uiMessages = useMemo(() => getLocaleMessages(uiLocale), [uiLocale]);
+
+    useEffect(() => {
+        if (typeof document !== 'undefined') {
+            document.documentElement.lang = uiLocale;
+        }
+    }, [uiLocale]);
+
     const authContextValue = useMemo(
         () => ({
             isLoggedIn,
@@ -220,7 +229,7 @@ const App: React.FC = () => {
             <GoogleOAuthProvider clientId="887938283003-7t4hh8127tcpkltcmseo2gkht3qm7vss.apps.googleusercontent.com">
                 <AuthContext.Provider value={authContextValue}>
                     <LanguageContext.Provider value={languageContextValue}>
-                        <IntlProvider locale="en" messages={enMessages}>
+                        <IntlProvider locale={uiLocale} defaultLocale="en" messages={uiMessages}>
                             <PendingSaveHandler isLoggedIn={isLoggedIn} />
                             <div className="flex flex-col min-h-[100dvh] bg-canvas">
                                 <a

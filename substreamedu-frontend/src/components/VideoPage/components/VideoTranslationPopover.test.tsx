@@ -42,6 +42,15 @@ describe('VideoTranslationPopover Component', () => {
         );
     };
 
+    it('keeps the pending save visible and disabled', () => {
+        const onSaveToDict = jest.fn();
+        renderPopover({ isSaving: true, onSaveToDict });
+        const button = screen.getByRole('button', { name: /saving/i });
+        expect(button).toBeDisabled();
+        fireEvent.click(button);
+        expect(onSaveToDict).not.toHaveBeenCalled();
+    });
+
     it('returns null if isPopoverOpen is false or selectionPosition is null', () => {
         const { container: closedContainer } = render(
             <IntlProvider locale="en" messages={{}}>

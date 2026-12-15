@@ -94,8 +94,9 @@ func main() {
 	boardRepo := repository.NewGroupBoardRepository(dbPool)
 	categorizationService := service.NewCategorizationService(dictRepo, aiService, logger)
 
-	dictHandler := handler.NewDictionaryHandler(vocabularyService, learningService, aiService, nounProjectService, iamClient, lessonRepo, categorizationService)
-	groupHandler := handler.NewGroupHandler(groupRepo, assignmentRepo).WithWordSetRepository(wordSetRepo).WithBoardRepository(boardRepo)
+	dictHandler := handler.NewDictionaryHandler(vocabularyService, learningService, aiService, nounProjectService, iamClient, lessonRepo, categorizationService).
+		WithEnforceUsageLimits(cfg.EnforceUsageLimits)
+	groupHandler := handler.NewGroupHandler(groupRepo, assignmentRepo).WithWordSetRepository(wordSetRepo).WithBoardRepository(boardRepo).WithIAMClient(iamClient)
 
 	adminHandler := handler.NewAdminHandler(vocabularyService)
 

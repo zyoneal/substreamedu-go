@@ -33,6 +33,20 @@ func (m *mockUserRepo) FindByID(ctx context.Context, id uuid.UUID) (*model.User,
 	return u, nil
 }
 
+func (m *mockUserRepo) FindProfilesByIDs(_ context.Context, ids []uuid.UUID) ([]model.UserProfile, error) {
+	out := make([]model.UserProfile, 0, len(ids))
+	for _, id := range ids {
+		if u, ok := m.users[id]; ok {
+			out = append(out, model.UserProfile{
+				UserID:      u.ID,
+				DisplayName: u.DisplayName,
+				AvatarURL:   u.AvatarURL,
+			})
+		}
+	}
+	return out, nil
+}
+
 func (m *mockUserRepo) FindByEmail(ctx context.Context, email string) (*model.User, error) {
 	for _, u := range m.users {
 		if u.Email == email {
@@ -54,6 +68,20 @@ func (m *mockUserRepo) Save(ctx context.Context, user *model.User) error {
 func (m *mockUserRepo) Update(ctx context.Context, user *model.User) error {
 	m.users[user.ID] = user
 	return nil
+}
+
+func (m *mockUserRepo) UpdateProfile(_ context.Context, id uuid.UUID, displayName *string, updateDisplayName bool, avatarURL *string, updateAvatarURL bool) (*model.User, error) {
+	u, ok := m.users[id]
+	if !ok {
+		return nil, nil
+	}
+	if updateDisplayName {
+		u.DisplayName = displayName
+	}
+	if updateAvatarURL {
+		u.AvatarURL = avatarURL
+	}
+	return u, nil
 }
 
 func (m *mockUserRepo) IncrementUsage(ctx context.Context, id uuid.UUID, usageType string, delta int) (*model.User, error) {

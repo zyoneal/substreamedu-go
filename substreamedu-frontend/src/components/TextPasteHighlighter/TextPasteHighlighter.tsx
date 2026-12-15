@@ -16,6 +16,7 @@ import { Modal, ConfirmModal } from '../ui/modal';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
+import { useEnglishLexicon } from '../../utils/englishLexicon';
 
 interface SelectionPosition {
     x: number;
@@ -75,6 +76,7 @@ const TextPasteHighlighter: React.FC = () => {
     const [showSubmitButton, setShowSubmitButton] = useState(false);
     const [dictionaryItems, setDictionaryItems] = useState<TextDictionaryItem[]>([]);
     const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
+    const lexiconReady = useEnglishLexicon();
     const [foundWordsCount, setFoundWordsCount] = useState<number>(0);
     const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
     const [pendingPasteText, setPendingPasteText] = useState<string>('');
@@ -850,13 +852,13 @@ const TextPasteHighlighter: React.FC = () => {
             restoreCursor(el, pos);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dictionaryItems]);
+    }, [dictionaryItems, lexiconReady]);
 
     useEffect(() => {
         const count = countFoundWords(inputText);
         setFoundWordsCount(count);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [inputText, highlightedWords]);
+    }, [inputText, highlightedWords, lexiconReady]);
 
     useEffect(() => {
         if (textDisplayRef.current && !isMobile) {
