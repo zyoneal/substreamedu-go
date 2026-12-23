@@ -1,9 +1,12 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { SceneReplay } from './SceneReplay';
+import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { GuestLimitService } from '../../../services/GuestLimitService';
 import {
     GuestMiniSessionState,
     clearGuestMiniSession,
+    demoCardId,
     loadGuestMiniSession,
     rateGuestCard,
     stageGuestProgressForTransfer,
@@ -16,8 +19,24 @@ export const GuestMiniSession: React.FC = () => {
     );
     const [revealed, setRevealed] = useState(false);
 
+    const intl = useIntl();
+    const message = (key: string, values?: Record<string, number>) =>
+        intl.formatMessage({ id: 'guestPractice.' + key }, values);
+    const deck = React.useMemo(() => {
+        const translations: Record<string, string> = {
+            curated_call_it_a_day: 'homePage.intro.meaning',
+            curated_resilient: 'guestPractice.resilient',
+            curated_perspective: 'guestPractice.perspective',
+        };
+        return session.deck.map(card => {
+            const demoId = demoCardId(card);
+            const id = demoId && translations[demoId];
+            if (!id) return card;
+            return { ...card, translation: intl.formatMessage({ id }) };
+        });
+    }, [session.deck, intl]);
     const currentId = session.queueIds[0];
-    const currentCard = session.deck.find((c) => c.id === currentId) || null;
+    const currentCard = deck.find((c) => c.id === currentId) || null;
     const isFinished = session.queueIds.length === 0;
     const recalledCount = session.recalledIds.length;
     const totalCount = session.deck.length;
@@ -38,9 +57,9 @@ export const GuestMiniSession: React.FC = () => {
     }, []);
 
     const handleSaveToAccount = useCallback(() => {
-        stageGuestProgressForTransfer(session);
+        stageGuestProgressForTransfer({ ...session, deck });
         navigate('/login', { state: { from: '/learning' } });
-    }, [navigate, session]);
+    }, [navigate, session, deck]);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -58,7 +77,7 @@ export const GuestMiniSession: React.FC = () => {
 
     return (
         <section
-            aria-label="Guest local practice session"
+            aria-label={message('session')}
             style={{
                 maxWidth: '640px',
                 margin: '0 auto',
@@ -85,10 +104,10 @@ export const GuestMiniSession: React.FC = () => {
                 }}
             >
                 <span>
-                    Temporary guest session — progress is stored locally in this browser until you sign in.
+                    {message('notice')}
                 </span>
                 <span style={{ fontWeight: 600, color: 'var(--color-ink, var(--color-text))' }}>
-                    {recalledCount} / {totalCount} recalled
+                    {message('recalled', { count: recalledCount, total: totalCount })}
                 </span>
             </div>
 
@@ -113,13 +132,16 @@ export const GuestMiniSession: React.FC = () => {
                     >
                         <span>
                             {currentCard.isFromGuestSelection
-                                ? `Your selected phrase · ${currentCard.sourceLabel}`
-                                : currentCard.sourceLabel}
+                                ? message('selected')
+                                : message('scene')}
+                            {currentCard.isFromGuestSelection && currentCard.sourceLabel &&
+                                !['Your Selected Scene', 'Curated Demo Scene'].includes(currentCard.sourceLabel) &&
+                                <> · {currentCard.sourceLabel}</>}
                         </span>
-                        <span>{session.queueIds.length} remaining</span>
+                        <span>{message('remaining', { count: session.queueIds.length })}</span>
                     </div>
 
-                    <h2
+                    <h2 lang="en"
                         style={{
                             fontSize: '1.6rem',
                             fontWeight: 600,
@@ -130,7 +152,7 @@ export const GuestMiniSession: React.FC = () => {
                         {currentCard.word}
                     </h2>
 
-                    <p
+                    <p lang="en"
                         style={{
                             fontSize: '0.95rem',
                             lineHeight: 1.55,
@@ -142,6 +164,11 @@ export const GuestMiniSession: React.FC = () => {
                         "{currentCard.context}"
                     </p>
 
+                    {revealed && (
+                        <SceneReplay key={currentCard.id} context={currentCard.context}
+                            resourceName={currentCard.sourceLabel} sourceUrl={currentCard.videoUrl}
+                            timestampSec={currentCard.timecode} />
+                    )}
                     {!revealed ? (
                         <button
                             type="button"
@@ -157,7 +184,7 @@ export const GuestMiniSession: React.FC = () => {
                                 cursor: 'pointer',
                             }}
                         >
-                            Reveal Answer
+                            {message('reveal')}
                         </button>
                     ) : (
                         <div>
@@ -170,12 +197,12 @@ export const GuestMiniSession: React.FC = () => {
                                     background: 'var(--color-canvas)',
                                 }}
                             >
-                                {currentCard.translation && (
+                                {currentCard.translation && currentCard.translation !== currentCard.definition && (
                                     <div style={{ fontWeight: 600, marginBottom: '6px' }}>
                                         {currentCard.translation}
                                     </div>
                                 )}
-                                <div style={{ fontSize: '0.9rem', color: 'var(--color-mute)' }}>
+                                <div lang="en" style={{ fontSize: '0.9rem', color: 'var(--color-mute)' }}>
                                     {currentCard.definition}
                                 </div>
                             </div>
@@ -195,7 +222,7 @@ export const GuestMiniSession: React.FC = () => {
                                         cursor: 'pointer',
                                     }}
                                 >
-                                    Still learning
+                                    {message('forgot')}
                                 </button>
                                 <button
                                     type="button"
@@ -211,7 +238,7 @@ export const GuestMiniSession: React.FC = () => {
                                         cursor: 'pointer',
                                     }}
                                 >
-                                    I remember
+                                    {message('remember')}
                                 </button>
                             </div>
                         </div>
@@ -228,10 +255,10 @@ export const GuestMiniSession: React.FC = () => {
                     }}
                 >
                     <h2 style={{ fontSize: '1.4rem', fontWeight: 600, margin: '0 0 10px 0' }}>
-                        Mini-session complete
+                        {message('done')}
                     </h2>
                     <p style={{ fontSize: '0.92rem', color: 'var(--color-mute)', margin: '0 0 20px 0' }}>
-                        You recalled all {totalCount} phrases in this temporary guest session. Sign in to save your phrase to your personal FSRS schedule without duplicates.
+                        {message('summary', { total: totalCount })}
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
                         <button
@@ -247,7 +274,7 @@ export const GuestMiniSession: React.FC = () => {
                                 cursor: 'pointer',
                             }}
                         >
-                            Save progress to account
+                            {message('save')}
                         </button>
                         <button
                             type="button"
@@ -261,7 +288,7 @@ export const GuestMiniSession: React.FC = () => {
                                 cursor: 'pointer',
                             }}
                         >
-                            Practice again
+                            {message('again')}
                         </button>
                         <button
                             type="button"
@@ -275,7 +302,7 @@ export const GuestMiniSession: React.FC = () => {
                                 cursor: 'pointer',
                             }}
                         >
-                            Back to demo video
+                            {message('video')}
                         </button>
                     </div>
                 </div>
@@ -285,7 +312,7 @@ export const GuestMiniSession: React.FC = () => {
             {!isFinished && recalledCount >= 1 && (
                 <div
                     role="region"
-                    aria-label="Save guest progress"
+                    aria-label={message('saveRegion')}
                     style={{
                         marginTop: '16px',
                         padding: '14px 16px',
@@ -301,9 +328,9 @@ export const GuestMiniSession: React.FC = () => {
                 >
                     <div style={{ fontSize: '0.86rem', color: 'var(--color-mute)', flex: '1 1 240px' }}>
                         <strong style={{ color: 'var(--color-ink, var(--color-text))' }}>
-                            Nice recall!
+                            {message('nice')}
                         </strong>{' '}
-                        Save your progress to an account — your phrase transfers once without duplicates.
+                        {message('prompt')}
                     </div>
                     <button
                         type="button"
@@ -319,7 +346,7 @@ export const GuestMiniSession: React.FC = () => {
                             cursor: 'pointer',
                         }}
                     >
-                        Save progress to account
+                        {message('save')}
                     </button>
                 </div>
             )}

@@ -1,0 +1,5385 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-dictionary-service-go",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "snapshotId": "f8af9073885d42c57b6591bdd1de737727cbb826ecb6cb824c3f00b792cbe0d0"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 14,
+    "info": 36,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "configDigest": "6352ac7c60ad60d648d6bc7c05bf1960a6db7ad20370d972b422f9e8c9d446a2",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "goBuildScope": {
+      "goos": "darwin",
+      "goarch": "arm64",
+      "cgo": false,
+      "tests": true,
+      "tags": [],
+      "releaseTags": [
+        "go1.1",
+        "go1.10",
+        "go1.11",
+        "go1.12",
+        "go1.13",
+        "go1.14",
+        "go1.15",
+        "go1.16",
+        "go1.17",
+        "go1.18",
+        "go1.19",
+        "go1.2",
+        "go1.20",
+        "go1.21",
+        "go1.22",
+        "go1.23",
+        "go1.24",
+        "go1.25",
+        "go1.26",
+        "go1.27",
+        "go1.3",
+        "go1.4",
+        "go1.5",
+        "go1.6",
+        "go1.7",
+        "go1.8",
+        "go1.9"
+      ],
+      "toolTags": [
+        "arm64.v8.0",
+        "goexperiment.greenteagc",
+        "goexperiment.jsonv2",
+        "goexperiment.randomizedheapbase64",
+        "goexperiment.regabiargs",
+        "goexperiment.regabiwrappers",
+        "goexperiment.sizespecializedmalloc"
+      ]
+    },
+    "coverage": {
+      "files": 75,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-fbe8d62da6fe",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*STTClient.Transcribe in internal/client/stt_client.go has cyclomatic complexity 20 (117 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/client/stt_client.go",
+        "function": "*STTClient.Transcribe",
+        "line": 90,
+        "endLine": 206
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 2,
+        "deepestLine": 129,
+        "length": 117
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/client/stt_client.go"
+        ],
+        "lines": [
+          90,
+          206
+        ],
+        "sha256": "3dacb166922135f2bc6428969d6dfd0987a3b6fbc7bf37f920cf6eee112539da"
+      }
+    },
+    {
+      "id": "COMP-26bc814d047d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*DictionaryHandler.EvaluateSentence in internal/handler/dictionary_ai_handler.go has cyclomatic complexity 17 (61 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/handler/dictionary_ai_handler.go",
+        "function": "*DictionaryHandler.EvaluateSentence",
+        "line": 149,
+        "endLine": 209
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 174,
+        "length": 61
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/handler/dictionary_ai_handler.go"
+        ],
+        "lines": [
+          149,
+          209
+        ],
+        "sha256": "755de1d33010121f306324691376a04bfec350808e6c06a6b08ff9073ba0fad5"
+      }
+    },
+    {
+      "id": "COMP-5d042a441903",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*DictionaryHandler.VoiceEvaluateSentence in internal/handler/dictionary_ai_handler.go has cyclomatic complexity 31 (145 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/handler/dictionary_ai_handler.go",
+        "function": "*DictionaryHandler.VoiceEvaluateSentence",
+        "line": 213,
+        "endLine": 357
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 31,
+        "nesting": 2,
+        "deepestLine": 223,
+        "length": 145
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/handler/dictionary_ai_handler.go"
+        ],
+        "lines": [
+          213,
+          357
+        ],
+        "sha256": "049e6e31a6936fa6d2bb1bdd8dafa555f781c9bc00ab2e4655764c2c035e65b7"
+      }
+    },
+    {
+      "id": "COMP-7b95389bbf9b",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*DictionaryHandler.GetTranslationProd in internal/handler/dictionary_translation_handler.go has cyclomatic complexity 30 (106 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/handler/dictionary_translation_handler.go",
+        "function": "*DictionaryHandler.GetTranslationProd",
+        "line": 16,
+        "endLine": 121
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 30,
+        "nesting": 4,
+        "deepestLine": 106,
+        "length": 106
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/handler/dictionary_translation_handler.go"
+        ],
+        "lines": [
+          16,
+          121
+        ],
+        "sha256": "b9090926772a7f7186aab92f4fd177cc4c1cb8663025b9f5935fa10cc332a380"
+      }
+    },
+    {
+      "id": "COMP-4baf022d446f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*DictionaryHandler.mapCompatibilityFields in internal/handler/dictionary_translation_handler.go has cyclomatic complexity 23 (53 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/handler/dictionary_translation_handler.go",
+        "function": "*DictionaryHandler.mapCompatibilityFields",
+        "line": 123,
+        "endLine": 175
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 4,
+        "deepestLine": 152,
+        "length": 53
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/handler/dictionary_translation_handler.go"
+        ],
+        "lines": [
+          123,
+          175
+        ],
+        "sha256": "5887f794029b704a8595bc456d64bcfc2bde0a3b4b758c21bef9a71831d7bf73"
+      }
+    },
+    {
+      "id": "COMP-6e303bfb8a42",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*pgAssignmentRepository.ListGroupAssignments in internal/repository/assignment_repository.go has cyclomatic complexity 33 (186 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/repository/assignment_repository.go",
+        "function": "*pgAssignmentRepository.ListGroupAssignments",
+        "line": 165,
+        "endLine": 350
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 33,
+        "nesting": 5,
+        "deepestLine": 334,
+        "length": 186
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/repository/assignment_repository.go"
+        ],
+        "lines": [
+          165,
+          350
+        ],
+        "sha256": "c15b2f879426f75ac4b655890aedd5a88868aa9635d05cba12a8fd59201747de"
+      }
+    },
+    {
+      "id": "COMP-7e058cc2af4c",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*pgGroupRepository.GetGroupDetail in internal/repository/group_repository.go has cyclomatic complexity 20 (165 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/repository/group_repository.go",
+        "function": "*pgGroupRepository.GetGroupDetail",
+        "line": 191,
+        "endLine": 355
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 3,
+        "deepestLine": 216,
+        "length": 165
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/repository/group_repository.go"
+        ],
+        "lines": [
+          191,
+          355
+        ],
+        "sha256": "5bb7375a52439a3a81087089923872105822c3b2c1f3186b20faa172d57e5e4b"
+      }
+    },
+    {
+      "id": "COMP-505f586ae0b5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*pgWordSetRepository.AddWordToGroupWordSet in internal/repository/word_set_repository.go has cyclomatic complexity 17 (133 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/repository/word_set_repository.go",
+        "function": "*pgWordSetRepository.AddWordToGroupWordSet",
+        "line": 426,
+        "endLine": 558
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 430,
+        "length": 133
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/repository/word_set_repository.go"
+        ],
+        "lines": [
+          426,
+          558
+        ],
+        "sha256": "0685130260fee960c402e640209a7260c188f7504e3cd3181327a7eb6e038f1a"
+      }
+    },
+    {
+      "id": "COMP-35e3b4869c00",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*pgWordSetRepository.AdoptWordSet in internal/repository/word_set_repository.go has cyclomatic complexity 17 (104 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/repository/word_set_repository.go",
+        "function": "*pgWordSetRepository.AdoptWordSet",
+        "line": 321,
+        "endLine": 424
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 3,
+        "deepestLine": 333,
+        "length": 104
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/repository/word_set_repository.go"
+        ],
+        "lines": [
+          321,
+          424
+        ],
+        "sha256": "b8aed844c4a0c325484c227cd1834727c303423bbe79efdcd3c2142326cd5526"
+      }
+    },
+    {
+      "id": "COMP-c78340756b0f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*pgWordSetRepository.CreateWordSet in internal/repository/word_set_repository.go has cyclomatic complexity 24 and nesting depth 5 (117 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/repository/word_set_repository.go",
+        "function": "*pgWordSetRepository.CreateWordSet",
+        "line": 55,
+        "endLine": 171
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 5,
+        "deepestLine": 93,
+        "length": 117
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/repository/word_set_repository.go"
+        ],
+        "lines": [
+          55,
+          171
+        ],
+        "sha256": "f3e917f124a65c010c338654d541b4fd814edd83809f16a1960937574e1bc4d6"
+      }
+    },
+    {
+      "id": "COMP-c72e0d1af97d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*pgWordSetRepository.ListGroupWordSets in internal/repository/word_set_repository.go has cyclomatic complexity 25 (124 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/repository/word_set_repository.go",
+        "function": "*pgWordSetRepository.ListGroupWordSets",
+        "line": 173,
+        "endLine": 296
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 25,
+        "nesting": 4,
+        "deepestLine": 277,
+        "length": 124
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/repository/word_set_repository.go"
+        ],
+        "lines": [
+          173,
+          296
+        ],
+        "sha256": "6258c9a8dd1bbb0fcc20c5a61282cd80aa7f1cb4c70402ff2af55d3c123ac970"
+      }
+    },
+    {
+      "id": "COMP-035a1e953121",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.CategorizePhrasesHeuristic in internal/service/ai_categorizer.go has cyclomatic complexity 18 (71 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_categorizer.go",
+        "function": "*AIService.CategorizePhrasesHeuristic",
+        "line": 24,
+        "endLine": 94
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 4,
+        "deepestLine": 52,
+        "length": 71
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_categorizer.go"
+        ],
+        "lines": [
+          24,
+          94
+        ],
+        "sha256": "23bde47e05a6cf5f0888826b265f6d4b59951270c1b2f3001e4ec34f5d5fba76"
+      }
+    },
+    {
+      "id": "COMP-069a99be67e5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.generateAlgorithmicExercises in internal/service/ai_exercise_generator.go has cyclomatic complexity 24 (127 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_exercise_generator.go",
+        "function": "*AIService.generateAlgorithmicExercises",
+        "line": 83,
+        "endLine": 209
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 4,
+        "deepestLine": 152,
+        "length": 127
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_exercise_generator.go"
+        ],
+        "lines": [
+          83,
+          209
+        ],
+        "sha256": "9f1ab91b090ce9a15cb0813db7f30530e956b7d0b152ea3671b4274514a84c68"
+      }
+    },
+    {
+      "id": "COMP-dfc8c8a9dc1f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*AIService.generateAlgorithmicSessionStory in internal/service/ai_exercise_generator.go has cyclomatic complexity 31 (214 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_exercise_generator.go",
+        "function": "*AIService.generateAlgorithmicSessionStory",
+        "line": 324,
+        "endLine": 537
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 31,
+        "nesting": 4,
+        "deepestLine": 492,
+        "length": 214
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_exercise_generator.go"
+        ],
+        "lines": [
+          324,
+          537
+        ],
+        "sha256": "50a8217585e747a66d2d4d52f0fdac02aa89ab4393292a85fff6e852ab269c8f"
+      }
+    },
+    {
+      "id": "COMP-7a89123fefe2",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "cleanContextSnippet in internal/service/ai_exercise_generator.go has cyclomatic complexity 15 (59 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_exercise_generator.go",
+        "function": "cleanContextSnippet",
+        "line": 216,
+        "endLine": 274
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 234,
+        "length": 59
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_exercise_generator.go"
+        ],
+        "lines": [
+          216,
+          274
+        ],
+        "sha256": "0b2d5e5ef3177727f9659dc6d05aae4417d9edff121522cee1316d8a9dcef052"
+      }
+    },
+    {
+      "id": "COMP-16e64f598a1f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*AIService.resolveGrammarFallbackRule in internal/service/ai_grammar_fallback.go has cyclomatic complexity 57 (338 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_grammar_fallback.go",
+        "function": "*AIService.resolveGrammarFallbackRule",
+        "line": 141,
+        "endLine": 478
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 57,
+        "nesting": 2,
+        "deepestLine": 242,
+        "length": 338
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_grammar_fallback.go"
+        ],
+        "lines": [
+          141,
+          478
+        ],
+        "sha256": "5355a184a6029d50a8b886ffe5a3bd2ce9d647e25059f0e247a1503099385051"
+      }
+    },
+    {
+      "id": "COMP-5b3e33e3531d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "getGrammarFallbackNative in internal/service/ai_grammar_fallback.go has cyclomatic complexity 51 (118 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_grammar_fallback.go",
+        "function": "getGrammarFallbackNative",
+        "line": 11,
+        "endLine": 128
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 51,
+        "nesting": 5,
+        "deepestLine": 26,
+        "length": 118
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_grammar_fallback.go"
+        ],
+        "lines": [
+          11,
+          128
+        ],
+        "sha256": "eda6bdaf866dd965689bb1f8580ff02d0aa3df994cd0e42831c020f82928c785"
+      }
+    },
+    {
+      "id": "COMP-269807dae7d7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "GroundLessonPlan in internal/service/ai_lesson_generator.go has cyclomatic complexity 52 (151 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_lesson_generator.go",
+        "function": "GroundLessonPlan",
+        "line": 377,
+        "endLine": 527
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 52,
+        "nesting": 4,
+        "deepestLine": 481,
+        "length": 151
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_lesson_generator.go"
+        ],
+        "lines": [
+          377,
+          527
+        ],
+        "sha256": "fe77ac4e58e613d731b8caad96ad2ee3bd519d2911bc607e7dfae62616d50da0"
+      }
+    },
+    {
+      "id": "COMP-93a22d87ef4e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "buildComprehensionQuestions in internal/service/ai_lesson_generator.go has cyclomatic complexity 22 and nesting depth 5 (63 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_lesson_generator.go",
+        "function": "buildComprehensionQuestions",
+        "line": 817,
+        "endLine": 879
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 5,
+        "deepestLine": 857,
+        "length": 63
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_lesson_generator.go"
+        ],
+        "lines": [
+          817,
+          879
+        ],
+        "sha256": "87edc771da60721c5912e73f939bcd04149e10d2f010f58a7d982133a9b872ca"
+      }
+    },
+    {
+      "id": "COMP-4b8ea9cd68f8",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "stemWordform in internal/service/ai_lesson_generator.go has cyclomatic complexity 23 (37 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_lesson_generator.go",
+        "function": "stemWordform",
+        "line": 182,
+        "endLine": 218
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 2,
+        "deepestLine": 200,
+        "length": 37
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_lesson_generator.go"
+        ],
+        "lines": [
+          182,
+          218
+        ],
+        "sha256": "f96d7174f42ab924f3a7360e5f3b9b106cb40ba74f4d25d493be4294a5556b35"
+      }
+    },
+    {
+      "id": "COMP-1b8cbcf29dcd",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.callWithFallback in internal/service/ai_provider_client.go has cyclomatic complexity 16 (51 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_provider_client.go",
+        "function": "*AIService.callWithFallback",
+        "line": 21,
+        "endLine": 71
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 2,
+        "deepestLine": 29,
+        "length": 51
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_provider_client.go"
+        ],
+        "lines": [
+          21,
+          71
+        ],
+        "sha256": "9b0e3b00f3d23b9a99e524e887c055428b19491be3889a359c0b6fa823ff13c2"
+      }
+    },
+    {
+      "id": "COMP-f1cd29d20bf5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.CategorizePhrasesBatch in internal/service/ai_service.go has cyclomatic complexity 17 (82 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "*AIService.CategorizePhrasesBatch",
+        "line": 1467,
+        "endLine": 1548
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 1509,
+        "length": 82
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          1467,
+          1548
+        ],
+        "sha256": "1d661c4b70f83c3bd6d3d68c2f5b23a13084dba965f3d7afb897b70ca2d53c26"
+      }
+    },
+    {
+      "id": "COMP-687fa47ef249",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*AIService.EvaluateSentence in internal/service/ai_service.go has cyclomatic complexity 26 (119 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "*AIService.EvaluateSentence",
+        "line": 1082,
+        "endLine": 1200
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 4,
+        "deepestLine": 1128,
+        "length": 119
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          1082,
+          1200
+        ],
+        "sha256": "217baf56a0ac78a1e997c757a1a23ba1ba60abf593818a4b07797aaf61ffe942"
+      }
+    },
+    {
+      "id": "COMP-a835c788c4b6",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.GenerateCohesiveText in internal/service/ai_service.go has cyclomatic complexity 19 and nesting depth 5 (184 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "*AIService.GenerateCohesiveText",
+        "line": 252,
+        "endLine": 435
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 5,
+        "deepestLine": 318,
+        "length": 184
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          252,
+          435
+        ],
+        "sha256": "96ff2c6904e744e2ef6ba69ec032b1e3645b990331b90f2bd8f0589b86d64ac7"
+      }
+    },
+    {
+      "id": "COMP-dffe9faf2f4e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.GenerateLessonPlan in internal/service/ai_service.go has cyclomatic complexity 21 (143 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "*AIService.GenerateLessonPlan",
+        "line": 1323,
+        "endLine": 1465
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 3,
+        "deepestLine": 1341,
+        "length": 143
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          1323,
+          1465
+        ],
+        "sha256": "64aa5602d3a6032b14f6bc02a31a1069c8d2bbcd68bae4a36cd2ec63aa74e39e"
+      }
+    },
+    {
+      "id": "COMP-f5505c9b8889",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*AIService.TranslateWithContext in internal/service/ai_service.go has cyclomatic complexity 26 (140 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "*AIService.TranslateWithContext",
+        "line": 76,
+        "endLine": 215
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 3,
+        "deepestLine": 95,
+        "length": 140
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          76,
+          215
+        ],
+        "sha256": "6614e14bd9fefaf26795183f12fc5bf425c4a16acf49f43b67a51fb22c0f6ff2"
+      }
+    },
+    {
+      "id": "COMP-84b3ee68724e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "normalizeEvaluateSentenceResponse in internal/service/ai_service.go has cyclomatic complexity 23 (78 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "normalizeEvaluateSentenceResponse",
+        "line": 971,
+        "endLine": 1048
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 4,
+        "deepestLine": 1008,
+        "length": 78
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          971,
+          1048
+        ],
+        "sha256": "dc380c8a216374b6a5a23260e2959f825326aae87181a684c7c727ba8c8cab35"
+      }
+    },
+    {
+      "id": "COMP-272fdf153c95",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "sentenceContainsTargetWord in internal/service/ai_service.go has cyclomatic complexity 19 (51 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/ai_service.go",
+        "function": "sentenceContainsTargetWord",
+        "line": 855,
+        "endLine": 905
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 4,
+        "deepestLine": 891,
+        "length": 51
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "lines": [
+          855,
+          905
+        ],
+        "sha256": "0b62d45bd6fc8d1afa64b2ce76ab17eddc91d9329a634eae268a615d4e89cf29"
+      }
+    },
+    {
+      "id": "COMP-51559fe8dd37",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*CategorizationService.CategorizeUserVocabularyBatch in internal/service/categorization_service.go has cyclomatic complexity 22 (122 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/categorization_service.go",
+        "function": "*CategorizationService.CategorizeUserVocabularyBatch",
+        "line": 34,
+        "endLine": 155
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 3,
+        "deepestLine": 121,
+        "length": 122
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/categorization_service.go"
+        ],
+        "lines": [
+          34,
+          155
+        ],
+        "sha256": "6b86d125bade913826228713599ef6bd3252d5050b5efe169e777effef4009fb"
+      }
+    },
+    {
+      "id": "COMP-cffcd860f442",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Engine.graduateToReview in internal/service/fsrs/engine.go has cyclomatic complexity 16 (83 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/fsrs/engine.go",
+        "function": "*Engine.graduateToReview",
+        "line": 160,
+        "endLine": 242
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 3,
+        "deepestLine": 189,
+        "length": 83
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/fsrs/engine.go"
+        ],
+        "lines": [
+          160,
+          242
+        ],
+        "sha256": "370ac1dc230b1da8db2933a9e5a3cd88b6d2fc5913ddf80913376226c6aee27c"
+      }
+    },
+    {
+      "id": "COMP-6cc1e60407ea",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "interleaveCards in internal/service/learning_service.go has nesting depth 5 (34 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/learning_service.go",
+        "function": "interleaveCards",
+        "line": 486,
+        "endLine": 519
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 12,
+        "nesting": 5,
+        "deepestLine": 508,
+        "length": 34
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/learning_service.go"
+        ],
+        "lines": [
+          486,
+          519
+        ],
+        "sha256": "52b85bcef83ce5e17240ba486bf7ee0a3725a288b45356e91071d836e3a38ae5"
+      }
+    },
+    {
+      "id": "COMP-141080b2e57a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "completePractice in internal/service/lesson_pedagogy.go has cyclomatic complexity 21 (38 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/lesson_pedagogy.go",
+        "function": "completePractice",
+        "line": 60,
+        "endLine": 97
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 63,
+        "length": 38
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/lesson_pedagogy.go"
+        ],
+        "lines": [
+          60,
+          97
+        ],
+        "sha256": "3670fb480d772992e102759e54d64994cbc7203e1dad180eeb9f15199ddc7b6e"
+      }
+    },
+    {
+      "id": "COMP-91ad658fd9e7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*AIService.RunQuestionTask in internal/service/lesson_question.go has cyclomatic complexity 27 (78 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/lesson_question.go",
+        "function": "*AIService.RunQuestionTask",
+        "line": 60,
+        "endLine": 137
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 3,
+        "deepestLine": 127,
+        "length": 78
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/lesson_question.go"
+        ],
+        "lines": [
+          60,
+          137
+        ],
+        "sha256": "19b64809da1dbb53c0868c98a7e3f25ab3b69e6be0e3d930081b5d18830bae08"
+      }
+    },
+    {
+      "id": "COMP-25243c106908",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AIService.repairLesson in internal/service/lesson_recovery.go has cyclomatic complexity 23 (66 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/lesson_recovery.go",
+        "function": "*AIService.repairLesson",
+        "line": 35,
+        "endLine": 100
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 3,
+        "deepestLine": 91,
+        "length": 66
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/lesson_recovery.go"
+        ],
+        "lines": [
+          35,
+          100
+        ],
+        "sha256": "42a38ad92b37d321e948e2cb177b72a89ff5b316ecf3e87ca0a1d5a5b101a289"
+      }
+    },
+    {
+      "id": "COMP-c14b41764a6e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "decodeVideoLesson in internal/service/lesson_recovery.go has cyclomatic complexity 38 (103 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/lesson_recovery.go",
+        "function": "decodeVideoLesson",
+        "line": 114,
+        "endLine": 216
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 38,
+        "nesting": 4,
+        "deepestLine": 190,
+        "length": 103
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/lesson_recovery.go"
+        ],
+        "lines": [
+          114,
+          216
+        ],
+        "sha256": "f110db79b91eb39b5e1f1ca8e45722915a1ce0ec97d483167174cac1ac69fdaa"
+      }
+    },
+    {
+      "id": "COMP-c21d64a6e33d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "normalizeLessonArrays in internal/service/lesson_recovery.go has cyclomatic complexity 16 (47 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/lesson_recovery.go",
+        "function": "normalizeLessonArrays",
+        "line": 220,
+        "endLine": 266
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 4,
+        "deepestLine": 251,
+        "length": 47
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/lesson_recovery.go"
+        ],
+        "lines": [
+          220,
+          266
+        ],
+        "sha256": "f0630dc85b70b0e9eeedc00aa0a8249e6acfeadc0c946e7fcd7adf0c192e8c45"
+      }
+    },
+    {
+      "id": "COMP-7b476e09ac31",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*VocabularyService.generateAnkiPackage in internal/service/vocabulary_export.go has cyclomatic complexity 24 and nesting depth 5 (329 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/vocabulary_export.go",
+        "function": "*VocabularyService.generateAnkiPackage",
+        "line": 104,
+        "endLine": 432
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 5,
+        "deepestLine": 259,
+        "length": 329
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/vocabulary_export.go"
+        ],
+        "lines": [
+          104,
+          432
+        ],
+        "sha256": "5c6ddbdcdd8526102413a5c2ff576badbbb681bda49d6114c84146b3f40d9464"
+      }
+    },
+    {
+      "id": "COMP-def73d9e7636",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "IsSafePublicImageURL in internal/service/vocabulary_image_downloader.go has cyclomatic complexity 21 (53 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/vocabulary_image_downloader.go",
+        "function": "IsSafePublicImageURL",
+        "line": 20,
+        "endLine": 72
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 56,
+        "length": 53
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/vocabulary_image_downloader.go"
+        ],
+        "lines": [
+          20,
+          72
+        ],
+        "sha256": "4bd745646b70f6ab2d00fc20c99235e4e938733ce5e2b2e3cd5b310249ecc631"
+      }
+    },
+    {
+      "id": "COMP-6145e6c20be1",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*VocabularyService.AddWord in internal/service/vocabulary_service.go has cyclomatic complexity 15 (106 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/vocabulary_service.go",
+        "function": "*VocabularyService.AddWord",
+        "line": 60,
+        "endLine": 165
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 3,
+        "deepestLine": 129,
+        "length": 106
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/vocabulary_service.go"
+        ],
+        "lines": [
+          60,
+          165
+        ],
+        "sha256": "846d287d02bbacbe777e332ec825f5fea5df71c4253570588187d8208cb75008"
+      }
+    },
+    {
+      "id": "COMP-35bd11ab5497",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*VocabularyService.CalculateStreakInfo in internal/service/vocabulary_stats.go has cyclomatic complexity 17 (61 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/vocabulary_stats.go",
+        "function": "*VocabularyService.CalculateStreakInfo",
+        "line": 75,
+        "endLine": 135
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 100,
+        "length": 61
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/vocabulary_stats.go"
+        ],
+        "lines": [
+          75,
+          135
+        ],
+        "sha256": "f44214d1eaa3337d358149da3bc0d6a7dea244509ad740d11651e7e04debc981"
+      }
+    },
+    {
+      "id": "COUP-73b58d4f48a6",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "internal/service/ai_service.go is 1594 lines long (threshold 1500). A file this size is hard to review and to find things in; whether to split it depends on what it is responsible for.",
+      "subject": {
+        "file": "internal/service/ai_service.go"
+      },
+      "evidence": {
+        "reasons": [
+          "file"
+        ],
+        "loc": 1594,
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+        "threshold": {
+          "fileLines": 1500
+        }
+      },
+      "supportedFixes": [
+        "look for groups of functions that are used together and by the same callers; each group can become its own file",
+        "if the file is one cohesive unit (a generated-like table, one long algorithm), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_service.go"
+        ],
+        "sha256": "416370605b4867a2b1f5cf903f2cd9a85d7f59ca87f5869880744ae3ca56a1c3"
+      }
+    },
+    {
+      "id": "COUP-9fc4ede992ca",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/service: it holds 44% of the analyzed source lines (7659 of 17595, in 24 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      },
+      "evidence": {
+        "reasons": [
+          "size"
+        ],
+        "size": {
+          "loc": 7659,
+          "totalLoc": 17595,
+          "files": 24,
+          "share": 0.44
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "list the reasons this module changes; parts that change for different reasons are candidates to separate",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/ai_categorizer.go",
+          "internal/service/ai_exercise_generator.go",
+          "internal/service/ai_grammar_fallback.go",
+          "internal/service/ai_lesson_generator.go",
+          "internal/service/ai_prompts.go",
+          "internal/service/ai_provider_client.go",
+          "internal/service/ai_service.go",
+          "internal/service/categorization_service.go",
+          "internal/service/encounters.go",
+          "internal/service/learning_service.go",
+          "internal/service/lesson_choices.go",
+          "internal/service/lesson_pedagogy.go",
+          "internal/service/lesson_publish.go",
+          "internal/service/lesson_question.go",
+          "internal/service/lesson_recovery.go",
+          "internal/service/metrics.go",
+          "internal/service/noun_project_service.go",
+          "internal/service/outbox_processor.go",
+          "internal/service/outbox_service.go",
+          "internal/service/redis_service.go",
+          "internal/service/vocabulary_export.go",
+          "internal/service/vocabulary_image_downloader.go",
+          "internal/service/vocabulary_service.go",
+          "internal/service/vocabulary_stats.go"
+        ],
+        "sha256": "f18bc1a41ddaf7d7a0fa6af867dfe03b778392f61697d251ddfc540b5fedfd0a"
+      }
+    },
+    {
+      "id": "COUP-5f4865fc02ba",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/dto has no entry file: 3 modules import 4 of its 4 files directly (140 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/dto/dto.go",
+          "internal/dto/encounters.go",
+          "internal/dto/lesson_dto.go",
+          "internal/dto/lesson_question.go"
+        ],
+        "moduleFiles": 4,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+        ],
+        "viaEntry": 0,
+        "totalImports": 140,
+        "files": [
+          "internal/handler/admin_handler.go",
+          "internal/handler/assignment_handler.go",
+          "internal/handler/dictionary_ai_handler.go",
+          "internal/handler/dictionary_categorization_handler.go",
+          "internal/handler/dictionary_export_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/dictionary_lesson_handler.go",
+          "internal/handler/dictionary_translation_handler.go",
+          "internal/handler/encounters.go",
+          "internal/handler/group_board_handler.go",
+          "internal/handler/group_handler.go",
+          "internal/handler/lesson_question.go",
+          "internal/handler/review_sync.go",
+          "internal/handler/word_set_handler.go",
+          "internal/repository/dictionary_repository.go",
+          "internal/repository/dictionary_stats_repository.go",
+          "internal/repository/encounters.go",
+          "internal/repository/lesson_repository.go",
+          "internal/repository/review_receipt.go",
+          "internal/service/ai_categorizer.go",
+          "internal/service/ai_exercise_generator.go",
+          "internal/service/ai_grammar_fallback.go",
+          "internal/service/ai_lesson_generator.go",
+          "internal/service/ai_provider_client.go",
+          "internal/service/ai_service.go",
+          "internal/service/categorization_service.go",
+          "internal/service/encounters.go",
+          "internal/service/learning_service.go",
+          "internal/service/lesson_choices.go",
+          "internal/service/lesson_pedagogy.go",
+          "internal/service/lesson_publish.go",
+          "internal/service/lesson_question.go",
+          "internal/service/lesson_recovery.go",
+          "internal/service/vocabulary_service.go",
+          "internal/service/vocabulary_stats.go"
+        ],
+        "imports": [
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 11,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 11,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 11,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 11,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_ai_handler.go",
+            "line": 15,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_ai_handler.go",
+            "line": 15,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_ai_handler.go",
+            "line": 15,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_ai_handler.go",
+            "line": 15,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 8,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 8,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 8,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 8,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 16,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 16,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 16,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 16,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_lesson_handler.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_lesson_handler.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_lesson_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_lesson_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_translation_handler.go",
+            "line": 12,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_translation_handler.go",
+            "line": 12,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_translation_handler.go",
+            "line": 12,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/dictionary_translation_handler.go",
+            "line": 12,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/encounters.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/encounters.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/encounters.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/encounters.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/group_board_handler.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/group_board_handler.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/group_board_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/group_board_handler.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 11,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 11,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 11,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 11,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 8,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 8,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 8,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 8,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 13,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 13,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 13,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 13,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 11,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 11,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 11,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 11,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 13,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 13,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 13,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 13,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 9,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 9,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 9,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 9,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/repository/encounters.go",
+            "line": 7,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/repository/encounters.go",
+            "line": 7,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/repository/encounters.go",
+            "line": 7,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/repository/encounters.go",
+            "line": 7,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/repository/lesson_repository.go",
+            "line": 15,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/repository/lesson_repository.go",
+            "line": 15,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/repository/lesson_repository.go",
+            "line": 15,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/repository/lesson_repository.go",
+            "line": 15,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 9,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 9,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 9,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 9,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/ai_categorizer.go",
+            "line": 6,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/ai_categorizer.go",
+            "line": 6,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/ai_categorizer.go",
+            "line": 6,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/ai_categorizer.go",
+            "line": 6,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/ai_exercise_generator.go",
+            "line": 11,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/ai_exercise_generator.go",
+            "line": 11,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/ai_exercise_generator.go",
+            "line": 11,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/ai_exercise_generator.go",
+            "line": 11,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/ai_grammar_fallback.go",
+            "line": 8,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/ai_grammar_fallback.go",
+            "line": 8,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/ai_grammar_fallback.go",
+            "line": 8,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/ai_grammar_fallback.go",
+            "line": 8,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/ai_lesson_generator.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/ai_lesson_generator.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/ai_lesson_generator.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/ai_lesson_generator.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/ai_provider_client.go",
+            "line": 12,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/ai_provider_client.go",
+            "line": 12,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/ai_provider_client.go",
+            "line": 12,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/ai_provider_client.go",
+            "line": 12,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 17,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 17,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 17,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 17,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 9,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 9,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 9,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 9,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/encounters.go",
+            "line": 7,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/encounters.go",
+            "line": 7,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/encounters.go",
+            "line": 7,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/encounters.go",
+            "line": 7,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 15,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 15,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 15,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 15,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/lesson_choices.go",
+            "line": 9,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/lesson_choices.go",
+            "line": 9,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/lesson_choices.go",
+            "line": 9,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/lesson_choices.go",
+            "line": 9,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/lesson_pedagogy.go",
+            "line": 9,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/lesson_pedagogy.go",
+            "line": 9,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/lesson_pedagogy.go",
+            "line": 9,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/lesson_pedagogy.go",
+            "line": 9,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/lesson_publish.go",
+            "line": 11,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/lesson_publish.go",
+            "line": 11,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/lesson_publish.go",
+            "line": 11,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/lesson_publish.go",
+            "line": 11,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/lesson_question.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/lesson_question.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/lesson_question.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/lesson_question.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/lesson_recovery.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/lesson_recovery.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/lesson_recovery.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/lesson_recovery.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 15,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 15,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 15,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 15,
+            "to": "internal/dto/lesson_question.go"
+          },
+          {
+            "file": "internal/service/vocabulary_stats.go",
+            "line": 10,
+            "to": "internal/dto/dto.go"
+          },
+          {
+            "file": "internal/service/vocabulary_stats.go",
+            "line": 10,
+            "to": "internal/dto/encounters.go"
+          },
+          {
+            "file": "internal/service/vocabulary_stats.go",
+            "line": 10,
+            "to": "internal/dto/lesson_dto.go"
+          },
+          {
+            "file": "internal/service/vocabulary_stats.go",
+            "line": 10,
+            "to": "internal/dto/lesson_question.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/dto that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/dto/dto.go",
+          "internal/dto/encounters.go",
+          "internal/dto/lesson_dto.go",
+          "internal/dto/lesson_question.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/assignment_handler.go",
+          "internal/handler/dictionary_ai_handler.go",
+          "internal/handler/dictionary_categorization_handler.go",
+          "internal/handler/dictionary_export_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/dictionary_lesson_handler.go",
+          "internal/handler/dictionary_translation_handler.go",
+          "internal/handler/encounters.go",
+          "internal/handler/group_board_handler.go",
+          "internal/handler/group_handler.go",
+          "internal/handler/lesson_question.go",
+          "internal/handler/review_sync.go",
+          "internal/handler/word_set_handler.go",
+          "internal/repository/dictionary_repository.go",
+          "internal/repository/dictionary_stats_repository.go",
+          "internal/repository/encounters.go",
+          "internal/repository/lesson_repository.go",
+          "internal/repository/review_receipt.go",
+          "internal/service/ai_categorizer.go",
+          "internal/service/ai_exercise_generator.go",
+          "internal/service/ai_grammar_fallback.go",
+          "internal/service/ai_lesson_generator.go",
+          "internal/service/ai_provider_client.go",
+          "internal/service/ai_service.go",
+          "internal/service/categorization_service.go",
+          "internal/service/encounters.go",
+          "internal/service/learning_service.go",
+          "internal/service/lesson_choices.go",
+          "internal/service/lesson_pedagogy.go",
+          "internal/service/lesson_publish.go",
+          "internal/service/lesson_question.go",
+          "internal/service/lesson_recovery.go",
+          "internal/service/vocabulary_service.go",
+          "internal/service/vocabulary_stats.go"
+        ],
+        "sha256": "25bf8f9c6f43244d229dcec1994b0849dd02be26bc11f4f03045815e496148e3"
+      }
+    },
+    {
+      "id": "COUP-94452b1d9079",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/handler has no entry file: 2 modules import 15 of its 15 files directly (30 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/handler/admin_handler.go",
+          "internal/handler/assignment_handler.go",
+          "internal/handler/dictionary_ai_handler.go",
+          "internal/handler/dictionary_categorization_handler.go",
+          "internal/handler/dictionary_export_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/dictionary_lesson_handler.go",
+          "internal/handler/dictionary_translation_handler.go",
+          "internal/handler/encounters.go",
+          "internal/handler/group_board_handler.go",
+          "internal/handler/group_handler.go",
+          "internal/handler/health.go",
+          "internal/handler/lesson_question.go",
+          "internal/handler/review_sync.go",
+          "internal/handler/word_set_handler.go"
+        ],
+        "moduleFiles": 15,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-router"
+        ],
+        "viaEntry": 0,
+        "totalImports": 30,
+        "files": [
+          "cmd/server/main.go",
+          "internal/router/router.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/admin_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/assignment_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/dictionary_ai_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/dictionary_categorization_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/dictionary_export_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/dictionary_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/dictionary_lesson_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/dictionary_translation_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/encounters.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/group_board_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/group_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/health.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/lesson_question.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/review_sync.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/word_set_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/admin_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/assignment_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/dictionary_ai_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/dictionary_categorization_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/dictionary_export_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/dictionary_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/dictionary_lesson_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/dictionary_translation_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/encounters.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/group_board_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/group_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/health.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/lesson_question.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/review_sync.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/word_set_handler.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/handler that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/assignment_handler.go",
+          "internal/handler/dictionary_ai_handler.go",
+          "internal/handler/dictionary_categorization_handler.go",
+          "internal/handler/dictionary_export_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/dictionary_lesson_handler.go",
+          "internal/handler/dictionary_translation_handler.go",
+          "internal/handler/encounters.go",
+          "internal/handler/group_board_handler.go",
+          "internal/handler/group_handler.go",
+          "internal/handler/health.go",
+          "internal/handler/lesson_question.go",
+          "internal/handler/review_sync.go",
+          "internal/handler/word_set_handler.go",
+          "internal/router/router.go"
+        ],
+        "sha256": "fb0cc0dec178c12ec02a87215817bbe634ab7161c55dca972a5e8a8c210571aa"
+      }
+    },
+    {
+      "id": "COUP-d23309792bd9",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/middleware has no entry file: 2 modules import 3 of its 3 files directly (6 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/middleware/idempotency.go",
+          "internal/middleware/middleware.go",
+          "internal/middleware/tracing.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-router"
+        ],
+        "viaEntry": 0,
+        "totalImports": 6,
+        "files": [
+          "cmd/server/main.go",
+          "internal/router/router.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 20,
+            "to": "internal/middleware/idempotency.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 20,
+            "to": "internal/middleware/middleware.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 20,
+            "to": "internal/middleware/tracing.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 11,
+            "to": "internal/middleware/idempotency.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 11,
+            "to": "internal/middleware/middleware.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 11,
+            "to": "internal/middleware/tracing.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/middleware that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/middleware/idempotency.go",
+          "internal/middleware/middleware.go",
+          "internal/middleware/tracing.go",
+          "internal/router/router.go"
+        ],
+        "sha256": "31e63515e2cb01f45d917260bae750659c3f9dcfcc0dcf848b187e8c390092ec"
+      }
+    },
+    {
+      "id": "COUP-e512e668d9cd",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/model has no entry file: 3 modules import 5 of its 5 files directly (85 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-model"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/model/assignment.go",
+          "internal/model/group.go",
+          "internal/model/group_board.go",
+          "internal/model/models.go",
+          "internal/model/word_set.go"
+        ],
+        "moduleFiles": 5,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+        ],
+        "viaEntry": 0,
+        "totalImports": 85,
+        "files": [
+          "internal/handler/dictionary_categorization_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/repository/assignment_repository.go",
+          "internal/repository/dictionary_categorization_repository.go",
+          "internal/repository/dictionary_repository.go",
+          "internal/repository/dictionary_stats_repository.go",
+          "internal/repository/group_board_repository.go",
+          "internal/repository/group_repository.go",
+          "internal/repository/outbox_repository.go",
+          "internal/repository/review_receipt.go",
+          "internal/repository/word_set_repository.go",
+          "internal/service/categorization_service.go",
+          "internal/service/learning_service.go",
+          "internal/service/outbox_processor.go",
+          "internal/service/outbox_service.go",
+          "internal/service/vocabulary_export.go",
+          "internal/service/vocabulary_service.go"
+        ],
+        "imports": [
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 9,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 9,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 9,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 9,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/handler/dictionary_categorization_handler.go",
+            "line": 9,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 17,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 17,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 17,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 17,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 17,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/assignment_repository.go",
+            "line": 15,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/assignment_repository.go",
+            "line": 15,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/assignment_repository.go",
+            "line": 15,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/assignment_repository.go",
+            "line": 15,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/assignment_repository.go",
+            "line": 15,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/dictionary_categorization_repository.go",
+            "line": 9,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/dictionary_categorization_repository.go",
+            "line": 9,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/dictionary_categorization_repository.go",
+            "line": 9,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/dictionary_categorization_repository.go",
+            "line": 9,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/dictionary_categorization_repository.go",
+            "line": 9,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 14,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 14,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 14,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 14,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/dictionary_repository.go",
+            "line": 14,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 10,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 10,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 10,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 10,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/dictionary_stats_repository.go",
+            "line": 10,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/group_board_repository.go",
+            "line": 12,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/group_board_repository.go",
+            "line": 12,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/group_board_repository.go",
+            "line": 12,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/group_board_repository.go",
+            "line": 12,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/group_board_repository.go",
+            "line": 12,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/group_repository.go",
+            "line": 16,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/group_repository.go",
+            "line": 16,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/group_repository.go",
+            "line": 16,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/group_repository.go",
+            "line": 16,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/group_repository.go",
+            "line": 16,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/outbox_repository.go",
+            "line": 11,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/outbox_repository.go",
+            "line": 11,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/outbox_repository.go",
+            "line": 11,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/outbox_repository.go",
+            "line": 11,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/outbox_repository.go",
+            "line": 11,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 10,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 10,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 10,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 10,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/review_receipt.go",
+            "line": 10,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/repository/word_set_repository.go",
+            "line": 13,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/repository/word_set_repository.go",
+            "line": 13,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/repository/word_set_repository.go",
+            "line": 13,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/repository/word_set_repository.go",
+            "line": 13,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/repository/word_set_repository.go",
+            "line": 13,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 10,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 10,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 10,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 10,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 10,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 16,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 16,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 16,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 16,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 16,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/service/outbox_processor.go",
+            "line": 9,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/service/outbox_processor.go",
+            "line": 9,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/service/outbox_processor.go",
+            "line": 9,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/service/outbox_processor.go",
+            "line": 9,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/service/outbox_processor.go",
+            "line": 9,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 9,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 9,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 9,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 9,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 9,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/service/vocabulary_export.go",
+            "line": 21,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/service/vocabulary_export.go",
+            "line": 21,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/service/vocabulary_export.go",
+            "line": 21,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/service/vocabulary_export.go",
+            "line": 21,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/service/vocabulary_export.go",
+            "line": 21,
+            "to": "internal/model/word_set.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 16,
+            "to": "internal/model/assignment.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 16,
+            "to": "internal/model/group.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 16,
+            "to": "internal/model/group_board.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 16,
+            "to": "internal/model/models.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 16,
+            "to": "internal/model/word_set.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/model that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/handler/dictionary_categorization_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/model/assignment.go",
+          "internal/model/group.go",
+          "internal/model/group_board.go",
+          "internal/model/models.go",
+          "internal/model/word_set.go",
+          "internal/repository/assignment_repository.go",
+          "internal/repository/dictionary_categorization_repository.go",
+          "internal/repository/dictionary_repository.go",
+          "internal/repository/dictionary_stats_repository.go",
+          "internal/repository/group_board_repository.go",
+          "internal/repository/group_repository.go",
+          "internal/repository/outbox_repository.go",
+          "internal/repository/review_receipt.go",
+          "internal/repository/word_set_repository.go",
+          "internal/service/categorization_service.go",
+          "internal/service/learning_service.go",
+          "internal/service/outbox_processor.go",
+          "internal/service/outbox_service.go",
+          "internal/service/vocabulary_export.go",
+          "internal/service/vocabulary_service.go"
+        ],
+        "sha256": "8bfc5d8cd2415a12664950398097c7dd43367b9fd83f659012e0c52ae5acf860"
+      }
+    },
+    {
+      "id": "COUP-4fac624bc886",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/repository has no entry file: 3 modules import 12 of its 12 files directly (120 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/repository/assignment_repository.go",
+          "internal/repository/dictionary_categorization_repository.go",
+          "internal/repository/dictionary_repository.go",
+          "internal/repository/dictionary_stats_repository.go",
+          "internal/repository/encounters.go",
+          "internal/repository/group_board_repository.go",
+          "internal/repository/group_repository.go",
+          "internal/repository/lesson_repository.go",
+          "internal/repository/migrations.go",
+          "internal/repository/outbox_repository.go",
+          "internal/repository/review_receipt.go",
+          "internal/repository/word_set_repository.go"
+        ],
+        "moduleFiles": 12,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+        ],
+        "viaEntry": 0,
+        "totalImports": 120,
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/assignment_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/group_handler.go",
+          "internal/handler/review_sync.go",
+          "internal/handler/word_set_handler.go",
+          "internal/service/categorization_service.go",
+          "internal/service/learning_service.go",
+          "internal/service/outbox_service.go",
+          "internal/service/vocabulary_service.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 21,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/handler/assignment_handler.go",
+            "line": 12,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 18,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/handler/group_handler.go",
+            "line": 12,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/handler/review_sync.go",
+            "line": 14,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/handler/word_set_handler.go",
+            "line": 12,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/service/categorization_service.go",
+            "line": 11,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 17,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/service/outbox_service.go",
+            "line": 10,
+            "to": "internal/repository/word_set_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/assignment_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/dictionary_categorization_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/dictionary_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/dictionary_stats_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/encounters.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/group_board_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/group_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/lesson_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/migrations.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/outbox_repository.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/review_receipt.go"
+          },
+          {
+            "file": "internal/service/vocabulary_service.go",
+            "line": 17,
+            "to": "internal/repository/word_set_repository.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/repository that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/assignment_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/group_handler.go",
+          "internal/handler/review_sync.go",
+          "internal/handler/word_set_handler.go",
+          "internal/repository/assignment_repository.go",
+          "internal/repository/dictionary_categorization_repository.go",
+          "internal/repository/dictionary_repository.go",
+          "internal/repository/dictionary_stats_repository.go",
+          "internal/repository/encounters.go",
+          "internal/repository/group_board_repository.go",
+          "internal/repository/group_repository.go",
+          "internal/repository/lesson_repository.go",
+          "internal/repository/migrations.go",
+          "internal/repository/outbox_repository.go",
+          "internal/repository/review_receipt.go",
+          "internal/repository/word_set_repository.go",
+          "internal/service/categorization_service.go",
+          "internal/service/learning_service.go",
+          "internal/service/outbox_service.go",
+          "internal/service/vocabulary_service.go"
+        ],
+        "sha256": "e50f2675d6820d4f85a2bcf73aa153a4d42ad7f74f9f7f181e98ce79a14ec8c3"
+      }
+    },
+    {
+      "id": "COUP-3395fef14136",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/resilience has no entry file: 2 modules import 3 of its 3 files directly (9 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/resilience/breaker.go",
+          "internal/resilience/client.go",
+          "internal/resilience/retry.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+        ],
+        "viaEntry": 0,
+        "totalImports": 9,
+        "files": [
+          "internal/client/iam_client.go",
+          "internal/service/ai_service.go",
+          "internal/service/noun_project_service.go"
+        ],
+        "imports": [
+          {
+            "file": "internal/client/iam_client.go",
+            "line": 14,
+            "to": "internal/resilience/breaker.go"
+          },
+          {
+            "file": "internal/client/iam_client.go",
+            "line": 14,
+            "to": "internal/resilience/client.go"
+          },
+          {
+            "file": "internal/client/iam_client.go",
+            "line": 14,
+            "to": "internal/resilience/retry.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 18,
+            "to": "internal/resilience/breaker.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 18,
+            "to": "internal/resilience/client.go"
+          },
+          {
+            "file": "internal/service/ai_service.go",
+            "line": 18,
+            "to": "internal/resilience/retry.go"
+          },
+          {
+            "file": "internal/service/noun_project_service.go",
+            "line": 13,
+            "to": "internal/resilience/breaker.go"
+          },
+          {
+            "file": "internal/service/noun_project_service.go",
+            "line": 13,
+            "to": "internal/resilience/client.go"
+          },
+          {
+            "file": "internal/service/noun_project_service.go",
+            "line": 13,
+            "to": "internal/resilience/retry.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/resilience that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/client/iam_client.go",
+          "internal/resilience/breaker.go",
+          "internal/resilience/client.go",
+          "internal/resilience/retry.go",
+          "internal/service/ai_service.go",
+          "internal/service/noun_project_service.go"
+        ],
+        "sha256": "cf06686acb3a08ba40ac1b5e7021158f3aabafd6037fddabcd45b150bb2237ee"
+      }
+    },
+    {
+      "id": "COUP-b04ab27274a0",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/service has no entry file: 2 modules import 24 of its 24 files directly (120 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/service/ai_categorizer.go",
+          "internal/service/ai_exercise_generator.go",
+          "internal/service/ai_grammar_fallback.go",
+          "internal/service/ai_lesson_generator.go",
+          "internal/service/ai_prompts.go",
+          "internal/service/ai_provider_client.go",
+          "internal/service/ai_service.go",
+          "internal/service/categorization_service.go",
+          "internal/service/encounters.go",
+          "internal/service/learning_service.go",
+          "internal/service/lesson_choices.go",
+          "internal/service/lesson_pedagogy.go",
+          "internal/service/lesson_publish.go",
+          "internal/service/lesson_question.go",
+          "internal/service/lesson_recovery.go",
+          "internal/service/metrics.go",
+          "internal/service/noun_project_service.go",
+          "internal/service/outbox_processor.go",
+          "internal/service/outbox_service.go",
+          "internal/service/redis_service.go",
+          "internal/service/vocabulary_export.go",
+          "internal/service/vocabulary_image_downloader.go",
+          "internal/service/vocabulary_service.go",
+          "internal/service/vocabulary_stats.go"
+        ],
+        "moduleFiles": 24,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+        ],
+        "viaEntry": 0,
+        "totalImports": 120,
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/dictionary_export_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/lesson_question.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_categorizer.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_exercise_generator.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_grammar_fallback.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_lesson_generator.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_prompts.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_provider_client.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/ai_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/categorization_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/encounters.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/learning_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/lesson_choices.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/lesson_pedagogy.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/lesson_publish.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/lesson_question.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/lesson_recovery.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/metrics.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/noun_project_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/outbox_processor.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/outbox_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/redis_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/vocabulary_export.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/vocabulary_image_downloader.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/vocabulary_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 23,
+            "to": "internal/service/vocabulary_stats.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_categorizer.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_exercise_generator.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_grammar_fallback.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_lesson_generator.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_prompts.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_provider_client.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/categorization_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/encounters.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/learning_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_choices.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_pedagogy.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_publish.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_recovery.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/metrics.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/noun_project_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/outbox_processor.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/outbox_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/redis_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_export.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_image_downloader.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_stats.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_categorizer.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_exercise_generator.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_grammar_fallback.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_lesson_generator.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_prompts.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_provider_client.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/ai_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/categorization_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/learning_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_choices.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_pedagogy.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_publish.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/lesson_recovery.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/metrics.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/noun_project_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/outbox_processor.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/outbox_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/redis_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_export.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_image_downloader.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_export_handler.go",
+            "line": 11,
+            "to": "internal/service/vocabulary_stats.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_categorizer.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_exercise_generator.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_grammar_fallback.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_lesson_generator.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_prompts.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_provider_client.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/ai_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/categorization_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/encounters.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/learning_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/lesson_choices.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/lesson_pedagogy.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/lesson_publish.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/lesson_recovery.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/metrics.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/noun_project_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/outbox_processor.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/outbox_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/redis_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/vocabulary_export.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/vocabulary_image_downloader.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/vocabulary_service.go"
+          },
+          {
+            "file": "internal/handler/dictionary_handler.go",
+            "line": 19,
+            "to": "internal/service/vocabulary_stats.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_categorizer.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_exercise_generator.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_grammar_fallback.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_lesson_generator.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_prompts.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_provider_client.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/ai_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/categorization_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/encounters.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/learning_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/lesson_choices.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/lesson_pedagogy.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/lesson_publish.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/lesson_question.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/lesson_recovery.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/metrics.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/noun_project_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/outbox_processor.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/outbox_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/redis_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/vocabulary_export.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/vocabulary_image_downloader.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/vocabulary_service.go"
+          },
+          {
+            "file": "internal/handler/lesson_question.go",
+            "line": 9,
+            "to": "internal/service/vocabulary_stats.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/service that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/dictionary_export_handler.go",
+          "internal/handler/dictionary_handler.go",
+          "internal/handler/lesson_question.go",
+          "internal/service/ai_categorizer.go",
+          "internal/service/ai_exercise_generator.go",
+          "internal/service/ai_grammar_fallback.go",
+          "internal/service/ai_lesson_generator.go",
+          "internal/service/ai_prompts.go",
+          "internal/service/ai_provider_client.go",
+          "internal/service/ai_service.go",
+          "internal/service/categorization_service.go",
+          "internal/service/encounters.go",
+          "internal/service/learning_service.go",
+          "internal/service/lesson_choices.go",
+          "internal/service/lesson_pedagogy.go",
+          "internal/service/lesson_publish.go",
+          "internal/service/lesson_question.go",
+          "internal/service/lesson_recovery.go",
+          "internal/service/metrics.go",
+          "internal/service/noun_project_service.go",
+          "internal/service/outbox_processor.go",
+          "internal/service/outbox_service.go",
+          "internal/service/redis_service.go",
+          "internal/service/vocabulary_export.go",
+          "internal/service/vocabulary_image_downloader.go",
+          "internal/service/vocabulary_service.go",
+          "internal/service/vocabulary_stats.go"
+        ],
+        "sha256": "78941389fb49b9282396f686e569c26ce7260f2622633aa443354a5e3fac0b57"
+      }
+    },
+    {
+      "id": "COUP-6cf57d0d581a",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/service/fsrs has no entry file: 2 modules import 3 of its 3 files directly (6 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/service/fsrs/card_state.go",
+          "internal/service/fsrs/clock.go",
+          "internal/service/fsrs/engine.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+          "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+        ],
+        "viaEntry": 0,
+        "totalImports": 6,
+        "files": [
+          "cmd/server/main.go",
+          "internal/service/learning_service.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 24,
+            "to": "internal/service/fsrs/card_state.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 24,
+            "to": "internal/service/fsrs/clock.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 24,
+            "to": "internal/service/fsrs/engine.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 18,
+            "to": "internal/service/fsrs/card_state.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 18,
+            "to": "internal/service/fsrs/clock.go"
+          },
+          {
+            "file": "internal/service/learning_service.go",
+            "line": 18,
+            "to": "internal/service/fsrs/engine.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-dictionary-service/internal/service/fsrs that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/service/fsrs/card_state.go",
+          "internal/service/fsrs/clock.go",
+          "internal/service/fsrs/engine.go",
+          "internal/service/learning_service.go"
+        ],
+        "sha256": "ea9f3e4b2edcada01e528682a6003876cf6bff1018764564537f68f1e86130c3"
+      }
+    }
+  ]
+}

@@ -238,7 +238,7 @@ describe('VideoPlayer Header & Replace Button', () => {
             </AuthContext.Provider>
         );
 
-        // Nav menu should be visible
+        fireEvent.click(screen.getByRole('button', { name: /menu|materials/i }));
         expect(screen.getByRole('link', { name: /songs/i })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /subtitles/i })).toBeInTheDocument();
 

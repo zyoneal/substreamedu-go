@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useContext, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { SubtitleService } from '../../services/SubtitleService';
 import { AuthService } from '../../services/AuthService';
 import { AuthContext } from '../../store/AuthContext';
@@ -61,8 +61,21 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const hasAutoLoadedDemoRef = useRef<boolean>(false);
   const [recentVideos, addRecentVideo, deleteRecentVideo] = useRecentVideos();
-  const [videoState, videoActions] = useVideoUpload(addRecentVideo);
-  const [activeTab, setActiveTab] = useState<VideoSource>('youtube');
+  const tab = searchParams.get('tab');
+  const activeTab: VideoSource = tab === 'upload' || (tab === 'googledrive' && !hideGoogleDrive)
+    ? tab : 'youtube';
+  const location = useLocation();
+  const chooserKey = activeTab !== 'youtube' && !searchParams.get('v') && !searchParams.get('videoUrl')
+    ? location.key : undefined;
+  const [videoState, videoActions] = useVideoUpload(addRecentVideo, chooserKey);
+
+  const setActiveTab = (source: VideoSource) => {
+    if (source === activeTab) return;
+    const params = new URLSearchParams(searchParams);
+    if (source === 'youtube') params.delete('tab');
+    else params.set('tab', source);
+    setSearchParams(params, { replace: true });
+  };
 
   const [isOnboarding, setIsOnboarding] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -267,32 +280,9 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-        delayChildren: 0.05
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 16 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
-    }
-  };
-
   return (
-    <motion.div
+    <div
       className={`${styles.dashboardContainer} ${!videoState.showInfoBlock ? styles.playerMode : ''} min-h-full flex flex-col`}
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
     >
       <div className="pixzenGrain" aria-hidden="true" />
       <div className={styles.ambientGlow} />
@@ -313,12 +303,11 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
           </div>
         )}
         {videoState.showInfoBlock && (
-          <motion.div
+          <div
             className={styles.contentWrapper}
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
-            variants={itemVariants}
           >
             {/* Apple-Minimalist Top Bar */}
             <div className={styles.topBar}>
@@ -384,7 +373,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
 
                   {/* 3. Thumbnails for Recognition & 4. Clear Data Grouping */}
                   {recentVideos.length > 0 && (
-                    <motion.section className={styles.recentSection} variants={itemVariants}>
+                    <section className={styles.recentSection}>
                       <h2 className={styles.sectionTitle}>
                         <FormattedMessage id="videoPage.recentlyWatched" defaultMessage="Recently watched" />
                       </h2>
@@ -437,7 +426,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                           );
                         })}
                       </div>
-                    </motion.section>
+                    </section>
                   )}
 
                   {/* 5. Channel Avatars & 6. Spacing/Hierarchy */}
@@ -463,7 +452,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
 
         {(videoState.uploadStatus || subtitleUploadStatus || videoState.error) && (
@@ -545,7 +534,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
           </motion.div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 };
 

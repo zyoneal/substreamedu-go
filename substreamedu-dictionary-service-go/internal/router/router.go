@@ -1,10 +1,12 @@
 package router
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/gin-contrib/requestid"
 	"github.com/gin-gonic/gin"
+	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/handler"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/middleware"
 	ginprometheus "github.com/zsais/go-gin-prometheus"
@@ -13,8 +15,17 @@ import (
 
 func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh *handler.GroupHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, idempotencyStore ...middleware.IdempotencyStore) {
 
-	r.Use(middleware.MaxBodySize(1 << 20))
-	r.Use(middleware.ValidateContentType())
+	const voiceRoute = "/practice/voice-evaluate"
+	jsonOnly := middleware.ValidateContentType()
+	voiceLimit := middleware.MaxBodySize(client.MaxAudioBytes + 64*1024)
+	r.Use(func(c *gin.Context) {
+		if c.Request.Method == "POST" && c.FullPath() == contextPath+"/dictionary"+voiceRoute {
+			voiceLimit(c)
+			return
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+		jsonOnly(c)
+	})
 	r.Use(requestid.New())
 	r.Use(middleware.Tracing("dictionary-service"))
 	r.Use(middleware.Logging(logger))
@@ -44,6 +55,7 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 			api.GET("/resources", dh.GetAllGroups)
 			api.GET("/resources/items", dh.GetAllLexemes)
 			api.GET("/resources/items/light", dh.GetAllLexemesLight)
+			api.GET("/resources/items/encounters", dh.Encounters)
 			api.GET("/resources/:name/items", dh.GetByResource)
 			api.GET("/categories", dh.GetVocabularyCategories)
 			api.GET("/categories/:category/items", dh.GetLexemesByCategory)
@@ -63,11 +75,11 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 			api.POST("/session-summary", dh.GenerateSessionSummary)
 			api.POST("/practice/generate-exercises", dh.GeneratePracticeExercises)
 			api.POST("/practice/evaluate-sentence", dh.EvaluateSentence)
-			api.POST("/practice/voice-evaluate", dh.VoiceEvaluateSentence)
 			api.POST("/grammar/analyze", dh.AnalyzeGrammar)
 
 			// Teacher Lesson Builder routes
 			api.POST("/lessons/generate", dh.GenerateLessonPlan)
+			api.POST("/lessons/questions", dh.LessonQuestion)
 			api.POST("/lessons", dh.SaveLessonPlan)
 			api.GET("/lessons/share/:shareToken", dh.GetSharedLessonPlan)
 
@@ -78,6 +90,8 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 				mutations.Use(middleware.IdempotencyMiddleware(idempStore, logger))
 			}
 			{
+				voiceRate := middleware.NewRateLimiter(10, time.Minute)
+				mutations.POST(voiceRoute, middleware.UserRateLimit(voiceRate), dh.VoiceEvaluateSentence)
 				mutations.POST("/translated", dh.AddWord)
 				mutations.POST("/import", dh.ImportWords)
 				mutations.PATCH("/items/:id", dh.UpdateWord)
@@ -118,8 +132,15 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 						groups.PUT("/:groupId/board", gh.SaveGroupBoard)
 					}
 					mutations.GET("/me/assignments", gh.ListMyAssignments)
-					mutations.POST("/assignments/:assignmentId/open", gh.OpenAssignment)
-					mutations.POST("/assignments/:assignmentId/submit", gh.SubmitAssignment)
+					// Personal submissions must always be scoped to a verified user token.
+					homework := api.Group("/assignments/:assignmentId", middleware.AuthMiddleware(jwtSecret, ""))
+					homework.POST("/open", gh.OpenAssignment)
+					homework.GET("/reviews/:studentId", gh.SubmissionReview)
+					homework.PUT("/reviews/:studentId", gh.SubmissionReview)
+					if idempStore != nil {
+						homework.Use(middleware.IdempotencyMiddleware(idempStore, logger))
+					}
+					homework.POST("/submit", gh.SubmitAssignment)
 					mutations.POST("/word-sets/:wordSetId/adopt", gh.AdoptWordSet)
 				}
 			}

@@ -11,6 +11,97 @@ servers:
     description: Internal direct service address
 
 paths:
+  /assignments/{assignmentId}/reviews/{studentId}:
+    parameters:
+      - {in: path, name: assignmentId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: studentId, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Read one completed submission as the class owner
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Submission by a current student
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/StudentAttempt'}
+        '404': {description: Submission unavailable to the caller}
+    put:
+      summary: Replace teacher feedback on a completed submission or clear it with an empty string
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [feedback]
+              properties:
+                feedback: {type: string, maxLength: 2000}
+      responses:
+        '204': {description: Feedback saved by the class owner}
+        '400': {description: Invalid identifier or feedback}
+        '404': {description: Submission unavailable to the caller}
+  /assignments/{assignmentId}/open:
+    post:
+      summary: Open homework or restore the signed-in student's own attempt
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: assignmentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Current attempt and original answers when completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StudentAttempt'
+        '404': {description: Assignment unavailable to the current member}
+  /assignments/{assignmentId}/submit:
+    post:
+      summary: Submit homework once per student and assignment
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: assignmentId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comprehensionAnswers: {type: object, additionalProperties: {type: integer}}
+                grammarAnswers: {type: object, additionalProperties: {type: string}}
+      responses:
+        '200': {description: Graded submission with score and completion time}
+        '409': {description: Already submitted. Open the assignment to retrieve the original result.}
+  /lessons:
+    post:
+      summary: Verify questions and publish a new lesson
+      requestBody:
+        $ref: '#/components/requestBodies/PublishLesson'
+      responses:
+        '200': {description: Saved}
+        '400': {description: Invalid lesson or missing answer index}
+        '422': {description: Missing source or unverified answer. data contains number (1-based) and status}
+        '503': {description: Verification unavailable}
+  /lessons/{id}:
+    patch:
+      summary: Verify questions before saving changes or creating a new version
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      requestBody:
+        $ref: '#/components/requestBodies/PublishLesson'
+      responses:
+        '200': {description: Saved}
+        '400': {description: Invalid lesson or missing answer index}
+        '422': {description: Missing source or unverified answer. data contains number (1-based) and status}
+        '503': {description: Verification unavailable}
   /translation/prod:
     post:
       summary: Contextual Lexeme Translation & Definition
@@ -227,7 +318,7 @@ paths:
                   minimum: 0
                 sourceUrl:
                   type: string
-                  description: Playable HTTP(S) source URL (blob: URLs rejected)
+                  description: "Playable HTTP(S) source URL (blob: URLs rejected)"
       responses:
         '201':
           description: Word and flashcards created successfully
@@ -372,8 +463,10 @@ paths:
 
   /practice/voice-evaluate:
     post:
+      security:
+        - bearerAuth: []
       summary: Transcribe & Evaluate Spoken Learner Sentence (Voice Recall, Spec 130)
-      description: Accepts a short audio recording (webm/ogg/mp4, max 2 MB) with 1-3 target lexemes, transcribes via Groq Whisper, and evaluates spoken sentence accuracy.
+      description: Accepts a short audio recording (webm/ogg/mp4, max 2 MiB and 30 seconds) with 1-3 target lexemes, transcribes via Groq Whisper, and evaluates spoken sentence accuracy.
       requestBody:
         required: true
         content:
@@ -402,7 +495,9 @@ paths:
         '401':
           description: Missing authenticated JWT userId
         '413':
-          description: Audio exceeds 2 MB limit
+          description: Audio exceeds 2 MiB or 30 seconds
+        '429':
+          description: Voice practice rate exceeded
 
   /grammar/analyze:
     post:
@@ -498,6 +593,21 @@ paths:
       responses:
         '200':
           description: Group deleted
+        '409':
+          description: A student has started or submitted an assignment in this group
+
+  /groups/{groupId}/assignments/{assignmentId}:
+    delete:
+      summary: Delete an assignment with no attempts (group owner only)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: groupId, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: assignmentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Assignment deleted
+        '409':
+          description: A student has started or submitted this assignment
 
   /groups/{groupId}/regenerate-code:
     post:
@@ -535,6 +645,43 @@ paths:
           description: Lesson removed
 
 components:
+  requestBodies:
+    PublishLesson:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [title, content]
+            properties:
+              title: {type: string}
+              target_level: {type: string}
+              media_source: {type: string}
+              youtube_id: {type: string}
+              content:
+                type: object
+                properties:
+                  comprehension_questions:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [question, options, correct_index]
+                      properties:
+                        question: {type: string}
+                        options: {type: array, minItems: 2, maxItems: 8, items: {type: string}}
+                        correct_index: {type: integer, minimum: 0}
+              review_source:
+                description: Required for quizzes. Used only for verification and never stored with the lesson.
+                type: array
+                maxItems: 90
+                items:
+                  type: object
+                  required: [text]
+                  properties:
+                    text: {type: string}
+                    start: {type: number}
+                    end: {type: number}
   securitySchemes:
     bearerAuth:
       type: http
@@ -542,6 +689,22 @@ components:
       bearerFormat: JWT
 
   schemas:
+    StudentAttempt:
+      type: object
+      properties:
+        assignmentId: {type: string, format: uuid}
+        lessonId: {type: string, format: uuid}
+        groupName: {type: string}
+        status: {type: string, enum: [opened, completed]}
+        score: {type: integer}
+        maxScore: {type: integer}
+        feedback: {type: string, maxLength: 2000}
+        completedAt: {type: string, format: date-time}
+        answers:
+          type: object
+          properties:
+            comprehension: {type: object, nullable: true, additionalProperties: {type: integer}}
+            grammar: {type: object, nullable: true, additionalProperties: {type: string}}
     TranslationResponse:
       type: object
       properties:

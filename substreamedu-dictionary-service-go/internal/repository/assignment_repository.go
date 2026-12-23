@@ -16,16 +16,19 @@ import (
 )
 
 var (
+	ErrAlreadySubmitted    = errors.New("assignment already submitted")
 	ErrAssignmentNotFound  = errors.New("assignment not found")
 	ErrAssignmentForbidden = errors.New("forbidden")
 )
 
 type AssignmentRepository interface {
+	ReviewSubmission(ctx context.Context, assignmentID, ownerID, studentID uuid.UUID) (*model.StudentAttempt, error)
+	SaveFeedback(ctx context.Context, assignmentID, ownerID, studentID uuid.UUID, feedback string) error
 	CreateAssignment(ctx context.Context, groupID, ownerID, lessonID uuid.UUID, title, instructions string, dueAt *time.Time) (*model.AssignmentItem, error)
 	ListGroupAssignments(ctx context.Context, groupID, requesterID uuid.UUID) ([]model.AssignmentItem, error)
 	DeleteAssignment(ctx context.Context, groupID, assignmentID, ownerID uuid.UUID) error
 	ListMyPendingAssignments(ctx context.Context, userID uuid.UUID) ([]model.AssignmentItem, error)
-	MarkAssignmentOpened(ctx context.Context, assignmentID, userID uuid.UUID) error
+	OpenAssignment(ctx context.Context, assignmentID, userID uuid.UUID) (*model.StudentAttempt, error)
 	SubmitAssignment(ctx context.Context, assignmentID, userID uuid.UUID, comprehensionAnswers map[string]int, grammarAnswers map[string]string) (*model.SubmitAssignmentResult, error)
 }
 
@@ -39,9 +42,11 @@ func NewAssignmentRepository(pool *pgxpool.Pool) AssignmentRepository {
 
 type lessonGradingPayload struct {
 	ComprehensionQuestions []struct {
-		CorrectIndex int `json:"correct_index"`
+		Question     string `json:"question"`
+		CorrectIndex int    `json:"correct_index"`
 	} `json:"comprehension_questions"`
 	GrammarFocus []struct {
+		Gap            string `json:"exercise_gap_fill"`
 		ExerciseAnswer string `json:"exercise_answer"`
 	} `json:"grammar_focus"`
 }
@@ -54,27 +59,50 @@ func GradeLessonSubmission(contentJSON []byte, comprehensionAnswers map[string]i
 		return 0, 0
 	}
 
-	for i, q := range payload.ComprehensionQuestions {
-		maxScore++
-		if ans, ok := comprehensionAnswers[strconv.Itoa(i)]; ok && ans == q.CorrectIndex {
-			score++
+	results := payload.questions()
+	payload.count(results, comprehensionAnswers, grammarAnswers)
+	for _, q := range results {
+		score += q.Correct
+	}
+	return score, len(results)
+}
+
+func (p lessonGradingPayload) questions() []model.QuestionResult {
+	var results []model.QuestionResult
+	for _, q := range p.ComprehensionQuestions {
+		results = append(results, model.QuestionResult{Kind: "quiz", Prompt: q.Question})
+	}
+	for _, g := range p.GrammarFocus {
+		if strings.TrimSpace(g.ExerciseAnswer) != "" {
+			results = append(results, model.QuestionResult{Kind: "grammar", Prompt: g.Gap})
 		}
 	}
+	return results
+}
 
-	for i, g := range payload.GrammarFocus {
+func (p lessonGradingPayload) count(results []model.QuestionResult, quiz map[string]int, grammar map[string]string) {
+	for i, q := range p.ComprehensionQuestions {
+		if ans, ok := quiz[strconv.Itoa(i)]; ok {
+			results[i].Answered++
+			if ans == q.CorrectIndex {
+				results[i].Correct++
+			}
+		}
+	}
+	pos := len(p.ComprehensionQuestions)
+	for i, g := range p.GrammarFocus {
 		expected := strings.TrimSpace(strings.ToLower(g.ExerciseAnswer))
 		if expected == "" {
 			continue
 		}
-		maxScore++
-		if ans, ok := grammarAnswers[strconv.Itoa(i)]; ok {
-			if strings.TrimSpace(strings.ToLower(ans)) == expected {
-				score++
+		if ans := strings.TrimSpace(grammar[strconv.Itoa(i)]); ans != "" {
+			results[pos].Answered++
+			if strings.ToLower(ans) == expected {
+				results[pos].Correct++
 			}
 		}
+		pos++
 	}
-
-	return score, maxScore
 }
 
 func (r *pgAssignmentRepository) CreateAssignment(ctx context.Context, groupID, ownerID, lessonID uuid.UUID, title, instructions string, dueAt *time.Time) (*model.AssignmentItem, error) {
@@ -90,11 +118,16 @@ func (r *pgAssignmentRepository) CreateAssignment(ctx context.Context, groupID, 
 		return nil, ErrGroupForbidden
 	}
 
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
 	var lessonOwner *uuid.UUID
 	var lessonTitle, shareToken, targetLevel, mediaSource string
-	err = r.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT user_id, title, share_token, COALESCE(target_level, 'B1'), COALESCE(media_source, '')
-		FROM lessons WHERE id = $1
+		FROM lessons WHERE id = $1 FOR SHARE
 	`, lessonID).Scan(&lessonOwner, &lessonTitle, &shareToken, &targetLevel, &mediaSource)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -112,7 +145,7 @@ func (r *pgAssignmentRepository) CreateAssignment(ctx context.Context, groupID, 
 	}
 
 	var item model.AssignmentItem
-	err = r.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO assignments (group_id, lesson_id, created_by, title, instructions, due_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, group_id, lesson_id, title, instructions, due_at, created_at
@@ -126,7 +159,7 @@ func (r *pgAssignmentRepository) CreateAssignment(ctx context.Context, groupID, 
 	item.ShareToken = shareToken
 	item.TargetLevel = targetLevel
 	item.MediaSource = mediaSource
-	return &item, nil
+	return &item, tx.Commit(ctx)
 }
 
 func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, groupID, requesterID uuid.UUID) ([]model.AssignmentItem, error) {
@@ -145,16 +178,18 @@ func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, group
 		return nil, err
 	}
 
+	isTeacher := myRole == model.GroupRoleTeacher
+	plans := make(map[uuid.UUID]lessonGradingPayload)
 	rows, err := r.pool.Query(ctx, `
 		SELECT
 			a.id, a.group_id, a.lesson_id, l.share_token, a.title,
 			COALESCE(l.target_level, 'B1'), COALESCE(l.media_source, ''),
-			a.instructions, a.due_at, a.created_at
+			a.instructions, a.due_at, a.created_at, CASE WHEN $2 THEN l.content END
 		FROM assignments a
 		INNER JOIN lessons l ON l.id = a.lesson_id
 		WHERE a.group_id = $1
 		ORDER BY a.due_at ASC NULLS LAST, a.created_at DESC
-	`, groupID)
+	`, groupID, isTeacher)
 	if err != nil {
 		return nil, err
 	}
@@ -165,11 +200,20 @@ func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, group
 	assignmentIDs := make([]uuid.UUID, 0)
 	for rows.Next() {
 		var it model.AssignmentItem
+		var content []byte
 		if err := rows.Scan(
 			&it.ID, &it.GroupID, &it.LessonID, &it.ShareToken, &it.Title,
-			&it.TargetLevel, &it.MediaSource, &it.Instructions, &it.DueAt, &it.CreatedAt,
+			&it.TargetLevel, &it.MediaSource, &it.Instructions, &it.DueAt, &it.CreatedAt, &content,
 		); err != nil {
 			return nil, err
+		}
+		if isTeacher {
+			var plan lessonGradingPayload
+			if err := json.Unmarshal(content, &plan); err != nil {
+				return nil, err
+			}
+			plans[it.ID] = plan
+			it.QuestionResults = plan.questions()
 		}
 		indexByID[it.ID] = len(items)
 		assignmentIDs = append(assignmentIDs, it.ID)
@@ -181,8 +225,6 @@ func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, group
 	if len(items) == 0 {
 		return items, nil
 	}
-
-	isTeacher := myRole == model.GroupRoleTeacher
 
 	if !isTeacher {
 		// Load only the requesting student's own attempts
@@ -228,12 +270,14 @@ func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, group
 	defer sRows.Close()
 
 	students := make([]studentInfo, 0)
+	enrolled := make(map[uuid.UUID]bool)
 	for sRows.Next() {
 		var s studentInfo
 		if err := sRows.Scan(&s.userID, &s.email); err != nil {
 			return nil, err
 		}
 		students = append(students, s)
+		enrolled[s.userID] = true
 	}
 	if err := sRows.Err(); err != nil {
 		return nil, err
@@ -241,7 +285,7 @@ func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, group
 
 	// Fetch all attempts for this group's assignments
 	attRows, err := r.pool.Query(ctx, `
-		SELECT assignment_id, user_id, status, score, max_score, opened_at, completed_at
+		SELECT assignment_id, user_id, status, score, max_score, opened_at, completed_at, answers
 		FROM assignment_attempts
 		WHERE assignment_id = ANY($1)
 	`, assignmentIDs)
@@ -257,9 +301,20 @@ func (r *pgAssignmentRepository) ListGroupAssignments(ctx context.Context, group
 	attemptsMap := make(map[attKey]model.AssignmentAttemptSummary)
 	for attRows.Next() {
 		var aid, uid uuid.UUID
+		var answers []byte
 		var att model.AssignmentAttemptSummary
-		if err := attRows.Scan(&aid, &uid, &att.Status, &att.Score, &att.MaxScore, &att.OpenedAt, &att.CompletedAt); err != nil {
+		if err := attRows.Scan(&aid, &uid, &att.Status, &att.Score, &att.MaxScore, &att.OpenedAt, &att.CompletedAt, &answers); err != nil {
 			return nil, err
+		}
+		if enrolled[uid] && att.Status == model.AttemptStatusCompleted {
+			var saved struct {
+				Comprehension map[string]int    `json:"comprehension"`
+				Grammar       map[string]string `json:"grammar"`
+			}
+			if err := json.Unmarshal(answers, &saved); err != nil {
+				return nil, err
+			}
+			plans[aid].count(items[indexByID[aid]].QuestionResults, saved.Comprehension, saved.Grammar)
 		}
 		att.UserID = uid
 		attemptsMap[attKey{assignmentID: aid, userID: uid}] = att
@@ -308,6 +363,9 @@ func (r *pgAssignmentRepository) DeleteAssignment(ctx context.Context, groupID, 
 	}
 
 	tag, err := r.pool.Exec(ctx, `DELETE FROM assignments WHERE id = $1 AND group_id = $2`, assignmentID, groupID)
+	if attemptReferenceConflict(err) {
+		return ErrAttemptsExist
+	}
 	if err != nil {
 		return err
 	}
@@ -330,7 +388,13 @@ func (r *pgAssignmentRepository) ListMyPendingAssignments(ctx context.Context, u
 		INNER JOIN lessons l ON l.id = a.lesson_id
 		LEFT JOIN assignment_attempts att ON att.assignment_id = a.id AND att.user_id = $1
 		WHERE COALESCE(att.status, 'not_started') != 'completed'
-		ORDER BY a.due_at ASC NULLS LAST, a.created_at DESC
+		-- Interleave nearest overdue and upcoming work before applying the limit.
+		ORDER BY a.due_at IS NULL,
+			ROW_NUMBER() OVER (
+				PARTITION BY a.due_at < NOW()
+				ORDER BY ABS(EXTRACT(EPOCH FROM (a.due_at - NOW()))), a.created_at DESC, a.id
+			),
+			a.due_at
 		LIMIT 20
 	`, userID)
 	if err != nil {
@@ -379,17 +443,62 @@ func (r *pgAssignmentRepository) verifyMemberForAssignment(ctx context.Context, 
 	return content, nil
 }
 
-func (r *pgAssignmentRepository) MarkAssignmentOpened(ctx context.Context, assignmentID, userID uuid.UUID) error {
-	if _, err := r.verifyMemberForAssignment(ctx, assignmentID, userID); err != nil {
+func (r *pgAssignmentRepository) OpenAssignment(ctx context.Context, assignmentID, userID uuid.UUID) (*model.StudentAttempt, error) {
+	_, err := r.pool.Exec(ctx, `
+        INSERT INTO assignment_attempts (assignment_id, user_id, status, opened_at)
+        SELECT a.id, gm.user_id, 'opened', NOW()
+        FROM assignments a JOIN group_members gm ON gm.group_id=a.group_id AND gm.user_id=$2
+        WHERE a.id=$1
+        ON CONFLICT (assignment_id, user_id) DO NOTHING
+    `, assignmentID, userID)
+	if attemptReferenceConflict(err) {
+		return nil, ErrAssignmentNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return scanAttempt(r.pool.QueryRow(ctx, attemptSelect+` WHERE a.id=$1 AND att.user_id=$2`, assignmentID, userID))
+}
+
+const attemptSelect = `
+ SELECT a.id,a.lesson_id,g.name,att.status,COALESCE(att.score,0),COALESCE(att.max_score,0),att.completed_at,att.answers,att.feedback
+ FROM assignment_attempts att JOIN assignments a ON a.id=att.assignment_id
+ JOIN learning_groups g ON g.id=a.group_id
+ JOIN group_members gm ON gm.group_id=a.group_id AND gm.user_id=att.user_id`
+
+const reviewFilter = `
+ WHERE a.id=$1 AND g.owner_id=$2 AND att.user_id=$3
+ AND att.assignment_id=a.id AND att.status='completed'
+ AND gm.user_id=att.user_id AND gm.role='student'`
+
+func (r *pgAssignmentRepository) ReviewSubmission(ctx context.Context, assignmentID, ownerID, studentID uuid.UUID) (*model.StudentAttempt, error) {
+	return scanAttempt(r.pool.QueryRow(ctx, attemptSelect+reviewFilter, assignmentID, ownerID, studentID))
+}
+
+func (r *pgAssignmentRepository) SaveFeedback(ctx context.Context, assignmentID, ownerID, studentID uuid.UUID, feedback string) error {
+	tag, err := r.pool.Exec(ctx, `UPDATE assignment_attempts att SET feedback=$4
+ FROM assignments a JOIN learning_groups g ON g.id=a.group_id
+ JOIN group_members gm ON gm.group_id=a.group_id`+reviewFilter, assignmentID, ownerID, studentID, feedback)
+	if err != nil {
 		return err
 	}
+	if tag.RowsAffected() == 0 {
+		return ErrAssignmentNotFound
+	}
+	return nil
+}
 
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO assignment_attempts (assignment_id, user_id, status, opened_at)
-		VALUES ($1, $2, 'opened', NOW())
-		ON CONFLICT (assignment_id, user_id) DO NOTHING
-	`, assignmentID, userID)
-	return err
+func scanAttempt(row pgx.Row) (*model.StudentAttempt, error) {
+	var attempt model.StudentAttempt
+	err := row.Scan(&attempt.AssignmentID, &attempt.LessonID, &attempt.GroupName, &attempt.Status,
+		&attempt.Score, &attempt.MaxScore, &attempt.CompletedAt, &attempt.Answers, &attempt.Feedback)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrAssignmentNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &attempt, nil
 }
 
 func (r *pgAssignmentRepository) SubmitAssignment(ctx context.Context, assignmentID, userID uuid.UUID, comprehensionAnswers map[string]int, grammarAnswers map[string]string) (*model.SubmitAssignmentResult, error) {
@@ -418,8 +527,15 @@ func (r *pgAssignmentRepository) SubmitAssignment(ctx context.Context, assignmen
 			max_score = EXCLUDED.max_score,
 			answers = EXCLUDED.answers,
 			completed_at = NOW()
+        WHERE assignment_attempts.status = 'opened'
 		RETURNING completed_at
 	`, assignmentID, userID, score, maxScore, answersJSON).Scan(&completedAt)
+	if attemptReferenceConflict(err) {
+		return nil, ErrAssignmentNotFound
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrAlreadySubmitted
+	}
 	if err != nil {
 		return nil, err
 	}

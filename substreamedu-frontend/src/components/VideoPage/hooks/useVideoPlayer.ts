@@ -1,6 +1,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { YouTubePlayer } from 'react-youtube';
+import { saveRecentPosition } from '../../../hooks/useRecentVideos';
 import { videoJumpTime } from '../../../utils/videoTimestampUtils';
 import { debugError } from '../../../utils/debug';
 
@@ -233,72 +234,94 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
     }, [videoId, isMuted]);
 
     
+    const [immersive, setImmersive] = useState(false);
+    const nativeCleanup = useRef<(() => void) | null>(null);
     const enterFullscreen = useCallback(() => {
-        if (videoContainerRef.current) {
-            const container = videoContainerRef.current;
-            if (container.requestFullscreen) {
-                container.requestFullscreen();
-            } else if ((container as any).webkitRequestFullscreen) {
-                (container as any).webkitRequestFullscreen();
-            } else if ((container as any).webkitEnterFullscreen) {
-                (container as any).webkitEnterFullscreen();
-            } else if ((container as any).msRequestFullscreen) {
-                (container as any).msRequestFullscreen();
-            } else if ((container as any).mozRequestFullScreen) {
-                (container as any).mozRequestFullScreen();
+        const container = videoContainerRef.current as (HTMLDivElement & {
+            webkitRequestFullscreen?: () => void;
+        }) | null;
+        if (!container) return;
+
+        const fallback = () => {
+            if (container === videoContainerRef.current) setImmersive(true);
+        };
+        try {
+            const request = container.requestFullscreen || container.webkitRequestFullscreen;
+            if (request && document.fullscreenEnabled !== false) {
+                Promise.resolve(request.call(container)).catch(fallback);
+                return;
             }
+            // iPhone Safari exposes native fullscreen on the media element only.
+            const video = videoRef.current as (HTMLVideoElement & {webkitEnterFullscreen?: () => void}) | null;
+            if (video?.webkitEnterFullscreen) {
+                const begin = () => setIsFullscreen(true);
+                const end = () => {
+                    setIsFullscreen(false);
+                    nativeCleanup.current?.();
+                };
+                nativeCleanup.current?.();
+                nativeCleanup.current = () => {
+                    video.removeEventListener('webkitbeginfullscreen', begin);
+                    video.removeEventListener('webkitendfullscreen', end);
+                    nativeCleanup.current = null;
+                };
+                video.addEventListener('webkitbeginfullscreen', begin);
+                video.addEventListener('webkitendfullscreen', end);
+                video.webkitEnterFullscreen();
+                return;
+            }
+        } catch {
+            nativeCleanup.current?.();
         }
+        fallback();
     }, []);
 
     const exitFullscreen = useCallback(() => {
-        if (document.exitFullscreen) {
-            document.exitFullscreen();
-        } else if ((document as any).webkitExitFullscreen) {
-            (document as any).webkitExitFullscreen();
-        } else if ((document as any).webkitCancelFullScreen) {
-            (document as any).webkitCancelFullScreen();
-        } else if ((document as any).msExitFullscreen) {
-            (document as any).msExitFullscreen();
-        } else if ((document as any).mozCancelFullScreen) {
-            (document as any).mozCancelFullScreen();
+        if (immersive) {
+            setImmersive(false);
+            return;
         }
-    }, []);
+        const video = videoRef.current as (HTMLVideoElement & {webkitExitFullscreen?: () => void}) | null;
+        const doc = document as Document & {webkitExitFullscreen?: () => void};
+        if (nativeCleanup.current) video?.webkitExitFullscreen?.();
+        else if (document.fullscreenElement) void document.exitFullscreen().catch(debugError);
+        else doc.webkitExitFullscreen?.();
+    }, [immersive]);
 
     const toggleFullscreen = useCallback(() => {
-        const isCurrentlyFullscreen = document.fullscreenElement ||
-            (document as any).webkitFullscreenElement ||
-            (document as any).webkitCurrentFullScreenElement;
+        if (isFullscreen || immersive) exitFullscreen();
+        else enterFullscreen();
+    }, [isFullscreen, immersive, enterFullscreen, exitFullscreen]);
 
-        if (isCurrentlyFullscreen) {
-            exitFullscreen();
-        } else {
-            enterFullscreen();
-        }
-    }, [enterFullscreen, exitFullscreen]);
-
-    
     useEffect(() => {
-        const handleFullscreenChange = () => {
-            const isCurrentlyFullscreen = !!(document.fullscreenElement ||
-                (document as any).webkitFullscreenElement ||
-                (document as any).webkitCurrentFullScreenElement);
-            setIsFullscreen(isCurrentlyFullscreen);
+        if (!immersive) return;
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const escape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setImmersive(false);
         };
-
-        document.addEventListener('fullscreenchange', handleFullscreenChange);
-        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-        document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-        document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-
+        window.addEventListener('keydown', escape);
         return () => {
-            document.removeEventListener('fullscreenchange', handleFullscreenChange);
-            document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-            document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-            document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+            document.body.style.overflow = previous;
+            window.removeEventListener('keydown', escape);
+        };
+    }, [immersive]);
+
+    useEffect(() => {
+        const sync = () => {
+            const doc = document as Document & {webkitFullscreenElement?: Element};
+            const active = document.fullscreenElement || doc.webkitFullscreenElement;
+            setIsFullscreen(Boolean(active && active === videoContainerRef.current));
+        };
+        document.addEventListener('fullscreenchange', sync);
+        document.addEventListener('webkitfullscreenchange', sync);
+        return () => {
+            nativeCleanup.current?.();
+            document.removeEventListener('fullscreenchange', sync);
+            document.removeEventListener('webkitfullscreenchange', sync);
         };
     }, []);
 
-    
     const formatTime = useCallback((timeInSeconds: number): string => {
         if (isNaN(timeInSeconds) || timeInSeconds < 0) {
             timeInSeconds = 0;
@@ -402,6 +425,9 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
     useEffect(() => {
         const videoElement = videoRef.current;
 
+        const save = () => {
+            if (videoElement) saveRecentPosition(videoUrl, videoElement.currentTime, videoElement.duration);
+        };
         const handleTimeUpdate = () => {
             if (videoElement) {
                 const { currentTime, duration } = videoElement;
@@ -413,45 +439,56 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
 
         if (videoElement) {
             videoElement.addEventListener('timeupdate', handleTimeUpdate);
+            window.addEventListener('pagehide', save);
             return () => {
+                save();
+                window.removeEventListener('pagehide', save);
                 videoElement.removeEventListener('timeupdate', handleTimeUpdate);
             };
         }
-    }, []);
+    }, [videoUrl]);
 
     
     useEffect(() => {
-        let interval: NodeJS.Timeout;
-        if (videoId && youtubePlayerRef.current && isPlaying) {
-            interval = setInterval(async () => {
-                if (youtubePlayerRef.current) {
-                    try {
-                        
-                        if (typeof youtubePlayerRef.current.unloadModule === 'function') {
-                            youtubePlayerRef.current.unloadModule("captions");
-                        }
-                    } catch {
-                        
-                    }
-
-                    try {
-                        const currentTime = await youtubePlayerRef.current.getCurrentTime();
-                        const duration = await youtubePlayerRef.current.getDuration();
-                        if (duration) {
-                            setCurrentTime(currentTime);
-                            setProgress((currentTime / duration) * 100);
-                            sessionStorage.setItem('videoCurrentTime', currentTime.toString());
-                        }
-                    } catch {
-                        
-                    }
-                }
-            }, 250); 
-        }
-        return () => {
-            if (interval) clearInterval(interval);
+        if (!videoId || !isPlaying) return;
+        let active = true;
+        let position: { seconds: number; duration: number } | undefined;
+        const save = () => {
+            if (position) saveRecentPosition(videoUrl, position.seconds, position.duration);
         };
-    }, [videoId, isPlaying]);
+        window.addEventListener('pagehide', save);
+        const interval = setInterval(async () => {
+            if (youtubePlayerRef.current) {
+                try {
+
+                    if (typeof youtubePlayerRef.current.unloadModule === 'function') {
+                        youtubePlayerRef.current.unloadModule("captions");
+                    }
+                } catch {
+
+                }
+
+                try {
+                    const currentTime = await youtubePlayerRef.current.getCurrentTime();
+                    const duration = await youtubePlayerRef.current.getDuration();
+                    if (active && duration) {
+                        position = { seconds: currentTime, duration };
+                        setCurrentTime(currentTime);
+                        setProgress((currentTime / duration) * 100);
+                        sessionStorage.setItem('videoCurrentTime', currentTime.toString());
+                    }
+                } catch {
+
+                }
+            }
+        }, 250);
+        return () => {
+            active = false;
+            clearInterval(interval);
+            window.removeEventListener('pagehide', save);
+            save();
+        };
+    }, [videoId, videoUrl, isPlaying]);
 
     return {
         
@@ -464,7 +501,7 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
         progress,
         duration,
         currentTime,
-        isFullscreen,
+        isFullscreen: isFullscreen || immersive,
         showControls,
         showVolumeSlider,
         playbackError,

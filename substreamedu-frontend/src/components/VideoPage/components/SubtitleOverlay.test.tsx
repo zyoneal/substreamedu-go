@@ -85,6 +85,40 @@ describe('SubtitleOverlay Component', () => {
         expect(onExploreGrammar).toHaveBeenCalledWith(mockGrammarPoint, 'I went to the store yesterday.');
     });
 
+    it('pauses on touch, selects across highlighted words in reverse and cancels without a lookup', () => {
+        const lookup = jest.fn();
+        const pause = jest.fn();
+        const original = Range.prototype.getClientRects;
+        const positions: Record<string, number> = {I: 5, love: 40, movies: 100};
+        Range.prototype.getClientRects = function () {
+            const left = positions[this.toString()];
+            return [{left, right:left+10, top:0, bottom:20}] as unknown as DOMRectList;
+        };
+        try {
+            const {container} = render(<SubtitleOverlay {...defaultProps} isMobile blurSubtitles={false}
+                onPauseVideo={pause} onTouchSelection={lookup} renderedSubtitle={<span>I <b>love</b><br/>movies</span>}/>);
+            const line = container.querySelector('p')!;
+            line.setPointerCapture = jest.fn();
+            const touch = (type:string, x:number) => fireEvent(line, Object.assign(
+                new MouseEvent(type, {bubbles:true, clientX:x, clientY:10}),
+                {pointerId:1, pointerType:'touch', isPrimary:true}));
+            touch('pointerdown', 103);
+            expect(pause).toHaveBeenCalledTimes(1);
+            touch('pointermove', 43);
+            touch('pointerup', 43);
+            expect(lookup).toHaveBeenCalledWith('love movies', expect.any(Range));
+            touch('pointerdown', 6);
+            touch('pointerup', 6);
+            expect(lookup).toHaveBeenLastCalledWith('I', expect.any(Range));
+            touch('pointerdown', 103);
+            touch('pointercancel', 103);
+            touch('pointerup', 103);
+            expect(lookup).toHaveBeenCalledTimes(2);
+        } finally {
+            Range.prototype.getClientRects = original;
+        }
+    });
+
     it('triggers onTextSelection on mouseUp', () => {
         const onTextSelection = jest.fn();
         render(<SubtitleOverlay {...defaultProps} onTextSelection={onTextSelection} />);

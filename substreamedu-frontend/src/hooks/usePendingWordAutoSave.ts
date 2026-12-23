@@ -4,8 +4,7 @@ import { confirmWordSave } from './confirmWordSave';
 import { useQueryClient } from '@tanstack/react-query';
 import { AuthService } from '../services/AuthService';
 import { GuestLimitService } from '../services/GuestLimitService';
-import { SubtitleService } from '../services/SubtitleService';
-import { AnalyticsService } from '../services/AnalyticsService';
+import { savePersonalWord } from '../services/PersonalWordService';
 import { debugLog, debugError } from '../utils/debug';
 
 export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
@@ -32,7 +31,7 @@ export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
         const executeAutoSave = async () => {
             try {
                 debugLog('Auto-saving pending word after login:', pending.highlightedText);
-                const saved = await SubtitleService.processHighlightedTextAfterTranslation({
+                const saved = await savePersonalWord({
                     sourceUrl,
                     timestampSec,
                     resourceName: pending.resourceName || 'Unknown Resource',
@@ -44,9 +43,9 @@ export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
                     transcription: pending.transcription || null,
                     definition: pending.definition || null,
                     imageUrl: pending.imageUrl || null,
-                });
+                }, 'pending_autosave');
 
-                confirmWordSave(pending, !!saved.alreadyExists);
+                confirmWordSave();
 
                 // Invalidate dictionary queries so UI immediately sees the saved word
                 queryClient.invalidateQueries({ queryKey: ['dictionaryItems'] });
@@ -63,12 +62,6 @@ export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
                 }, 5000);
             } catch (err) {
                 debugError('Failed to auto-save pending word:', err);
-                AnalyticsService.trackSaveWord({
-                    text: pending.highlightedText,
-                    translation: pending.translation || undefined,
-                    resourceName: pending.resourceName,
-                    status: 'failed',
-                });
             } finally {
                 isProcessingRef.current = false;
             }

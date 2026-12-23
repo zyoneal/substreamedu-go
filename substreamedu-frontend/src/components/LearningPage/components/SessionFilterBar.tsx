@@ -45,6 +45,8 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
     onResetFilters,
 }) => {
     const intl = useIntl();
+    const [failed, setFailed] = useState(false);
+    const [retry, setRetry] = useState(0);
     const [resources, setResources] = useState<NormalizedResourceOption[]>([]);
     const [categories, setCategories] = useState<CategoryOption[]>([]);
 
@@ -57,8 +59,8 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
         const loadOptions = async () => {
             try {
                 const [resList, catList] = await Promise.all([
-                    hasResourceFn ? DictionaryService.fetchDictionaryResources().catch(() => []) : Promise.resolve([]),
-                    hasCatFn ? DictionaryService.fetchDictionaryCategories().catch(() => []) : Promise.resolve([]),
+                    hasResourceFn ? DictionaryService.fetchDictionaryResources() : Promise.resolve([]),
+                    hasCatFn ? DictionaryService.fetchDictionaryCategories() : Promise.resolve([]),
                 ]);
                 if (!mounted) return;
                 const seenNames = new Set<string>();
@@ -78,14 +80,15 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
                 const validCats = Array.isArray(catList) ? catList.filter((c) => c.categoryName) : [];
                 if (validCats.length > 0) setCategories(validCats);
             } catch {
-                // Keep filter bar functional even if optional metadata fails to load
+                if (mounted) setFailed(true);
             }
         };
+        setFailed(false);
         loadOptions();
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [retry]);
 
     const activeKind: SRSItemKind = filters.kind || 'all';
     const segmentedOptions = KIND_OPTIONS.map((opt) => ({
@@ -99,6 +102,8 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
             role="region"
             aria-label={intl.formatMessage({ id: 'flashcards.filter.regionLabel', defaultMessage: 'Session filters' })}
         >
+            {failed && <span role="alert">Could not load filters. <button type="button"
+                className={styles.filterResetButton} onClick={() => setRetry(value => value + 1)}>Retry</button></span>}
             <SegmentedControl
                 options={segmentedOptions}
                 value={activeKind}

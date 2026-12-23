@@ -35,6 +35,7 @@ type RecordEventRequest struct {
 
 var AllowedEvents = map[string]bool{
 	"open_player":               true,
+	"first_lesson":              true,
 	"select_word":               true,
 	"save_word":                 true,
 	"review_word":               true,
@@ -171,7 +172,7 @@ func (h *AnalyticsHandler) RecordEvent(c *gin.Context) {
 	if !AllowedEvents[eventName] {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Invalid event: must be one of [open_player, select_word, save_word, review_word, signup, return_d2, onboarding_hint_shown, onboarding_hint_dismissed]",
+			"message": "Invalid event: must be one of [open_player, select_word, save_word, review_word, signup, return_d2, onboarding_hint_shown, onboarding_hint_dismissed, first_lesson]",
 		})
 		return
 	}
@@ -193,6 +194,15 @@ func (h *AnalyticsHandler) RecordEvent(c *gin.Context) {
 	}
 
 	cleanProps := sanitizeEventProperties(req.Properties)
+	if eventName == "first_lesson" {
+		format, hasFormat := cleanProps["format"].(string)
+		status, hasStatus := cleanProps["status"].(string)
+		if !hasFormat || !hasStatus || (format != "promo" && format != "phrase") ||
+			(status != "exposure" && status != "translation" && status != "visit") {
+			respondError(c, apperror.BadRequest("Invalid first lesson format or status"))
+			return
+		}
+	}
 	tzOffset := extractTZOffsetMin(req.TimezoneOffsetMin, cleanProps)
 	dedupKey := deriveDedupKey(eventName, userID, req.EventID, cleanProps)
 	isTest, ok := cleanProps["isTest"].(bool)

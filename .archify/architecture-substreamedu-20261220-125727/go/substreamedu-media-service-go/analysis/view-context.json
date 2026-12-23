@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "5ef046637a06f9de3d9bae5156702862d89ee84201d71ec6db1d9e8a5cbb4d3b",
+    "findingsSha256": "d5c7ae2fc4709ff862e9912b08f7f6371a68a5f82a0c54d58770582d94554b80"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /private/tmp/archify-sse.iheoUu/archify/bin/archify.mjs start /Users/test/Desktop/substreamedu-go/substreamedu-media-service-go --out /Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/go/substreamedu-media-service-go --locale en --language go --baseline /Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/go/substreamedu-media-service-go/baseline.json --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/target/**/*.kt",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 1
+      },
+      {
+        "adapter": "c",
+        "files": 3
+      }
+    ],
+    "boundaries": null
+  }
+}

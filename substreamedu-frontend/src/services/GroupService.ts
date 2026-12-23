@@ -76,6 +76,7 @@ export interface AssignmentAttemptSummary {
 }
 
 export interface AssignmentItem {
+    questionResults?: { kind: 'quiz' | 'grammar'; prompt: string; answered: number; correct: number }[];
     id: string;
     groupId: string;
     groupName?: string;
@@ -99,6 +100,18 @@ export interface CreateAssignmentPayload {
     title?: string;
     instructions?: string;
     dueAt?: string;
+}
+
+export interface StudentAttempt {
+    feedback?: string;
+    assignmentId: string;
+    lessonId: string;
+    groupName: string;
+    status: 'opened' | 'completed';
+    score: number;
+    maxScore: number;
+    completedAt?: string;
+    answers: { comprehension?: Record<number, number> | null; grammar?: Record<number, string> | null };
 }
 
 export interface SubmitAssignmentResult {
@@ -260,8 +273,22 @@ export const GroupService = {
         return Array.isArray(res.data) ? res.data : [];
     },
 
-    async openAssignment(assignmentId: string): Promise<void> {
-        await axiosService.post(`${dictRoot}/assignments/${assignmentId}/open`, {});
+    async reviewSubmission(assignmentId: string, studentId: string): Promise<StudentAttempt> {
+        const result = await axiosService.get<StudentAttempt>(
+            `${dictRoot}/assignments/${encodeURIComponent(assignmentId)}/reviews/${encodeURIComponent(studentId)}`
+        );
+        return result.data;
+    },
+
+    async saveFeedback(assignmentId: string, studentId: string, feedback: string): Promise<void> {
+        await axiosService.put(
+            `${dictRoot}/assignments/${encodeURIComponent(assignmentId)}/reviews/${encodeURIComponent(studentId)}`, {feedback}
+        );
+    },
+
+    async openAssignment(assignmentId: string): Promise<StudentAttempt> {
+        const res = await axiosService.post<StudentAttempt>(`${dictRoot}/assignments/${encodeURIComponent(assignmentId)}/open`, {});
+        return res.data;
     },
 
     async submitAssignment(

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fd64d004-e35c-46e1-aa1c-4dc2eb9ace2a",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/candidate.json",
+  "output": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+  "specification": {
+    "sha256": "8778014816c053d17ba61ec0d89ea3ce2bb8644deb8b5ebd86aee3483f819696",
+    "bytes": 15578
+  },
+  "artifact": {
+    "sha256": "444b5265be23e58fa745ff0ef4bcf6b98e77f0598ddddce301a0f65e75b05bb4",
+    "bytes": 1284790
+  }
+}

@@ -84,3 +84,9 @@ describe('DictionaryWordCard', () => {
         expect(screen.getByRole('link', { name: /jump to 1:35 in video/i })).toBeInTheDocument();
     });
 });
+
+it('shows Learning after a first review from the dictionary API', () => {
+    render(<MemoryRouter><DictionaryWordCard word={{...baseWord, totalReviews: 1}}
+        index={0} onEdit={jest.fn()} onDelete={jest.fn()} onListen={jest.fn()}/></MemoryRouter>);
+    expect(screen.getByText('Learning')).toBeInTheDocument();
+});

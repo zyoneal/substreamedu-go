@@ -78,6 +78,7 @@ const DictionaryPage: React.FC = () => {
         status,
         isLoadingWords,
         isLoadingCategoryWords,
+        categoryFailed,
         isExporting,
         isCategorizing,
         categorizeProgress,
@@ -122,6 +123,9 @@ const DictionaryPage: React.FC = () => {
         categoryWords,
         intl,
     });
+
+    const [themeLimit, setThemeLimit] = React.useState(100);
+    React.useEffect(() => setThemeLimit(100), [selectedCategoryName, search.debouncedQuery]);
 
     const handleSwitchViewMode = (mode: 'groups' | 'categories' | 'words') => {
         setViewModeState(mode);
@@ -507,8 +511,11 @@ const DictionaryPage: React.FC = () => {
                                             <Skeleton key={i} variant="line" className={styles.skeletonRow} />
                                         ))}
                                     </div>
+                                ) : categoryFailed ? (
+                                    <p role="alert">Could not load theme. <button type="button"
+                                        onClick={() => handleSelectCategory(selectedCategoryName)}>Retry</button></p>
                                 ) : filteredCategoryWords.length > 0 ? (
-                                    filteredCategoryWords.map((word, i) => (
+                                    <>{filteredCategoryWords.slice(0, themeLimit).map((word, i) => (
                                         <DictionaryWordCard
                                             key={word.id || `cat-word-${i}`}
                                             word={word}
@@ -517,7 +524,11 @@ const DictionaryPage: React.FC = () => {
                                             onDelete={handleDeleteWord}
                                             onListen={handleYouGlishClick}
                                         />
-                                    ))
+                                    ))}
+                                    {themeLimit < filteredCategoryWords.length && <button type="button"
+                                        className={styles.backToCategoriesBtn} onClick={() => setThemeLimit(n => n + 100)}>
+                                        Show more ({themeLimit} of {filteredCategoryWords.length})
+                                    </button>}</>
                                 ) : (
                                     <div className={styles.emptyState}>
                                         <div className={styles.emptyStateIcon}>
@@ -598,13 +609,14 @@ const DictionaryPage: React.FC = () => {
                                             <div
                                                 key={cat.categoryName || `cat-${i}`}
                                                 className={`${styles.groupCard} ${styles.themeGroupCard}`}
-                                                onClick={() => handleSelectCategory(cat.categoryName)}
+                                                onClick={() => { clearSearch(); void handleSelectCategory(cat.categoryName); }}
                                                 role="button"
                                                 tabIndex={0}
                                                 onKeyDown={(e) => {
                                                     if (e.key === 'Enter' || e.key === ' ') {
                                                         e.preventDefault();
-                                                        handleSelectCategory(cat.categoryName);
+                                                        clearSearch();
+                                                        void handleSelectCategory(cat.categoryName);
                                                     }
                                                 }}
                                             >
@@ -702,11 +714,11 @@ const DictionaryPage: React.FC = () => {
                     onSave={handleSaveWord}
                 />
 
-                <DictionaryImportModal
+                {isImportModalOpen && <DictionaryImportModal
                     isOpen={isImportModalOpen}
                     onClose={() => setIsImportModalOpen(false)}
                     onImportComplete={reloadDictionary}
-                />
+                />}
             </div>
         </motion.div>
     );

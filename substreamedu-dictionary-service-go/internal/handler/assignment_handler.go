@@ -14,6 +14,8 @@ import (
 
 func mapAssignmentError(c *gin.Context, err error) {
 	switch {
+	case errors.Is(err, repository.ErrAlreadySubmitted):
+		c.JSON(http.StatusConflict, dto.ApiResponse{Status: "error", Message: "Assignment already submitted"})
 	case errors.Is(err, repository.ErrAssignmentNotFound):
 		c.JSON(http.StatusNotFound, dto.ApiResponse{Status: "error", Message: "Assignment not found"})
 	case errors.Is(err, repository.ErrAssignmentForbidden):
@@ -167,12 +169,13 @@ func (h *GroupHandler) OpenAssignment(c *gin.Context) {
 		return
 	}
 
-	if err := h.assignmentRepo.MarkAssignmentOpened(c.Request.Context(), assignmentID, userID); err != nil {
+	attempt, err := h.assignmentRepo.OpenAssignment(c.Request.Context(), assignmentID, userID)
+	if err != nil {
 		mapAssignmentError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Message: "Assignment opened"})
+	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Message: "Assignment opened", Data: attempt})
 }
 
 type submitAssignmentRequest struct {
@@ -209,4 +212,44 @@ func (h *GroupHandler) SubmitAssignment(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: result})
+}
+
+func (h *GroupHandler) SubmissionReview(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	owner, _, ok := h.getAuthUser(c)
+	if !ok {
+		return
+	}
+	if h.assignmentRepo == nil {
+		c.JSON(http.StatusServiceUnavailable, dto.ApiResponse{Status: "error", Message: "Assignments unavailable"})
+		return
+	}
+	assignment, errA := uuid.Parse(c.Param("assignmentId"))
+	student, errS := uuid.Parse(c.Param("studentId"))
+	if errA != nil || errS != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid review ID"})
+		return
+	}
+	if c.Request.Method == http.MethodPut {
+		var body struct {
+			Feedback *string `json:"feedback" binding:"required,max=2000"`
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 32768)
+		if err := c.ShouldBindJSON(&body); err != nil || body.Feedback == nil || strings.ContainsRune(*body.Feedback, 0) {
+			c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid feedback"})
+			return
+		}
+		if err := h.assignmentRepo.SaveFeedback(c.Request.Context(), assignment, owner, student, strings.TrimSpace(*body.Feedback)); err != nil {
+			mapAssignmentError(c, err)
+			return
+		}
+		c.Status(http.StatusNoContent)
+		return
+	}
+	attempt, err := h.assignmentRepo.ReviewSubmission(c.Request.Context(), assignment, owner, student)
+	if err != nil {
+		mapAssignmentError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: attempt})
 }

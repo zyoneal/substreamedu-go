@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
+	"go.uber.org/zap"
 )
 
 func (h *DictionaryHandler) GenerateTextByLevel(c *gin.Context) {
@@ -157,6 +158,12 @@ func (h *DictionaryHandler) EvaluateSentence(c *gin.Context) {
 		return
 	}
 
+	if req.PracticeStep != "" && (len(req.Words) != 1 || strings.TrimSpace(req.Words[0].Word) == "" ||
+		(req.PracticeStep == "dialogue" && strings.TrimSpace(req.PartnerLine) == "")) {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid session exercise"})
+		return
+	}
+
 	if len(req.Words) > 5 {
 		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "at most 5 target words are supported"})
 		return
@@ -174,11 +181,19 @@ func (h *DictionaryHandler) EvaluateSentence(c *gin.Context) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
+	timeout := 15 * time.Second
+	if req.PracticeStep != "" {
+		timeout = 9 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
 	defer cancel()
 
 	result, err := h.aiService.EvaluateSentence(ctx, req)
 	if err != nil {
+		if req.PracticeStep != "" {
+			c.JSON(http.StatusServiceUnavailable, dto.ApiResponse{Status: "error", Message: "Feedback unavailable"})
+			return
+		}
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			c.JSON(http.StatusGatewayTimeout, dto.ApiResponse{
 				Status:  "error",
@@ -196,22 +211,9 @@ func (h *DictionaryHandler) EvaluateSentence(c *gin.Context) {
 // VoiceEvaluateSentence transcribes a short learner audio clip via Groq Whisper and evaluates
 // spoken usage of 1–3 target lexemes (Spec 130).
 func (h *DictionaryHandler) VoiceEvaluateSentence(c *gin.Context) {
-	// Zero-Trust Auth: require verified userId from JWT middleware
-	userID, exists := c.Get("userId")
-	if !exists || userID == nil {
-		c.JSON(http.StatusUnauthorized, dto.ApiResponse{Status: "error", Message: "unauthorized"})
+	userID, ok := h.getUserId(c)
+	if !ok {
 		return
-	}
-	if uid, ok := userID.(uuid.UUID); ok {
-		if !h.checkLimit(c, uid, "translation") {
-			return
-		}
-	} else if uidStr, ok := userID.(string); ok {
-		if parsedUID, err := uuid.Parse(uidStr); err == nil {
-			if !h.checkLimit(c, parsedUID, "translation") {
-				return
-			}
-		}
 	}
 
 	// Enforce 2 MB audio ceiling (+ 64 KB multipart overhead)
@@ -299,10 +301,14 @@ func (h *DictionaryHandler) VoiceEvaluateSentence(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
 
+	c.Request = c.Request.WithContext(ctx)
+	if !h.checkLimit(c, userID, "translation") {
+		return
+	}
 	transcript, err := h.aiService.TranscribeAudio(ctx, audioBytes, header.Filename, contentType, learningLang)
 	if err != nil {
 		switch {
-		case errors.Is(err, client.ErrAudioTooLarge):
+		case errors.Is(err, client.ErrAudioTooLarge), errors.Is(err, client.ErrAudioTooLong):
 			c.JSON(http.StatusRequestEntityTooLarge, dto.ApiResponse{Status: "error", Message: err.Error()})
 		case errors.Is(err, client.ErrUnsupportedAudioType), errors.Is(err, client.ErrAudioEmpty), errors.Is(err, client.ErrEmptyTranscript):
 			c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: err.Error()})
@@ -330,6 +336,12 @@ func (h *DictionaryHandler) VoiceEvaluateSentence(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
 		return
+	}
+
+	if h.iamClient != nil {
+		if err := h.iamClient.IncrementUsage(ctx, userID, "translation", uuid.NewString()); err != nil {
+			zap.L().Warn("Voice usage accounting failed", zap.Error(err))
+		}
 	}
 
 	resp := dto.VoiceEvaluateResponse{

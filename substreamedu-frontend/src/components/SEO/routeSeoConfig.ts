@@ -137,6 +137,7 @@ const PRIVATE_PREFIXES = [
   '/admin',
   '/profile',
   '/groups',
+  '/teacher',
   '/lessons',
   '/lesson/',
   '/telegramBot',

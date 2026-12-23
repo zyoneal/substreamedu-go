@@ -17,6 +17,7 @@ import (
 )
 
 var (
+	ErrAttemptsExist     = errors.New("assignment has student attempts")
 	ErrGroupNotFound     = errors.New("group not found")
 	ErrGroupForbidden    = errors.New("forbidden")
 	ErrLessonNotFound    = errors.New("lesson not found")
@@ -160,7 +161,7 @@ func (r *pgGroupRepository) ListGroupsForUser(ctx context.Context, userID uuid.U
 			CASE WHEN m.role = 'teacher' THEN g.invite_code ELSE '' END AS invite_code,
 			m.role AS my_role,
 			(SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id) AS member_count,
-			(SELECT COUNT(*) FROM group_lessons gl WHERE gl.group_id = g.id) AS lesson_count,
+			(SELECT COUNT(*) FROM assignments a WHERE a.group_id = g.id) AS lesson_count,
 			g.created_at,
 			g.updated_at
 		FROM learning_groups g
@@ -419,13 +420,22 @@ func (r *pgGroupRepository) JoinByInviteCode(ctx context.Context, userID uuid.UU
 	}
 
 	_ = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM group_members WHERE group_id = $1`, grp.ID).Scan(&grp.MemberCount)
-	_ = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM group_lessons WHERE group_id = $1`, grp.ID).Scan(&grp.LessonCount)
+	_ = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM assignments WHERE group_id = $1`, grp.ID).Scan(&grp.LessonCount)
 
 	return &grp, alreadyMember, nil
 }
 
+// The same foreign key guards direct deletes and cascades through the group.
+func attemptReferenceConflict(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503" && pgErr.ConstraintName == "attempts_protect_assignment"
+}
+
 func (r *pgGroupRepository) DeleteGroup(ctx context.Context, groupID, ownerID uuid.UUID) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM learning_groups WHERE id = $1 AND owner_id = $2`, groupID, ownerID)
+	if attemptReferenceConflict(err) {
+		return ErrAttemptsExist
+	}
 	if err != nil {
 		return err
 	}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { DictionaryService } from '../../../services/DictionaryService';
 import { AuthService } from '../../../services/AuthService';
 import { debugError } from '../../../utils/debug';
@@ -24,6 +24,7 @@ export interface UseDictionaryDataReturn {
     status: 'idle' | 'loading' | 'error' | 'success';
     isLoadingWords: boolean;
     isLoadingCategoryWords: boolean;
+    categoryFailed: boolean;
     isExporting: boolean;
     isCategorizing: boolean;
     categorizeProgress: { processed: number; total: number; remaining: number } | null;
@@ -49,6 +50,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     const [srsStats, setSrsStats] = useState<DictionarySrsStats | null>(null);
     const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'success'>('idle');
     const [isLoadingWords, setIsLoadingWords] = useState(false);
+    const [categoryFailed, setCategoryFailed] = useState(false);
     const [isLoadingCategoryWords, setIsLoadingCategoryWords] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const [editingWord, setEditingWord] = useState<DictionaryItem | null>(null);
@@ -118,6 +120,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     }, [fetchData]);
 
     const handleDelete = useCallback(async (groupName: string) => {
+        if (!window.confirm(`Delete “${groupName}” and all its words? This cannot be undone.`)) return;
         try {
             await DictionaryService.deleteDictionaryResource(groupName);
             setResources(prev => prev.filter(r => (r.groupName || '') !== groupName));
@@ -128,6 +131,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     }, [loadSrsStats]);
 
     const handleDeleteWord = useCallback(async (resourceName: string, itemId: number) => {
+        if (!window.confirm('Delete this word and its learning progress?')) return;
         try {
             await DictionaryService.deleteDictionaryItem(resourceName, itemId);
             setAllWords(prev => prev.filter(word => word.id !== itemId));
@@ -160,16 +164,30 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         }
     }, []);
 
+    const categoryRequest = useRef(0);
     const handleSelectCategory = useCallback(async (catName: string | null) => {
+        const request = ++categoryRequest.current;
+        setCategoryFailed(false);
         setSelectedCategoryName(catName);
+        setIsLoadingCategoryWords(Boolean(catName));
         if (!catName) {
             setCategoryWords([]);
             return;
         }
-        setIsLoadingCategoryWords(true);
+        setCategoryWords([]);
         try {
-            const resp = await DictionaryService.fetchDictionaryItemsByCategory(catName, 0, 100);
-            const rawItems = (resp.items || []) as Array<Partial<DictionaryItem> & { source?: string; word?: string; translation?: string; repetitionLevel?: number; nextRepetitionDate?: string; status?: string }>;
+            const items: DictionaryItem[] = [];
+            let cursor = 0;
+            while (request === categoryRequest.current) {
+                const page = await DictionaryService.fetchDictionaryItemsByCategory(catName, cursor, 200);
+                if (request !== categoryRequest.current) return;
+                items.push(...page.items);
+                if (!page.hasMore) break;
+                const next = page.items[page.items.length - 1]?.id;
+                if (!(next > cursor)) throw Error('Invalid category cursor');
+                cursor = next;
+            }
+            const rawItems = items as Array<Partial<DictionaryItem> & { source?: string; word?: string; translation?: string; repetitionLevel?: number; nextRepetitionDate?: string; status?: string }>;
             const normalizedItems: DictionaryItem[] = rawItems.map((item) => ({
                 id: item.id ?? 0,
                 resourceName: item.resourceName || item.source || 'vault',
@@ -183,16 +201,19 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
                 tags: item.tags || [],
                 difficulty: item.difficulty,
                 lastReviewed: item.lastReviewed,
-                reviewCount: item.reviewCount || item.repetitionLevel || 0,
+                status: item.status,
+                reviewCount: item.totalReviews ?? (item.reviewCount || item.repetitionLevel || 0),
                 nextReview: item.nextReview || item.nextRepetitionDate,
                 mastered: item.mastered || item.status === 'mastered',
             }));
             setCategoryWords(normalizedItems);
         } catch (err) {
+            if (request !== categoryRequest.current) return;
+            setCategoryFailed(true);
             debugError('Failed to fetch category items', err);
             setCategoryWords([]);
         } finally {
-            setIsLoadingCategoryWords(false);
+            if (request === categoryRequest.current) setIsLoadingCategoryWords(false);
         }
     }, []);
 
@@ -270,6 +291,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         status,
         isLoadingWords,
         isLoadingCategoryWords,
+        categoryFailed,
         isExporting,
         isCategorizing,
         categorizeProgress,

@@ -95,15 +95,17 @@ type LessonPlan struct {
 
 // SaveLessonRequest is used to publish or update a lesson.
 type SaveLessonRequest struct {
-	Title       string     `json:"title" binding:"required"`
-	TargetLevel string     `json:"target_level"`
-	MediaSource string     `json:"media_source"`
-	YoutubeID   string     `json:"youtube_id"`
-	Content     LessonPlan `json:"content" binding:"required"`
+	ReviewSource []SubtitleCueDTO `json:"review_source,omitempty" binding:"max=90"`
+	Title        string           `json:"title" binding:"required"`
+	TargetLevel  string           `json:"target_level"`
+	MediaSource  string           `json:"media_source"`
+	YoutubeID    string           `json:"youtube_id"`
+	Content      LessonPlan       `json:"content" binding:"required"`
 }
 
 // LessonResponse represents a saved lesson returned to the client.
 type LessonResponse struct {
+	Assigned    bool       `json:"assigned,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 	UserID      *string    `json:"user_id,omitempty"`

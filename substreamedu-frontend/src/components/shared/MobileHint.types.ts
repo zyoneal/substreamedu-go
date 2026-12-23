@@ -13,9 +13,8 @@ export interface MobileHintProps {
 
 export const MOBILE_HINT_STEPS = {
     VIDEO_PLAYER: [
-        { key: 'mobileHint.step1' },
-        { key: 'mobileHint.step2.iphone', highlight: true },
-        { key: 'mobileHint.step2.android', highlight: true }
+        { key: 'mobileHint.videoTap' },
+        { key: 'mobileHint.videoDrag' }
     ] as MobileHintStep[],
 
     SONGS_AND_TEXT: [

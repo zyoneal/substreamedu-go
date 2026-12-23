@@ -1,0 +1,1229 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 50,
+    "error": 0,
+    "warning": 14,
+    "info": 36,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "complexity/function",
+      "severity": "warning",
+      "count": 40,
+      "ids": [
+        "COMP-16e64f598a1f",
+        "COMP-269807dae7d7",
+        "COMP-5b3e33e3531d",
+        "COMP-c14b41764a6e",
+        "COMP-6e303bfb8a42",
+        "COMP-dfc8c8a9dc1f",
+        "COMP-5d042a441903",
+        "COMP-7b95389bbf9b",
+        "COMP-91ad658fd9e7",
+        "COMP-687fa47ef249",
+        "COMP-f5505c9b8889",
+        "COMP-c72e0d1af97d",
+        "COMP-c78340756b0f",
+        "COMP-069a99be67e5",
+        "COMP-7b476e09ac31",
+        "COMP-25243c106908",
+        "COMP-4b8ea9cd68f8",
+        "COMP-84b3ee68724e",
+        "COMP-4baf022d446f",
+        "COMP-51559fe8dd37",
+        "COMP-93a22d87ef4e",
+        "COMP-141080b2e57a",
+        "COMP-def73d9e7636",
+        "COMP-dffe9faf2f4e",
+        "COMP-fbe8d62da6fe",
+        "COMP-7e058cc2af4c",
+        "COMP-272fdf153c95",
+        "COMP-a835c788c4b6",
+        "COMP-035a1e953121",
+        "COMP-35e3b4869c00",
+        "COMP-505f586ae0b5",
+        "COMP-35bd11ab5497",
+        "COMP-f1cd29d20bf5",
+        "COMP-26bc814d047d",
+        "COMP-1b8cbcf29dcd",
+        "COMP-c21d64a6e33d",
+        "COMP-cffcd860f442",
+        "COMP-6145e6c20be1",
+        "COMP-7a89123fefe2",
+        "COMP-6cc1e60407ea"
+      ]
+    },
+    {
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "count": 2,
+      "ids": [
+        "COUP-73b58d4f48a6",
+        "COUP-9fc4ede992ca"
+      ]
+    },
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 8,
+      "ids": [
+        "COUP-4fac624bc886",
+        "COUP-e512e668d9cd",
+        "COUP-5f4865fc02ba",
+        "COUP-b04ab27274a0",
+        "COUP-94452b1d9079",
+        "COUP-3395fef14136",
+        "COUP-6cf57d0d581a",
+        "COUP-d23309792bd9"
+      ]
+    }
+  ],
+  "priorities": [
+    "COMP-16e64f598a1f",
+    "COUP-73b58d4f48a6",
+    "COMP-269807dae7d7"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COMP-16e64f598a1f",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "*AIService.resolveGrammarFallbackRule in internal/service/ai_grammar_fallback.go has cyclomatic complexity 57 (338 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/service/ai_grammar_fallback.go:141",
+        "symbol": "*AIService.resolveGrammarFallbackRule",
+        "impact": {
+          "modules": 1,
+          "size": 57,
+          "fanIn": 2,
+          "files": 24
+        }
+      },
+      {
+        "id": "COUP-73b58d4f48a6",
+        "code": "coupling/concentration",
+        "severity": "warning",
+        "message": "internal/service/ai_service.go is 1594 lines long (threshold 1500). A file this size is hard to review and to find things in; whether to split it depends on what it is responsible for.",
+        "where": "internal/service/ai_service.go",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 2,
+          "files": 24
+        }
+      },
+      {
+        "id": "COMP-269807dae7d7",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "GroundLessonPlan in internal/service/ai_lesson_generator.go has cyclomatic complexity 52 (151 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/service/ai_lesson_generator.go:377",
+        "symbol": "GroundLessonPlan",
+        "impact": {
+          "modules": 1,
+          "size": 52,
+          "fanIn": 2,
+          "files": 24
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 13,
+      "edges": 26,
+      "hotspots": [
+        {
+          "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+          "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/service",
+          "files": 24,
+          "loc": 7659,
+          "fanIn": 2,
+          "fanOut": 6,
+          "instability": 0.75,
+          "entry": [
+            "internal/service/ai_categorizer.go",
+            "internal/service/ai_exercise_generator.go",
+            "internal/service/ai_grammar_fallback.go"
+          ],
+          "readingWeight": 19798.228
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+          "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/repository",
+          "files": 12,
+          "loc": 3726,
+          "fanIn": 3,
+          "fanOut": 2,
+          "instability": 0.4,
+          "entry": [
+            "internal/repository/assignment_repository.go",
+            "internal/repository/dictionary_categorization_repository.go",
+            "internal/repository/dictionary_repository.go"
+          ],
+          "readingWeight": 11178
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/handler",
+          "files": 15,
+          "loc": 2878,
+          "fanIn": 2,
+          "fanOut": 5,
+          "instability": 0.714,
+          "entry": [
+            "internal/handler/admin_handler.go",
+            "internal/handler/assignment_handler.go",
+            "internal/handler/dictionary_ai_handler.go"
+          ],
+          "readingWeight": 7439.522
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+          "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/client",
+          "files": 2,
+          "loc": 557,
+          "fanIn": 4,
+          "fanOut": 1,
+          "instability": 0.2,
+          "entry": [
+            "internal/client/iam_client.go",
+            "internal/client/stt_client.go"
+          ],
+          "readingWeight": 1850.314
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+          "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/dto",
+          "files": 4,
+          "loc": 565,
+          "fanIn": 3,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "internal/dto/dto.go",
+            "internal/dto/encounters.go",
+            "internal/dto/lesson_dto.go"
+          ],
+          "readingWeight": 1695
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+          "weight": 96,
+          "sample": "internal/handler/admin_handler.go:11"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+          "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+          "weight": 64,
+          "sample": "internal/service/ai_categorizer.go:6"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+          "weight": 60,
+          "sample": "internal/handler/assignment_handler.go:12"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+          "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+          "weight": 56,
+          "sample": "internal/handler/admin_handler.go:10"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+          "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+          "weight": 48,
+          "sample": "internal/service/categorization_service.go:11"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-9fc4ede992ca",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/service: it holds 44% of the analyzed source lines (7659 of 17595, in 24 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 24
+          }
+        },
+        {
+          "id": "COUP-4fac624bc886",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/repository has no entry file: 3 modules import 12 of its 12 files directly (120 imports).",
+          "where": "cmd/server/main.go:21",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 12
+          }
+        },
+        {
+          "id": "COUP-e512e668d9cd",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/model has no entry file: 3 modules import 5 of its 5 files directly (85 imports).",
+          "where": "internal/handler/dictionary_categorization_handler.go:9",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 5
+          }
+        },
+        {
+          "id": "COUP-5f4865fc02ba",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/dto has no entry file: 3 modules import 4 of its 4 files directly (140 imports).",
+          "where": "internal/handler/admin_handler.go:10",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 4
+          }
+        },
+        {
+          "id": "COUP-b04ab27274a0",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-dictionary-service/internal/service has no entry file: 2 modules import 24 of its 24 files directly (120 imports).",
+          "where": "cmd/server/main.go:23",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 24
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COMP-16e64f598a1f",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 57,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-269807dae7d7",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 52,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-5b3e33e3531d",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 51,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c14b41764a6e",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 38,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6e303bfb8a42",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 33,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-dfc8c8a9dc1f",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 31,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-5d042a441903",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 31,
+        "fanIn": 2,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7b95389bbf9b",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 30,
+        "fanIn": 2,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-91ad658fd9e7",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-687fa47ef249",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 26,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-f5505c9b8889",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 26,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c72e0d1af97d",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 25,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-73b58d4f48a6",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-9fc4ede992ca",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c78340756b0f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 24,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-069a99be67e5",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 24,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7b476e09ac31",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 24,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-25243c106908",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-4b8ea9cd68f8",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-84b3ee68724e",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-4baf022d446f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 2,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-51559fe8dd37",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 22,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-93a22d87ef4e",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 22,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-141080b2e57a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-def73d9e7636",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-dffe9faf2f4e",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-fbe8d62da6fe",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-client"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 4,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7e058cc2af4c",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-272fdf153c95",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-a835c788c4b6",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-035a1e953121",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-35e3b4869c00",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-505f586ae0b5",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-35bd11ab5497",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-f1cd29d20bf5",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-26bc814d047d",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 2,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1b8cbcf29dcd",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c21d64a6e33d",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-cffcd860f442",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6145e6c20be1",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7a89123fefe2",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6cc1e60407ea",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 12,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-4fac624bc886",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-e512e668d9cd",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-model"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-5f4865fc02ba",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-dto"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-b04ab27274a0",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-94452b1d9079",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-3395fef14136",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-6cf57d0d581a",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-d23309792bd9",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "files": {
+      "analyzed": 75,
+      "excludedByRole": 52,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/target/**/*.kt",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 1
+      },
+      {
+        "adapter": "c",
+        "files": 5
+      }
+    ],
+    "unresolved": {
+      "external": 702,
+      "outside": 0,
+      "unknown": 0,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

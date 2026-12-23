@@ -508,6 +508,7 @@ func (s *VocabularyService) mapModelToDto(m *model.Dictionary) *dto.DictionaryIt
 		Context:		m.Context,
 		ResourceName:		m.Source,
 		Status:			m.Status,
+		TotalReviews:		m.TotalReviews,
 		DifficultyScore:	m.DifficultyScore,
 		Definition:		m.Definition,
 		ImageUrl:		m.ImageUrl,

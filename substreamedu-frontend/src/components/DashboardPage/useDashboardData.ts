@@ -12,6 +12,7 @@ const ONBOARDING_MODAL_STORAGE_KEY = 'hasSeenOnboardingModal';
 export interface UseDashboardDataResult {
     stats: DashboardStats | null;
     statsLoading: boolean;
+    retryStats: () => void;
     metrics: DerivedDashboardMetrics;
     isStreakModalOpen: boolean;
     openStreakModal: () => void;
@@ -21,6 +22,7 @@ export interface UseDashboardDataResult {
 }
 
 export const useDashboardData = (): UseDashboardDataResult => {
+    const [attempt, setAttempt] = useState(0);
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [statsLoading, setStatsLoading] = useState(true);
     const [isStreakModalOpen, setIsStreakModalOpen] = useState(false);
@@ -46,13 +48,14 @@ export const useDashboardData = (): UseDashboardDataResult => {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [attempt]);
 
     useEffect(() => {
-        if (!statsLoading && (stats?.totalWords ?? 0) === 0) {
-            const hasSeenOnboarding = localStorage.getItem(ONBOARDING_MODAL_STORAGE_KEY);
-            if (!hasSeenOnboarding) {
-                setIsWelcomeModalOpen(true);
+        if (!statsLoading && stats?.totalWords === 0) {
+            try {
+                if (!localStorage.getItem(ONBOARDING_MODAL_STORAGE_KEY)) setIsWelcomeModalOpen(true);
+            } catch {
+                // Keep the plan usable when the browser disables local storage.
             }
         }
     }, [stats, statsLoading]);
@@ -73,13 +76,18 @@ export const useDashboardData = (): UseDashboardDataResult => {
     }, []);
 
     const closeWelcomeModal = useCallback(() => {
-        localStorage.setItem(ONBOARDING_MODAL_STORAGE_KEY, 'true');
         setIsWelcomeModalOpen(false);
+        try {
+            localStorage.setItem(ONBOARDING_MODAL_STORAGE_KEY, 'true');
+        } catch {
+            // The current session can still dismiss the welcome dialog.
+        }
     }, []);
 
     return {
         stats,
         statsLoading,
+        retryStats: () => { setStatsLoading(true); setAttempt(value => value + 1); },
         metrics,
         isStreakModalOpen,
         openStreakModal,

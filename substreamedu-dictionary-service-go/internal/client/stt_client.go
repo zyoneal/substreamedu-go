@@ -28,6 +28,7 @@ const (
 // Speech-to-text validation and provider sentinel errors.
 var (
 	ErrSTTNotConfigured     = errors.New("speech-to-text provider is not configured")
+	ErrAudioTooLong         = errors.New("recording exceeds 30 seconds")
 	ErrAudioTooLarge        = errors.New("audio exceeds 2 MB limit")
 	ErrAudioEmpty           = errors.New("audio payload is empty")
 	ErrUnsupportedAudioType = errors.New("unsupported audio MIME type")
@@ -81,7 +82,8 @@ func NewSTTClient(apiKey, baseURL string, httpClient *http.Client, breaker *gobr
 }
 
 type whisperResponse struct {
-	Text string `json:"text"`
+	Text     string  `json:"text"`
+	Duration float64 `json:"duration"`
 }
 
 // Transcribe validates the audio payload and returns the trimmed speech transcript.
@@ -120,7 +122,7 @@ func (c *STTClient) Transcribe(ctx context.Context, audio []byte, filename, cont
 	if err := writer.WriteField("model", c.model); err != nil {
 		return "", err
 	}
-	if err := writer.WriteField("response_format", "json"); err != nil {
+	if err := writer.WriteField("response_format", "verbose_json"); err != nil {
 		return "", err
 	}
 	if lang := strings.TrimSpace(language); lang != "" && len(lang) <= 5 {
@@ -166,6 +168,12 @@ func (c *STTClient) Transcribe(ctx context.Context, audio []byte, filename, cont
 		var parsed whisperResponse
 		if err := json.Unmarshal(respBytes, &parsed); err != nil {
 			return "", fmt.Errorf("failed decoding STT response: %w", err)
+		}
+		if parsed.Duration > 30 {
+			return "", ErrAudioTooLong
+		}
+		if parsed.Duration <= 0 {
+			return "", errors.New("transcription provider omitted recording duration")
 		}
 		text := strings.TrimSpace(parsed.Text)
 		if text == "" {

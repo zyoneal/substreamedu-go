@@ -7,6 +7,8 @@ import { SessionWord } from '../utils/storyHighlightUtils';
 export interface DictionaryItem {
     id: number;
     resourceName: string;
+    timestampSec?: number | null;
+    sourceUrl?: string | null;
     highlightedText: string | null;
     translatedText: string | null;
     context: string | null;
@@ -104,6 +106,7 @@ export interface UseFlashcardsSessionReturn {
     currentIndex: number;
     revealLevel: 0 | 1 | 2 | 3;
     loading: boolean;
+    loadFailed: boolean;
     totalDictionarySize: number | null;
     initialCardsCount: number;
     goodIds: Set<number>;
@@ -141,6 +144,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
     const [reviewWords, setReviewWords] = useState<DictionaryItem[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [revealLevel, setRevealLevel] = useState<0 | 1 | 2 | 3>(0);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [loading, setLoading] = useState(true);
     const [totalDictionarySize, setTotalDictionarySize] = useState<number | null>(null);
     const initialCardsCount = useRef<number>(0);
@@ -192,6 +196,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             const data = hasActiveSrsFilters(activeFilters)
                 ? await DictionaryService.fetchSRSToday(activeFilters)
                 : await DictionaryService.fetchSRSToday();
+            setLoadFailed(false);
             const cards = data.cards || [];
             repeatRefs.current.clear();
             setReviewWords(cards);
@@ -212,6 +217,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             setSessionWords([]);
             setCompletionStage('learning');
         } catch (error) {
+            setLoadFailed(true);
             console.error('Failed to fetch review words:', error);
         } finally {
             setLoading(false);
@@ -463,6 +469,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         currentIndex,
         revealLevel,
         loading,
+        loadFailed,
         totalDictionarySize,
         initialCardsCount: initialCardsCount.current,
         goodIds,

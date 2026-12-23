@@ -1,0 +1,1080 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-dictionary-service-go",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "snapshotId": "f8af9073885d42c57b6591bdd1de737727cbb826ecb6cb824c3f00b792cbe0d0"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 52
+  },
+  "modules": [
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/cmd/server",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/cmd/server",
+      "files": 1,
+      "loc": 189,
+      "fanIn": 0,
+      "fanOut": 9,
+      "instability": 1,
+      "entry": [
+        "cmd/server/main.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/client",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/client",
+      "files": 2,
+      "loc": 557,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "internal/client/iam_client.go",
+        "internal/client/stt_client.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-config",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/config",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/config",
+      "files": 1,
+      "loc": 153,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/config/config.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/dto",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/dto",
+      "files": 4,
+      "loc": 565,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/dto/dto.go",
+        "internal/dto/encounters.go",
+        "internal/dto/lesson_dto.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/handler",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/handler",
+      "files": 15,
+      "loc": 2878,
+      "fanIn": 2,
+      "fanOut": 5,
+      "instability": 0.714,
+      "entry": [
+        "internal/handler/admin_handler.go",
+        "internal/handler/assignment_handler.go",
+        "internal/handler/dictionary_ai_handler.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/middleware",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/middleware",
+      "files": 3,
+      "loc": 478,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/middleware/idempotency.go",
+        "internal/middleware/middleware.go",
+        "internal/middleware/tracing.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/model",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/model",
+      "files": 5,
+      "loc": 311,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/model/assignment.go",
+        "internal/model/group.go",
+        "internal/model/group_board.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/repository",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/repository",
+      "files": 12,
+      "loc": 3726,
+      "fanIn": 3,
+      "fanOut": 2,
+      "instability": 0.4,
+      "entry": [
+        "internal/repository/assignment_repository.go",
+        "internal/repository/dictionary_categorization_repository.go",
+        "internal/repository/dictionary_repository.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/resilience",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/resilience",
+      "files": 3,
+      "loc": 295,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/resilience/breaker.go",
+        "internal/resilience/client.go",
+        "internal/resilience/retry.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-router",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/router",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/router",
+      "files": 1,
+      "loc": 168,
+      "fanIn": 1,
+      "fanOut": 3,
+      "instability": 0.75,
+      "entry": [
+        "internal/router/router.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/service",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/service",
+      "files": 24,
+      "loc": 7659,
+      "fanIn": 2,
+      "fanOut": 6,
+      "instability": 0.75,
+      "entry": [
+        "internal/service/ai_categorizer.go",
+        "internal/service/ai_exercise_generator.go",
+        "internal/service/ai_grammar_fallback.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/service/fsrs",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/service/fsrs",
+      "files": 3,
+      "loc": 547,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/service/fsrs/card_state.go",
+        "internal/service/fsrs/clock.go",
+        "internal/service/fsrs/engine.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-dictionary-service-internal-telemetry",
+      "label": "github.com/substreamedu/substreamedu-dictionary-service/internal/telemetry",
+      "path": "github.com/substreamedu/substreamedu-dictionary-service/internal/telemetry",
+      "files": 1,
+      "loc": 69,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/telemetry/tracing.go"
+      ]
+    }
+  ],
+  "fileModules": {
+    "cmd/server/main.go": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+    "internal/client/iam_client.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+    "internal/client/stt_client.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+    "internal/config/config.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-config",
+    "internal/dto/dto.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+    "internal/dto/encounters.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+    "internal/dto/lesson_dto.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+    "internal/dto/lesson_question.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+    "internal/handler/admin_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/assignment_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/dictionary_ai_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/dictionary_categorization_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/dictionary_export_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/dictionary_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/dictionary_lesson_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/dictionary_translation_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/encounters.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/group_board_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/group_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/health.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/lesson_question.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/review_sync.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/handler/word_set_handler.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+    "internal/middleware/idempotency.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware",
+    "internal/middleware/middleware.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware",
+    "internal/middleware/tracing.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware",
+    "internal/model/assignment.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+    "internal/model/group.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+    "internal/model/group_board.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+    "internal/model/models.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+    "internal/model/word_set.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+    "internal/repository/assignment_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/dictionary_categorization_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/dictionary_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/dictionary_stats_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/encounters.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/group_board_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/group_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/lesson_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/migrations.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/outbox_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/review_receipt.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/repository/word_set_repository.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+    "internal/resilience/breaker.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience",
+    "internal/resilience/client.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience",
+    "internal/resilience/retry.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience",
+    "internal/router/router.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-router",
+    "internal/service/ai_categorizer.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/ai_exercise_generator.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/ai_grammar_fallback.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/ai_lesson_generator.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/ai_prompts.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/ai_provider_client.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/ai_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/categorization_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/encounters.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/fsrs/card_state.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs",
+    "internal/service/fsrs/clock.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs",
+    "internal/service/fsrs/engine.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs",
+    "internal/service/learning_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/lesson_choices.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/lesson_pedagogy.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/lesson_publish.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/lesson_question.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/lesson_recovery.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/metrics.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/noun_project_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/outbox_processor.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/outbox_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/redis_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/vocabulary_export.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/vocabulary_image_downloader.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/vocabulary_service.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/service/vocabulary_stats.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+    "internal/telemetry/tracing.go": "github-com-substreamedu-substreamedu-dictionary-service-internal-telemetry"
+  },
+  "edges": [
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 17,
+          "to": "internal/client/iam_client.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 17,
+          "to": "internal/client/stt_client.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "weight": 15,
+      "kinds": {
+        "eager": 15,
+        "static": 15
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/handler/admin_handler.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/handler/assignment_handler.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/handler/dictionary_ai_handler.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/handler/dictionary_categorization_handler.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/handler/dictionary_export_handler.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 20,
+          "to": "internal/middleware/idempotency.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 20,
+          "to": "internal/middleware/middleware.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 20,
+          "to": "internal/middleware/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+      "weight": 12,
+      "kinds": {
+        "eager": 12,
+        "static": 12
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/repository/assignment_repository.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/repository/dictionary_categorization_repository.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/repository/dictionary_repository.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/repository/dictionary_stats_repository.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/repository/encounters.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-router",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 22,
+          "to": "internal/router/router.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "weight": 24,
+      "kinds": {
+        "eager": 24,
+        "static": 24
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 23,
+          "to": "internal/service/ai_categorizer.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 23,
+          "to": "internal/service/ai_exercise_generator.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 23,
+          "to": "internal/service/ai_grammar_fallback.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 23,
+          "to": "internal/service/ai_lesson_generator.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 23,
+          "to": "internal/service/ai_prompts.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 24,
+          "to": "internal/service/fsrs/card_state.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 24,
+          "to": "internal/service/fsrs/clock.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 24,
+          "to": "internal/service/fsrs/engine.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-telemetry",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 25,
+          "to": "internal/telemetry/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/client/iam_client.go",
+          "line": 14,
+          "to": "internal/resilience/breaker.go"
+        },
+        {
+          "file": "internal/client/iam_client.go",
+          "line": 14,
+          "to": "internal/resilience/client.go"
+        },
+        {
+          "file": "internal/client/iam_client.go",
+          "line": 14,
+          "to": "internal/resilience/retry.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/dictionary_ai_handler.go",
+          "line": 14,
+          "to": "internal/client/iam_client.go"
+        },
+        {
+          "file": "internal/handler/dictionary_ai_handler.go",
+          "line": 14,
+          "to": "internal/client/stt_client.go"
+        },
+        {
+          "file": "internal/handler/dictionary_handler.go",
+          "line": 15,
+          "to": "internal/client/iam_client.go"
+        },
+        {
+          "file": "internal/handler/dictionary_handler.go",
+          "line": 15,
+          "to": "internal/client/stt_client.go"
+        },
+        {
+          "file": "internal/handler/group_handler.go",
+          "line": 10,
+          "to": "internal/client/iam_client.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+      "weight": 56,
+      "kinds": {
+        "eager": 56,
+        "static": 56
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/dto/encounters.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/dto/lesson_dto.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/dto/lesson_question.go"
+        },
+        {
+          "file": "internal/handler/assignment_handler.go",
+          "line": 11,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/dictionary_categorization_handler.go",
+          "line": 9,
+          "to": "internal/model/assignment.go"
+        },
+        {
+          "file": "internal/handler/dictionary_categorization_handler.go",
+          "line": 9,
+          "to": "internal/model/group.go"
+        },
+        {
+          "file": "internal/handler/dictionary_categorization_handler.go",
+          "line": 9,
+          "to": "internal/model/group_board.go"
+        },
+        {
+          "file": "internal/handler/dictionary_categorization_handler.go",
+          "line": 9,
+          "to": "internal/model/models.go"
+        },
+        {
+          "file": "internal/handler/dictionary_categorization_handler.go",
+          "line": 9,
+          "to": "internal/model/word_set.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+      "weight": 60,
+      "kinds": {
+        "eager": 60,
+        "static": 60
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/assignment_handler.go",
+          "line": 12,
+          "to": "internal/repository/assignment_repository.go"
+        },
+        {
+          "file": "internal/handler/assignment_handler.go",
+          "line": 12,
+          "to": "internal/repository/dictionary_categorization_repository.go"
+        },
+        {
+          "file": "internal/handler/assignment_handler.go",
+          "line": 12,
+          "to": "internal/repository/dictionary_repository.go"
+        },
+        {
+          "file": "internal/handler/assignment_handler.go",
+          "line": 12,
+          "to": "internal/repository/dictionary_stats_repository.go"
+        },
+        {
+          "file": "internal/handler/assignment_handler.go",
+          "line": 12,
+          "to": "internal/repository/encounters.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "weight": 96,
+      "kinds": {
+        "eager": 96,
+        "static": 96
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 11,
+          "to": "internal/service/ai_categorizer.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 11,
+          "to": "internal/service/ai_exercise_generator.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 11,
+          "to": "internal/service/ai_grammar_fallback.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 11,
+          "to": "internal/service/ai_lesson_generator.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 11,
+          "to": "internal/service/ai_prompts.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+      "weight": 20,
+      "kinds": {
+        "eager": 20,
+        "static": 20
+      },
+      "evidence": [
+        {
+          "file": "internal/repository/dictionary_repository.go",
+          "line": 13,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/repository/dictionary_repository.go",
+          "line": 13,
+          "to": "internal/dto/encounters.go"
+        },
+        {
+          "file": "internal/repository/dictionary_repository.go",
+          "line": 13,
+          "to": "internal/dto/lesson_dto.go"
+        },
+        {
+          "file": "internal/repository/dictionary_repository.go",
+          "line": 13,
+          "to": "internal/dto/lesson_question.go"
+        },
+        {
+          "file": "internal/repository/dictionary_stats_repository.go",
+          "line": 9,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+      "weight": 45,
+      "kinds": {
+        "eager": 45,
+        "static": 45
+      },
+      "evidence": [
+        {
+          "file": "internal/repository/assignment_repository.go",
+          "line": 15,
+          "to": "internal/model/assignment.go"
+        },
+        {
+          "file": "internal/repository/assignment_repository.go",
+          "line": 15,
+          "to": "internal/model/group.go"
+        },
+        {
+          "file": "internal/repository/assignment_repository.go",
+          "line": 15,
+          "to": "internal/model/group_board.go"
+        },
+        {
+          "file": "internal/repository/assignment_repository.go",
+          "line": 15,
+          "to": "internal/model/models.go"
+        },
+        {
+          "file": "internal/repository/assignment_repository.go",
+          "line": 15,
+          "to": "internal/model/word_set.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-router",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/router/router.go",
+          "line": 9,
+          "to": "internal/client/iam_client.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 9,
+          "to": "internal/client/stt_client.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-router",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-handler",
+      "weight": 15,
+      "kinds": {
+        "eager": 15,
+        "static": 15
+      },
+      "evidence": [
+        {
+          "file": "internal/router/router.go",
+          "line": 10,
+          "to": "internal/handler/admin_handler.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 10,
+          "to": "internal/handler/assignment_handler.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 10,
+          "to": "internal/handler/dictionary_ai_handler.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 10,
+          "to": "internal/handler/dictionary_categorization_handler.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 10,
+          "to": "internal/handler/dictionary_export_handler.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-router",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-middleware",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/router/router.go",
+          "line": 11,
+          "to": "internal/middleware/idempotency.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 11,
+          "to": "internal/middleware/middleware.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 11,
+          "to": "internal/middleware/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-client",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/service/ai_service.go",
+          "line": 16,
+          "to": "internal/client/iam_client.go"
+        },
+        {
+          "file": "internal/service/ai_service.go",
+          "line": 16,
+          "to": "internal/client/stt_client.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-dto",
+      "weight": 64,
+      "kinds": {
+        "eager": 64,
+        "static": 64
+      },
+      "evidence": [
+        {
+          "file": "internal/service/ai_categorizer.go",
+          "line": 6,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/service/ai_categorizer.go",
+          "line": 6,
+          "to": "internal/dto/encounters.go"
+        },
+        {
+          "file": "internal/service/ai_categorizer.go",
+          "line": 6,
+          "to": "internal/dto/lesson_dto.go"
+        },
+        {
+          "file": "internal/service/ai_categorizer.go",
+          "line": 6,
+          "to": "internal/dto/lesson_question.go"
+        },
+        {
+          "file": "internal/service/ai_exercise_generator.go",
+          "line": 11,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-model",
+      "weight": 30,
+      "kinds": {
+        "eager": 30,
+        "static": 30
+      },
+      "evidence": [
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 10,
+          "to": "internal/model/assignment.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 10,
+          "to": "internal/model/group.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 10,
+          "to": "internal/model/group_board.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 10,
+          "to": "internal/model/models.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 10,
+          "to": "internal/model/word_set.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-repository",
+      "weight": 48,
+      "kinds": {
+        "eager": 48,
+        "static": 48
+      },
+      "evidence": [
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 11,
+          "to": "internal/repository/assignment_repository.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 11,
+          "to": "internal/repository/dictionary_categorization_repository.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 11,
+          "to": "internal/repository/dictionary_repository.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 11,
+          "to": "internal/repository/dictionary_stats_repository.go"
+        },
+        {
+          "file": "internal/service/categorization_service.go",
+          "line": 11,
+          "to": "internal/repository/encounters.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-resilience",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "internal/service/ai_service.go",
+          "line": 18,
+          "to": "internal/resilience/breaker.go"
+        },
+        {
+          "file": "internal/service/ai_service.go",
+          "line": 18,
+          "to": "internal/resilience/client.go"
+        },
+        {
+          "file": "internal/service/ai_service.go",
+          "line": 18,
+          "to": "internal/resilience/retry.go"
+        },
+        {
+          "file": "internal/service/noun_project_service.go",
+          "line": 13,
+          "to": "internal/resilience/breaker.go"
+        },
+        {
+          "file": "internal/service/noun_project_service.go",
+          "line": 13,
+          "to": "internal/resilience/client.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-dictionary-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-dictionary-service-internal-service-fsrs",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/service/learning_service.go",
+          "line": 18,
+          "to": "internal/service/fsrs/card_state.go"
+        },
+        {
+          "file": "internal/service/learning_service.go",
+          "line": 18,
+          "to": "internal/service/fsrs/clock.go"
+        },
+        {
+          "file": "internal/service/learning_service.go",
+          "line": 18,
+          "to": "internal/service/fsrs/engine.go"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 702,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

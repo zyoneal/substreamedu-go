@@ -1,6 +1,8 @@
 import { deliver, enqueue, pending, Review, ReviewStorageError } from './reviewQueue';
+import { AnalyticsService } from './AnalyticsService';
 import { DictionaryService } from './DictionaryService';
 
+jest.mock('./AnalyticsService', () => ({ AnalyticsService: { trackReviewWord: jest.fn() } }));
 jest.mock('./DictionaryService', () => ({ DictionaryService: { reviewCard2Button: jest.fn() } }));
 const send = DictionaryService.reviewCard2Button as jest.Mock;
 const first: Review = { id: 1, rating: 'remember', expectedReviews: 0, responseTimeMs: 900, reviewId: 'a' };
@@ -8,6 +10,7 @@ const pair = [first, { ...first, id: 2, reviewId: 'b' }];
 const conflict = { response: { status: 409, data: { code: 'review_conflict' } } };
 
 beforeEach(() => {
+  jest.clearAllMocks();
   localStorage.clear();
   localStorage.setItem('userId', 'alice');
   send.mockReset().mockResolvedValue({ repeatInSession: false });
@@ -58,4 +61,11 @@ it('reports unavailable storage without sending', () => {
     expect(() => enqueue('alice', pair)).toThrow(ReviewStorageError);
     expect(send).not.toHaveBeenCalled();
   } finally { write.mockRestore(); }
+});
+
+it('counts only confirmed members of a conflicted review pair', async () => {
+  send.mockRejectedValueOnce(conflict);
+  await deliver('alice', pair);
+  expect(AnalyticsService.trackReviewWord).toHaveBeenCalledTimes(1);
+  expect(AnalyticsService.trackReviewWord).toHaveBeenCalledWith({ reviewId: 'b', status: 'success', rating: 'remember' });
 });

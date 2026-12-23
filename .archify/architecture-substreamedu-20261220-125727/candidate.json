@@ -1,0 +1,613 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SubStreamEdu · Как связаны сервисы",
+    "locale": "ru",
+    "output": ".archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/zyoneal/substreamedu-go",
+      "revision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "SubStreamEdu",
+      "sublabel": "React · браузер",
+      "sources": [
+        {
+          "path": "substreamedu-frontend/src/services/DictionaryService.ts",
+          "line": 369,
+          "end_line": 382
+        }
+      ]
+    },
+    {
+      "id": "books",
+      "type": "database",
+      "label": "IndexedDB",
+      "sublabel": "Личные книги",
+      "sources": [
+        {
+          "path": "substreamedu-frontend/src/components/BooksPage/services/bookStorage.ts",
+          "line": 12,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "cloud",
+      "label": "Caddy",
+      "sublabel": "Статика и API",
+      "sources": [
+        {
+          "path": "Caddyfile.local",
+          "line": 4,
+          "end_line": 17
+        },
+        {
+          "path": "Caddyfile.local",
+          "line": 39,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "API Gateway",
+      "sublabel": "Лимиты и отзыв JWT",
+      "sources": [
+        {
+          "path": "substreamedu-gateway-go/cmd/gateway/main.go",
+          "line": 65,
+          "end_line": 75
+        }
+      ]
+    },
+    {
+      "id": "media",
+      "type": "backend",
+      "label": "Медиа",
+      "sublabel": "Субтитры и тексты",
+      "sources": [
+        {
+          "path": "substreamedu-media-service-go/cmd/server/main.go",
+          "line": 80,
+          "end_line": 93
+        }
+      ]
+    },
+    {
+      "id": "dict",
+      "type": "backend",
+      "label": "Словарь",
+      "sublabel": "FSRS и уроки",
+      "sources": [
+        {
+          "path": "substreamedu-dictionary-service-go/cmd/server/main.go",
+          "line": 84,
+          "end_line": 95
+        },
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/learning_service.go",
+          "line": 199,
+          "end_line": 220
+        }
+      ]
+    },
+    {
+      "id": "iam",
+      "type": "security",
+      "label": "IAM",
+      "sublabel": "Пользователи и JWT",
+      "sources": [
+        {
+          "path": "substreamedu-iam-service-go/cmd/server/main.go",
+          "line": 194,
+          "end_line": 204
+        },
+        {
+          "path": "substreamedu-gateway-go/internal/config/config.go",
+          "line": 41,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "notify",
+      "type": "backend",
+      "label": "Уведомления",
+      "sublabel": "Бот и обработчик событий",
+      "sources": [
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 58,
+          "end_line": 80
+        },
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 102,
+          "end_line": 110
+        }
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Три логические базы",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 132
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 177
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 232
+        }
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "Кеш и отзыв токенов",
+      "sources": [
+        {
+          "path": "substreamedu-dictionary-service-go/cmd/server/main.go",
+          "line": 76
+        },
+        {
+          "path": "substreamedu-media-service-go/cmd/server/main.go",
+          "line": 67,
+          "end_line": 75
+        },
+        {
+          "path": "substreamedu-iam-service-go/cmd/server/main.go",
+          "line": 54,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "kafka",
+      "type": "messagebus",
+      "label": "Kafka",
+      "sublabel": "События повторений",
+      "sources": [
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/learning_service.go",
+          "line": 293
+        },
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 102,
+          "end_line": 110
+        }
+      ]
+    },
+    {
+      "id": "bot",
+      "type": "external",
+      "label": "Telegram",
+      "sublabel": "Практика в чате",
+      "sources": [
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 68,
+          "end_line": 82
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "type": "external",
+      "label": "Языковые модели",
+      "sublabel": "DeepSeek · Gemini · Groq",
+      "sources": [
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/ai_service.go",
+          "line": 159,
+          "end_line": 183
+        }
+      ]
+    },
+    {
+      "id": "tracks",
+      "type": "external",
+      "label": "YouTube и SubDL",
+      "sublabel": "Данные и дорожки",
+      "sources": [
+        {
+          "path": "substreamedu-media-service-go/cmd/server/main.go",
+          "line": 80,
+          "end_line": 93
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "web-books",
+      "from": "web",
+      "to": "books",
+      "label": "Книги",
+      "citations": [
+        {
+          "path": "substreamedu-frontend/src/components/BooksPage/services/bookStorage.ts",
+          "line": 13,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "web-edge",
+      "from": "web",
+      "to": "edge",
+      "label": "Запрос API",
+      "citations": [
+        {
+          "path": "substreamedu-frontend/src/services/DictionaryService.ts",
+          "line": 373,
+          "end_line": 375
+        },
+        {
+          "path": "Caddyfile.local",
+          "line": 13,
+          "end_line": 17
+        }
+      ],
+      "detail": "Клиент отправляет оценку, идентификатор операции и ожидаемую версию карточки.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-web",
+      "from": "edge",
+      "to": "web",
+      "label": "Файлы SPA",
+      "citations": [
+        {
+          "path": "Caddyfile.local",
+          "line": 39,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "edge-gate",
+      "from": "edge",
+      "to": "gate",
+      "label": "/api",
+      "citations": [
+        {
+          "path": "Caddyfile.local",
+          "line": 13,
+          "end_line": 17
+        }
+      ],
+      "detail": "В локальной сборке порты 80 и 3000 обслуживает Caddy. Внутренние и отладочные пути получают 403 до проксирования.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gate-dict",
+      "from": "gate",
+      "to": "dict",
+      "label": "Словарь",
+      "citations": [
+        {
+          "path": "substreamedu-gateway-go/internal/config/config.go",
+          "line": 69,
+          "end_line": 72
+        },
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/learning_service.go",
+          "line": 209,
+          "end_line": 218
+        }
+      ],
+      "detail": "При повторном reviewId сервис возвращает сохранённый результат. Если версия карточки устарела, новую оценку не применяет.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gate-media",
+      "from": "gate",
+      "to": "media",
+      "label": "Субтитры",
+      "citations": [
+        {
+          "path": "substreamedu-gateway-go/internal/config/config.go",
+          "line": 76,
+          "end_line": 79
+        }
+      ],
+      "detail": "Маршруты subtitles, lyrics и youtube. Исключение для generate-text задано в маршруте словаря."
+    },
+    {
+      "id": "gate-iam",
+      "from": "gate",
+      "to": "iam",
+      "label": "Вход",
+      "citations": [
+        {
+          "path": "substreamedu-gateway-go/internal/config/config.go",
+          "line": 41,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "gate-notify",
+      "from": "gate",
+      "to": "notify",
+      "label": "Уведомления",
+      "citations": [
+        {
+          "path": "substreamedu-gateway-go/internal/config/config.go",
+          "line": 83,
+          "end_line": 86
+        }
+      ]
+    },
+    {
+      "id": "gate-redis",
+      "from": "gate",
+      "to": "redis",
+      "label": "Отзыв JWT",
+      "citations": [
+        {
+          "path": "substreamedu-gateway-go/cmd/gateway/main.go",
+          "line": 35,
+          "end_line": 45
+        },
+        {
+          "path": "substreamedu-gateway-go/cmd/gateway/main.go",
+          "line": 65,
+          "end_line": 75
+        }
+      ]
+    },
+    {
+      "id": "media-tracks",
+      "from": "media",
+      "to": "tracks",
+      "label": "Поиск",
+      "citations": [
+        {
+          "path": "substreamedu-media-service-go/cmd/server/main.go",
+          "line": 80,
+          "end_line": 93
+        }
+      ]
+    },
+    {
+      "id": "media-pg",
+      "from": "media",
+      "to": "pg",
+      "label": "Медиа",
+      "citations": [
+        {
+          "path": "docker-compose.yml",
+          "line": 232
+        }
+      ]
+    },
+    {
+      "id": "dict-pg",
+      "from": "dict",
+      "to": "pg",
+      "label": "Транзакция",
+      "citations": [
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/learning_service.go",
+          "line": 293,
+          "end_line": 309
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 177
+        }
+      ],
+      "detail": "Карточка, подтверждение review-sync и событие для доставки сохраняются одной транзакцией.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "iam-pg",
+      "from": "iam",
+      "to": "pg",
+      "label": "Аккаунты",
+      "citations": [
+        {
+          "path": "docker-compose.yml",
+          "line": 132
+        }
+      ]
+    },
+    {
+      "id": "notify-pg",
+      "from": "notify",
+      "to": "pg",
+      "label": "Сессии",
+      "citations": [
+        {
+          "path": "docker-compose.yml",
+          "line": 280
+        },
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 58,
+          "end_line": 76
+        }
+      ],
+      "detail": "В Docker Compose уведомления и IAM используют одну базу sse_iam."
+    },
+    {
+      "id": "dict-providers",
+      "from": "dict",
+      "to": "providers",
+      "label": "Перевод",
+      "citations": [
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/ai_service.go",
+          "line": 159,
+          "end_line": 183
+        }
+      ]
+    },
+    {
+      "id": "dict-iam",
+      "from": "dict",
+      "to": "iam",
+      "label": "Квоты",
+      "citations": [
+        {
+          "path": "substreamedu-dictionary-service-go/cmd/server/main.go",
+          "line": 87
+        }
+      ]
+    },
+    {
+      "id": "dict-kafka",
+      "from": "dict",
+      "to": "kafka",
+      "label": "Из outbox",
+      "citations": [
+        {
+          "path": "substreamedu-dictionary-service-go/internal/service/learning_service.go",
+          "line": 293
+        },
+        {
+          "path": "substreamedu-dictionary-service-go/cmd/server/main.go",
+          "line": 89
+        },
+        {
+          "path": "substreamedu-dictionary-service-go/cmd/server/main.go",
+          "line": 159
+        }
+      ],
+      "detail": "Фоновый процесс публикует сохранённое событие WORD_REVIEWED в word-reviewed-events.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "kafka-notify",
+      "from": "kafka",
+      "to": "notify",
+      "label": "Чтение",
+      "citations": [
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 102,
+          "end_line": 110
+        }
+      ],
+      "detail": "На этом пути обработчик записывает в журнал идентификаторы пользователя и слова.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bot-notify",
+      "from": "bot",
+      "to": "notify",
+      "label": "Команды",
+      "citations": [
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 73,
+          "end_line": 82
+        }
+      ]
+    },
+    {
+      "id": "notify-dict",
+      "from": "notify",
+      "to": "dict",
+      "label": "Карточки",
+      "citations": [
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 58,
+          "end_line": 65
+        }
+      ]
+    },
+    {
+      "id": "notify-iam",
+      "from": "notify",
+      "to": "iam",
+      "label": "Профиль",
+      "citations": [
+        {
+          "path": "substreamedu-notification-service-go/cmd/server/main.go",
+          "line": 58,
+          "end_line": 65
+        }
+      ]
+    },
+    {
+      "id": "media-redis",
+      "from": "media",
+      "to": "redis",
+      "label": "Кеш",
+      "citations": [
+        {
+          "path": "substreamedu-media-service-go/cmd/server/main.go",
+          "line": 67,
+          "end_line": 70
+        }
+      ]
+    },
+    {
+      "id": "dict-redis",
+      "from": "dict",
+      "to": "redis",
+      "label": "Кеш",
+      "citations": [
+        {
+          "path": "substreamedu-dictionary-service-go/cmd/server/main.go",
+          "line": 76,
+          "end_line": 79
+        }
+      ]
+    },
+    {
+      "id": "iam-redis",
+      "from": "iam",
+      "to": "redis",
+      "label": "Кеш",
+      "citations": [
+        {
+          "path": "substreamedu-iam-service-go/cmd/server/main.go",
+          "line": 54,
+          "end_line": 57
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Как подтверждается оценка",
+      "items": [
+        "Клиент сверяет reviewId и прирост totalReviews. Повтор запроса с тем же идентификатором возвращает ранее сохранённый результат."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Граница доставки",
+      "items": [
+        "Получение события Kafka здесь заканчивается записью в журнал. Отправка сообщения в Telegram этим обработчиком не предусмотрена."
+      ]
+    }
+  ]
+}

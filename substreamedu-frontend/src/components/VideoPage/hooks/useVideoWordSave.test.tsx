@@ -12,7 +12,7 @@ import { buildVideoJumpUrl } from '../../../utils/videoTimestampUtils';
 import type { DictionaryItem } from '../types';
 
 jest.mock('../../../services/AuthService', () => ({ AuthService: { getUserEmail: jest.fn() } }));
-jest.mock('../../../services/AnalyticsService', () => ({ AnalyticsService: { trackSaveWord: jest.fn(), trackSelectWord: jest.fn() } }));
+jest.mock('../../../services/AnalyticsService', () => ({ AnalyticsService: { trackSaveWord: jest.fn(), trackSelectWord: jest.fn(), trackFirstLesson: jest.fn() } }));
 jest.mock('../../../services/DictionaryService', () => ({ DictionaryService: {} }));
 jest.mock('../../../services/SubtitleService', () => ({
     SubtitleService: { processHighlightedTextAfterTranslation: jest.fn(), getTranslationProd: jest.fn() },
@@ -22,6 +22,7 @@ jest.mock('react-intl', () => ({ useIntl: () => ({}) }));
 const post = jest.mocked(SubtitleService.processHighlightedTextAfterTranslation);
 const track = jest.mocked(AnalyticsService.trackSaveWord);
 const email = jest.mocked(AuthService.getUserEmail);
+const statuses = () => track.mock.calls.map(([event]) => event.status);
 const completed = 'substreamedu_onboarding_completed';
 const saved = {
     id: 42, resourceName: 'film', highlightedText: 'rain', translatedText: 'дождь',
@@ -79,7 +80,7 @@ it('waits for confirmation, guards rapid clicks and replaces the provisional ent
     const { result, notify } = setup();
     act(() => result.current.saveToDict());
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(track).not.toHaveBeenCalled();
+    expect(statuses()).toEqual(['attempt']);
     expect(notify).not.toHaveBeenCalled();
     expect(localStorage.getItem(completed)).toBeNull();
     expect(result.current.isSaving).toBe(true);
@@ -89,7 +90,7 @@ it('waits for confirmation, guards rapid clicks and replaces the provisional ent
     await act(async () => finish(saved));
     await waitFor(() => expect(result.current.isSaving).toBe(false));
     expect(post).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledTimes(1);
+    expect(statuses()).toEqual(['attempt', 'success']);
     expect(track).toHaveBeenCalledWith(expect.objectContaining({ status: 'success' }));
     expect(notify).toHaveBeenCalledTimes(1);
     expect(result.current.items).toEqual([prior, saved]);
@@ -102,7 +103,7 @@ it('prevents two submissions within the same render', async () => {
     post.mockResolvedValue(saved);
     const { result } = setup();
     act(() => { result.current.saveToDict(); result.current.saveToDict(); });
-    await waitFor(() => expect(track).toHaveBeenCalled());
+    await waitFor(() => expect(statuses()).toEqual(['attempt', 'success']));
     expect(post).toHaveBeenCalledTimes(1);
 });
 
@@ -111,7 +112,7 @@ it.each([403, 503, 0])('rolls back only pending changes and allows retry after f
     const { result, notify } = setup();
     act(() => result.current.saveToDict());
     await waitFor(() => expect(track).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed' })));
-    expect(track).toHaveBeenCalledTimes(1);
+    expect(statuses()).toEqual(['attempt', 'failed']);
     expect(result.current.items).toEqual([prior]);
     expect(result.current.highlights).toEqual([other]);
     expect(result.current.showSubmitButton).toBe(true);
@@ -120,6 +121,19 @@ it.each([403, 503, 0])('rolls back only pending changes and allows retry after f
     expect(notify).toHaveBeenCalledTimes(status === 403 ? 0 : 1);
     act(() => result.current.saveToDict());
     await waitFor(() => expect(result.current.items).toEqual([prior, saved]));
+    expect(statuses()).toEqual(['attempt', 'failed', 'attempt', 'success']);
+});
+
+it('rolls back an unconfirmed save without sending personal content to analytics', async () => {
+    post.mockResolvedValue({ id: 0 });
+    const { result } = setup();
+    act(() => result.current.saveToDict());
+    await waitFor(() => expect(statuses()).toEqual(['attempt', 'failed']));
+    expect(result.current.items).toEqual([prior]);
+    expect(localStorage.getItem(completed)).toBeNull();
+    expect(track.mock.calls.map(([event]) => Object.keys(event).sort())).toEqual([
+        ['source', 'status'], ['source', 'status'],
+    ]);
 });
 
 it.each([false, true])('keeps a guest draft until login confirmation (duplicate: %s)', async alreadyExists => {
@@ -138,7 +152,7 @@ it.each([false, true])('keeps a guest draft until login confirmation (duplicate:
     await waitFor(() => expect(result.current.savedNotification).toBeTruthy());
     expect(post).toHaveBeenCalledTimes(1);
     expect(track.mock.calls.map(([event]) => event.status)).toEqual(
-        alreadyExists ? ['guest_blocked'] : ['guest_blocked', 'success']
+        alreadyExists ? ['guest_blocked', 'attempt'] : ['guest_blocked', 'attempt', 'success']
     );
     expect(GuestLimitService.getPendingSaveWord()).toBeNull();
     expect(localStorage.getItem(completed)).toBe('true');
@@ -151,7 +165,7 @@ it('does not count existing dictionary entries as new', async () => {
     act(() => result.current.saveToDict());
     await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/already/i)));
     expect(result.current.items).toEqual([prior, saved]);
-    expect(track).not.toHaveBeenCalled();
+    expect(statuses()).toEqual(['attempt']);
 });
 
 it('routes group submissions exclusively to the group mutation', async () => {
@@ -184,7 +198,7 @@ it('retains the draft and leaves onboarding incomplete when automatic saving fai
     email.mockReturnValue('student');
     post.mockRejectedValueOnce(new Error('offline'));
     rerender({ loggedIn: true });
-    await waitFor(() => expect(track.mock.calls.map(([event]) => event.status)).toEqual(['guest_blocked', 'failed']));
+    await waitFor(() => expect(track.mock.calls.map(([event]) => event.status)).toEqual(['guest_blocked', 'attempt', 'failed']));
     expect(GuestLimitService.getPendingSaveWord()?.highlightedText).toBe('rain');
     expect(localStorage.getItem(completed)).toBeNull();
     expect(result.current.savedNotification).toBeNull();
@@ -200,6 +214,7 @@ it.each([0, 83950])('links the dictionary entry to the selected cue at %i ms aft
         translation: 'дождь', definition: 'water falling from clouds', transcription: 'reɪn', imageUrl: '',
     });
     await act(async () => result.current.processSelection('rain', document.createRange()));
+    expect(AnalyticsService.trackFirstLesson).toHaveBeenCalledWith('translation');
     sessionStorage.setItem('videoUrl', 'https://youtu.be/d9gkFenaKFs');
     rerender({ loggedIn: false });
     act(() => result.current.saveToDict());

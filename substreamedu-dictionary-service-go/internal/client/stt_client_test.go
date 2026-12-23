@@ -31,7 +31,7 @@ func TestSTTClient_Transcribe(t *testing.T) {
 			gotFileSize = len(b)
 
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"text":"  We cannot put off this deadline.  "}`))
+			_, _ = w.Write([]byte(`{"duration":2.5,"text":"  We cannot put off this deadline.  "}`))
 		}))
 		defer srv.Close()
 
@@ -73,7 +73,7 @@ func TestSTTClient_Transcribe(t *testing.T) {
 	t.Run("returns ErrEmptyTranscript on blank whisper response", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"text":"   "}`))
+			_, _ = w.Write([]byte(`{"duration":2.5,"text":"   "}`))
 		}))
 		defer srv.Close()
 
@@ -81,4 +81,18 @@ func TestSTTClient_Transcribe(t *testing.T) {
 		_, err := c.Transcribe(context.Background(), []byte("silence"), "a.ogg", "audio/ogg", "en")
 		assert.True(t, errors.Is(err, ErrEmptyTranscript))
 	})
+}
+
+func TestVoiceDuration(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("response_format") != "verbose_json" {
+			t.Error("missing timing request")
+		}
+		_, _ = w.Write([]byte(`{"text":"too long","duration":30.1}`))
+	}))
+	defer srv.Close()
+	c := NewSTTClient("test-key", srv.URL, srv.Client(), nil)
+	if _, err := c.Transcribe(t.Context(), []byte("test"), "clip.webm", "audio/webm", "en"); err == nil {
+		t.Fatal("accepted long recording")
+	}
 }

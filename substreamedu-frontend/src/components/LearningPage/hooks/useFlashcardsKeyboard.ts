@@ -43,7 +43,7 @@ export const useFlashcardsKeyboard = ({
         const maxLevel = hasDef ? (hasTrans ? 3 : 2) : (hasTrans ? 2 : 1);
 
         const handleKeyPress = (event: KeyboardEvent) => {
-            if (event.repeat) return;
+            if (event.repeat || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
             switch (event.key) {
                 case 'ArrowLeft':

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "baseline": null,
+  "comparison": null,
+  "findings": {
+    "COMP-d161156441d5": {
+      "status": "open"
+    },
+    "COMP-ba28d419b2fd": {
+      "status": "open"
+    },
+    "COUP-4d12f27d1f82": {
+      "status": "open"
+    },
+    "COUP-f24a682443b9": {
+      "status": "open"
+    },
+    "COUP-266b5ec368b9": {
+      "status": "open"
+    },
+    "COUP-6be9f6054707": {
+      "status": "open"
+    },
+    "COUP-f751aa1eb1af": {
+      "status": "open"
+    }
+  },
+  "findingsSha256": "cecc2b0a94868058310a309bb9f059c49f5abb0d8bfd6fe5283674e745e0e36d"
+}

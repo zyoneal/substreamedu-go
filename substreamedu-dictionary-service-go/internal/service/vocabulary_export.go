@@ -102,13 +102,14 @@ func (s *VocabularyService) ExportResourceAsAnki(ctx context.Context, userID uui
 }
 
 func (s *VocabularyService) generateAnkiPackage(ctx context.Context, items []model.Dictionary, deckName string) ([]byte, error) {
-	modelIDStraight := int64(1607392342)
-	mStraight := genanki.NewModel(modelIDStraight, "SubstreamEDU (Straight) V12")
+	modelIDStraight := int64(1607392344)
+	mStraight := genanki.NewModel(modelIDStraight, "SubstreamEDU (Straight) V13")
 	mStraight.AddField(genanki.Field{Name: "Word"})
 	mStraight.AddField(genanki.Field{Name: "Transcription"})
 	mStraight.AddField(genanki.Field{Name: "Context"})
 	mStraight.AddField(genanki.Field{Name: "Translation"})
 	mStraight.AddField(genanki.Field{Name: "Image"})
+	mStraight.AddField(genanki.Field{Name: "Note"})
 
 	mStraight.AddTemplate(genanki.Template{
 		Name: "Card 1 (Straight)",
@@ -124,17 +125,19 @@ func (s *VocabularyService) generateAnkiPackage(ctx context.Context, items []mod
 				{{#Transcription}}<div class="transcription">[{{Transcription}}]</div>{{/Transcription}}
 				<hr>
 				<div class="translation">{{Translation}}</div>
+				{{#Note}}<div class="note">{{Note}}</div>{{/Note}}
 				{{#Image}}<div class="image-container">{{Image}}</div>{{/Image}}
 			</div>`,
 	})
 
-	modelIDReversed := int64(1607392343)
-	mReversed := genanki.NewModel(modelIDReversed, "SubstreamEDU (Reversed) V12")
+	modelIDReversed := int64(1607392345)
+	mReversed := genanki.NewModel(modelIDReversed, "SubstreamEDU (Reversed) V13")
 	mReversed.AddField(genanki.Field{Name: "Word"})
 	mReversed.AddField(genanki.Field{Name: "Transcription"})
 	mReversed.AddField(genanki.Field{Name: "Context"})
 	mReversed.AddField(genanki.Field{Name: "Translation"})
 	mReversed.AddField(genanki.Field{Name: "Image"})
+	mReversed.AddField(genanki.Field{Name: "Note"})
 
 	mReversed.AddTemplate(genanki.Template{
 		Name: "Card 2 (Reversed)",
@@ -149,6 +152,7 @@ func (s *VocabularyService) generateAnkiPackage(ctx context.Context, items []mod
 				<div class="word">{{Word}}</div>
 				{{#Transcription}}<div class="transcription">[{{Transcription}}]</div>{{/Transcription}}
 				{{#Context}}<div class="context">{{Context}}</div>{{/Context}}
+				{{#Note}}<div class="note">{{Note}}</div>{{/Note}}
 				{{#Image}}<div class="image-container">{{Image}}</div>{{/Image}}
 			</div>`,
 	})
@@ -384,6 +388,7 @@ func (s *VocabularyService) generateAnkiPackage(ctx context.Context, items []mod
 			safeContext,
 			safeMeaning,
 			noteImage,
+			html.EscapeString(item.Note),
 		}, []string{"SubstreamEDU"})
 		deck.AddNote(noteStraight)
 
@@ -393,6 +398,7 @@ func (s *VocabularyService) generateAnkiPackage(ctx context.Context, items []mod
 			safeContext,
 			safeMeaning,
 			noteImage,
+			html.EscapeString(item.Note),
 		}, []string{"SubstreamEDU"})
 		deck.AddNote(noteReversed)
 	}

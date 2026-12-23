@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 
-export type VoiceRecorderStatus = 'idle' | 'recording' | 'stopped' | 'error';
+export type VoiceRecorderStatus = 'idle' | 'requesting' | 'recording' | 'stopped' | 'error';
 
 export interface UseVoiceRecorderOptions {
     maxDurationSec?: number;
@@ -54,6 +54,8 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
     const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
     const [error, setError] = useState<string | null>(null);
 
+    const request = useRef(0);
+    const starting = useRef(false);
     const recorderRef = useRef<MediaRecorder | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const chunksRef = useRef<Blob[]>([]);
@@ -88,6 +90,10 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
             return;
         }
 
+        if (starting.current || recorderRef.current) return;
+        const attempt = ++request.current;
+        starting.current = true;
+        setStatus('requesting');
         setError(null);
         setAudioBlob(null);
         setElapsedSec(0);
@@ -95,6 +101,10 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (request.current !== attempt) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
             streamRef.current = stream;
 
             const mimeType = selectSupportedMimeType();
@@ -105,12 +115,14 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
             recorderRef.current = recorder;
 
             recorder.ondataavailable = (event: BlobEvent) => {
+                if (recorderRef.current !== recorder) return;
                 if (event.data && event.data.size > 0) {
                     chunksRef.current.push(event.data);
                 }
             };
 
             recorder.onstop = () => {
+                if (recorderRef.current !== recorder) return;
                 clearTimer();
                 releaseStream();
                 const blobType = recorder.mimeType || mimeType || 'audio/webm';
@@ -130,6 +142,7 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
             };
 
             recorder.onerror = () => {
+                if (recorderRef.current !== recorder) return;
                 clearTimer();
                 releaseStream();
                 recorderRef.current = null;
@@ -149,6 +162,8 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
                 }
             }, 250);
         } catch (err) {
+            if (request.current !== attempt) return;
+            recorderRef.current = null;
             releaseStream();
             setStatus('error');
             const name = err instanceof Error ? err.name : '';
@@ -157,27 +172,32 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}): UseVoic
             } else {
                 setError('Could not access microphone. Please check your audio input device.');
             }
+        } finally {
+            if (request.current === attempt) starting.current = false;
         }
     }, [isSupported, maxDurationSec, clearTimer, releaseStream, stopRecording]);
 
-    const reset = useCallback(() => {
-        stopRecording();
+    const discard = useCallback(() => {
+        request.current++;
+        starting.current = false;
+        clearTimer();
+        // Detach first. stop() can emit both data and stop events asynchronously.
+        const recorder = recorderRef.current;
+        recorderRef.current = null;
+        chunksRef.current = [];
+        if (recorder && recorder.state !== 'inactive') recorder.stop();
         releaseStream();
+    }, [clearTimer, releaseStream]);
+
+    const reset = useCallback(() => {
+        discard();
         setStatus('idle');
         setElapsedSec(0);
         setAudioBlob(null);
         setError(null);
-    }, [stopRecording, releaseStream]);
+    }, [discard]);
 
-    useEffect(() => {
-        return () => {
-            clearTimer();
-            if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-                recorderRef.current.stop();
-            }
-            releaseStream();
-        };
-    }, [clearTimer, releaseStream]);
+    useEffect(() => discard, [discard]);
 
     return {
         isSupported,

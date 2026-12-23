@@ -1,7 +1,7 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { DemoLink } from './DemoLink';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ArrowRight } from 'lucide-react';
+import { usePromoPlayback } from './usePromoPlayback';
 import { isUsageLimitsEnabled } from '../../constants/featureFlags';
 import styles from './HomePromoSection.module.css';
 
@@ -16,7 +16,7 @@ export interface PromoChapter {
   readonly endSec: number;
 }
 
-export const PROMO_DURATION_SEC = 25.5;
+export const PROMO_DURATION_SEC = 14.4;
 
 export interface PromoVideoAssets {
   readonly src: string;
@@ -42,8 +42,8 @@ export const PROMO_CHAPTERS: readonly PromoChapter[] = [
     title: 'Instant Phrase Translation',
     descriptionId: 'homePage.promo.ch1.desc',
     description: 'Highlight any phrase in movie or YouTube subtitles and save it in one click.',
-    startSec: 2.6,
-    endSec: 7.5,
+    startSec: 0,
+    endSec: 4.5,
   },
   {
     id: 'smart-player',
@@ -52,8 +52,8 @@ export const PROMO_CHAPTERS: readonly PromoChapter[] = [
     title: 'Smart Listening Controls',
     descriptionId: 'homePage.promo.ch2.desc',
     description: 'Blur subtitles until hover, delay text by 2 seconds, and auto-skip pauses at 2x.',
-    startSec: 7.8,
-    endSec: 12.8,
+    startSec: 4.5,
+    endSec: 9.9,
   },
   {
     id: 'srs-cards',
@@ -62,18 +62,8 @@ export const PROMO_CHAPTERS: readonly PromoChapter[] = [
     title: 'Swipe SRS Flashcards',
     descriptionId: 'homePage.promo.ch3.desc',
     description: 'Review saved expressions with scene context using spaced repetition.',
-    startSec: 13.2,
-    endSec: 17.5,
-  },
-  {
-    id: 'teacher-workspace',
-    index: '04',
-    titleId: 'homePage.promo.ch4.title',
-    title: 'Teacher Workspace',
-    descriptionId: 'homePage.promo.ch4.desc',
-    description: 'Run student groups, annotate on a live board, and generate lessons from scenes.',
-    startSec: 18.0,
-    endSec: 22.5,
+    startSec: 9.9,
+    endSec: PROMO_DURATION_SEC,
   },
 ];
 
@@ -104,131 +94,36 @@ export function formatPromoTime(seconds: number): string {
 }
 
 export const HomePromoSection: React.FC = () => {
-  const { locale } = useIntl();
+  const intl = useIntl();
+  const { locale } = intl;
   const promoAssets = getPromoVideoAssets(locale);
 
-  const sectionRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const progressBarRef = useRef<HTMLSpanElement>(null);
-
-  const [activeChapterIdx, setActiveChapterIdx] = useState(0);
-
-  const syncProgressDom = useCallback((time: number, chapterIdx: number) => {
-    const bar = progressBarRef.current;
-    if (!bar) return;
-    const ratio = getChapterProgressRatio(time, PROMO_CHAPTERS[chapterIdx]);
-    bar.style.transform = `scaleX(${ratio})`;
-  }, []);
-
-  const playVideo = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {});
-    }
-  }, []);
-
-  useEffect(() => {
-    let rafId = 0;
-
-    const tick = () => {
-      const video = videoRef.current;
-      if (video && !video.paused && !video.ended) {
-        const t = video.currentTime;
-        const nextIdx = getActiveChapterIndex(t);
-        setActiveChapterIdx((prev) => (prev === nextIdx ? prev : nextIdx));
-        syncProgressDom(t, nextIdx);
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    return () => {
-      if (rafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(rafId);
-      }
-    };
-  }, [syncProgressDom]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video) {
-      syncProgressDom(video.currentTime, activeChapterIdx);
-    }
-  }, [activeChapterIdx, syncProgressDom]);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    const video = videoRef.current;
-    if (!section || !video) return;
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (!prefersReducedMotion) {
-      playVideo();
-    }
-
-    if (typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        if (entry.isIntersecting && !prefersReducedMotion) {
-          playVideo();
-        } else if (!entry.isIntersecting && !video.paused) {
-          video.pause();
-        }
-      },
-      { threshold: 0.35 }
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [playVideo]);
-
-  const handleTogglePlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      playVideo();
-    } else {
-      video.pause();
-    }
-  };
+  const videoRef = usePromoPlayback();
+  const [time, setTime] = useState(0);
+  const activeChapterIdx = getActiveChapterIndex(time);
+  const [failed, setFailed] = useState(false);
 
   const handleChapterSelect = (chapter: PromoChapter) => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || failed) return;
     video.currentTime = chapter.startSec;
-    const nextIdx = getActiveChapterIndex(chapter.startSec);
-    setActiveChapterIdx(nextIdx);
-    syncProgressDom(chapter.startSec, nextIdx);
-    playVideo();
+    setTime(chapter.startSec);
+    const bounds = video.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      video.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+    }
+    video.play()?.catch(() => { /* The user can retry with native controls. */ });
   };
 
   return (
     <section
-      ref={sectionRef}
       className={styles.section}
       aria-labelledby="home-promo-heading"
       data-testid="home-promo-section"
     >
       <div className={styles.container}>
-        <div className={styles.grid}>
+        <div className={styles.grid} data-unavailable={failed}>
           <div className={styles.editorialCol}>
-            <span className={styles.eyebrow}>
-              <span className={styles.eyebrowDot} aria-hidden="true" />
-              SubStreamEdu
-            </span>
-
             <h1 id="home-promo-heading" className={styles.heading}>
               <FormattedMessage
                 id="homePage.hero.title"
@@ -239,26 +134,12 @@ export const HomePromoSection: React.FC = () => {
             <p className={styles.sub}>
               <FormattedMessage
                 id="homePage.hero.subtitle"
-                defaultMessage="Listen to native speech before reading. Blur subtitles, delay text by two seconds, and highlight any phrase to translate in context."
+                defaultMessage="Watch a scene, select a phrase like you would to copy it, and see what it means in context."
               />
             </p>
 
             <div className={styles.ctaBlock}>
-              <div className={styles.ctaRow}>
-                <Link
-                  to="/youtube-demo?onboarding=true"
-                  className={styles.ctaLink}
-                  data-cursor="action"
-                  data-cursor-text="Try Free"
-                >
-                  <FormattedMessage
-                    id="homePage.hero.ctaPrimary"
-                    defaultMessage="Try with a YouTube video"
-                  />
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
-
+              <DemoLink placement="hero" />
               <p className={styles.metaNote}>
                 {isUsageLimitsEnabled() ? (
                   <FormattedMessage
@@ -274,46 +155,47 @@ export const HomePromoSection: React.FC = () => {
               </p>
             </div>
 
-            <ol className={styles.chapters} aria-label="Promo video chapters">
-              {PROMO_CHAPTERS.map((chapter, idx) => {
-                const isActive = idx === activeChapterIdx;
-
-                return (
-                  <li key={chapter.id} className={styles.chapterItem}>
-                    <button
-                      type="button"
-                      className={`${styles.chapterBtn} ${isActive ? styles.chapterBtnActive : ''}`}
-                      onClick={() => handleChapterSelect(chapter)}
-                      aria-current={isActive ? 'step' : undefined}
-                    >
-                      <span className={styles.chapterIndex}>{chapter.index}</span>
-                      <span className={styles.chapterText}>
-                        <span className={styles.chapterTitle}>
-                          <FormattedMessage id={chapter.titleId} defaultMessage={chapter.title} />
-                        </span>
-                        <span className={styles.chapterDesc}>
-                          <FormattedMessage
-                            id={chapter.descriptionId}
-                            defaultMessage={chapter.description}
-                          />
-                        </span>
-                      </span>
-                      {isActive && (
-                        <span
-                          ref={progressBarRef}
-                          className={styles.chapterProgress}
-                          style={{ transform: 'scaleX(0)' }}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
           </div>
+          <ol className={styles.chapters} aria-labelledby="home-promo-heading">
+            {PROMO_CHAPTERS.map((chapter, idx) => {
+              const isActive = idx === activeChapterIdx;
 
-          <div className={styles.stageCol}>
+              return (
+                <li key={chapter.id}>
+                  <button
+                    type="button"
+                    className={`${styles.chapterBtn} ${isActive ? styles.chapterBtnActive : ''}`}
+                    disabled={failed}
+                    aria-label={intl.formatMessage({ id: chapter.titleId, defaultMessage: chapter.title })}
+                    onClick={() => handleChapterSelect(chapter)}
+                    aria-current={isActive ? 'step' : undefined}
+                  >
+                    <span className={styles.chapterIndex}>{chapter.index}</span>
+                    <span className={styles.chapterText}>
+                      <span className={styles.chapterTitle}>
+                        <FormattedMessage id={chapter.titleId} defaultMessage={chapter.title} />
+                      </span>
+                      <span className={styles.chapterDesc}>
+                        <FormattedMessage
+                          id={chapter.descriptionId}
+                          defaultMessage={chapter.description}
+                        />
+                      </span>
+                    </span>
+                    {isActive && (
+                      <span
+                        className={styles.chapterProgress}
+                        style={{ transform: `scaleX(${getChapterProgressRatio(time, chapter)})` }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className={styles.stageCol} hidden={failed}>
             <div className={styles.phoneFrame}>
               <div className={styles.videoViewport}>
                 <video
@@ -325,17 +207,13 @@ export const HomePromoSection: React.FC = () => {
                   muted
                   loop
                   playsInline
-                  preload="auto"
+                  controls
+                  preload="none"
                   width={1080}
                   height={1920}
-                  aria-label="SubStreamEdu 25-second product promo video"
-                  onClick={handleTogglePlay}
-                  onTimeUpdate={(e) => {
-                    const t = e.currentTarget.currentTime;
-                    const nextIdx = getActiveChapterIndex(t);
-                    setActiveChapterIdx((prev) => (prev === nextIdx ? prev : nextIdx));
-                    syncProgressDom(t, nextIdx);
-                  }}
+                  aria-label={intl.formatMessage({ id: 'homePage.promo.label', defaultMessage: 'Product promo video' })}
+                  onError={() => setFailed(true)}
+                  onTimeUpdate={event => setTime(event.currentTarget.currentTime)}
                 />
               </div>
             </div>

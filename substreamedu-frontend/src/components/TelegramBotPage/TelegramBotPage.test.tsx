@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import TelegramBotPage from './TelegramBotPage';
 import { userService } from '../../services/UserService';
@@ -17,7 +17,7 @@ describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
         jest.clearAllMocks();
     });
 
-    it('activates body.pixzen, renders .pixzenGrain, and displays the Telegram Bot connect link and stats', async () => {
+    it('activates body.pixzen, renders .pixzenGrain, and displays the Telegram Bot connect link and optional reminder command', async () => {
         (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
             data: {
                 id: 'u-1',
@@ -38,15 +38,20 @@ describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
         await waitFor(() => {
             expect(
                 screen.getByRole('heading', {
-                    name: /Learn English Through Your Personal AI Bot in Telegram/i,
+                    name: /Study with Telegram/i,
                 })
             ).toBeInTheDocument();
         });
 
         const connectLink = screen.getByRole('link', { name: /Connect to Telegram Bot/i });
         expect(connectLink).toHaveAttribute('href', 'https://t.me/substreamedu_bot?start=tok-xyz-123');
-        expect(screen.getByText('50')).toBeInTheDocument();
-        expect(screen.getByText('9:00')).toBeInTheDocument();
-        expect(screen.getByText('FSRS')).toBeInTheDocument();
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.replace('Europe/Kiev', 'Europe/Kyiv');
+        expect(screen.getByText('/reminders 18:30 ' + zone + ' all')).toBeVisible();
+        fireEvent.change(screen.getByLabelText('Time'), {target:{value:'08:15'}});
+        fireEvent.change(screen.getByRole('combobox'), {target:{value:'homework'}});
+        expect(screen.getByText('/reminders 08:15 ' + zone + ' homework')).toBeVisible();
+        expect(screen.getByText('/reminders off')).toBeVisible();
+        fireEvent.change(screen.getByLabelText('Time'), {target:{value:''}});
+        expect(screen.getByRole('button',{name:'Copy command'})).toBeDisabled();
     });
 });

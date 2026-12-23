@@ -28,6 +28,7 @@ export interface EvaluateSentenceWordCheck {
 }
 
 export interface EvaluateSentenceResult {
+  partner_reply?: string;
   is_correct: boolean;
   status: 'native' | 'natural' | 'minor_issues' | 'incorrect';
   feedback: string;
@@ -67,26 +68,30 @@ export interface AnalyzeGrammarResponse {
   exercise: PracticeExercise;
 }
 
+export interface Encounter {
+  source: string;
+  createdAt: string;
+  translation: string;
+  context: string;
+}
+
 const DictionaryService = {
+  async fetchEncounters(term: string): Promise<Encounter[]> {
+    const response = await axiosService.get<Encounter[]>(`${baseURL}${urls.dictionaryResources}/items/encounters`, {
+      params: { term },
+    });
+    return response.data;
+  },
+
 
   async fetchDictionaryResources(): Promise<any[]> {
-    try {
-      const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}`);
-      return Array.isArray(response.data) ? response.data : [];
-    } catch (error) {
-      console.error("Error fetching dictionary items:", error);
-      return [];
-    }
+    const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}`);
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   async fetchDictionaryCategories(): Promise<{ categoryName: string; numberOfWords: number }[]> {
-    try {
-      const response = await axiosService.get(`${baseURL}${urls.dictionaryCategories}`);
-      return Array.isArray(response.data) ? response.data : [];
-    } catch (error) {
-      console.error("Error fetching dictionary categories:", error);
-      return [];
-    }
+    const response = await axiosService.get(`${baseURL}${urls.dictionaryCategories}`);
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   async fetchDictionaryItemsByCategory(
@@ -94,28 +99,23 @@ const DictionaryService = {
     cursor: number = 0,
     limit: number = 50
   ): Promise<{ items: any[]; hasMore: boolean }> {
-    try {
-      const params = new URLSearchParams();
-      if (cursor > 0) params.append('cursor', cursor.toString());
-      if (limit !== 50) params.append('limit', limit.toString());
+    const params = new URLSearchParams();
+    if (cursor > 0) params.append('cursor', cursor.toString());
+    if (limit !== 50) params.append('limit', limit.toString());
 
-      const url = `${baseURL}${urls.dictionaryCategories}/${encodeURIComponent(category)}/items${params.toString() ? '?' + params.toString() : ''}`;
-      const response = await axiosService.get(url);
-      const rawItems = response.data?.items || response.data?.data?.items || [];
-      const items = (Array.isArray(rawItems) ? rawItems : []).map((item: any) => ({
-        ...item,
-        highlightedText: item.highlightedText || item.word || 'Untitled Word',
-        translatedText: item.translatedText || item.translation || null,
-        resourceName: item.resourceName || item.source || 'vault',
-      }));
-      return {
-        items,
-        hasMore: response.data?.hasMore || response.data?.data?.hasMore || false,
-      };
-    } catch (error) {
-      console.error("Error fetching dictionary items by category:", error);
-      return { items: [], hasMore: false };
-    }
+    const url = `${baseURL}${urls.dictionaryCategories}/${encodeURIComponent(category)}/items${params.toString() ? '?' + params.toString() : ''}`;
+    const response = await axiosService.get(url);
+    const rawItems = response.data?.items || response.data?.data?.items || [];
+    const items = (Array.isArray(rawItems) ? rawItems : []).map((item: any) => ({
+      ...item,
+      highlightedText: item.highlightedText || item.word || 'Untitled Word',
+      translatedText: item.translatedText || item.translation || null,
+      resourceName: item.resourceName || item.source || 'vault',
+    }));
+    return {
+      items,
+      hasMore: response.data?.hasMore || response.data?.data?.hasMore || false,
+    };
   },
 
   async categorizeUserVocabulary(limit: number = 100): Promise<{
@@ -196,7 +196,10 @@ const DictionaryService = {
     }
   },
 
-    async fetchDictionaryItemsLight(): Promise<{ id: number; highlightedText: string; translatedText: string; definition: string }[]> {
+    async fetchDictionaryItemsLight(): Promise<{
+      id: number; highlightedText: string; translatedText: string; definition: string;
+      cardType?: number; status?: string; repetitionLevel?: number;
+    }[]> {
     try {
       let allItems: any[] = [];
       let cursor = 0;
@@ -494,14 +497,16 @@ const DictionaryService = {
     words: EvaluateSentenceTargetWord[],
     sentence: string,
     learningLanguage: string,
-    fluentLanguage?: string
+    fluentLanguage?: string,
+    exercise?: { practiceStep: 'dialogue'; partnerLine: string } | { practiceStep: 'independent' }
   ): Promise<EvaluateSentenceResult> {
     try {
       const response = await axiosService.post(`/api/dictionary/practice/evaluate-sentence`, {
         words,
         sentence,
         learningLanguage,
-        fluentLanguage
+        fluentLanguage,
+        ...exercise
       }, {
         timeout: 20000
       });
@@ -537,8 +542,38 @@ const DictionaryService = {
       return response.data?.data || response.data;
     } catch (error) {
       console.error("Error evaluating voice sentence:", error);
-      throw new Error("Failed to evaluate voice recording");
+      const { response, code } = error as { response?: { status: number; data?: { message?: string } }; code?: string };
+      const status = response?.status;
+      const detail = response?.data?.message;
+      if (status === 504 && (detail === 'Voice transcription timed out.' || detail === 'Voice evaluation timed out.')) {
+        throw new Error(detail);
+      }
+      const reasons: Record<number, string> = {
+        400: 'Could not read the audio or detect speech. Record a clear sentence and try again.',
+        401: 'Sign in again to use Voice Recall.',
+        403: 'Voice Recall is unavailable for this account. Check your usage limit.',
+        413: 'Recording is too long or too large. Try a shorter sentence.',
+        429: 'Too many requests. Wait a moment and try again.',
+        500: 'Sentence evaluation failed. Try again later.',
+        502: 'Speech transcription failed. Try recording again.',
+        503: 'Speech recognition is unavailable. Contact the administrator.',
+        504: 'Voice processing timed out. Try a shorter recording.',
+      };
+      throw new Error(status ? reasons[status] || `Voice request failed (HTTP ${status}).`
+        : code === 'ECONNABORTED' ? 'Voice request timed out.' : 'Could not reach Voice Recall. Check your connection.');
     }
+  },
+
+  async fetchQuickRecall(): Promise<{ word: string; answer: string } | null> {
+    const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/items/light?limit=8`);
+    const items = response.data?.items;
+    if (!Array.isArray(items)) throw new Error('Invalid recall sample');
+    const choices = items.flatMap(item => {
+      const word = item?.highlightedText?.trim();
+      const answer = item?.translatedText?.trim() || item?.definition?.trim();
+      return word && answer && word !== answer ? [{ word, answer }] : [];
+    });
+    return choices[Math.floor(Math.random() * choices.length)] ?? null;
   },
 
   async fetchDashboardStats(): Promise<{
@@ -553,45 +588,31 @@ const DictionaryService = {
     streakDays: number;
     reviewedToday?: boolean;
     weekDays?: boolean[];
+    upcomingDue?: number[];
   }> {
-    try {
-      const response = await axiosService.get(`${baseURL}api/dictionary/srs/stats`);
-      const raw = response.data?.data || response.data || {};
-      const dueToday = raw.dueToday ?? 0;
-      const sessionDueCards = raw.sessionDueCards ?? Math.min(dueToday, 50);
-      const sessionNewCards = raw.sessionNewCards ?? Math.max(0, 50 - sessionDueCards);
-      const sessionCards = raw.sessionCards ?? (sessionDueCards + sessionNewCards);
-      const sessionNewWords = raw.sessionNewWords ?? Math.ceil(sessionNewCards / 2);
+    const response = await axiosService.get(`${baseURL}api/dictionary/srs/stats`);
+    const raw = response.data?.data || response.data || {};
+    if (!Number.isFinite(raw.totalWords) || raw.totalWords < 0) throw new Error('Invalid dashboard stats');
+    const dueToday = raw.dueToday ?? 0;
+    const sessionDueCards = raw.sessionDueCards ?? Math.min(dueToday, 50);
+    const sessionNewCards = raw.sessionNewCards ?? Math.max(0, 50 - sessionDueCards);
+    const sessionCards = raw.sessionCards ?? (sessionDueCards + sessionNewCards);
+    const sessionNewWords = raw.sessionNewWords ?? Math.ceil(sessionNewCards / 2);
 
-      return {
-        totalWords: raw.totalWords ?? 0,
-        newWords: raw.newWords ?? 0,
-        learningWords: raw.learningWords ?? 0,
-        dueToday: dueToday,
-        sessionCards: sessionCards,
-        sessionDueCards: sessionDueCards,
-        sessionNewCards: sessionNewCards,
-        sessionNewWords: sessionNewWords,
-        streakDays: raw.streakDays ?? 0,
-        reviewedToday: raw.reviewedToday ?? false,
-        weekDays: Array.isArray(raw.weekDays) ? raw.weekDays : undefined,
-      };
-    } catch (error) {
-      console.error("Error fetching dashboard stats:", error);
-      return {
-        totalWords: 0,
-        newWords: 0,
-        learningWords: 0,
-        dueToday: 0,
-        sessionCards: 0,
-        sessionDueCards: 0,
-        sessionNewCards: 0,
-        sessionNewWords: 0,
-        streakDays: 0,
-        reviewedToday: false,
-        weekDays: undefined,
-      };
-    }
+    return {
+      totalWords: raw.totalWords ?? 0,
+      newWords: raw.newWords ?? 0,
+      learningWords: raw.learningWords ?? 0,
+      dueToday: dueToday,
+      sessionCards: sessionCards,
+      sessionDueCards: sessionDueCards,
+      sessionNewCards: sessionNewCards,
+      sessionNewWords: sessionNewWords,
+      streakDays: raw.streakDays ?? 0,
+      reviewedToday: raw.reviewedToday ?? false,
+      upcomingDue: Array.isArray(raw.upcomingDue) ? raw.upcomingDue : undefined,
+      weekDays: Array.isArray(raw.weekDays) ? raw.weekDays : undefined,
+    };
   },
 
   async analyzeGrammar(req: AnalyzeGrammarRequest): Promise<AnalyzeGrammarResponse | null> {

@@ -43,3 +43,9 @@ describe('dictionaryUtils', () => {
         });
     });
 });
+
+it('keeps named imports out of songs', () => {
+    expect(getSourceType('Imported Vocabulary')).toBe('text');
+    expect(getSourceType('Import: show.srt')).toBe('text');
+    expect(getSourceType('Import: QA Dictionary')).toBe('text');
+});

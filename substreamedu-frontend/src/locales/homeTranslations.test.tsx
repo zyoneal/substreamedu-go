@@ -33,7 +33,7 @@ describe('homeTranslations browser locale detection', () => {
       })
     ).toBeInTheDocument();
     expect(screen.getByText('Мгновенный перевод фраз')).toBeInTheDocument();
-    const video = screen.getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    const video = document.querySelector('video') as HTMLVideoElement;
     expect(video.getAttribute('src')).toBe('/promo_ru.mp4');
   });
 
@@ -53,7 +53,7 @@ describe('homeTranslations browser locale detection', () => {
       })
     ).toBeInTheDocument();
     expect(screen.getByText('Розумне тренування слуху')).toBeInTheDocument();
-    const video = screen.getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    const video = document.querySelector('video') as HTMLVideoElement;
     expect(video.getAttribute('src')).toBe('/promo_uk.mp4');
   });
 
@@ -66,7 +66,7 @@ describe('homeTranslations browser locale detection', () => {
       </IntlProvider>
     );
 
-    const video = screen.getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    const video = document.querySelector('video') as HTMLVideoElement;
     expect(video.getAttribute('src')).toBe('/promo_en.mp4');
   });
 });

@@ -23,14 +23,15 @@ describe('Header Component Mobile & Desktop Layout', () => {
         route = '/text-paste',
         isLoggedIn = true,
         isPlayerActive = false,
-        fluentLanguage = 'uk'
+        fluentLanguage = 'uk',
+        authorities = [] as string[]
     } = {}) => {
         localStorage.setItem('substreamedu_onboarding_completed', 'true');
         return render(
             <AuthContext.Provider value={{
                 isLoggedIn,
                 setIsLoggedIn: jest.fn(),
-                authorities: [],
+                authorities,
                 setAuthorities: jest.fn()
             }}>
                 <LanguageContext.Provider value={{
@@ -51,11 +52,105 @@ describe('Header Component Mobile & Desktop Layout', () => {
         );
     };
 
-    it('renders burger menu and language selector without logo on mobile text-paste route', () => {
+    it('shows the brand on the guest homepage', () => {
+        renderHeader({ route: '/', isLoggedIn: false });
+        expect(screen.getByRole('link', { name: 'SubStreamEdu' })).toHaveAttribute('href', '/');
+    });
+
+    it('offers five main destinations on desktop and keeps all material URLs', () => {
+        const width = window.innerWidth;
+        window.innerWidth = 1440;
+        try {
+            renderHeader({ route: '/' });
+            const logo = screen.getByRole('link', { name: /SubStreamEdu/ });
+            expect(logo).toHaveAttribute('aria-current', 'page');
+            expect(logo).toHaveAttribute('href', '/dashboard');
+            expect(screen.queryByRole('link', { name: 'Today' })).toBeNull();
+            expect(screen.getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '/learning');
+            expect(screen.getByRole('link', { name: 'Classes' })).toHaveAttribute('href', '/groups');
+            expect(screen.getByRole('link', { name: 'Dictionary' })).toHaveAttribute('href', '/dictionary');
+            const trigger = screen.getByRole('button', { name: 'Materials' });
+            expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            fireEvent.click(trigger);
+            for (const [name, path] of Object.entries({
+                Videos: '/videos', Movies: '/videos?tab=upload', Songs: '/songs',
+                Books: '/books', Texts: '/text-paste', Subtitles: '/subtitles',
+            })) {
+                expect(screen.getByRole('link', { name })).toHaveAttribute('href', path);
+            }
+            fireEvent.keyDown(window, { key: 'Escape' });
+            expect(trigger).toHaveFocus();
+            expect(screen.queryByRole('link', { name: 'Movies' })).toBeNull();
+        } finally { window.innerWidth = width; }
+    });
+
+    it.each(['/books/42', '/subtitles/42', '/dictionary/resources/story', '/groups/42', '/lessons', '/dashboard'])(
+        'marks the current section on %s and leaves materials accessible on touch', route => {
+            const width = window.innerWidth;
+            window.innerWidth = 390;
+            try {
+                renderHeader({ route });
+                const trigger = screen.getByRole('button', { name: 'Menu' });
+                fireEvent.click(trigger);
+                const sheet = screen.getByRole('dialog');
+                expect(sheet.querySelectorAll('a[aria-current]')).toHaveLength(1);
+                const movies = screen.getByRole('link', { name: 'Movies' });
+                fireEvent.mouseDown(movies);
+                expect(trigger).toHaveAttribute('aria-expanded', 'true');
+                fireEvent.click(movies);
+                expect(trigger).toHaveAttribute('aria-expanded', 'false');
+                expect(document.body.style.overflow).not.toBe('hidden');
+            } finally { window.innerWidth = width; }
+        },
+    );
+
+    it('links Movies to local upload and selects it separately from Videos', () => {
+        renderHeader({ route: '/videos' });
+        const menu = screen.getByRole('button', { name: 'Menu' });
+        fireEvent.click(menu);
+        fireEvent.click(screen.getByRole('link', { name: 'Movies' }));
+        fireEvent.click(menu);
+        expect(screen.getByRole('link', { name: 'Movies' })).toHaveAttribute('href', '/videos?tab=upload');
+        expect(screen.getByRole('link', { name: 'Movies' })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('link', { name: 'Videos' })).not.toHaveAttribute('aria-current');
+    });
+
+    it('measures only the selected mobile destination without the resource name', () => {
+        const width = window.innerWidth;
+        const previous = performance.measure;
+        window.innerWidth = 390;
+        performance.measure = jest.fn();
+        try {
+            renderHeader({ route: '/dictionary/resources/private-title' });
+            fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+            expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+            fireEvent.keyDown(window, { key: 'Escape' });
+            expect(performance.measure).not.toHaveBeenCalled();
+            fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+            fireEvent.click(screen.getByRole('link', { name: 'Practice' }));
+            expect(performance.measure).toHaveBeenCalledTimes(1);
+            expect(performance.measure).toHaveBeenCalledWith('navigation/learning', { start: expect.any(Number) });
+        } finally {
+            performance.measure = previous;
+            window.innerWidth = width;
+        }
+    });
+
+    it('keeps the admin link on tablets and dismisses the menu on an outside click', () => {
+        renderHeader({ route: '/dashboard', authorities: ['SYSTEM_ADMIN'] });
+        const trigger = screen.getByRole('button', { name: 'Menu' });
+        fireEvent.click(trigger);
+        expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+        fireEvent.mouseDown(document.body);
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('renders burger menu and language selector with a dashboard logo on compact text-paste route', () => {
         renderHeader({ route: '/text-paste', isLoggedIn: true });
 
-        // Logo container is removed
-        expect(screen.queryByRole('link', { name: /^substreamedu$/i })).not.toBeInTheDocument();
+        const logo = screen.getByRole('link', { name: /SubStreamEdu/ });
+        expect(logo).toHaveAttribute('href', '/dashboard');
+        expect(logo).not.toHaveAttribute('aria-current');
 
         // Burger menu button
         const menuButton = screen.getByRole('button', { name: /menu/i });
@@ -65,6 +160,8 @@ describe('Header Component Mobile & Desktop Layout', () => {
         // Language selector
         expect(screen.getByRole('button', { name: /select language/i })).toBeInTheDocument();
         expect(screen.getByText('Українська')).toBeInTheDocument();
+        fireEvent.click(logo);
+        expect(logo).toHaveAttribute('aria-current', 'page');
     });
 
     it('toggles mobile menu open and closed when clicking burger button', () => {

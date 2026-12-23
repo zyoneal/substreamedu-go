@@ -55,7 +55,7 @@ func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetL
 		sb.WriteString("7. 'chunks', 'alternatives', 'typical_contexts' MUST be empty ([], [], []).\n\n")
 	} else if isPartial || wordOrPhrase == "word" {
 		if disableLemmatization {
-			sb.WriteString("!!! EXACT SURFACE FORM MODE: ON !!!\n")
+			sb.WriteString("!!! EXACT SURFACE FORM MODE: ON !!! Use the subject and surrounding sentence to infer gender, tense and grammatical case. Preserve possessives using the natural target construction, including genitive where appropriate.\n")
 			sb.WriteString("1. EXACT FORM REQUIREMENT: Translate the EXACT inflected surface form as highlighted (preserve tense, plurality, comparative/superlative, or grammatical form in 'translation' rather than converting to an infinitive/lemma).\n")
 		} else {
 			sb.WriteString("!!! LEMMA PRIORITY: ON !!!\n")

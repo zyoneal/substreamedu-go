@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 const PIXZEN_CLASS = 'pixzen';
 const LIGHT_THEME_COLOR = '#FFFFFF';
@@ -9,7 +9,7 @@ const LIGHT_THEME_COLOR = '#FFFFFF';
  * Header, portals and modals inherit them without touching other routes.
  */
 export function usePixzenTheme(): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const html = document.documentElement;
     const body = document.body;
     const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

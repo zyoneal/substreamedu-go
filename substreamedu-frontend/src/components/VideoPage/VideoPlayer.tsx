@@ -4,6 +4,7 @@ import { DictionaryService } from '../../services/DictionaryService';
 import { GroupService } from '../../services/GroupService';
 import { YouTubeService, extractRawYouTubeId } from '../../services/YouTubeService';
 import { AuthService } from '../../services/AuthService';
+import { VocabularyPreview } from './components/VocabularyPreview';
 import { VideoPlayerModals } from './components/VideoPlayerModals';
 import { SubtitleSelectionBar } from './components/SubtitleSelectionBar';
 import { VideoTranslationPopover } from './components/VideoTranslationPopover';
@@ -87,6 +88,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const lastFetchedResourceRef = useRef<string | null>(null);
 
     useEffect(() => {
+        isMountedRef.current = true;
         setIsPlayerActive?.(true);
         return () => {
             setIsPlayerActive?.(false);
@@ -94,7 +96,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         };
     }, [setIsPlayerActive]);
 
-    const { data: userDictionaryItems } = useUserDictionaryItemsLight();
+    const { data: userDictionaryItems, isError: dictionaryError } = useUserDictionaryItemsLight();
 
     const showNotification = useCallback((message: string) => {
         setNotification(message);
@@ -139,7 +141,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         setCurrentTime,
         setProgress,
         setIsPlaying,
-        setIsFullscreen,
         setShowControls,
     } = videoPlayer;
 
@@ -376,11 +377,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         translationOptions,
         handleSelectOption,
         handleTextSelection,
+        processSelection,
         fetchTranslation,
         resetPopoverState,
         saveToDict,
         isSaving,
     } = useSubtitleTranslation({
+        disableLemmatization: true,
         videoUrl,
         currentCueStartMs,
         currentSubtitle,
@@ -464,30 +467,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         }
     }, [userDictionaryItems]);
 
-    // Fullscreen event listener sync
-    useEffect(() => {
-        const handleFullscreenChange = () => {
-            const isCurrentlyFullscreen = !!(
-                document.fullscreenElement ||
-                (document as any).webkitFullscreenElement ||
-                (document as any).webkitCurrentFullScreenElement
-            );
-            setIsFullscreen(isCurrentlyFullscreen);
-        };
-
-        document.addEventListener('fullscreenchange', handleFullscreenChange);
-        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-        document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-        document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-
-        return () => {
-            document.removeEventListener('fullscreenchange', handleFullscreenChange);
-            document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-            document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-            document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
-        };
-    }, [setIsFullscreen]);
-
     // Context menu prevention on video container
     useEffect(() => {
         const preventContextMenu = (e: Event) => {
@@ -536,6 +515,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         }
     }, []);
 
+    const lessonSubtitles = useMemo(() =>
+        isLessonStudioOpen && Array.isArray(subtitlesForVideo) ? subtitlesForVideo.map(s => ({
+            start: s.startTimeMs / 1000,
+            end: s.endTimeMs / 1000,
+            text: s.text,
+        })) : [], [isLessonStudioOpen, subtitlesForVideo]);
+
     const youtubeOpts = useMemo(() => ({
         width: '100%',
         height: '100%',
@@ -552,6 +538,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         },
     }), []);
 
+    const [narrow, setNarrow] = useState(() => window.innerWidth <= 768);
+    useEffect(() => {
+        const resize = () => setNarrow(window.innerWidth <= 768);
+        window.addEventListener('resize', resize);
+        return () => window.removeEventListener('resize', resize);
+    }, []);
+    const compactPlayer = isMobile || narrow;
+    const [studyBar, setStudyBar] = useState<HTMLDivElement | null>(null);
     const renderedSubtitleNode = useMemo(
         () =>
             renderHighlightedSubtitle(
@@ -602,7 +596,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
             <div className={styles.expandedVideo}>
                 <div
-                    className={styles.videoWrapper}
+                    className={isFullscreen ? `${styles.videoWrapper} ${styles.expandedPlayer}` : styles.videoWrapper}
                     ref={videoContainerRef}
                     style={isFullscreen ? {
                         width: '100%',
@@ -612,7 +606,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'center',
-                        backgroundColor: '#0d0c0b',
+                        backgroundColor: 'var(--color-canvas)',
                     } : {
                         marginTop: '0',
                         maxWidth: `${playerWidth}px`,
@@ -671,6 +665,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                         </button>
                                     )
                                 )}
+                                {isLoggedIn && /^en(?:[-_]|$)/i.test(learningLanguage) && (
+                                    <VocabularyPreview cues={subtitlesForVideo} items={userDictionaryItems}
+                                        error={dictionaryError} onPause={pauseVideo}
+                                        onPlay={time => {
+                                            seekTo(Math.max(0, time - effectiveDelay));
+                                            playVideo();
+                                        }} />
+                                )}
                             </div>
                         )
                     )}
@@ -687,6 +689,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     >
                         <div
                             className={styles.videoPlayerContainer}
+                            onPointerDown={event => {
+                                if (event.pointerType === 'touch') setShowControls(true);
+                            }}
                             onClick={handleVideoClick}
                             onMouseMove={() => {
                                 if (!showControls) setShowControls(true);
@@ -705,7 +710,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             } : undefined}
                         >
                             {videoId ? (
-                                <div className={styles.youtubePlayerWrapper} onClick={handleVideoClick}>
+                                <div className={styles.youtubePlayerWrapper}>
                                     <YouTube
                                         videoId={videoId}
                                         onReady={handlePlayerReady}
@@ -724,7 +729,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                     className={`${styles.videoPlayer} ${isFullscreen ? styles.fullscreenVideoMode : ''}`}
                                     playsInline
                                     autoPlay
-                                    onClick={togglePlayPause}
                                     onLoadedMetadata={handleVideoMetadataWithAspect}
                                     onCanPlay={handleVideoMetadataWithAspect}
                                     onError={handleVideoError}
@@ -793,7 +797,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             )}
 
                             <VideoControlsOverlay
-                                showControls={showControls}
+                                studyBar={studyBar}
+                                showControls={showControls || (compactPlayer && !isPlaying)}
                                 isPlaying={isPlaying}
                                 currentTime={currentTime}
                                 duration={duration}
@@ -801,7 +806,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 volume={volume}
                                 isMuted={isMuted}
                                 isFullscreen={isFullscreen}
-                                isMobile={isMobile}
+                                isMobile={compactPlayer}
                                 showSubtitles={showSubtitles}
                                 blurSubtitles={effectiveBlur}
                                 delay={effectiveDelay}
@@ -849,6 +854,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 isLoadingTranslation={isLoading}
                                 containerRef={videoWrapperRef}
                                 onTextSelection={handleTextSelection}
+                                onTouchSelection={processSelection}
                                 onExploreGrammar={(point, sentence) => {
                                     pauseVideo();
                                     setSelectedGrammarPoint(point);
@@ -863,6 +869,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 hasSelectedText={isPopoverOpen}
                             />
                         )}
+
+                        {compactPlayer && !isFullscreen && <div ref={setStudyBar} className={styles.mobileStudyBar} />}
 
                         {isExtractingSubtitles && (
                             <div className={styles.subtitleContainer}>
@@ -1037,11 +1045,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 videoTitle={videoFileName || fileName || videoId || 'English Video Lesson'}
                 mediaSource={videoId ? 'youtube' : 'upload'}
                 youtubeId={videoId || ''}
-                lessonSubtitles={Array.isArray(subtitlesForVideo) ? subtitlesForVideo.map(s => ({
-                    start: s.startTimeMs / 1000,
-                    end: s.endTimeMs / 1000,
-                    text: s.text,
-                })) : []}
+                lessonDuration={duration}
+                lessonSubtitles={lessonSubtitles}
                 onCloseLessonStudio={() => setIsLessonStudioOpen(false)}
                 onSeekToTime={(timeSec) => {
                     if (videoRef.current) {

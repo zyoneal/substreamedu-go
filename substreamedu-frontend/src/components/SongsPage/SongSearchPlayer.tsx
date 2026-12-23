@@ -738,7 +738,11 @@ export default function SongSearchPlayer() {
         resetPopoverState();
     }, [track?.name]);
 
+    const translationRequest = useRef(0);
+    const selectionContext = useRef<string>();
     const fetchTranslation = async (text: string, sentence: string, isSingleWord: boolean, extended?: string) => {
+        const request = ++translationRequest.current;
+        selectionContext.current = extended;
         debugLog('Starting fetchTranslation for:', { text, sentence, isSingleWord });
         setIsLoading(true);
         setShowSubmitButton(false);
@@ -761,6 +765,7 @@ export default function SongSearchPlayer() {
             learningLanguage: learningLanguage,
             fluentLanguage: fluentLanguage,
         }).catch(error => {
+            if (request !== translationRequest.current) return null;
             if (error?.message === 'GUEST_LIMIT_REACHED') {
                 setIsLoading(false);
                 return null;
@@ -777,6 +782,7 @@ export default function SongSearchPlayer() {
 
         try {
             const originalResult = await originalPromise;
+            if (request !== translationRequest.current) return;
 
             if (originalResult) {
                 debugLog('Original translation result:', originalResult);
@@ -812,7 +818,7 @@ export default function SongSearchPlayer() {
             debugError('Error in fetchTranslation:', error);
             setShowSubmitButton(false);
         } finally {
-            setIsLoading(false);
+            if (request === translationRequest.current) setIsLoading(false);
         }
     };
 
@@ -1191,6 +1197,20 @@ export default function SongSearchPlayer() {
                     isMobile={isMobile}
                     selectedText={selectedText}
                     selectedSentence={selectedSentence}
+                    onChunkClick={term => {
+                        if (!selectedSentence) return;
+                        setSelectedText(term);
+                        setTranslation(null);
+                        setDefinition(null);
+                        setImageUrl(null);
+                        setTranscription(null);
+                        setRecommendedSelections(null);
+                        setOtherMeanings(null);
+                        setExamples(null);
+                        setSynonyms(null);
+                        setCollocations(null);
+                        void fetchTranslation(term, selectedSentence, !term.includes(' '), selectionContext.current);
+                    }}
                     translation={translation}
                     definition={definition}
                     transcription={transcription}

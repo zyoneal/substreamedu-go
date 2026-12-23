@@ -11,6 +11,7 @@ import (
 )
 
 type TelegramUserRepository interface {
+	ReminderStore
 	Save(ctx context.Context, user *model.TelegramUser) error
 	FindByChatID(ctx context.Context, chatID int64) (*model.TelegramUser, error)
 	FindAllActiveUsers(ctx context.Context) ([]model.TelegramUser, error)
@@ -28,16 +29,19 @@ func NewTelegramUserRepository(pool *pgxpool.Pool) TelegramUserRepository {
 
 func (r *telegramUserRepository) Save(ctx context.Context, user *model.TelegramUser) error {
 	const query = `
-		INSERT INTO telegram_users (chat_id, user_id, username, first_name, last_name, is_active, created_at, updated_at)
+		WITH linked AS (INSERT INTO telegram_users (chat_id, user_id, username, first_name, last_name, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-		ON CONFLICT (chat_id) 
-		DO UPDATE SET 
+		ON CONFLICT (chat_id)
+		DO UPDATE SET
 			user_id = EXCLUDED.user_id,
 			username = EXCLUDED.username,
 			first_name = EXCLUDED.first_name,
 			last_name = EXCLUDED.last_name,
 			is_active = EXCLUDED.is_active,
-			updated_at = NOW()`
+			updated_at = NOW()
+        RETURNING chat_id, user_id, is_active)
+        DELETE FROM telegram_reminders r USING linked l
+        WHERE r.chat_id=l.chat_id AND (r.user_id<>l.user_id OR NOT l.is_active)`
 
 	_, err := r.pool.Exec(ctx, query,
 		user.ChatID,
@@ -57,7 +61,7 @@ func (r *telegramUserRepository) Save(ctx context.Context, user *model.TelegramU
 
 func (r *telegramUserRepository) FindByChatID(ctx context.Context, chatID int64) (*model.TelegramUser, error) {
 	const query = `
-		SELECT chat_id, user_id, username, first_name, last_name, is_active, created_at, updated_at
+		SELECT chat_id, user_id, COALESCE(username,''), COALESCE(first_name,''), COALESCE(last_name,''), is_active, created_at, updated_at
 		FROM telegram_users
 		WHERE chat_id = $1`
 
@@ -85,7 +89,7 @@ func (r *telegramUserRepository) FindByChatID(ctx context.Context, chatID int64)
 
 func (r *telegramUserRepository) FindAllActiveUsers(ctx context.Context) ([]model.TelegramUser, error) {
 	const query = `
-		SELECT chat_id, user_id, username, first_name, last_name, is_active, created_at, updated_at
+		SELECT chat_id, user_id, COALESCE(username,''), COALESCE(first_name,''), COALESCE(last_name,''), is_active, created_at, updated_at
 		FROM telegram_users
 		WHERE is_active = TRUE
 		ORDER BY created_at DESC`
@@ -134,9 +138,9 @@ func (r *telegramUserRepository) UpdateActivity(ctx context.Context, chatID int6
 
 func (r *telegramUserRepository) Deactivate(ctx context.Context, chatID int64) error {
 	const query = `
-		UPDATE telegram_users
-		SET is_active = FALSE, updated_at = NOW()
-		WHERE chat_id = $1`
+		WITH inactive AS (UPDATE telegram_users SET is_active=FALSE,updated_at=NOW()
+        WHERE chat_id=$1 RETURNING chat_id)
+        DELETE FROM telegram_reminders WHERE chat_id IN (SELECT chat_id FROM inactive)`
 
 	_, err := r.pool.Exec(ctx, query, chatID)
 	if err != nil {

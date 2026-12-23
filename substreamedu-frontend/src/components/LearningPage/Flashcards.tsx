@@ -15,6 +15,8 @@ import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 import { DictionaryService } from '../../services/DictionaryService';
 import { LanguageContext } from '../LanguageContext';
 import { useTTS } from '../../hooks/useTTS';
+import { SessionDialogue } from './components/SessionDialogue';
+import { SceneReplay } from './components/SceneReplay';
 import Flashcard from './Flashcard';
 import { SwipeDeck, SwipeDeckHandle } from '../ui/SwipeDeck';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -42,6 +44,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     const { play: playTTS, playingItemId } = useTTS();
     const { learningLanguage, fluentLanguage } = useContext(LanguageContext);
     const swipeDeckRef = useRef<SwipeDeckHandle>(null);
+    const [inDialogue, setInDialogue] = useState(false);
     const [studyMode, setStudyMode] = useState<StudyMode>('swipe');
 
     // 1. Session Domain Hook (Humble Object pattern)
@@ -51,6 +54,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         currentIndex,
         revealLevel,
         loading,
+        loadFailed,
         totalDictionarySize,
         initialCardsCount,
         goodIds,
@@ -79,7 +83,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     // 2. Keyboard Navigation Hook (disabled during sentence composition so typing never triggers card hotkeys)
     useFlashcardsKeyboard({
-        enabled: sync.status === 'idle' && studyMode === 'swipe' && !loading && !showCheckpoint && completionStage === 'learning',
+        enabled: !loadFailed && sync.status === 'idle' && studyMode === 'swipe' && !loading && !showCheckpoint && completionStage === 'learning',
         currentIndex,
         totalCards: reviewWords.length,
         revealLevel,
@@ -291,6 +295,13 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         );
     }
 
+    if (loadFailed) {
+        return <div role="alert">
+            <p>Could not load practice cards. Check your connection and retry.</p>
+            <button type="button" className={styles.primaryButton} onClick={() => applyFilters(filters)}>Retry</button>
+        </div>;
+    }
+
     const progressPercent = sessionTotal > 0 ? Math.min(100, (goodIds.size / sessionTotal) * 100) : 0;
     const upcomingCount = Math.min(2, Math.max(0, reviewWords.length - currentIndex - 1));
     const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1);
@@ -454,6 +465,11 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                                 onWordClick={() => currentWord.highlightedText && redirectToYouglish(currentWord.highlightedText)}
                                             />
                                         </SwipeDeck>
+                                        {revealLevel >= 1 && (
+                                            <SceneReplay key={currentWord.id} context={currentWord.context}
+                                                resourceName={currentWord.resourceName} sourceUrl={currentWord.sourceUrl}
+                                                timestampSec={currentWord.timestampSec} />
+                                        )}
                                     </div>
 
                                     <div className="mt-3 z-10">
@@ -657,6 +673,8 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 </button>
                             </div>
                         </div>
+                    ) : inDialogue && sessionWords.length > 0 ? (
+                        <SessionDialogue words={sessionWords} language={learningLanguage || 'en'} onExit={() => setInDialogue(false)} />
                     ) : (
                         <div className={styles.completionContainer}>
                             <div className={styles.completionContent}>
@@ -675,10 +693,16 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 </p>
 
                                 <div className={styles.completionActions}>
+                                    {sessionWords.length > 0 && (
+                                        <button type="button" className={styles.activePracticeButton} onClick={() => setInDialogue(true)}>
+                                            <MessageSquare size={16} aria-hidden="true" />
+                                            {intl.formatMessage({ id: 'dialogue.title', defaultMessage: 'Short dialogue' })}
+                                        </button>
+                                    )}
                                     {onStartActivePractice && sessionWords.length > 0 && (
                                         <button
                                             onClick={() => onStartActivePractice(sessionWords)}
-                                            className={styles.activePracticeButton}
+                                            className={styles.refreshButton}
                                         >
                                             <Lightbulb size={16} />
                                             <span>{intl.formatMessage({ id: 'flashcards.practiceActively', defaultMessage: 'Practice these {count} words actively' }, { count: sessionWords.length })}</span>

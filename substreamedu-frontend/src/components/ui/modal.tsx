@@ -201,6 +201,7 @@ export interface ConfirmModalProps {
     variant?: 'primary' | 'danger';
     icon?: React.ReactNode;
     isLoading?: boolean;
+    hideConfirm?: boolean;
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
@@ -214,9 +215,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     variant = 'primary',
     icon,
     isLoading = false,
+    hideConfirm = false,
 }) => {
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="sm">
+        <Modal isOpen={isOpen} onClose={onClose} size="sm" ariaLabel={typeof title === 'string' ? title : undefined}>
             <Modal.Header title={title} icon={icon} onClose={onClose} />
             <Modal.Body>
                 <div className={styles.confirmMessage}>{message}</div>
@@ -225,19 +227,20 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 <button
                     type="button"
                     onClick={onClose}
+                    autoFocus={variant === 'danger'}
                     className={styles.btnCancel}
                     disabled={isLoading}
                 >
                     {cancelText}
                 </button>
-                <button
+                {!hideConfirm && <button
                     type="button"
                     onClick={onConfirm}
                     className={variant === 'danger' ? styles.btnConfirmDanger : styles.btnConfirmPrimary}
                     disabled={isLoading}
                 >
                     {isLoading ? '...' : confirmText}
-                </button>
+                </button>}
             </Modal.Footer>
         </Modal>
     );

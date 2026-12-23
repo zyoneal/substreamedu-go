@@ -112,6 +112,7 @@ func (h *DictionaryHandler) GetLexemesByCategory(c *gin.Context) {
 			Context:         m.Context,
 			ResourceName:    m.Source,
 			Status:          m.Status,
+			TotalReviews:    m.TotalReviews,
 			DifficultyScore: m.DifficultyScore,
 			Definition:      m.Definition,
 			ImageUrl:        m.ImageUrl,

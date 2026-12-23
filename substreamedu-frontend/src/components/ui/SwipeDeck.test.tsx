@@ -109,3 +109,15 @@ describe('SwipeDeck', () => {
         perfSpy.mockRestore();
     });
 });
+
+it('cancels a long swipe on lost capture without grading the card', () => {
+    const rate = jest.fn();
+    const {container} = render(<SwipeDeck cardKey="lost" upcomingCount={0} canSwipe
+        leftLabel="Again" rightLabel="Good" onSwipeRight={rate} onSwipeLeft={rate}>Card</SwipeDeck>);
+    const card = container.querySelector('.topCard')!;
+    for (const type of ['pointerdown','pointermove','lostpointercapture','pointermove','pointerup']) {
+        fireEvent(card, new MouseEvent(type, { bubbles: true, clientX: type === 'pointerdown' ? 300 : 60 }));
+    }
+    expect(rate).not.toHaveBeenCalled();
+    expect(card).not.toHaveClass('dragging');
+});

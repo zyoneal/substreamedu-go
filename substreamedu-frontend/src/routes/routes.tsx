@@ -46,6 +46,7 @@ const AppRoutes = () => {
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/groups" element={<GroupsPage />} />
                 <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+                <Route path="/teacher" element={<LessonLibraryPage />} />
                 <Route path="/lessons" element={<LessonLibraryPage />} />
 
                 <Route path="/tt" element={<TiktokPage />} />

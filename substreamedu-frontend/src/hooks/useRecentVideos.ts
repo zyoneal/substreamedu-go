@@ -19,6 +19,21 @@ const isDemoPresetUrl = (url: string): boolean => {
   return ONBOARDING_PRESETS.some(preset => preset.url === url) || url.includes('hsUkTQ1YTOQ');
 };
 
+// Only update a history entry the user still has. Never add a demo or a local file.
+export function saveRecentPosition(videoUrl: string, seconds: number, duration: number) {
+  if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0) return;
+  try {
+    const videos: RecentVideo[] = JSON.parse(localStorage.getItem(RECENT_VIDEOS_KEY) || '[]');
+    const video = videos.find(entry => entry.videoUrl === videoUrl);
+    if (!video) return;
+    video.currentTime = seconds >= duration - 1 ? 0 : Math.floor(seconds);
+    video.duration = duration;
+    localStorage.setItem(RECENT_VIDEOS_KEY, JSON.stringify(videos));
+  } catch {
+    // A disabled or full browser store must not interrupt playback.
+  }
+}
+
 export const useRecentVideos = (): [RecentVideo[], (video: RecentVideo) => void, (videoId: string) => void] => {
   const [recentVideos, setRecentVideos] = useState<RecentVideo[]>([]);
 

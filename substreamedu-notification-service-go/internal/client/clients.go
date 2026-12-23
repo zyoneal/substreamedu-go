@@ -129,12 +129,17 @@ func (c *DictionaryClient) GetRandomWord(ctx context.Context, userID uuid.UUID) 
 }
 
 func (c *DictionaryClient) GetSrsCardsForToday(ctx context.Context, userID uuid.UUID) ([]dto.DictionaryItemResponse, error) {
+	return c.CardsInZone(ctx, userID, "UTC")
+}
+
+func (c *DictionaryClient) CardsInZone(ctx context.Context, userID uuid.UUID, zone string) ([]dto.DictionaryItemResponse, error) {
 	url := fmt.Sprintf("%s/dictionary/srs/today", c.baseURL)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
+	req.Header.Set("X-Timezone", zone)
 	req.Header.Set("X-User-Id", userID.String())
 	if c.internalServiceKey != "" {
 		req.Header.Set("X-Internal-Service-Key", c.internalServiceKey)
@@ -164,14 +169,17 @@ func (c *DictionaryClient) GetSrsCardsForToday(ctx context.Context, userID uuid.
 		return nil, fmt.Errorf("api error: %s", apiResp.Message)
 	}
 
+	if apiResp.Data.Cards == nil {
+		return nil, fmt.Errorf("missing cards in daily session")
+	}
 	return apiResp.Data.Cards, nil
 }
 
 func (c *DictionaryClient) ReviewCard(ctx context.Context, userID uuid.UUID, cardID int64, rating string, durationMs int) (*dto.ReviewResponse, error) {
 	url := fmt.Sprintf("%s/dictionary/item/%d/review2", c.baseURL, cardID)
 	reqBody := dto.ReviewRequest{
-		Rating:		rating,
-		ResponseTimeMs:	durationMs,
+		Rating:         rating,
+		ResponseTimeMs: durationMs,
 	}
 
 	body, _ := json.Marshal(reqBody)
@@ -285,4 +293,37 @@ func (c *DictionaryClient) GetStreak(ctx context.Context, userID uuid.UUID) (int
 	}
 
 	return apiResp.Data, nil
+}
+
+type Homework struct {
+	ID         string     `json:"id"`
+	Title      string     `json:"title"`
+	Group      string     `json:"groupName"`
+	ShareToken string     `json:"shareToken"`
+	Due        *time.Time `json:"dueAt"`
+}
+
+func (c *DictionaryClient) PendingHomework(ctx context.Context, user uuid.UUID) ([]Homework, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/dictionary/me/assignments", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("X-User-Id", user.String())
+	req.Header.Set("X-Internal-Service-Key", c.internalServiceKey)
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("homework status %d", resp.StatusCode)
+	}
+	var result dto.ApiResponse[[]Homework]
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, err
+	}
+	if result.Status != "success" || result.Data == nil {
+		return nil, fmt.Errorf("invalid homework response")
+	}
+	return result.Data, nil
 }

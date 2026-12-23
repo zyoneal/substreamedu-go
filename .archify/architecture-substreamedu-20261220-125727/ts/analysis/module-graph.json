@@ -1,0 +1,4672 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-frontend/src",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "snapshotId": "c426aa556f5c97cb011290c7703837a24e64ef251300ec4aecd05d938a9b7d6a"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 125
+  },
+  "modules": [
+    {
+      "id": "app",
+      "label": "App.tsx",
+      "path": "",
+      "files": 1,
+      "loc": 264,
+      "fanIn": 1,
+      "fanOut": 8,
+      "instability": 0.889,
+      "entry": [
+        "App.tsx"
+      ]
+    },
+    {
+      "id": "components",
+      "label": "components",
+      "path": "components",
+      "files": 5,
+      "loc": 601,
+      "fanIn": 9,
+      "fanOut": 5,
+      "instability": 0.357,
+      "entry": [
+        "components/LanguageContext.tsx",
+        "components/Header.tsx",
+        "components/PremiumLimitModal.tsx"
+      ]
+    },
+    {
+      "id": "components-admindashboard",
+      "label": "components/AdminDashboard",
+      "path": "components/AdminDashboard",
+      "files": 2,
+      "loc": 620,
+      "fanIn": 1,
+      "fanOut": 1,
+      "instability": 0.5,
+      "entry": [
+        "components/AdminDashboard/AdminDashboard.tsx",
+        "components/AdminDashboard/UserTable.tsx"
+      ]
+    },
+    {
+      "id": "components-bookspage",
+      "label": "components/BooksPage",
+      "path": "components/BooksPage",
+      "files": 13,
+      "loc": 2950,
+      "fanIn": 1,
+      "fanOut": 8,
+      "instability": 0.889,
+      "entry": [
+        "components/BooksPage/BookReaderPage.tsx",
+        "components/BooksPage/BooksCatalogPage.tsx",
+        "components/BooksPage/components/BookContent.tsx"
+      ]
+    },
+    {
+      "id": "components-dashboardpage",
+      "label": "components/DashboardPage",
+      "path": "components/DashboardPage",
+      "files": 9,
+      "loc": 1633,
+      "fanIn": 1,
+      "fanOut": 6,
+      "instability": 0.857,
+      "entry": [
+        "components/DashboardPage/DashboardPage.tsx",
+        "components/DashboardPage/components/DailyPlan.tsx",
+        "components/DashboardPage/components/DashboardFormatCards.tsx"
+      ]
+    },
+    {
+      "id": "components-designsystempage",
+      "label": "components/DesignSystemPage",
+      "path": "components/DesignSystemPage",
+      "files": 1,
+      "loc": 279,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "components/DesignSystemPage/DesignSystemPage.tsx"
+      ]
+    },
+    {
+      "id": "components-dictionaryitemspage",
+      "label": "components/DictionaryItemsPage",
+      "path": "components/DictionaryItemsPage",
+      "files": 5,
+      "loc": 1055,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "components/DictionaryItemsPage/DictionaryItemsPage.tsx",
+        "components/DictionaryItemsPage/BinButton.tsx",
+        "components/DictionaryItemsPage/DictionaryTermsList.tsx"
+      ]
+    },
+    {
+      "id": "components-dictionarypage",
+      "label": "components/DictionaryPage",
+      "path": "components/DictionaryPage",
+      "files": 10,
+      "loc": 2240,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "components/DictionaryPage/DictionaryPage.tsx",
+        "components/DictionaryPage/components/DictionaryEditModal.tsx",
+        "components/DictionaryPage/components/DictionaryImportModal.tsx"
+      ]
+    },
+    {
+      "id": "components-errorboundary",
+      "label": "components/ErrorBoundary",
+      "path": "components/ErrorBoundary",
+      "files": 1,
+      "loc": 41,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "components/ErrorBoundary/ErrorBoundary.tsx"
+      ]
+    },
+    {
+      "id": "components-groupspage",
+      "label": "components/GroupsPage",
+      "path": "components/GroupsPage",
+      "files": 4,
+      "loc": 2436,
+      "fanIn": 1,
+      "fanOut": 5,
+      "instability": 0.833,
+      "entry": [
+        "components/GroupsPage/GroupDetailPage.tsx",
+        "components/GroupsPage/GroupsPage.tsx",
+        "components/GroupsPage/GroupBoardPanel.tsx"
+      ]
+    },
+    {
+      "id": "components-homepage",
+      "label": "components/HomePage",
+      "path": "components/HomePage",
+      "files": 11,
+      "loc": 1334,
+      "fanIn": 20,
+      "fanOut": 6,
+      "instability": 0.231,
+      "entry": [
+        "components/HomePage/pixzen/usePixzenTheme.ts",
+        "components/HomePage/HomePage.tsx",
+        "components/HomePage/DemoLink.tsx"
+      ]
+    },
+    {
+      "id": "components-languageselector",
+      "label": "components/LanguageSelector",
+      "path": "components/LanguageSelector",
+      "files": 1,
+      "loc": 165,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "components/LanguageSelector/LanguageSelector.tsx"
+      ]
+    },
+    {
+      "id": "components-learningpage",
+      "label": "components/LearningPage",
+      "path": "components/LearningPage",
+      "files": 19,
+      "loc": 4808,
+      "fanIn": 3,
+      "fanOut": 8,
+      "instability": 0.727,
+      "entry": [
+        "components/LearningPage/utils/guestMiniSession.ts",
+        "components/LearningPage/LearningPage.tsx",
+        "components/LearningPage/ActivePractice.tsx"
+      ]
+    },
+    {
+      "id": "components-lessonpage",
+      "label": "components/LessonPage",
+      "path": "components/LessonPage",
+      "files": 14,
+      "loc": 2414,
+      "fanIn": 2,
+      "fanOut": 9,
+      "instability": 0.818,
+      "entry": [
+        "components/LessonPage/QuestionEditor.tsx",
+        "components/LessonPage/LessonLibraryPage.tsx",
+        "components/LessonPage/StudentLessonPage.tsx"
+      ]
+    },
+    {
+      "id": "components-loadingpage",
+      "label": "components/LoadingPage",
+      "path": "components/LoadingPage",
+      "files": 1,
+      "loc": 15,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "components/LoadingPage/LoadingPage.tsx"
+      ]
+    },
+    {
+      "id": "components-loginpage",
+      "label": "components/LoginPage",
+      "path": "components/LoginPage",
+      "files": 3,
+      "loc": 981,
+      "fanIn": 1,
+      "fanOut": 6,
+      "instability": 0.857,
+      "entry": [
+        "components/LoginPage/LoginPage.tsx",
+        "components/LoginPage/Login/Login.tsx",
+        "components/LoginPage/OtpCodeInput.tsx"
+      ]
+    },
+    {
+      "id": "components-notfoundpage",
+      "label": "components/NotFoundPage",
+      "path": "components/NotFoundPage",
+      "files": 1,
+      "loc": 46,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "components/NotFoundPage/NotFoundPage.tsx"
+      ]
+    },
+    {
+      "id": "components-profilepage",
+      "label": "components/ProfilePage",
+      "path": "components/ProfilePage",
+      "files": 3,
+      "loc": 945,
+      "fanIn": 2,
+      "fanOut": 10,
+      "instability": 0.833,
+      "entry": [
+        "components/ProfilePage/ProfilePage.tsx",
+        "components/ProfilePage/avatarUtils.ts",
+        "components/ProfilePage/EditProfileModal.tsx"
+      ]
+    },
+    {
+      "id": "components-seo",
+      "label": "components/SEO",
+      "path": "components/SEO",
+      "files": 3,
+      "loc": 293,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "components/SEO/RouteSEO.tsx",
+        "components/SEO/SEO.tsx",
+        "components/SEO/routeSeoConfig.ts"
+      ]
+    },
+    {
+      "id": "components-shared",
+      "label": "components/shared",
+      "path": "components/shared",
+      "files": 6,
+      "loc": 786,
+      "fanIn": 5,
+      "fanOut": 4,
+      "instability": 0.444,
+      "entry": [
+        "components/shared/TranslationPopover.tsx",
+        "components/shared/MobileHint.tsx",
+        "components/shared/MobileHint.types.ts"
+      ]
+    },
+    {
+      "id": "components-songspage",
+      "label": "components/SongsPage",
+      "path": "components/SongsPage",
+      "files": 3,
+      "loc": 1479,
+      "fanIn": 1,
+      "fanOut": 9,
+      "instability": 0.9,
+      "entry": [
+        "components/SongsPage/SongSearchPlayer.tsx",
+        "components/SongsPage/SongSearchBar.tsx",
+        "components/SongsPage/SongSearchResults.tsx"
+      ]
+    },
+    {
+      "id": "components-subscribe",
+      "label": "components/Subscribe",
+      "path": "components/Subscribe",
+      "files": 4,
+      "loc": 402,
+      "fanIn": 2,
+      "fanOut": 5,
+      "instability": 0.714,
+      "entry": [
+        "components/Subscribe/SubscribePage.tsx",
+        "components/Subscribe/hooks/usePromo.ts",
+        "components/Subscribe/components/PlanCard.tsx"
+      ]
+    },
+    {
+      "id": "components-subtitlespage",
+      "label": "components/SubtitlesPage",
+      "path": "components/SubtitlesPage",
+      "files": 1,
+      "loc": 240,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "components/SubtitlesPage/SubtitlesPage.tsx"
+      ]
+    },
+    {
+      "id": "components-subtitleviewer",
+      "label": "components/SubtitleViewer",
+      "path": "components/SubtitleViewer",
+      "files": 1,
+      "loc": 949,
+      "fanIn": 1,
+      "fanOut": 7,
+      "instability": 0.875,
+      "entry": [
+        "components/SubtitleViewer/SubtitleViewer.tsx"
+      ]
+    },
+    {
+      "id": "components-telegrambotpage",
+      "label": "components/TelegramBotPage",
+      "path": "components/TelegramBotPage",
+      "files": 1,
+      "loc": 140,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "components/TelegramBotPage/TelegramBotPage.tsx"
+      ]
+    },
+    {
+      "id": "components-textpastehighlighter",
+      "label": "components/TextPasteHighlighter",
+      "path": "components/TextPasteHighlighter",
+      "files": 1,
+      "loc": 1290,
+      "fanIn": 1,
+      "fanOut": 8,
+      "instability": 0.889,
+      "entry": [
+        "components/TextPasteHighlighter/TextPasteHighlighter.tsx"
+      ]
+    },
+    {
+      "id": "components-tiktokpage",
+      "label": "components/TiktokPage",
+      "path": "components/TiktokPage",
+      "files": 1,
+      "loc": 37,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "components/TiktokPage/TiktokPage.tsx"
+      ]
+    },
+    {
+      "id": "components-ui",
+      "label": "components/ui",
+      "path": "components/ui",
+      "files": 27,
+      "loc": 5574,
+      "fanIn": 19,
+      "fanOut": 1,
+      "instability": 0.05,
+      "entry": [
+        "components/ui/index.ts",
+        "components/ui/modal.tsx",
+        "components/ui/button.tsx"
+      ]
+    },
+    {
+      "id": "components-videopage",
+      "label": "components/VideoPage",
+      "path": "components/VideoPage",
+      "files": 42,
+      "loc": 10675,
+      "fanIn": 7,
+      "fanOut": 12,
+      "instability": 0.632,
+      "entry": [
+        "components/VideoPage/components/StatusNotification.tsx",
+        "components/VideoPage/types.ts",
+        "components/VideoPage/VideoPage.tsx"
+      ]
+    },
+    {
+      "id": "constants",
+      "label": "constants",
+      "path": "constants",
+      "files": 8,
+      "loc": 301,
+      "fanIn": 14,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "constants/urls.ts",
+        "constants/featureFlags.ts",
+        "constants/constants.ts"
+      ]
+    },
+    {
+      "id": "hooks",
+      "label": "hooks",
+      "path": "hooks",
+      "files": 7,
+      "loc": 1036,
+      "fanIn": 9,
+      "fanOut": 5,
+      "instability": 0.357,
+      "entry": [
+        "hooks/useDictionary.ts",
+        "hooks/useRecentVideos.ts",
+        "hooks/useTTS.ts"
+      ]
+    },
+    {
+      "id": "index",
+      "label": "index.tsx",
+      "path": "",
+      "files": 1,
+      "loc": 32,
+      "fanIn": 0,
+      "fanOut": 2,
+      "instability": 1,
+      "entry": [
+        "index.tsx"
+      ]
+    },
+    {
+      "id": "interfaces-request",
+      "label": "interfaces/request",
+      "path": "interfaces/request",
+      "files": 1,
+      "loc": 10,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "interfaces/request/UpdateUserDto.tsx"
+      ]
+    },
+    {
+      "id": "interfaces-response",
+      "label": "interfaces/response",
+      "path": "interfaces/response",
+      "files": 1,
+      "loc": 10,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "interfaces/response/UserDto.tsx"
+      ]
+    },
+    {
+      "id": "lib",
+      "label": "lib",
+      "path": "lib",
+      "files": 2,
+      "loc": 47,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "lib/utils.ts",
+        "lib/motion.ts"
+      ]
+    },
+    {
+      "id": "locales",
+      "label": "locales",
+      "path": "locales",
+      "files": 3,
+      "loc": 1880,
+      "fanIn": 4,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "locales/lessonStudio.ts",
+        "locales/teacher.ts",
+        "locales/homeTranslations.ts"
+      ]
+    },
+    {
+      "id": "reportwebvitals",
+      "label": "reportWebVitals.ts",
+      "path": "",
+      "files": 1,
+      "loc": 15,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "reportWebVitals.ts"
+      ]
+    },
+    {
+      "id": "routes",
+      "label": "routes",
+      "path": "routes",
+      "files": 2,
+      "loc": 114,
+      "fanIn": 1,
+      "fanOut": 25,
+      "instability": 0.962,
+      "entry": [
+        "routes/routes.tsx",
+        "routes/ProtectedRoute.tsx"
+      ]
+    },
+    {
+      "id": "services",
+      "label": "services",
+      "path": "services",
+      "files": 20,
+      "loc": 3934,
+      "fanIn": 23,
+      "fanOut": 5,
+      "instability": 0.179,
+      "entry": [
+        "services/DictionaryService.ts",
+        "services/SubtitleService.ts",
+        "services/LessonService.ts"
+      ]
+    },
+    {
+      "id": "setuptests",
+      "label": "setupTests.ts",
+      "path": "",
+      "files": 1,
+      "loc": 1,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "setupTests.ts"
+      ]
+    },
+    {
+      "id": "store",
+      "label": "store",
+      "path": "store",
+      "files": 1,
+      "loc": 15,
+      "fanIn": 11,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "store/AuthContext.tsx"
+      ]
+    },
+    {
+      "id": "types",
+      "label": "types",
+      "path": "types",
+      "files": 4,
+      "loc": 166,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "types/song.types.ts",
+        "types/IRes.tsx",
+        "types/background.ts"
+      ]
+    },
+    {
+      "id": "utils",
+      "label": "utils",
+      "path": "utils",
+      "files": 15,
+      "loc": 3006,
+      "fanIn": 14,
+      "fanOut": 2,
+      "instability": 0.125,
+      "entry": [
+        "utils/debug.ts",
+        "utils/videoTimestampUtils.ts",
+        "utils/englishLexicon.ts"
+      ]
+    }
+  ],
+  "fileModules": {
+    "App.tsx": "app",
+    "components/AdminDashboard/AdminDashboard.tsx": "components-admindashboard",
+    "components/AdminDashboard/UserTable.tsx": "components-admindashboard",
+    "components/BooksPage/BookReaderPage.tsx": "components-bookspage",
+    "components/BooksPage/BooksCatalogPage.tsx": "components-bookspage",
+    "components/BooksPage/components/BookContent.tsx": "components-bookspage",
+    "components/BooksPage/components/BookContinueDesk.tsx": "components-bookspage",
+    "components/BooksPage/components/BookFolioCard.tsx": "components-bookspage",
+    "components/BooksPage/components/BookReaderHeader.tsx": "components-bookspage",
+    "components/BooksPage/components/ChapterDrawer.tsx": "components-bookspage",
+    "components/BooksPage/data/curatedBooks.ts": "components-bookspage",
+    "components/BooksPage/services/bookStorage.ts": "components-bookspage",
+    "components/BooksPage/services/epubParser.ts": "components-bookspage",
+    "components/BooksPage/services/txtParser.ts": "components-bookspage",
+    "components/BooksPage/types/book.types.ts": "components-bookspage",
+    "components/BooksPage/utils/paginateBook.ts": "components-bookspage",
+    "components/DashboardPage/DashboardPage.tsx": "components-dashboardpage",
+    "components/DashboardPage/components/DailyPlan.tsx": "components-dashboardpage",
+    "components/DashboardPage/components/DashboardFormatCards.tsx": "components-dashboardpage",
+    "components/DashboardPage/components/DashboardTelemetryCards.tsx": "components-dashboardpage",
+    "components/DashboardPage/components/QuickRecall.tsx": "components-dashboardpage",
+    "components/DashboardPage/components/StreakShareModal.tsx": "components-dashboardpage",
+    "components/DashboardPage/components/WelcomeModal.tsx": "components-dashboardpage",
+    "components/DashboardPage/dashboardUtils.ts": "components-dashboardpage",
+    "components/DashboardPage/useDashboardData.ts": "components-dashboardpage",
+    "components/DesignSystemPage/DesignSystemPage.tsx": "components-designsystempage",
+    "components/DictionaryItemsPage/BinButton.tsx": "components-dictionaryitemspage",
+    "components/DictionaryItemsPage/DictionaryItemsPage.tsx": "components-dictionaryitemspage",
+    "components/DictionaryItemsPage/DictionaryTermsList.tsx": "components-dictionaryitemspage",
+    "components/DictionaryItemsPage/ParallaxFlashcardTicket.tsx": "components-dictionaryitemspage",
+    "components/DictionaryItemsPage/useDictionaryItemsSession.ts": "components-dictionaryitemspage",
+    "components/DictionaryPage/DictionaryPage.tsx": "components-dictionarypage",
+    "components/DictionaryPage/components/DictionaryEditModal.tsx": "components-dictionarypage",
+    "components/DictionaryPage/components/DictionaryImportModal.tsx": "components-dictionarypage",
+    "components/DictionaryPage/components/DictionaryPagination.tsx": "components-dictionarypage",
+    "components/DictionaryPage/components/DictionaryResourceCard.tsx": "components-dictionarypage",
+    "components/DictionaryPage/components/DictionaryWordCard.tsx": "components-dictionarypage",
+    "components/DictionaryPage/hooks/useDictionaryData.ts": "components-dictionarypage",
+    "components/DictionaryPage/hooks/useDictionarySearchPagination.ts": "components-dictionarypage",
+    "components/DictionaryPage/utils/dictionaryUtils.tsx": "components-dictionarypage",
+    "components/DictionaryPage/utils/importParser.ts": "components-dictionarypage",
+    "components/ErrorBoundary/ErrorBoundary.tsx": "components-errorboundary",
+    "components/GroupsPage/GroupBoardPanel.tsx": "components-groupspage",
+    "components/GroupsPage/GroupDetailPage.tsx": "components-groupspage",
+    "components/GroupsPage/GroupsPage.tsx": "components-groupspage",
+    "components/GroupsPage/boardElements.ts": "components-groupspage",
+    "components/Header.tsx": "components",
+    "components/HeaderNavigation.tsx": "components",
+    "components/HomePage/DemoLink.tsx": "components-homepage",
+    "components/HomePage/FirstLesson.tsx": "components-homepage",
+    "components/HomePage/HomeExplore.tsx": "components-homepage",
+    "components/HomePage/HomePage.tsx": "components-homepage",
+    "components/HomePage/HomePricingSection.tsx": "components-homepage",
+    "components/HomePage/HomePromoSection.tsx": "components-homepage",
+    "components/HomePage/HomeReviewsFaqSection.tsx": "components-homepage",
+    "components/HomePage/homePageData.tsx": "components-homepage",
+    "components/HomePage/pixzen/usePixzenTheme.ts": "components-homepage",
+    "components/HomePage/useLessonSelection.ts": "components-homepage",
+    "components/HomePage/usePromoPlayback.ts": "components-homepage",
+    "components/LanguageContext.tsx": "components",
+    "components/LanguageSelector/LanguageSelector.tsx": "components-languageselector",
+    "components/LearningPage/ActivePractice.tsx": "components-learningpage",
+    "components/LearningPage/Flashcard.tsx": "components-learningpage",
+    "components/LearningPage/Flashcards.tsx": "components-learningpage",
+    "components/LearningPage/LearningPage.tsx": "components-learningpage",
+    "components/LearningPage/components/GuestMiniSession.tsx": "components-learningpage",
+    "components/LearningPage/components/SceneReplay.tsx": "components-learningpage",
+    "components/LearningPage/components/SentencePairWorkspace.tsx": "components-learningpage",
+    "components/LearningPage/components/SessionDialogue.tsx": "components-learningpage",
+    "components/LearningPage/components/SessionFilterBar.tsx": "components-learningpage",
+    "components/LearningPage/components/VoiceRecallWorkspace.tsx": "components-learningpage",
+    "components/LearningPage/hooks/useFlashcardsKeyboard.ts": "components-learningpage",
+    "components/LearningPage/hooks/useFlashcardsSession.ts": "components-learningpage",
+    "components/LearningPage/hooks/useReviewSync.ts": "components-learningpage",
+    "components/LearningPage/hooks/useVoiceRecorder.ts": "components-learningpage",
+    "components/LearningPage/utils/guestMiniSession.ts": "components-learningpage",
+    "components/LearningPage/utils/pairSessionUtils.ts": "components-learningpage",
+    "components/LearningPage/utils/sceneReplay.ts": "components-learningpage",
+    "components/LearningPage/utils/sessionDialogue.ts": "components-learningpage",
+    "components/LearningPage/utils/storyHighlightUtils.ts": "components-learningpage",
+    "components/LessonPage/HomeworkPractice.tsx": "components-lessonpage",
+    "components/LessonPage/LessonLibraryPage.tsx": "components-lessonpage",
+    "components/LessonPage/LessonVocabulary.tsx": "components-lessonpage",
+    "components/LessonPage/MistakePractice.tsx": "components-lessonpage",
+    "components/LessonPage/QuestionEditor.tsx": "components-lessonpage",
+    "components/LessonPage/StudentLessonPage.tsx": "components-lessonpage",
+    "components/LessonPage/SubmissionReview.tsx": "components-lessonpage",
+    "components/LessonPage/TeacherAssignments.tsx": "components-lessonpage",
+    "components/LessonPage/grammar.logic.ts": "components-lessonpage",
+    "components/LessonPage/homeworkDraft.logic.ts": "components-lessonpage",
+    "components/LessonPage/lessonReview.logic.ts": "components-lessonpage",
+    "components/LessonPage/listening.logic.ts": "components-lessonpage",
+    "components/LessonPage/useAssignmentAvailability.ts": "components-lessonpage",
+    "components/LessonPage/useTeacherDrafts.ts": "components-lessonpage",
+    "components/LoadingPage/LoadingPage.tsx": "components-loadingpage",
+    "components/LoginPage/Login/Login.tsx": "components-loginpage",
+    "components/LoginPage/LoginPage.tsx": "components-loginpage",
+    "components/LoginPage/OtpCodeInput.tsx": "components-loginpage",
+    "components/NotFoundPage/NotFoundPage.tsx": "components-notfoundpage",
+    "components/PremiumLimitModal.tsx": "components",
+    "components/ProfilePage/EditProfileModal.tsx": "components-profilepage",
+    "components/ProfilePage/ProfilePage.tsx": "components-profilepage",
+    "components/ProfilePage/avatarUtils.ts": "components-profilepage",
+    "components/SEO/RouteSEO.tsx": "components-seo",
+    "components/SEO/SEO.tsx": "components-seo",
+    "components/SEO/routeSeoConfig.ts": "components-seo",
+    "components/ScrollToTop.tsx": "components",
+    "components/SongsPage/SongSearchBar.tsx": "components-songspage",
+    "components/SongsPage/SongSearchPlayer.tsx": "components-songspage",
+    "components/SongsPage/SongSearchResults.tsx": "components-songspage",
+    "components/Subscribe/SubscribePage.tsx": "components-subscribe",
+    "components/Subscribe/components/PlanCard.tsx": "components-subscribe",
+    "components/Subscribe/components/PromoSection.tsx": "components-subscribe",
+    "components/Subscribe/hooks/usePromo.ts": "components-subscribe",
+    "components/SubtitleViewer/SubtitleViewer.tsx": "components-subtitleviewer",
+    "components/SubtitlesPage/SubtitlesPage.tsx": "components-subtitlespage",
+    "components/TelegramBotPage/TelegramBotPage.tsx": "components-telegrambotpage",
+    "components/TextPasteHighlighter/TextPasteHighlighter.tsx": "components-textpastehighlighter",
+    "components/TiktokPage/TiktokPage.tsx": "components-tiktokpage",
+    "components/VideoPage/VideoPage.tsx": "components-videopage",
+    "components/VideoPage/VideoPlayer.tsx": "components-videopage",
+    "components/VideoPage/components/FilmSelectionModal.tsx": "components-videopage",
+    "components/VideoPage/components/GoogleDriveButton.tsx": "components-videopage",
+    "components/VideoPage/components/GrammarSpotlightModal.tsx": "components-videopage",
+    "components/VideoPage/components/LessonPack.logic.ts": "components-videopage",
+    "components/VideoPage/components/LessonStudio.logic.ts": "components-videopage",
+    "components/VideoPage/components/LessonStudioChecks.tsx": "components-videopage",
+    "components/VideoPage/components/LessonStudioModal.tsx": "components-videopage",
+    "components/VideoPage/components/OnboardingGuideBar.tsx": "components-videopage",
+    "components/VideoPage/components/QuickStartVideoPicks.tsx": "components-videopage",
+    "components/VideoPage/components/RecommendedChannels.tsx": "components-videopage",
+    "components/VideoPage/components/ReelGeneratorModal.tsx": "components-videopage",
+    "components/VideoPage/components/StatusNotification.tsx": "components-videopage",
+    "components/VideoPage/components/SubtitleOverlay.tsx": "components-videopage",
+    "components/VideoPage/components/SubtitleSearchModal.tsx": "components-videopage",
+    "components/VideoPage/components/SubtitleSelectionBar.tsx": "components-videopage",
+    "components/VideoPage/components/TranslationOptionsGrid.tsx": "components-videopage",
+    "components/VideoPage/components/VideoControlsOverlay.tsx": "components-videopage",
+    "components/VideoPage/components/VideoGrammarIndexModal.tsx": "components-videopage",
+    "components/VideoPage/components/VideoPlayerModals.tsx": "components-videopage",
+    "components/VideoPage/components/VideoTranslationPopover.tsx": "components-videopage",
+    "components/VideoPage/components/VideoUpload.tsx": "components-videopage",
+    "components/VideoPage/components/VocabularyPreview.tsx": "components-videopage",
+    "components/VideoPage/components/YouTubeUrlInput.tsx": "components-videopage",
+    "components/VideoPage/hooks/useSubtitleSearch.ts": "components-videopage",
+    "components/VideoPage/hooks/useSubtitleTouch.ts": "components-videopage",
+    "components/VideoPage/hooks/useSubtitleTranslation.ts": "components-videopage",
+    "components/VideoPage/hooks/useVideoDimensions.ts": "components-videopage",
+    "components/VideoPage/hooks/useVideoKeyboardShortcuts.ts": "components-videopage",
+    "components/VideoPage/hooks/useVideoModalsState.ts": "components-videopage",
+    "components/VideoPage/hooks/useVideoOnboarding.ts": "components-videopage",
+    "components/VideoPage/hooks/useVideoPlayer.ts": "components-videopage",
+    "components/VideoPage/hooks/useVideoSubtitles.ts": "components-videopage",
+    "components/VideoPage/hooks/useWordTooltip.ts": "components-videopage",
+    "components/VideoPage/types.ts": "components-videopage",
+    "components/VideoPage/utils/subtitleCoverage.ts": "components-videopage",
+    "components/VideoPage/utils/subtitleHighlightUtils.tsx": "components-videopage",
+    "components/VideoPage/utils/subtitlePlaybackModes.ts": "components-videopage",
+    "components/VideoPage/utils/subtitleSearchUtils.ts": "components-videopage",
+    "components/VideoPage/utils/subtitleTranslationUtils.ts": "components-videopage",
+    "components/VideoPage/utils/videoDimensionUtils.ts": "components-videopage",
+    "components/shared/EncounterHistory.tsx": "components-shared",
+    "components/shared/MobileHint.tsx": "components-shared",
+    "components/shared/MobileHint.types.ts": "components-shared",
+    "components/shared/SearchableSelect.tsx": "components-shared",
+    "components/shared/TranslationPopover.tsx": "components-shared",
+    "components/shared/phraseChoice.ts": "components-shared",
+    "components/ui/AnimatedStatValue.tsx": "components-ui",
+    "components/ui/Badge.tsx": "components-ui",
+    "components/ui/CopyButton.tsx": "components-ui",
+    "components/ui/DueForecastChart.tsx": "components-ui",
+    "components/ui/DynamicText.tsx": "components-ui",
+    "components/ui/EmptyState.tsx": "components-ui",
+    "components/ui/ExpandCard.tsx": "components-ui",
+    "components/ui/FileDropZone.tsx": "components-ui",
+    "components/ui/FocusModeToggle.tsx": "components-ui",
+    "components/ui/LoadingToSuccessButton.tsx": "components-ui",
+    "components/ui/PageFlip.tsx": "components-ui",
+    "components/ui/PageHeader.tsx": "components-ui",
+    "components/ui/PaginationDots.tsx": "components-ui",
+    "components/ui/ReadAlongText.tsx": "components-ui",
+    "components/ui/Row.tsx": "components-ui",
+    "components/ui/SegmentedControl.tsx": "components-ui",
+    "components/ui/Skeleton.tsx": "components-ui",
+    "components/ui/StepProgress.tsx": "components-ui",
+    "components/ui/StorageMeter.tsx": "components-ui",
+    "components/ui/StreamingText.tsx": "components-ui",
+    "components/ui/SwipeDeck.tsx": "components-ui",
+    "components/ui/ToggleSwitch.tsx": "components-ui",
+    "components/ui/button.tsx": "components-ui",
+    "components/ui/card.tsx": "components-ui",
+    "components/ui/index.ts": "components-ui",
+    "components/ui/input.tsx": "components-ui",
+    "components/ui/modal.tsx": "components-ui",
+    "constants/constants.ts": "constants",
+    "constants/featureFlags.ts": "constants",
+    "constants/languageConfig.ts": "constants",
+    "constants/limits.ts": "constants",
+    "constants/onboardingPresets.ts": "constants",
+    "constants/roles.ts": "constants",
+    "constants/scoring.ts": "constants",
+    "constants/urls.ts": "constants",
+    "hooks/confirmWordSave.ts": "hooks",
+    "hooks/useAuth.ts": "hooks",
+    "hooks/useDictionary.ts": "hooks",
+    "hooks/usePendingWordAutoSave.ts": "hooks",
+    "hooks/useRecentVideos.ts": "hooks",
+    "hooks/useTTS.ts": "hooks",
+    "hooks/useVideoUpload.ts": "hooks",
+    "index.tsx": "index",
+    "interfaces/request/UpdateUserDto.tsx": "interfaces-request",
+    "interfaces/response/UserDto.tsx": "interfaces-response",
+    "lib/motion.ts": "lib",
+    "lib/utils.ts": "lib",
+    "locales/homeTranslations.ts": "locales",
+    "locales/lessonStudio.ts": "locales",
+    "locales/teacher.ts": "locales",
+    "reportWebVitals.ts": "reportwebvitals",
+    "routes/ProtectedRoute.tsx": "routes",
+    "routes/routes.tsx": "routes",
+    "services/AdminService.ts": "services",
+    "services/AnalyticsService.ts": "services",
+    "services/AuthService.ts": "services",
+    "services/AxiosService.ts": "services",
+    "services/DictionaryService.ts": "services",
+    "services/EnhancedSongSearchService.ts": "services",
+    "services/FreeLyricsService.ts": "services",
+    "services/GoogleDriveService.ts": "services",
+    "services/GroupService.ts": "services",
+    "services/GuestLimitService.ts": "services",
+    "services/LessonService.ts": "services",
+    "services/PersonalWordService.ts": "services",
+    "services/RegionService.ts": "services",
+    "services/SpotifyService.ts": "services",
+    "services/SubtitleService.ts": "services",
+    "services/UserService.ts": "services",
+    "services/YouTubeMusicService.ts": "services",
+    "services/YouTubeService.ts": "services",
+    "services/firstLesson.ts": "services",
+    "services/reviewQueue.ts": "services",
+    "setupTests.ts": "setuptests",
+    "store/AuthContext.tsx": "store",
+    "types/IRes.tsx": "types",
+    "types/background.ts": "types",
+    "types/googleDriveTypes.ts": "types",
+    "types/song.types.ts": "types",
+    "utils/debug.ts": "utils",
+    "utils/englishLexicon.ts": "utils",
+    "utils/englishMorphology.ts": "utils",
+    "utils/grammarDetector.ts": "utils",
+    "utils/languageUtils.ts": "utils",
+    "utils/mkvSubtitleExtractor.ts": "utils",
+    "utils/srsStatusUtils.ts": "utils",
+    "utils/srtParser.ts": "utils",
+    "utils/subtitleCleaner.ts": "utils",
+    "utils/subtitleSentenceStitcher.ts": "utils",
+    "utils/textUtils.tsx": "utils",
+    "utils/videoMimeTypes.ts": "utils",
+    "utils/videoNameUtils.ts": "utils",
+    "utils/videoTimestampUtils.ts": "utils",
+    "utils/youtubeValidation.ts": "utils"
+  },
+  "edges": [
+    {
+      "from": "app",
+      "to": "components",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 7,
+          "to": "components/Header.tsx"
+        },
+        {
+          "file": "App.tsx",
+          "line": 12,
+          "to": "components/LanguageContext.tsx"
+        },
+        {
+          "file": "App.tsx",
+          "line": 15,
+          "to": "components/PremiumLimitModal.tsx"
+        },
+        {
+          "file": "App.tsx",
+          "line": 16,
+          "to": "components/ScrollToTop.tsx"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "components-loadingpage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 13,
+          "to": "components/LoadingPage/LoadingPage.tsx"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 8,
+          "to": "constants/urls.ts"
+        },
+        {
+          "file": "App.tsx",
+          "line": 17,
+          "to": "constants/languageConfig.ts"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "hooks",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 9,
+          "to": "hooks/useAuth.ts"
+        },
+        {
+          "file": "App.tsx",
+          "line": 22,
+          "to": "hooks/usePendingWordAutoSave.ts"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "locales",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 20,
+          "to": "locales/homeTranslations.ts"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "routes",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 6,
+          "to": "routes/routes.tsx"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 10,
+          "to": "services/AxiosService.ts"
+        },
+        {
+          "file": "App.tsx",
+          "line": 21,
+          "to": "services/AnalyticsService.ts"
+        }
+      ]
+    },
+    {
+      "from": "app",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "App.tsx",
+          "line": 11,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "components-languageselector",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/Header.tsx",
+          "line": 11,
+          "to": "components/LanguageSelector/LanguageSelector.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/PremiumLimitModal.tsx",
+          "line": 4,
+          "to": "components/ui/modal.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/Header.tsx",
+          "line": 14,
+          "to": "constants/languageConfig.ts"
+        },
+        {
+          "file": "components/PremiumLimitModal.tsx",
+          "line": 5,
+          "to": "constants/limits.ts"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/Header.tsx",
+          "line": 4,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "components/Header.tsx",
+          "line": 13,
+          "to": "services/RegionService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/Header.tsx",
+          "line": 3,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-admindashboard",
+      "to": "services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/AdminDashboard/AdminDashboard.tsx",
+          "line": 14,
+          "to": "services/AdminService.ts"
+        },
+        {
+          "file": "components/AdminDashboard/UserTable.tsx",
+          "line": 3,
+          "to": "services/AdminService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/BookReaderPage.tsx",
+          "line": 4,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "components-homepage",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/BookReaderPage.tsx",
+          "line": 5,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        },
+        {
+          "file": "components/BooksPage/BooksCatalogPage.tsx",
+          "line": 4,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "components-shared",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/components/BookContent.tsx",
+          "line": 15,
+          "to": "components/shared/TranslationPopover.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "components-ui",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/BookReaderPage.tsx",
+          "line": 12,
+          "to": "components/ui/FocusModeToggle.tsx"
+        },
+        {
+          "file": "components/BooksPage/BooksCatalogPage.tsx",
+          "line": 12,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/BooksPage/components/BookContent.tsx",
+          "line": 18,
+          "to": "components/ui/PageFlip.tsx"
+        },
+        {
+          "file": "components/BooksPage/components/BookContinueDesk.tsx",
+          "line": 6,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/BooksPage/components/BookFolioCard.tsx",
+          "line": 6,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "components-videopage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/components/BookContent.tsx",
+          "line": 17,
+          "to": "components/VideoPage/types.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/components/BookContent.tsx",
+          "line": 14,
+          "to": "hooks/useDictionary.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "services",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/components/BookContent.tsx",
+          "line": 13,
+          "to": "services/SubtitleService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-bookspage",
+      "to": "utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/BooksPage/components/BookContent.tsx",
+          "line": 16,
+          "to": "utils/srsStatusUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dashboardpage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DashboardPage/DashboardPage.tsx",
+          "line": 6,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dashboardpage",
+      "to": "components-learningpage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DashboardPage/components/QuickRecall.tsx",
+          "line": 5,
+          "to": "components/LearningPage/utils/guestMiniSession.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dashboardpage",
+      "to": "components-ui",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/DashboardPage/components/DailyPlan.tsx",
+          "line": 7,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/DashboardPage/components/DashboardTelemetryCards.tsx",
+          "line": 12,
+          "to": "components/ui/DueForecastChart.tsx"
+        },
+        {
+          "file": "components/DashboardPage/components/DashboardTelemetryCards.tsx",
+          "line": 13,
+          "to": "components/ui/StorageMeter.tsx"
+        },
+        {
+          "file": "components/DashboardPage/components/QuickRecall.tsx",
+          "line": 6,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dashboardpage",
+      "to": "hooks",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/DashboardPage/components/DashboardFormatCards.tsx",
+          "line": 16,
+          "to": "hooks/useRecentVideos.ts"
+        },
+        {
+          "file": "components/DashboardPage/dashboardUtils.ts",
+          "line": 3,
+          "to": "hooks/useRecentVideos.ts"
+        },
+        {
+          "file": "components/DashboardPage/useDashboardData.ts",
+          "line": 3,
+          "to": "hooks/useRecentVideos.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dashboardpage",
+      "to": "services",
+      "weight": 4,
+      "kinds": {
+        "eager": 3,
+        "static": 4,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DashboardPage/components/DailyPlan.tsx",
+          "line": 5,
+          "to": "services/GroupService.ts"
+        },
+        {
+          "file": "components/DashboardPage/components/QuickRecall.tsx",
+          "line": 4,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/DashboardPage/dashboardUtils.ts",
+          "line": 1,
+          "to": "services/GroupService.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "components/DashboardPage/useDashboardData.ts",
+          "line": 2,
+          "to": "services/DictionaryService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dashboardpage",
+      "to": "utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DashboardPage/components/DailyPlan.tsx",
+          "line": 6,
+          "to": "utils/videoTimestampUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-designsystempage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DesignSystemPage/DesignSystemPage.tsx",
+          "line": 3,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-designsystempage",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DesignSystemPage/DesignSystemPage.tsx",
+          "line": 4,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionaryitemspage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryItemsPage/DictionaryItemsPage.tsx",
+          "line": 11,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionaryitemspage",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryItemsPage/DictionaryItemsPage.tsx",
+          "line": 9,
+          "to": "hooks/useTTS.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionaryitemspage",
+      "to": "services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryItemsPage/DictionaryItemsPage.tsx",
+          "line": 10,
+          "to": "services/YouTubeService.ts"
+        },
+        {
+          "file": "components/DictionaryItemsPage/useDictionaryItemsSession.ts",
+          "line": 2,
+          "to": "services/DictionaryService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionaryitemspage",
+      "to": "utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryItemsPage/DictionaryTermsList.tsx",
+          "line": 6,
+          "to": "utils/videoTimestampUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionarypage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 31,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionarypage",
+      "to": "components-ui",
+      "weight": 12,
+      "kinds": {
+        "eager": 12,
+        "static": 12
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 25,
+          "to": "components/ui/Skeleton.tsx"
+        },
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 26,
+          "to": "components/ui/input.tsx"
+        },
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 27,
+          "to": "components/ui/SegmentedControl.tsx"
+        },
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 28,
+          "to": "components/ui/LoadingToSuccessButton.tsx"
+        },
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 29,
+          "to": "components/ui/AnimatedStatValue.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionarypage",
+      "to": "services",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryPage/components/DictionaryImportModal.tsx",
+          "line": 6,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/DictionaryPage/components/DictionaryResourceCard.tsx",
+          "line": 4,
+          "to": "services/YouTubeService.ts"
+        },
+        {
+          "file": "components/DictionaryPage/hooks/useDictionaryData.ts",
+          "line": 2,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/DictionaryPage/hooks/useDictionaryData.ts",
+          "line": 3,
+          "to": "services/AuthService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-dictionarypage",
+      "to": "utils",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/DictionaryPage/DictionaryPage.tsx",
+          "line": 32,
+          "to": "utils/textUtils.tsx"
+        },
+        {
+          "file": "components/DictionaryPage/components/DictionaryWordCard.tsx",
+          "line": 6,
+          "to": "utils/videoTimestampUtils.ts"
+        },
+        {
+          "file": "components/DictionaryPage/hooks/useDictionaryData.ts",
+          "line": 4,
+          "to": "utils/debug.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-groupspage",
+      "to": "components-homepage",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 36,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupsPage.tsx",
+          "line": 13,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-groupspage",
+      "to": "components-profilepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 58,
+          "to": "components/ProfilePage/avatarUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-groupspage",
+      "to": "components-ui",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/GroupsPage/GroupBoardPanel.tsx",
+          "line": 16,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 37,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupsPage.tsx",
+          "line": 14,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-groupspage",
+      "to": "locales",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 1,
+          "to": "locales/lessonStudio.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupsPage.tsx",
+          "line": 1,
+          "to": "locales/teacher.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-groupspage",
+      "to": "services",
+      "weight": 7,
+      "kinds": {
+        "eager": 6,
+        "static": 7,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "components/GroupsPage/GroupBoardPanel.tsx",
+          "line": 9,
+          "to": "services/GroupService.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 23,
+          "to": "services/GroupService.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 33,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 34,
+          "to": "services/LessonService.ts"
+        },
+        {
+          "file": "components/GroupsPage/GroupDetailPage.tsx",
+          "line": 35,
+          "to": "services/YouTubeService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-homepage",
+      "to": "components-learningpage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/HomePage/useLessonSelection.ts",
+          "line": 3,
+          "to": "components/LearningPage/utils/guestMiniSession.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-homepage",
+      "to": "components-seo",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/HomePage/HomePage.tsx",
+          "line": 12,
+          "to": "components/SEO/SEO.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-homepage",
+      "to": "components-ui",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/HomePage/DemoLink.tsx",
+          "line": 5,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/HomePage/FirstLesson.tsx",
+          "line": 5,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-homepage",
+      "to": "constants",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/HomePage/HomePricingSection.tsx",
+          "line": 5,
+          "to": "constants/featureFlags.ts"
+        },
+        {
+          "file": "components/HomePage/HomePromoSection.tsx",
+          "line": 5,
+          "to": "constants/featureFlags.ts"
+        },
+        {
+          "file": "components/HomePage/homePageData.tsx",
+          "line": 3,
+          "to": "constants/featureFlags.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-homepage",
+      "to": "services",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "components/HomePage/FirstLesson.tsx",
+          "line": 7,
+          "to": "services/GuestLimitService.ts"
+        },
+        {
+          "file": "components/HomePage/FirstLesson.tsx",
+          "line": 8,
+          "to": "services/AnalyticsService.ts"
+        },
+        {
+          "file": "components/HomePage/HomePage.tsx",
+          "line": 18,
+          "to": "services/AnalyticsService.ts"
+        },
+        {
+          "file": "components/HomePage/HomePage.tsx",
+          "line": 19,
+          "to": "services/firstLesson.ts"
+        },
+        {
+          "file": "components/HomePage/useLessonSelection.ts",
+          "line": 2,
+          "to": "services/SubtitleService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-homepage",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/HomePage/HomePage.tsx",
+          "line": 17,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-languageselector",
+      "to": "constants",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LanguageSelector/LanguageSelector.tsx",
+          "line": 4,
+          "to": "constants/languageConfig.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-languageselector",
+      "to": "utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LanguageSelector/LanguageSelector.tsx",
+          "line": 5,
+          "to": "utils/languageUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "components",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/ActivePractice.tsx",
+          "line": 6,
+          "to": "components/LanguageContext.tsx"
+        },
+        {
+          "file": "components/LearningPage/Flashcards.tsx",
+          "line": 16,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/LearningPage.tsx",
+          "line": 5,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "components-ui",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/Flashcard.tsx",
+          "line": 5,
+          "to": "components/ui/ExpandCard.tsx"
+        },
+        {
+          "file": "components/LearningPage/Flashcards.tsx",
+          "line": 21,
+          "to": "components/ui/SwipeDeck.tsx"
+        },
+        {
+          "file": "components/LearningPage/Flashcards.tsx",
+          "line": 22,
+          "to": "components/ui/SegmentedControl.tsx"
+        },
+        {
+          "file": "components/LearningPage/components/SceneReplay.tsx",
+          "line": 5,
+          "to": "components/ui/button.tsx"
+        },
+        {
+          "file": "components/LearningPage/components/SceneReplay.tsx",
+          "line": 6,
+          "to": "components/ui/modal.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "constants",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/Flashcards.tsx",
+          "line": 26,
+          "to": "constants/featureFlags.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "hooks",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/ActivePractice.tsx",
+          "line": 7,
+          "to": "hooks/useTTS.ts"
+        },
+        {
+          "file": "components/LearningPage/Flashcards.tsx",
+          "line": 17,
+          "to": "hooks/useTTS.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "services",
+      "weight": 12,
+      "kinds": {
+        "eager": 12,
+        "static": 12
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/ActivePractice.tsx",
+          "line": 5,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/LearningPage/Flashcards.tsx",
+          "line": 15,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/LearningPage/LearningPage.tsx",
+          "line": 7,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "components/LearningPage/components/GuestMiniSession.tsx",
+          "line": 5,
+          "to": "services/GuestLimitService.ts"
+        },
+        {
+          "file": "components/LearningPage/components/SentencePairWorkspace.tsx",
+          "line": 15,
+          "to": "services/DictionaryService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/LearningPage.tsx",
+          "line": 6,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-learningpage",
+      "to": "utils",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LearningPage/components/SceneReplay.tsx",
+          "line": 7,
+          "to": "utils/videoTimestampUtils.ts"
+        },
+        {
+          "file": "components/LearningPage/utils/sceneReplay.ts",
+          "line": 1,
+          "to": "utils/videoTimestampUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 5,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "components-homepage",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/LessonLibraryPage.tsx",
+          "line": 19,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        },
+        {
+          "file": "components/LessonPage/StudentLessonPage.tsx",
+          "line": 35,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "components-ui",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/HomeworkPractice.tsx",
+          "line": 6,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonLibraryPage.tsx",
+          "line": 20,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 15,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/LessonPage/MistakePractice.tsx",
+          "line": 4,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/LessonPage/QuestionEditor.tsx",
+          "line": 4,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "components-videopage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/LessonLibraryPage.tsx",
+          "line": 40,
+          "to": "components/VideoPage/components/LessonStudioChecks.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "constants",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 13,
+          "to": "constants/featureFlags.ts"
+        },
+        {
+          "file": "components/LessonPage/StudentLessonPage.tsx",
+          "line": 4,
+          "to": "constants/constants.ts"
+        },
+        {
+          "file": "components/LessonPage/homeworkDraft.logic.ts",
+          "line": 1,
+          "to": "constants/constants.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "locales",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/HomeworkPractice.tsx",
+          "line": 5,
+          "to": "locales/lessonStudio.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonLibraryPage.tsx",
+          "line": 39,
+          "to": "locales/lessonStudio.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonLibraryPage.tsx",
+          "line": 44,
+          "to": "locales/teacher.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 14,
+          "to": "locales/lessonStudio.ts"
+        },
+        {
+          "file": "components/LessonPage/MistakePractice.tsx",
+          "line": 3,
+          "to": "locales/lessonStudio.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "services",
+      "weight": 20,
+      "kinds": {
+        "eager": 13,
+        "static": 20,
+        "typeOnly": 7
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/HomeworkPractice.tsx",
+          "line": 4,
+          "to": "services/LessonService.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "components/LessonPage/LessonLibraryPage.tsx",
+          "line": 14,
+          "to": "services/LessonService.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 7,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 8,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 9,
+          "to": "services/SubtitleService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "store",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 6,
+          "to": "store/AuthContext.tsx"
+        },
+        {
+          "file": "components/LessonPage/StudentLessonPage.tsx",
+          "line": 34,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-lessonpage",
+      "to": "utils",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LessonPage/LessonVocabulary.tsx",
+          "line": 12,
+          "to": "utils/videoTimestampUtils.ts"
+        },
+        {
+          "file": "components/LessonPage/StudentLessonPage.tsx",
+          "line": 1,
+          "to": "utils/videoTimestampUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-loadingpage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LoadingPage/LoadingPage.tsx",
+          "line": 2,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-loginpage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 22,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-loginpage",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 17,
+          "to": "components/ui/StepProgress.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-loginpage",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 6,
+          "to": "constants/urls.ts"
+        },
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 21,
+          "to": "constants/constants.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-loginpage",
+      "to": "services",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 5,
+          "to": "services/AxiosService.ts"
+        },
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 11,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 12,
+          "to": "services/AnalyticsService.ts"
+        },
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 13,
+          "to": "services/GuestLimitService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-loginpage",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 14,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-loginpage",
+      "to": "utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/LoginPage/LoginPage.tsx",
+          "line": 7,
+          "to": "utils/debug.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-notfoundpage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/NotFoundPage/NotFoundPage.tsx",
+          "line": 4,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-notfoundpage",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/NotFoundPage/NotFoundPage.tsx",
+          "line": 5,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 20,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 30,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "components-languageselector",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 32,
+          "to": "components/LanguageSelector/LanguageSelector.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "components-subscribe",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 31,
+          "to": "components/Subscribe/hooks/usePromo.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "components-ui",
+      "weight": 3,
+      "kinds": {
+        "eager": 2,
+        "static": 3,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/EditProfileModal.tsx",
+          "line": 5,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 33,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 49,
+          "to": "components/ui/LoadingToSuccessButton.tsx",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 28,
+          "to": "constants/limits.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 29,
+          "to": "constants/languageConfig.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "interfaces-request",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/EditProfileModal.tsx",
+          "line": 4,
+          "to": "interfaces/request/UpdateUserDto.tsx"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 27,
+          "to": "interfaces/request/UpdateUserDto.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "interfaces-response",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/EditProfileModal.tsx",
+          "line": 3,
+          "to": "interfaces/response/UserDto.tsx"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 26,
+          "to": "interfaces/response/UserDto.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "services",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 21,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 22,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 23,
+          "to": "services/GroupService.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 24,
+          "to": "services/UserService.ts"
+        },
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 25,
+          "to": "services/RegionService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-profilepage",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ProfilePage/ProfilePage.tsx",
+          "line": 19,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-shared",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/shared/TranslationPopover.tsx",
+          "line": 13,
+          "to": "components/ui/StreamingText.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-shared",
+      "to": "components-videopage",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/shared/TranslationPopover.tsx",
+          "line": 8,
+          "to": "components/VideoPage/types.ts"
+        },
+        {
+          "file": "components/shared/TranslationPopover.tsx",
+          "line": 9,
+          "to": "components/VideoPage/components/TranslationOptionsGrid.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-shared",
+      "to": "services",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/shared/EncounterHistory.tsx",
+          "line": 4,
+          "to": "services/DictionaryService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-shared",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/shared/EncounterHistory.tsx",
+          "line": 3,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 7,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 12,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "components-shared",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 15,
+          "to": "components/shared/TranslationPopover.tsx"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 16,
+          "to": "components/shared/MobileHint.tsx"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 17,
+          "to": "components/shared/MobileHint.types.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "components-ui",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchBar.tsx",
+          "line": 4,
+          "to": "components/ui/button.tsx"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 14,
+          "to": "components/ui/modal.tsx"
+        },
+        {
+          "file": "components/SongsPage/SongSearchResults.tsx",
+          "line": 4,
+          "to": "components/ui/card.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "components-videopage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 3,
+          "to": "components/VideoPage/components/StatusNotification.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 18,
+          "to": "hooks/useDictionary.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "services",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 5,
+          "to": "services/SpotifyService.ts"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 6,
+          "to": "services/SubtitleService.ts"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 22,
+          "to": "services/EnhancedSongSearchService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "types",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 23,
+          "to": "types/song.types.ts"
+        },
+        {
+          "file": "components/SongsPage/SongSearchResults.tsx",
+          "line": 5,
+          "to": "types/song.types.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-songspage",
+      "to": "utils",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 9,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 25,
+          "to": "utils/englishMorphology.ts"
+        },
+        {
+          "file": "components/SongsPage/SongSearchPlayer.tsx",
+          "line": 26,
+          "to": "utils/englishLexicon.ts"
+        },
+        {
+          "file": "components/SongsPage/SongSearchResults.tsx",
+          "line": 8,
+          "to": "utils/debug.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subscribe",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/Subscribe/SubscribePage.tsx",
+          "line": 7,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subscribe",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/Subscribe/components/PromoSection.tsx",
+          "line": 5,
+          "to": "components/ui/LoadingToSuccessButton.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-subscribe",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/Subscribe/SubscribePage.tsx",
+          "line": 10,
+          "to": "constants/featureFlags.ts"
+        },
+        {
+          "file": "components/Subscribe/hooks/usePromo.ts",
+          "line": 4,
+          "to": "constants/urls.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subscribe",
+      "to": "services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/Subscribe/SubscribePage.tsx",
+          "line": 9,
+          "to": "services/UserService.ts"
+        },
+        {
+          "file": "components/Subscribe/hooks/usePromo.ts",
+          "line": 3,
+          "to": "services/AxiosService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subscribe",
+      "to": "store",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/Subscribe/SubscribePage.tsx",
+          "line": 8,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitlespage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitlesPage/SubtitlesPage.tsx",
+          "line": 8,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitlespage",
+      "to": "services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitlesPage/SubtitlesPage.tsx",
+          "line": 3,
+          "to": "services/SubtitleService.ts"
+        },
+        {
+          "file": "components/SubtitlesPage/SubtitlesPage.tsx",
+          "line": 4,
+          "to": "services/AuthService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 10,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 11,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "components-shared",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 16,
+          "to": "components/shared/TranslationPopover.tsx"
+        },
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 21,
+          "to": "components/shared/MobileHint.tsx"
+        },
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 22,
+          "to": "components/shared/MobileHint.types.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 17,
+          "to": "components/ui/modal.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 23,
+          "to": "hooks/useDictionary.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "services",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 4,
+          "to": "services/SubtitleService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-subtitleviewer",
+      "to": "utils",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 5,
+          "to": "utils/subtitleCleaner.ts"
+        },
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 6,
+          "to": "utils/englishMorphology.ts"
+        },
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 7,
+          "to": "utils/englishLexicon.ts"
+        },
+        {
+          "file": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "line": 20,
+          "to": "utils/debug.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-telegrambotpage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TelegramBotPage/TelegramBotPage.tsx",
+          "line": 8,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-telegrambotpage",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TelegramBotPage/TelegramBotPage.tsx",
+          "line": 7,
+          "to": "components/ui/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-telegrambotpage",
+      "to": "interfaces-response",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TelegramBotPage/TelegramBotPage.tsx",
+          "line": 2,
+          "to": "interfaces/response/UserDto.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-telegrambotpage",
+      "to": "services",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TelegramBotPage/TelegramBotPage.tsx",
+          "line": 3,
+          "to": "services/UserService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 9,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 17,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "components-shared",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 11,
+          "to": "components/shared/MobileHint.tsx"
+        },
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 12,
+          "to": "components/shared/MobileHint.types.ts"
+        },
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 16,
+          "to": "components/shared/TranslationPopover.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 15,
+          "to": "components/ui/modal.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "components-videopage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 2,
+          "to": "components/VideoPage/components/StatusNotification.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 13,
+          "to": "hooks/useDictionary.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "services",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 3,
+          "to": "services/SubtitleService.ts"
+        },
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 6,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 7,
+          "to": "services/AuthService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-textpastehighlighter",
+      "to": "utils",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 18,
+          "to": "utils/englishMorphology.ts"
+        },
+        {
+          "file": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "line": 19,
+          "to": "utils/englishLexicon.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-ui",
+      "to": "lib",
+      "weight": 17,
+      "kinds": {
+        "eager": 17,
+        "static": 17
+      },
+      "evidence": [
+        {
+          "file": "components/ui/Badge.tsx",
+          "line": 4,
+          "to": "lib/utils.ts"
+        },
+        {
+          "file": "components/ui/CopyButton.tsx",
+          "line": 4,
+          "to": "lib/utils.ts"
+        },
+        {
+          "file": "components/ui/DynamicText.tsx",
+          "line": 21,
+          "to": "lib/utils.ts"
+        },
+        {
+          "file": "components/ui/FileDropZone.tsx",
+          "line": 4,
+          "to": "lib/utils.ts"
+        },
+        {
+          "file": "components/ui/FocusModeToggle.tsx",
+          "line": 4,
+          "to": "lib/utils.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "components",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 31,
+          "to": "components/LanguageContext.tsx"
+        },
+        {
+          "file": "components/VideoPage/components/GrammarSpotlightModal.tsx",
+          "line": 5,
+          "to": "components/LanguageContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "components-errorboundary",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 17,
+          "to": "components/ErrorBoundary/ErrorBoundary.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 30,
+          "to": "components/HomePage/pixzen/usePixzenTheme.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "components-lessonpage",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/components/LessonPack.logic.ts",
+          "line": 1,
+          "to": "components/LessonPage/grammar.logic.ts"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioChecks.tsx",
+          "line": 5,
+          "to": "components/LessonPage/QuestionEditor.tsx"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioModal.tsx",
+          "line": 7,
+          "to": "components/LessonPage/QuestionEditor.tsx"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioModal.tsx",
+          "line": 9,
+          "to": "components/LessonPage/listening.logic.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "components-shared",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 38,
+          "to": "components/shared/MobileHint.tsx"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 40,
+          "to": "components/shared/MobileHint.types.ts"
+        },
+        {
+          "file": "components/VideoPage/components/SubtitleSelectionBar.tsx",
+          "line": 4,
+          "to": "components/shared/SearchableSelect.tsx"
+        },
+        {
+          "file": "components/VideoPage/components/VideoTranslationPopover.tsx",
+          "line": 3,
+          "to": "components/shared/TranslationPopover.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "components-ui",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 39,
+          "to": "components/ui/modal.tsx"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioChecks.tsx",
+          "line": 4,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioModal.tsx",
+          "line": 6,
+          "to": "components/ui/index.ts"
+        },
+        {
+          "file": "components/VideoPage/components/VideoControlsOverlay.tsx",
+          "line": 15,
+          "to": "components/ui/ToggleSwitch.tsx"
+        },
+        {
+          "file": "components/VideoPage/components/VocabularyPreview.tsx",
+          "line": 4,
+          "to": "components/ui/button.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 29,
+          "to": "constants/onboardingPresets.ts"
+        },
+        {
+          "file": "components/VideoPage/hooks/useVideoOnboarding.ts",
+          "line": 3,
+          "to": "constants/onboardingPresets.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "hooks",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 9,
+          "to": "hooks/useVideoUpload.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 28,
+          "to": "hooks/useRecentVideos.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 41,
+          "to": "hooks/useDictionary.ts"
+        },
+        {
+          "file": "components/VideoPage/hooks/useSubtitleTranslation.ts",
+          "line": 5,
+          "to": "hooks/confirmWordSave.ts"
+        },
+        {
+          "file": "components/VideoPage/hooks/useSubtitleTranslation.ts",
+          "line": 7,
+          "to": "hooks/useDictionary.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "locales",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/components/LessonStudioChecks.tsx",
+          "line": 2,
+          "to": "locales/lessonStudio.ts"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioModal.tsx",
+          "line": 4,
+          "to": "locales/lessonStudio.ts"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudioModal.tsx",
+          "line": 5,
+          "to": "locales/teacher.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "services",
+      "weight": 23,
+      "kinds": {
+        "eager": 22,
+        "static": 23,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 3,
+          "to": "services/SubtitleService.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 4,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 6,
+          "to": "services/AnalyticsService.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 3,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 4,
+          "to": "services/GroupService.ts"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "store",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 5,
+          "to": "store/AuthContext.tsx"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 32,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "components-videopage",
+      "to": "utils",
+      "weight": 31,
+      "kinds": {
+        "eager": 31,
+        "export": 1,
+        "static": 30
+      },
+      "evidence": [
+        {
+          "file": "components/VideoPage/VideoPage.tsx",
+          "line": 19,
+          "to": "utils/textUtils.tsx"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 20,
+          "to": "utils/englishLexicon.ts"
+        },
+        {
+          "file": "components/VideoPage/VideoPlayer.tsx",
+          "line": 42,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "components/VideoPage/components/GrammarSpotlightModal.tsx",
+          "line": 3,
+          "to": "utils/grammarDetector.ts"
+        },
+        {
+          "file": "components/VideoPage/components/LessonStudio.logic.ts",
+          "line": 22,
+          "to": "utils/videoTimestampUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "components-videopage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "hooks/useVideoUpload.ts",
+          "line": 9,
+          "to": "components/VideoPage/components/QuickStartVideoPicks.tsx"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "hooks/useAuth.ts",
+          "line": 6,
+          "to": "constants/constants.ts"
+        },
+        {
+          "file": "hooks/useRecentVideos.ts",
+          "line": 2,
+          "to": "constants/onboardingPresets.ts"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "services",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "hooks/useAuth.ts",
+          "line": 4,
+          "to": "services/AuthService.ts"
+        },
+        {
+          "file": "hooks/useAuth.ts",
+          "line": 5,
+          "to": "services/AnalyticsService.ts"
+        },
+        {
+          "file": "hooks/useAuth.ts",
+          "line": 7,
+          "to": "services/AxiosService.ts"
+        },
+        {
+          "file": "hooks/useDictionary.ts",
+          "line": 2,
+          "to": "services/DictionaryService.ts"
+        },
+        {
+          "file": "hooks/useDictionary.ts",
+          "line": 3,
+          "to": "services/PersonalWordService.ts"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "types",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "hooks/useAuth.ts",
+          "line": 8,
+          "to": "types/background.ts"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "utils",
+      "weight": 6,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 5,
+        "lazy": 1,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "hooks/usePendingWordAutoSave.ts",
+          "line": 2,
+          "to": "utils/videoTimestampUtils.ts"
+        },
+        {
+          "file": "hooks/usePendingWordAutoSave.ts",
+          "line": 8,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "hooks/useVideoUpload.ts",
+          "line": 2,
+          "to": "utils/youtubeValidation.ts"
+        },
+        {
+          "file": "hooks/useVideoUpload.ts",
+          "line": 5,
+          "to": "utils/videoMimeTypes.ts"
+        },
+        {
+          "file": "hooks/useVideoUpload.ts",
+          "line": 7,
+          "to": "utils/debug.ts"
+        }
+      ]
+    },
+    {
+      "from": "index",
+      "to": "app",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "index.tsx",
+          "line": 4,
+          "to": "App.tsx"
+        }
+      ]
+    },
+    {
+      "from": "index",
+      "to": "reportwebvitals",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "index.tsx",
+          "line": 5,
+          "to": "reportWebVitals.ts"
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-admindashboard",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 25,
+          "to": "components/AdminDashboard/AdminDashboard.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-bookspage",
+      "weight": 2,
+      "kinds": {
+        "dynamic": 2,
+        "eager": 0,
+        "lazy": 2
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 27,
+          "to": "components/BooksPage/BooksCatalogPage.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "routes/routes.tsx",
+          "line": 28,
+          "to": "components/BooksPage/BookReaderPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-dashboardpage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 15,
+          "to": "components/DashboardPage/DashboardPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-designsystempage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 29,
+          "to": "components/DesignSystemPage/DesignSystemPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-dictionaryitemspage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 18,
+          "to": "components/DictionaryItemsPage/DictionaryItemsPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-dictionarypage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 12,
+          "to": "components/DictionaryPage/DictionaryPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-groupspage",
+      "weight": 2,
+      "kinds": {
+        "dynamic": 2,
+        "eager": 0,
+        "lazy": 2
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 31,
+          "to": "components/GroupsPage/GroupsPage.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "routes/routes.tsx",
+          "line": 32,
+          "to": "components/GroupsPage/GroupDetailPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-homepage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 7,
+          "to": "components/HomePage/HomePage.tsx"
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-learningpage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 22,
+          "to": "components/LearningPage/LearningPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-lessonpage",
+      "weight": 2,
+      "kinds": {
+        "dynamic": 2,
+        "eager": 0,
+        "lazy": 2
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 26,
+          "to": "components/LessonPage/StudentLessonPage.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "routes/routes.tsx",
+          "line": 33,
+          "to": "components/LessonPage/LessonLibraryPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-loadingpage",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 8,
+          "to": "components/LoadingPage/LoadingPage.tsx"
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-loginpage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 14,
+          "to": "components/LoginPage/LoginPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-notfoundpage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 17,
+          "to": "components/NotFoundPage/NotFoundPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-profilepage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 30,
+          "to": "components/ProfilePage/ProfilePage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-seo",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 9,
+          "to": "components/SEO/RouteSEO.tsx"
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-songspage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 21,
+          "to": "components/SongsPage/SongSearchPlayer.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-subscribe",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 19,
+          "to": "components/Subscribe/SubscribePage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-subtitlespage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 13,
+          "to": "components/SubtitlesPage/SubtitlesPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-subtitleviewer",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 11,
+          "to": "components/SubtitleViewer/SubtitleViewer.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-telegrambotpage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 20,
+          "to": "components/TelegramBotPage/TelegramBotPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-textpastehighlighter",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 23,
+          "to": "components/TextPasteHighlighter/TextPasteHighlighter.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-tiktokpage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 24,
+          "to": "components/TiktokPage/TiktokPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "components-videopage",
+      "weight": 1,
+      "kinds": {
+        "dynamic": 1,
+        "eager": 0,
+        "lazy": 1
+      },
+      "evidence": [
+        {
+          "file": "routes/routes.tsx",
+          "line": 16,
+          "to": "components/VideoPage/VideoPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "constants",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "routes/ProtectedRoute.tsx",
+          "line": 4,
+          "to": "constants/roles.ts"
+        },
+        {
+          "file": "routes/routes.tsx",
+          "line": 4,
+          "to": "constants/urls.ts"
+        },
+        {
+          "file": "routes/routes.tsx",
+          "line": 6,
+          "to": "constants/roles.ts"
+        }
+      ]
+    },
+    {
+      "from": "routes",
+      "to": "store",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "routes/ProtectedRoute.tsx",
+          "line": 3,
+          "to": "store/AuthContext.tsx"
+        },
+        {
+          "file": "routes/routes.tsx",
+          "line": 3,
+          "to": "store/AuthContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "services",
+      "to": "constants",
+      "weight": 15,
+      "kinds": {
+        "eager": 15,
+        "static": 15
+      },
+      "evidence": [
+        {
+          "file": "services/AdminService.ts",
+          "line": 2,
+          "to": "constants/urls.ts"
+        },
+        {
+          "file": "services/AnalyticsService.ts",
+          "line": 3,
+          "to": "constants/urls.ts"
+        },
+        {
+          "file": "services/AuthService.ts",
+          "line": 2,
+          "to": "constants/urls.ts"
+        },
+        {
+          "file": "services/AuthService.ts",
+          "line": 3,
+          "to": "constants/constants.ts"
+        },
+        {
+          "file": "services/AxiosService.ts",
+          "line": 3,
+          "to": "constants/urls.ts"
+        }
+      ]
+    },
+    {
+      "from": "services",
+      "to": "interfaces-request",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "services/UserService.ts",
+          "line": 6,
+          "to": "interfaces/request/UpdateUserDto.tsx"
+        }
+      ]
+    },
+    {
+      "from": "services",
+      "to": "interfaces-response",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "services/UserService.ts",
+          "line": 2,
+          "to": "interfaces/response/UserDto.tsx"
+        }
+      ]
+    },
+    {
+      "from": "services",
+      "to": "types",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "services/GoogleDriveService.ts",
+          "line": 1,
+          "to": "types/googleDriveTypes.ts"
+        },
+        {
+          "file": "services/UserService.ts",
+          "line": 3,
+          "to": "types/IRes.tsx"
+        }
+      ]
+    },
+    {
+      "from": "services",
+      "to": "utils",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "services/AnalyticsService.ts",
+          "line": 4,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "services/AxiosService.ts",
+          "line": 5,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "services/EnhancedSongSearchService.ts",
+          "line": 5,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "services/FreeLyricsService.ts",
+          "line": 3,
+          "to": "utils/debug.ts"
+        },
+        {
+          "file": "services/GuestLimitService.ts",
+          "line": 1,
+          "to": "utils/videoTimestampUtils.ts"
+        }
+      ]
+    },
+    {
+      "from": "utils",
+      "to": "constants",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "utils/languageUtils.ts",
+          "line": 1,
+          "to": "constants/languageConfig.ts"
+        },
+        {
+          "file": "utils/videoNameUtils.ts",
+          "line": 1,
+          "to": "constants/scoring.ts"
+        }
+      ]
+    },
+    {
+      "from": "utils",
+      "to": "services",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "utils/mkvSubtitleExtractor.ts",
+          "line": 1,
+          "to": "services/SubtitleService.ts"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 805,
+    "outside": 0,
+    "unknown": 149,
+    "opaque": 0
+  }
+}

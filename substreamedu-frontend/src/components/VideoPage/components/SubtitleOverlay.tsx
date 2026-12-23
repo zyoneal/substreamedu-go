@@ -1,3 +1,4 @@
+import { useSubtitleTouch } from '../hooks/useSubtitleTouch';
 import React, { useState, useRef, useEffect } from 'react';
 import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import { DetectedGrammarPoint } from '../../../utils/grammarDetector';
@@ -21,6 +22,7 @@ export interface SubtitleOverlayProps {
     isLoadingTranslation: boolean;
     containerRef?: React.Ref<HTMLDivElement>;
     onTextSelection: () => void;
+    onTouchSelection?: (text: string, range: Range) => void;
     onExploreGrammar: (point: DetectedGrammarPoint, sentence: string) => void;
     onPauseVideo: () => void;
     onPlayVideo: () => void;
@@ -47,6 +49,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
     isLoadingTranslation,
     containerRef,
     onTextSelection,
+    onTouchSelection,
     onExploreGrammar,
     onPauseVideo,
     onPlayVideo,
@@ -55,6 +58,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
     isOnboardingMode = false,
     hasSelectedText = false,
 }) => {
+    const touch = useSubtitleTouch(onPauseVideo, onTouchSelection);
     const [isTouchRevealed, setIsTouchRevealed] = useState<boolean>(false);
     const touchRevealTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const [showDemoAnimation, setShowDemoAnimation] = useState<boolean>(true);
@@ -119,7 +123,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
 
     const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
         e.stopPropagation();
-        onTextSelection();
+        if (!onTouchSelection) onTextSelection();
         if (blurSubtitles) {
             const selection = window.getSelection();
             if (!selection || selection.toString().trim().length < 2) {
@@ -314,6 +318,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                             </div>
                         )}
                         <p
+                            {...touch}
                             key={currentSubtitle}
                             className={`${styles.currentSubtitle} ${blurSubtitles ? styles.isBlurred : ''} ${isTouchRevealed ? styles.isRevealed : ''}`}
                             onContextMenu={(e) => {
@@ -322,8 +327,8 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     e.preventDefault();
                                 }
                             }}
-                            onMouseEnter={onPauseVideo}
-                            onMouseLeave={handleMouseLeave}
+                            onMouseEnter={isMobile ? undefined : onPauseVideo}
+                            onMouseLeave={isMobile ? undefined : handleMouseLeave}
                             onClick={handleSubtitleClick}
                         >
                             {renderedSubtitle}

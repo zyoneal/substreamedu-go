@@ -7,6 +7,9 @@ import { useIntl } from 'react-intl';
 import styles from '../VideoPage/css/VideoPlayerPopover.module.css';
 import { TranslationData, SelectionPosition, TranslationOption } from '../VideoPage/types';
 import { TranslationOptionsGrid } from '../VideoPage/components/TranslationOptionsGrid';
+import { EncounterHistory } from './EncounterHistory';
+import { phraseChoice } from './phraseChoice';
+import tools from './SelectionTools.module.css';
 import { StreamingText } from '../ui/StreamingText';
 
 export interface TranslationPopoverProps {
@@ -119,6 +122,21 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
 
     const isVisible = Boolean(selectionPosition && isPopoverOpen && (activeTranslation || isLoading));
 
+    const [choice, setChoice] = React.useState<{ word: string; phrase: string; sentence: string } | null>(null);
+    React.useEffect(() => {
+        if (!isPopoverOpen || choice?.sentence !== selectedSentence ||
+            (selectedText !== choice?.word && selectedText !== choice?.phrase)) setChoice(null);
+    }, [choice, isPopoverOpen, selectedSentence, selectedText]);
+
+    const suggested = selectedText && selectedSentence && onChunkClick && !isLoading
+        ? phraseChoice(selectedText, selectedSentence, [
+            ...(activeRecommendedSelections || []), ...(activeChunks || []),
+            ...(translationData?.minimalUnit ? [translationData.minimalUnit] : []),
+        ]) : null;
+    const pair = suggested && selectedText && selectedSentence
+        ? { word: selectedText, phrase: suggested, sentence: selectedSentence }
+        : choice?.sentence === selectedSentence && choice?.phrase === selectedText ? choice : null;
+
     if (typeof document === 'undefined') {
         return null;
     }
@@ -140,7 +158,12 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
         }
     };
 
+    // A rejected single-word match must not reappear as an unchecked provider hint.
+    const showRelated = !pair && !isLoading && !isSaving && /\s/.test(selectedText?.trim() || '');
     const hasReachedLimit = activeTranslation && activeTranslation.includes('You have reached your free limit of 100 translations');
+    const saveTitle = isSaving
+        ? intl.formatMessage({ id: 'selection.saving', defaultMessage: 'Saving…' })
+        : intl.formatMessage({ id: 'selection.dictionary', defaultMessage: 'Save to your dictionary' });
     const isErrorTranslation = activeTranslation?.includes('could not translate') || activeTranslation?.includes('Error fetching translation');
 
     return createPortal(
@@ -193,17 +216,29 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                 >
                     <div className={styles.popoverArrow}></div>
                     <div className={styles.popoverContent}>
-                <div className={styles.selectedTextRow}>
-                    <h3 className={styles.selectedText}>{selectedText}</h3>
-                    {cleanTranscription && (
-                        <span className={styles.transcription}>[{cleanTranscription}]</span>
-                    )}
-                </div>
-
+                {pair && onChunkClick && !hasReachedLimit && (
+                    <div className={tools.choices} role="group"
+                        aria-label={intl.formatMessage({ id: 'selection.translate', defaultMessage: 'Translate' })}>
+                        {[pair.word, pair.phrase].map(term => (
+                            <button key={term} type="button" aria-pressed={term === selectedText}
+                                disabled={isSaving || isLoading} onClick={() => {
+                                    if (term === selectedText) return;
+                                    setChoice(pair);
+                                    onChunkClick(term);
+                                }}>{term}</button>
+                        ))}
+                    </div>
+                )}
+                {(!pair || hasReachedLimit || cleanTranscription) && (
+                    <div className={styles.selectedTextRow}>
+                        {(!pair || hasReachedLimit) && <h3 className={styles.selectedText}>{selectedText}</h3>}
+                        {cleanTranscription && <span className={styles.transcription}>[{cleanTranscription}]</span>}
+                    </div>
+                )}
                 {isLoading && (
                     <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0' }}>
                         <div className={styles.loader}>
-                            <p className={styles['loader-text']}>Loading</p>
+                            <p className={styles['loader-text']}>{intl.formatMessage({ id: 'selection.translating', defaultMessage: 'Loading' })}</p>
                             <div className={styles.load}></div>
                         </div>
                     </div>
@@ -264,12 +299,13 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                     )}
                 </div>
 
+                {selectedText && !isLoading && <EncounterHistory key={selectedText} term={selectedText} />}
                 <TranslationOptionsGrid
                     currentTranslation={activeTranslation}
                     selectedSentence={selectedSentence}
-                    recommendedSelections={activeRecommendedSelections}
+                    recommendedSelections={showRelated ? activeRecommendedSelections : null}
                     translationOptions={activeOptions}
-                    chunks={activeChunks}
+                    chunks={showRelated ? activeChunks?.filter(chunk => chunk !== selectedText) : null}
                     synonyms={activeSynonyms}
                     collocations={activeCollocations}
                     examples={activeExamples}
@@ -281,15 +317,15 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
 
                 <div className={styles.popoverActions}>
                     <div className={styles.actionButtons}>
-                        {showSubmitButton && !hasReachedLimit && onSaveToDict && (
+                        {showSubmitButton && !isLoading && !isErrorTranslation && !hasReachedLimit && onSaveToDict && (
                             <button
                                 type="button"
                                 onClick={onSaveToDict}
                                 className={`${styles.saveButton} ${isOnboarding ? styles.saveButtonOnboarding : ''}`}
                                 disabled={isSaving}
-                                title={isSaving ? "Saving..." : (isOnboarding ? "Save to your dictionary" : "Add to dictionary")}
+                                title={saveTitle}
                             >
-                                <span>{isSaving ? "SAVING..." : (isOnboarding ? "Save to your dictionary" : "SAVE")}</span>
+                                <span>{isSaving || isOnboarding ? saveTitle : intl.formatMessage({ id: 'selection.save', defaultMessage: 'SAVE' })}</span>
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
                                     <polyline points="17 21 17 13 7 13 7 21"></polyline>
@@ -333,7 +369,7 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                             type="button"
                             className={styles.closeButton}
                             onClick={onClose}
-                            aria-label="Close translation"
+                            aria-label={intl.formatMessage({ id: 'selection.close', defaultMessage: 'Close translation' })}
                         >
                             <X size={20} />
                         </button>

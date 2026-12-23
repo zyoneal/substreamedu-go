@@ -1,0 +1,393 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 6,
+    "error": 0,
+    "warning": 1,
+    "info": 5,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "count": 1,
+      "ids": [
+        "COUP-df09607c187c"
+      ]
+    },
+    {
+      "code": "complexity/function",
+      "severity": "info",
+      "count": 3,
+      "ids": [
+        "COMP-572b55af2d5b",
+        "COMP-0342236ee604",
+        "COMP-db4853aca27f"
+      ]
+    },
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 2,
+      "ids": [
+        "COUP-dda572f2e20f",
+        "COUP-f0660e2338de"
+      ]
+    }
+  ],
+  "priorities": [
+    "COUP-df09607c187c",
+    "COMP-572b55af2d5b",
+    "COMP-0342236ee604"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COUP-df09607c187c",
+        "code": "coupling/concentration",
+        "severity": "warning",
+        "message": "github.com/substreamedu/substreamedu-notification-service/internal/bot: it holds 43% of the analyzed source lines (1198 of 2781, in 3 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+        "where": "module github-com-substreamedu-substreamedu-notification-service-internal-bot",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 1,
+          "files": 3
+        }
+      },
+      {
+        "id": "COMP-572b55af2d5b",
+        "code": "complexity/function",
+        "severity": "info",
+        "message": "*reminderJob.pending in internal/bot/reminders.go has cyclomatic complexity 18 (35 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/bot/reminders.go:146",
+        "symbol": "*reminderJob.pending",
+        "impact": {
+          "modules": 1,
+          "size": 18,
+          "fanIn": 1,
+          "files": 3
+        }
+      },
+      {
+        "id": "COMP-0342236ee604",
+        "code": "complexity/function",
+        "severity": "info",
+        "message": "*reminderJob.action in internal/bot/reminders.go has cyclomatic complexity 15 (56 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/bot/reminders.go:248",
+        "symbol": "*reminderJob.action",
+        "impact": {
+          "modules": 1,
+          "size": 15,
+          "fanIn": 1,
+          "files": 3
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 12,
+      "edges": 24,
+      "hotspots": [
+        {
+          "id": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+          "path": "github.com/substreamedu/substreamedu-notification-service/internal/bot",
+          "files": 3,
+          "loc": 1198,
+          "fanIn": 1,
+          "fanOut": 6,
+          "instability": 0.857,
+          "entry": [
+            "internal/bot/reminders.go",
+            "internal/bot/session.go",
+            "internal/bot/telegram.go"
+          ],
+          "readingWeight": 2396
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+          "path": "github.com/substreamedu/substreamedu-notification-service/internal/client",
+          "files": 1,
+          "loc": 329,
+          "fanIn": 3,
+          "fanOut": 2,
+          "instability": 0.4,
+          "entry": [
+            "internal/client/clients.go"
+          ],
+          "readingWeight": 987
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+          "path": "github.com/substreamedu/substreamedu-notification-service/internal/repository",
+          "files": 4,
+          "loc": 354,
+          "fanIn": 2,
+          "fanOut": 1,
+          "instability": 0.333,
+          "entry": [
+            "internal/repository/migrations.go",
+            "internal/repository/reminders.go",
+            "internal/repository/session_repository.go"
+          ],
+          "readingWeight": 915.077
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+          "path": "github.com/substreamedu/substreamedu-notification-service/internal/kafka",
+          "files": 1,
+          "loc": 160,
+          "fanIn": 2,
+          "fanOut": 2,
+          "instability": 0.5,
+          "entry": [
+            "internal/kafka/kafka.go"
+          ],
+          "readingWeight": 413.594
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+          "path": "github.com/substreamedu/substreamedu-notification-service/internal/config",
+          "files": 1,
+          "loc": 95,
+          "fanIn": 4,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "internal/config/config.go"
+          ],
+          "readingWeight": 315.583
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+          "to": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+          "weight": 8,
+          "sample": "internal/bot/reminders.go:18"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+          "weight": 4,
+          "sample": "cmd/server/main.go:25"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+          "weight": 3,
+          "sample": "cmd/server/main.go:18"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+          "to": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+          "weight": 3,
+          "sample": "internal/bot/reminders.go:17"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+          "weight": 2,
+          "sample": "cmd/server/init_db.go:9"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-dda572f2e20f",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-notification-service/internal/repository has no entry file: 2 modules import 4 of its 4 files directly (12 imports).",
+          "where": "cmd/server/main.go:25",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 4
+          }
+        },
+        {
+          "id": "COUP-f0660e2338de",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-notification-service/internal/bot has no entry file: 1 module imports 3 of its 3 files directly (3 imports).",
+          "where": "cmd/server/main.go:18",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 1,
+            "files": 3
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COUP-df09607c187c",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-notification-service-internal-bot"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-572b55af2d5b",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-notification-service-internal-bot"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 1,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-0342236ee604",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-notification-service-internal-bot"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 1,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-db4853aca27f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-notification-service-internal-bot"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 14,
+        "fanIn": 1,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-dda572f2e20f",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-notification-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-f0660e2338de",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-notification-service-internal-bot"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "files": {
+      "analyzed": 19,
+      "excludedByRole": 4,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/target/**/*.kt",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 1
+      },
+      {
+        "adapter": "c",
+        "files": 3
+      }
+    ],
+    "unresolved": {
+      "external": 133,
+      "outside": 0,
+      "unknown": 0,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

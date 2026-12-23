@@ -1,11 +1,13 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
+import { getLocaleMessages, HomeLocale } from '../../../locales/homeTranslations';
 import { MemoryRouter } from 'react-router-dom';
 import LearningPage from '../LearningPage';
 import { AuthContext } from '../../../store/AuthContext';
 import { GuestLimitService } from '../../../services/GuestLimitService';
 import { DictionaryService } from '../../../services/DictionaryService';
-import { buildGuestMiniDeck } from '../utils/guestMiniSession';
+import { buildGuestMiniDeck, loadGuestMiniSession, rateGuestCard } from '../utils/guestMiniSession';
 
 jest.mock('../Flashcards', () => ({
     __esModule: true,
@@ -27,11 +29,13 @@ jest.mock('../../../services/DictionaryService', () => ({
     },
 }));
 
-const renderLearningPage = (isLoggedIn: boolean) =>
+const renderLearningPage = (isLoggedIn: boolean, locale: HomeLocale = 'en') =>
     render(
         <MemoryRouter initialEntries={['/review-demo']}>
             <AuthContext.Provider value={{ isLoggedIn, setIsLoggedIn: jest.fn(), authorities: [], setAuthorities: jest.fn() }}>
-                <LearningPage />
+                <IntlProvider locale={locale} messages={getLocaleMessages(locale)}>
+                    <LearningPage />
+                </IntlProvider>
             </AuthContext.Provider>
         </MemoryRouter>,
     );
@@ -41,6 +45,87 @@ describe('P0-07 Guest local mini-session', () => {
         jest.clearAllMocks();
         localStorage.clear();
         sessionStorage.clear();
+    });
+
+    it('returns from a scene at zero seconds to the revealed guest answer', () => {
+        GuestLimitService.setPendingSaveWord({
+            highlightedText: 'hello', resourceName: 'Movie', context: 'Say hello.',
+            translation: 'привет', returnUrl: '/videos', videoUrl: 'https://example.org/movie.mp4', timecode: 0,
+        });
+        renderLearningPage(false, 'ru');
+        fireEvent.click(screen.getByRole('button', { name: 'Показать ответ' }));
+        fireEvent.click(screen.getByRole('button', { name: /Повторить сцену.*0:00/ }));
+        expect(screen.getByRole('dialog')).toHaveTextContent('Say hello.');
+        fireEvent.click(screen.getByRole('button', { name: 'К карточке' }));
+        expect(screen.getByText('привет')).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Помню' }));
+        expect(screen.queryByText(/Повторить сцену/)).toBeNull();
+    });
+
+    it('uses Ukrainian for all demo answers, completion and the saved translation', () => {
+        renderLearningPage(false, 'uk');
+        expect(screen.getByRole('status')).toHaveTextContent('Згадано 0 із 3');
+        for (const answer of ['На сьогодні досить', 'стійкий, життєздатний', 'точка зору, погляд']) {
+            fireEvent.click(screen.getByRole('button', { name: 'Показати відповідь' }));
+            expect(screen.getByText(answer)).toBeVisible();
+            fireEvent.click(screen.getByRole('button', { name: 'Пам’ятаю' }));
+        }
+        expect(screen.getByText('Практику завершено')).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Зберегти в обліковому записі' }));
+        expect(GuestLimitService.getPendingSaveWord()?.translation).toBe('На сьогодні досить');
+    });
+
+    it('resumes a previously Russian session in Ukrainian without losing the queue', () => {
+        const state = loadGuestMiniSession(null);
+        state.deck = state.deck.map(card => ({ ...card, translation: 'старый перевод' }));
+        rateGuestCard(state, state.queueIds[0], 'remember');
+        renderLearningPage(false, 'uk');
+        expect(screen.getByRole('status')).toHaveTextContent('Згадано 1 із 3');
+        fireEvent.click(screen.getByRole('button', { name: 'Показати відповідь' }));
+        expect(screen.getByText('стійкий, життєздатний')).toBeVisible();
+    });
+
+    it('localizes a Ukrainian demo draft when reviewing and saving it in Russian', () => {
+        const card = buildGuestMiniDeck()[0];
+        GuestLimitService.setPendingSaveWord({
+            highlightedText: card.word, resourceName: card.sourceLabel, context: card.context,
+            translation: 'На сьогодні досить', definition: card.definition, returnUrl: '/learning',
+        });
+        renderLearningPage(false, 'ru');
+        expect(screen.getByText('Ваша фраза')).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Показать ответ' }));
+        expect(screen.getByText('Закруглиться на сегодня')).toBeVisible();
+        expect(screen.queryByText('На сьогодні досить')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Помню' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Сохранить в аккаунте' }));
+        const draft = GuestLimitService.getPendingSaveWord();
+        expect(draft?.translation).toBe('Закруглиться на сегодня');
+        expect(loadGuestMiniSession(draft).recalledIds).toHaveLength(1);
+    });
+
+    it('preserves a translation from another scene even when the words match', () => {
+        GuestLimitService.setPendingSaveWord({
+            highlightedText: 'call it a day', resourceName: 'My film', context: 'Time to call it a day.',
+            translation: 'На этом закончим', returnUrl: '/videos',
+        });
+        renderLearningPage(false, 'ru');
+        fireEvent.click(screen.getByRole('button', { name: 'Показать ответ' }));
+        expect(screen.getByText('На этом закончим')).toBeVisible();
+    });
+
+    it('puts a newly selected phrase first even when it matches a recalled demo card', () => {
+        const state = loadGuestMiniSession(null);
+        const card = state.deck[0];
+        rateGuestCard(state, card.id, 'remember');
+        const selected = loadGuestMiniSession({
+            highlightedText: card.word, resourceName: 'yt:lesson', context: 'My new scene',
+            translation: 'From my lesson', returnUrl: '/videos',
+        });
+        expect(selected.deck[0].isFromGuestSelection).toBe(true);
+        expect(selected.deck[0].context).toBe('My new scene');
+        expect(selected.queueIds[0]).toBe(selected.deck[0].id);
+        rateGuestCard(selected, selected.queueIds[0], 'forgot');
+        expect(loadGuestMiniSession(null).deck.some(item => item.isFromGuestSelection)).toBe(false);
     });
 
     it('deduplicates guest highlighted phrase against curated examples case-insensitively', () => {

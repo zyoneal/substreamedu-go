@@ -1,0 +1,429 @@
+{
+  "verdict": "signals-only",
+  "counts": {
+    "findings": 7,
+    "error": 0,
+    "warning": 0,
+    "info": 7,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 4,
+      "ids": [
+        "COUP-f751aa1eb1af",
+        "COUP-6be9f6054707",
+        "COUP-f24a682443b9",
+        "COUP-266b5ec368b9"
+      ]
+    },
+    {
+      "code": "complexity/function",
+      "severity": "info",
+      "count": 2,
+      "ids": [
+        "COMP-d161156441d5",
+        "COMP-ba28d419b2fd"
+      ]
+    },
+    {
+      "code": "coupling/concentration",
+      "severity": "info",
+      "count": 1,
+      "ids": [
+        "COUP-4d12f27d1f82"
+      ]
+    }
+  ],
+  "priorities": [
+    "COMP-d161156441d5",
+    "COUP-f751aa1eb1af",
+    "COUP-4d12f27d1f82"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COMP-d161156441d5",
+        "code": "complexity/function",
+        "severity": "info",
+        "message": "*AnalyticsHandler.RecordEvent in internal/handler/analytics_handler.go has cyclomatic complexity 21 (90 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/handler/analytics_handler.go:144",
+        "symbol": "*AnalyticsHandler.RecordEvent",
+        "impact": {
+          "modules": 1,
+          "size": 21,
+          "fanIn": 2,
+          "files": 8
+        }
+      },
+      {
+        "id": "COUP-f751aa1eb1af",
+        "code": "coupling/internal-leak",
+        "severity": "info",
+        "message": "github.com/substreamedu/substreamedu-iam-service/internal/service has no entry file: 4 modules import 6 of its 6 files directly (48 imports).",
+        "where": "cmd/server/main.go:22",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 4,
+          "files": 6
+        }
+      },
+      {
+        "id": "COUP-4d12f27d1f82",
+        "code": "coupling/concentration",
+        "severity": "info",
+        "message": "github.com/substreamedu/substreamedu-iam-service/internal/model: 6 of the other 11 modules depend on it directly or through other modules (55%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+        "where": "module github-com-substreamedu-substreamedu-iam-service-internal-model",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 4,
+          "files": 2
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 12,
+      "edges": 24,
+      "hotspots": [
+        {
+          "id": "github-com-substreamedu-substreamedu-iam-service-internal-service",
+          "path": "github.com/substreamedu/substreamedu-iam-service/internal/service",
+          "files": 6,
+          "loc": 825,
+          "fanIn": 4,
+          "fanOut": 6,
+          "instability": 0.6,
+          "entry": [
+            "internal/service/auth_service.go",
+            "internal/service/google_auth_service.go",
+            "internal/service/jwt_service.go"
+          ],
+          "readingWeight": 2740.591
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "path": "github.com/substreamedu/substreamedu-iam-service/internal/handler",
+          "files": 8,
+          "loc": 1026,
+          "fanIn": 2,
+          "fanOut": 5,
+          "instability": 0.714,
+          "entry": [
+            "internal/handler/admin_handler.go",
+            "internal/handler/analytics_handler.go",
+            "internal/handler/auth_handler.go"
+          ],
+          "readingWeight": 2652.172
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-iam-service-internal-repository",
+          "path": "github.com/substreamedu/substreamedu-iam-service/internal/repository",
+          "files": 3,
+          "loc": 825,
+          "fanIn": 3,
+          "fanOut": 1,
+          "instability": 0.25,
+          "entry": [
+            "internal/repository/analytics_repository.go",
+            "internal/repository/migrator.go",
+            "internal/repository/user_repository.go"
+          ],
+          "readingWeight": 2475
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-iam-service-internal-middleware",
+          "path": "github.com/substreamedu/substreamedu-iam-service/internal/middleware",
+          "files": 3,
+          "loc": 335,
+          "fanIn": 1,
+          "fanOut": 2,
+          "instability": 0.667,
+          "entry": [
+            "internal/middleware/internal_auth.go",
+            "internal/middleware/middleware.go",
+            "internal/middleware/tracing.go"
+          ],
+          "readingWeight": 670
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-iam-service-internal-model",
+          "path": "github.com/substreamedu/substreamedu-iam-service/internal/model",
+          "files": 2,
+          "loc": 170,
+          "fanIn": 4,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "internal/model/analytics_event.go",
+            "internal/model/user.go"
+          ],
+          "readingWeight": 564.728
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "to": "github-com-substreamedu-substreamedu-iam-service-internal-service",
+          "weight": 30,
+          "sample": "internal/handler/admin_handler.go:9"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-iam-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "weight": 8,
+          "sample": "cmd/server/main.go:19"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-iam-service-internal-router",
+          "to": "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "weight": 8,
+          "sample": "internal/router/router.go:10"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-iam-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-iam-service-internal-service",
+          "weight": 6,
+          "sample": "cmd/server/main.go:22"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "to": "github-com-substreamedu-substreamedu-iam-service-internal-apperror",
+          "weight": 6,
+          "sample": "internal/handler/admin_handler.go:8"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-6be9f6054707",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-iam-service/internal/repository has no entry file: 3 modules import 3 of its 3 files directly (12 imports).",
+          "where": "cmd/server/main.go:20",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 3
+          }
+        },
+        {
+          "id": "COUP-f24a682443b9",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-iam-service/internal/handler has no entry file: 2 modules import 8 of its 8 files directly (16 imports).",
+          "where": "cmd/server/main.go:19",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 8
+          }
+        },
+        {
+          "id": "COUP-266b5ec368b9",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-iam-service/internal/middleware has no entry file: 1 module imports 3 of its 3 files directly (3 imports).",
+          "where": "internal/router/router.go:11",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 1,
+            "files": 3
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COMP-d161156441d5",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 2,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ba28d419b2fd",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-f751aa1eb1af",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-4d12f27d1f82",
+      "code": "coupling/concentration",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-model"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-6be9f6054707",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-f24a682443b9",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-266b5ec368b9",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-iam-service-internal-middleware"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "files": {
+      "analyzed": 30,
+      "excludedByRole": 7,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/target/**/*.kt",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 1
+      },
+      {
+        "adapter": "c",
+        "files": 3
+      }
+    ],
+    "unresolved": {
+      "external": 207,
+      "outside": 0,
+      "unknown": 0,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

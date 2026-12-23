@@ -1,0 +1,817 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-media-service-go",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "snapshotId": "dab1b7534c48c2fd7de27aac9108af8ab8a2f83d5daea76dd8da4a2b96cc3e84"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 7
+  },
+  "modules": [
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "label": "github.com/substreamedu/substreamedu-media-service/cmd/server",
+      "path": "github.com/substreamedu/substreamedu-media-service/cmd/server",
+      "files": 1,
+      "loc": 149,
+      "fanIn": 0,
+      "fanOut": 8,
+      "instability": 1,
+      "entry": [
+        "cmd/server/main.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-client",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/client",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/client",
+      "files": 5,
+      "loc": 1164,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "internal/client/deepseek.go",
+        "internal/client/spotify.go",
+        "internal/client/subdl.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-config",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/config",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/config",
+      "files": 1,
+      "loc": 105,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/config/config.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/dto",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/dto",
+      "files": 1,
+      "loc": 153,
+      "fanIn": 5,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/dto/dto.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/handler",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/handler",
+      "files": 3,
+      "loc": 624,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "internal/handler/admin_handler.go",
+        "internal/handler/health.go",
+        "internal/handler/media_handler.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/middleware",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/middleware",
+      "files": 3,
+      "loc": 280,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/middleware/auth.go",
+        "internal/middleware/middleware.go",
+        "internal/middleware/tracing.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-model",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/model",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/model",
+      "files": 1,
+      "loc": 17,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/model/subtitle.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-parser",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/parser",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/parser",
+      "files": 1,
+      "loc": 217,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "internal/parser/subtitle_parser.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-repository",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/repository",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/repository",
+      "files": 2,
+      "loc": 139,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "internal/repository/migrator.go",
+        "internal/repository/subtitle_repository.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-router",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/router",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/router",
+      "files": 1,
+      "loc": 68,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "internal/router/router.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/service",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/service",
+      "files": 6,
+      "loc": 776,
+      "fanIn": 2,
+      "fanOut": 6,
+      "instability": 0.75,
+      "entry": [
+        "internal/service/ai_media_service.go",
+        "internal/service/external_subtitle_service.go",
+        "internal/service/lyrics_service.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-staticsubtitles",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/staticsubtitles",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/staticsubtitles",
+      "files": 1,
+      "loc": 25,
+      "fanIn": 1,
+      "fanOut": 1,
+      "instability": 0.5,
+      "entry": [
+        "internal/staticsubtitles/static_subtitles.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-media-service-internal-telemetry",
+      "label": "github.com/substreamedu/substreamedu-media-service/internal/telemetry",
+      "path": "github.com/substreamedu/substreamedu-media-service/internal/telemetry",
+      "files": 1,
+      "loc": 49,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/telemetry/tracing.go"
+      ]
+    }
+  ],
+  "fileModules": {
+    "cmd/server/main.go": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+    "internal/client/deepseek.go": "github-com-substreamedu-substreamedu-media-service-internal-client",
+    "internal/client/spotify.go": "github-com-substreamedu-substreamedu-media-service-internal-client",
+    "internal/client/subdl.go": "github-com-substreamedu-substreamedu-media-service-internal-client",
+    "internal/client/youtube.go": "github-com-substreamedu-substreamedu-media-service-internal-client",
+    "internal/client/youtube_transcript.go": "github-com-substreamedu-substreamedu-media-service-internal-client",
+    "internal/config/config.go": "github-com-substreamedu-substreamedu-media-service-internal-config",
+    "internal/dto/dto.go": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+    "internal/handler/admin_handler.go": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+    "internal/handler/health.go": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+    "internal/handler/media_handler.go": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+    "internal/middleware/auth.go": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+    "internal/middleware/middleware.go": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+    "internal/middleware/tracing.go": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+    "internal/model/subtitle.go": "github-com-substreamedu-substreamedu-media-service-internal-model",
+    "internal/parser/subtitle_parser.go": "github-com-substreamedu-substreamedu-media-service-internal-parser",
+    "internal/repository/migrator.go": "github-com-substreamedu-substreamedu-media-service-internal-repository",
+    "internal/repository/subtitle_repository.go": "github-com-substreamedu-substreamedu-media-service-internal-repository",
+    "internal/router/router.go": "github-com-substreamedu-substreamedu-media-service-internal-router",
+    "internal/service/ai_media_service.go": "github-com-substreamedu-substreamedu-media-service-internal-service",
+    "internal/service/external_subtitle_service.go": "github-com-substreamedu-substreamedu-media-service-internal-service",
+    "internal/service/lyrics_service.go": "github-com-substreamedu-substreamedu-media-service-internal-service",
+    "internal/service/music_service.go": "github-com-substreamedu-substreamedu-media-service-internal-service",
+    "internal/service/subtitle_service.go": "github-com-substreamedu-substreamedu-media-service-internal-service",
+    "internal/service/youtube_service.go": "github-com-substreamedu-substreamedu-media-service-internal-service",
+    "internal/staticsubtitles/static_subtitles.go": "github-com-substreamedu-substreamedu-media-service-internal-staticsubtitles",
+    "internal/telemetry/tracing.go": "github-com-substreamedu-substreamedu-media-service-internal-telemetry"
+  },
+  "edges": [
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-client",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 15,
+          "to": "internal/client/deepseek.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 15,
+          "to": "internal/client/spotify.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 15,
+          "to": "internal/client/subdl.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 15,
+          "to": "internal/client/youtube.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 15,
+          "to": "internal/client/youtube_transcript.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 16,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 17,
+          "to": "internal/handler/admin_handler.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 17,
+          "to": "internal/handler/health.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 17,
+          "to": "internal/handler/media_handler.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/middleware/auth.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/middleware/middleware.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/middleware/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-repository",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/repository/migrator.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/repository/subtitle_repository.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-router",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 20,
+          "to": "internal/router/router.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/service/ai_media_service.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/service/external_subtitle_service.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/service/lyrics_service.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/service/music_service.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/service/subtitle_service.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-telemetry",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 22,
+          "to": "internal/telemetry/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-client",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-config",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "internal/client/deepseek.go",
+          "line": 11,
+          "to": "internal/config/config.go"
+        },
+        {
+          "file": "internal/client/spotify.go",
+          "line": 13,
+          "to": "internal/config/config.go"
+        },
+        {
+          "file": "internal/client/subdl.go",
+          "line": 13,
+          "to": "internal/config/config.go"
+        },
+        {
+          "file": "internal/client/youtube.go",
+          "line": 7,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-client",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "internal/client/deepseek.go",
+          "line": 12,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/client/spotify.go",
+          "line": 14,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/client/subdl.go",
+          "line": 14,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/client/youtube.go",
+          "line": 8,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/client/youtube_transcript.go",
+          "line": 18,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-client",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-parser",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/client/youtube_transcript.go",
+          "line": 19,
+          "to": "internal/parser/subtitle_parser.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 9,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/handler/media_handler.go",
+          "line": 12,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "weight": 12,
+      "kinds": {
+        "eager": 12,
+        "static": 12
+      },
+      "evidence": [
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/service/ai_media_service.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/service/external_subtitle_service.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/service/lyrics_service.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/service/music_service.go"
+        },
+        {
+          "file": "internal/handler/admin_handler.go",
+          "line": 10,
+          "to": "internal/service/subtitle_service.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-parser",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/parser/subtitle_parser.go",
+          "line": 11,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-repository",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-model",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/repository/subtitle_repository.go",
+          "line": 9,
+          "to": "internal/model/subtitle.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-router",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/router/router.go",
+          "line": 5,
+          "to": "internal/handler/admin_handler.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 5,
+          "to": "internal/handler/health.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 5,
+          "to": "internal/handler/media_handler.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-router",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/router/router.go",
+          "line": 6,
+          "to": "internal/middleware/auth.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 6,
+          "to": "internal/middleware/middleware.go"
+        },
+        {
+          "file": "internal/router/router.go",
+          "line": 6,
+          "to": "internal/middleware/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-client",
+      "weight": 25,
+      "kinds": {
+        "eager": 25,
+        "static": 25
+      },
+      "evidence": [
+        {
+          "file": "internal/service/ai_media_service.go",
+          "line": 7,
+          "to": "internal/client/deepseek.go"
+        },
+        {
+          "file": "internal/service/ai_media_service.go",
+          "line": 7,
+          "to": "internal/client/spotify.go"
+        },
+        {
+          "file": "internal/service/ai_media_service.go",
+          "line": 7,
+          "to": "internal/client/subdl.go"
+        },
+        {
+          "file": "internal/service/ai_media_service.go",
+          "line": 7,
+          "to": "internal/client/youtube.go"
+        },
+        {
+          "file": "internal/service/ai_media_service.go",
+          "line": 7,
+          "to": "internal/client/youtube_transcript.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "internal/service/ai_media_service.go",
+          "line": 8,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/service/external_subtitle_service.go",
+          "line": 13,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/service/music_service.go",
+          "line": 7,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/service/subtitle_service.go",
+          "line": 16,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/service/youtube_service.go",
+          "line": 13,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-model",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/service/subtitle_service.go",
+          "line": 17,
+          "to": "internal/model/subtitle.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-parser",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/service/subtitle_service.go",
+          "line": 18,
+          "to": "internal/parser/subtitle_parser.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-repository",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/service/subtitle_service.go",
+          "line": 19,
+          "to": "internal/repository/migrator.go"
+        },
+        {
+          "file": "internal/service/subtitle_service.go",
+          "line": 19,
+          "to": "internal/repository/subtitle_repository.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-staticsubtitles",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/service/subtitle_service.go",
+          "line": 20,
+          "to": "internal/staticsubtitles/static_subtitles.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-media-service-internal-staticsubtitles",
+      "to": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/staticsubtitles/static_subtitles.go",
+          "line": 8,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 201,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

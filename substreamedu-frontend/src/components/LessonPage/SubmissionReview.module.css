@@ -1,0 +1,43 @@
+.row {
+    border-bottom: 1px solid var(--color-hairline);
+    overflow-wrap: anywhere;
+}
+.toggle, .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+.toggle {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: var(--spacing-md) 0;
+    color: var(--color-ink);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.toggle span, .actions small {
+    margin-left: auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.actions { flex-wrap: wrap; }
+.details, .answer, .details label {
+    display: grid;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+.details { padding-bottom: var(--spacing-md); }
+.answer, .feedback {
+    padding: var(--spacing-md);
+    background: var(--color-surface-hover);
+    border-radius: var(--rounded-lg);
+}
+.correct { color: var(--color-success); }
+.feedback {
+    margin-top: var(--spacing-md);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.feedback p { white-space: pre-wrap; margin: var(--spacing-sm) 0 0; }

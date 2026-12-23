@@ -11,10 +11,10 @@ import (
 )
 
 type BotService struct {
-	iamClient	*client.IAMClient
-	dictClient	*client.DictionaryClient
-	producer	*kafka.Producer
-	logger		*zap.Logger
+	iamClient  *client.IAMClient
+	dictClient *client.DictionaryClient
+	producer   *kafka.Producer
+	logger     *zap.Logger
 }
 
 func NewBotService(
@@ -24,10 +24,10 @@ func NewBotService(
 	logger *zap.Logger,
 ) *BotService {
 	return &BotService{
-		iamClient:	iamClient,
-		dictClient:	dictClient,
-		producer:	producer,
-		logger:		logger,
+		iamClient:  iamClient,
+		dictClient: dictClient,
+		producer:   producer,
+		logger:     logger,
 	}
 }
 
@@ -65,4 +65,12 @@ func (s *BotService) RecordAnswer(ctx context.Context, userID uuid.UUID, wordID 
 		return nil, err
 	}
 	return resp, nil
+}
+
+func (s *BotService) CardsInZone(ctx context.Context, user uuid.UUID, zone string) ([]dto.DictionaryItemResponse, error) {
+	return s.dictClient.CardsInZone(ctx, user, zone)
+}
+
+func (s *BotService) PendingHomework(ctx context.Context, user uuid.UUID) ([]client.Homework, error) {
+	return s.dictClient.PendingHomework(ctx, user)
 }

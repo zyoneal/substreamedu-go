@@ -71,6 +71,8 @@ func (h *GroupHandler) getAuthUser(c *gin.Context) (uuid.UUID, string, bool) {
 
 func mapGroupError(c *gin.Context, err error) {
 	switch {
+	case errors.Is(err, repository.ErrAttemptsExist):
+		c.JSON(http.StatusConflict, dto.ApiResponse{Status: "error", Message: "Cannot delete started or submitted assignments"})
 	case errors.Is(err, repository.ErrGroupNotFound):
 		c.JSON(http.StatusNotFound, dto.ApiResponse{Status: "error", Message: "Group not found"})
 	case errors.Is(err, repository.ErrGroupForbidden):

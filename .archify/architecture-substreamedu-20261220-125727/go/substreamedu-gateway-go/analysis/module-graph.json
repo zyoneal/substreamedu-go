@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-gateway-go",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "snapshotId": "7fcf12c8919587069347599c3c8601a1715b398c6d8ca3b0eda05e3f44efa79a"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 3
+  },
+  "modules": [
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "label": "github.com/substreamedu/substreamedu-gateway/cmd/gateway",
+      "path": "github.com/substreamedu/substreamedu-gateway/cmd/gateway",
+      "files": 1,
+      "loc": 118,
+      "fanIn": 0,
+      "fanOut": 6,
+      "instability": 1,
+      "entry": [
+        "cmd/gateway/main.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+      "label": "github.com/substreamedu/substreamedu-gateway/internal/cache",
+      "path": "github.com/substreamedu/substreamedu-gateway/internal/cache",
+      "files": 1,
+      "loc": 51,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/cache/cache.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-internal-config",
+      "label": "github.com/substreamedu/substreamedu-gateway/internal/config",
+      "path": "github.com/substreamedu/substreamedu-gateway/internal/config",
+      "files": 1,
+      "loc": 111,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/config/config.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-internal-handler",
+      "label": "github.com/substreamedu/substreamedu-gateway/internal/handler",
+      "path": "github.com/substreamedu/substreamedu-gateway/internal/handler",
+      "files": 1,
+      "loc": 28,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/handler/health.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+      "label": "github.com/substreamedu/substreamedu-gateway/internal/middleware",
+      "path": "github.com/substreamedu/substreamedu-gateway/internal/middleware",
+      "files": 9,
+      "loc": 555,
+      "fanIn": 1,
+      "fanOut": 1,
+      "instability": 0.5,
+      "entry": [
+        "internal/middleware/block_internal.go",
+        "internal/middleware/bodylimit.go",
+        "internal/middleware/cache.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+      "label": "github.com/substreamedu/substreamedu-gateway/internal/proxy",
+      "path": "github.com/substreamedu/substreamedu-gateway/internal/proxy",
+      "files": 2,
+      "loc": 310,
+      "fanIn": 1,
+      "fanOut": 1,
+      "instability": 0.5,
+      "entry": [
+        "internal/proxy/circuit_breaker.go",
+        "internal/proxy/proxy.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-gateway-internal-telemetry",
+      "label": "github.com/substreamedu/substreamedu-gateway/internal/telemetry",
+      "path": "github.com/substreamedu/substreamedu-gateway/internal/telemetry",
+      "files": 1,
+      "loc": 48,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/telemetry/tracing.go"
+      ]
+    }
+  ],
+  "fileModules": {
+    "cmd/gateway/main.go": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+    "internal/cache/cache.go": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+    "internal/config/config.go": "github-com-substreamedu-substreamedu-gateway-internal-config",
+    "internal/handler/health.go": "github-com-substreamedu-substreamedu-gateway-internal-handler",
+    "internal/middleware/block_internal.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/bodylimit.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/cache.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/gzip.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/middleware.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/ratelimit.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/security_headers.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/token_revocation.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/middleware/tracing.go": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+    "internal/proxy/circuit_breaker.go": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+    "internal/proxy/proxy.go": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+    "internal/telemetry/tracing.go": "github-com-substreamedu-substreamedu-gateway-internal-telemetry"
+  },
+  "edges": [
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 14,
+          "to": "internal/cache/cache.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 15,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-handler",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 16,
+          "to": "internal/handler/health.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+      "weight": 9,
+      "kinds": {
+        "eager": 9,
+        "static": 9
+      },
+      "evidence": [
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 17,
+          "to": "internal/middleware/block_internal.go"
+        },
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 17,
+          "to": "internal/middleware/bodylimit.go"
+        },
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 17,
+          "to": "internal/middleware/cache.go"
+        },
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 17,
+          "to": "internal/middleware/gzip.go"
+        },
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 17,
+          "to": "internal/middleware/middleware.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 18,
+          "to": "internal/proxy/circuit_breaker.go"
+        },
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 18,
+          "to": "internal/proxy/proxy.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-telemetry",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/gateway/main.go",
+          "line": 19,
+          "to": "internal/telemetry/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/middleware/cache.go",
+          "line": 8,
+          "to": "internal/cache/cache.go"
+        },
+        {
+          "file": "internal/middleware/token_revocation.go",
+          "line": 7,
+          "to": "internal/cache/cache.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+      "to": "github-com-substreamedu-substreamedu-gateway-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/proxy/proxy.go",
+          "line": 13,
+          "to": "internal/config/config.go"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 76,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

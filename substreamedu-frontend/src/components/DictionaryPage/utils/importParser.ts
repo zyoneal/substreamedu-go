@@ -8,6 +8,8 @@ export interface ParsedImportItem {
 
 export interface ParseImportResult {
     items: ParsedImportItem[];
+    duplicateCount: number;
+    invalidLines: number[];
     truncatedCount: number;
 }
 
@@ -78,9 +80,8 @@ const parseSingleLine = (rawLine: string): ParsedImportItem | null => {
  * into deduplicated import items capped at MAX_IMPORT_BATCH (200).
  */
 export const parseImportText = (rawText: string): ParseImportResult => {
-    if (!rawText || !rawText.trim()) {
-        return { items: [], truncatedCount: 0 };
-    }
+    const invalidLines: number[] = [];
+    let duplicateCount = 0;
 
     const lines = rawText.split(/\r?\n/);
     const seen = new Set<string>();
@@ -88,7 +89,13 @@ export const parseImportText = (rawText: string): ParseImportResult => {
 
     for (let i = 0; i < lines.length; i++) {
         const item = parseSingleLine(lines[i]);
-        if (!item) continue;
+        const line = lines[i];
+        if (!line.trim()) continue;
+        if (!item || /^ *\t/.test(line) || (line.match(/"/g) || []).length % 2 ||
+            (line.match(/«/g) || []).length !== (line.match(/»/g) || []).length) {
+            invalidLines.push(i + 1);
+            continue;
+        }
 
         if (
             i === 0 &&
@@ -99,17 +106,21 @@ export const parseImportText = (rawText: string): ParseImportResult => {
         }
 
         const key = item.word.toLowerCase();
-        if (seen.has(key)) continue;
+        if (seen.has(key)) {
+            duplicateCount++;
+            continue;
+        }
         seen.add(key);
         parsed.push(item);
     }
 
     if (parsed.length > MAX_IMPORT_BATCH) {
         return {
+            invalidLines, duplicateCount,
             items: parsed.slice(0, MAX_IMPORT_BATCH),
             truncatedCount: parsed.length - MAX_IMPORT_BATCH,
         };
     }
 
-    return { items: parsed, truncatedCount: 0 };
+    return { invalidLines, duplicateCount, items: parsed, truncatedCount: 0 };
 };

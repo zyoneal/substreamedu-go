@@ -131,6 +131,33 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     });
   });
 
+  it('replays only after reveal and keeps the card and rating untouched on source failure', async () => {
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({
+      cards: [{ ...mockCards[0], sourceUrl: 'https://example.org/movie.mp4', timestampSec: 65 }, mockCards[1]],
+      totalDictionarySize: 2,
+    });
+    renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    expect(screen.queryByText(/Replay scene/)).toBeNull();
+    fireEvent.click(screen.getByText(/tap to reveal/i));
+    const trigger = screen.getByRole('button', { name: /Replay scene.*1:05/ });
+    expect(document.querySelector('video')).toBeNull();
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog');
+    const video = dialog.querySelector('video')!;
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(65);
+    for (const key of ['2', 'ArrowRight', '1']) fireEvent.keyDown(window, { key });
+    fireEvent.error(video);
+    expect(dialog).toHaveTextContent('Scene unavailable');
+    expect(dialog).toHaveTextContent(mockCards[0].context);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'tenure' })).toBeVisible();
+    expect(DictionaryService.reviewCard2Button).not.toHaveBeenCalled();
+  });
+
   it('waits for the final receipt and sends the original operation again after reconnect', async () => {
     const send = DictionaryService.reviewCard2Button as jest.Mock;
     (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({ cards: [mockCards[0]], totalDictionarySize: 1 });
@@ -151,6 +178,20 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       expect(send.mock.calls[0][3]).toEqual({ reviewId: JSON.parse(saved)[0].reviewId, expectedReviews: 0 });
       await waitFor(() => expect(DictionaryService.generateSessionSummary).toHaveBeenCalledTimes(1));
     } finally { online.mockRestore(); }
+  });
+
+  it('does not miss reconnect before the offline notice has rendered', async () => {
+    renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    const connection = jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.keyDown(window, { key: '2' });
+      connection.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      await screen.findByRole('heading', { name: 'serendipity' });
+      expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(1);
+    } finally { connection.mockRestore(); }
   });
 
   it('restores a confirmed repeat omitted from the daily deck after reload', async () => {
@@ -527,6 +568,11 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(await screen.findByText('All cards have been studied!')).toBeInTheDocument();
     expect(screen.getByText("Great job today! You've reviewed 2 cards across 2 unique words.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /back to dashboard/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /short dialogue/i }));
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('tenure');
+    fireEvent.click(screen.getByRole('button', { name: /back to summary/i }));
+    expect(screen.getByText('All cards have been studied!')).toBeVisible();
+    expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(2);
   });
 
   it('defines all required CSS classes for completion stage in Flashcards.module.css', () => {
@@ -649,6 +695,18 @@ describe('Flashcards SRS Session Queue Invariants', () => {
   });
 
   describe('session filters', () => {
+    it('blocks stale cards on load failure and retries the selected filter', async () => {
+      renderComponent();
+      await screen.findByRole('heading', {name:'tenure'});
+      (DictionaryService.fetchSRSToday as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      fireEvent.click(screen.getByRole('button', {name:'Phrases'}));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
+      expect(screen.queryByRole('heading', {name:'tenure'})).toBeNull();
+      fireEvent.click(screen.getByRole('button', {name:'Retry'}));
+      await screen.findByRole('heading', {name:'tenure'});
+      expect(DictionaryService.fetchSRSToday).toHaveBeenLastCalledWith(expect.objectContaining({kind:'phrases'}));
+    });
+
     it('fetches filtered cards when switching kind to Phrases and resets back to daily queue', async () => {
       renderComponent();
       await screen.findByRole('heading', { level: 1, name: 'tenure' });

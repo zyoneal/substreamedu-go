@@ -40,6 +40,7 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
     onCompletePair,
 }) => {
     const intl = useIntl();
+    const generation = useRef(0);
     const startTimeRef = useRef<number>(Date.now());
     const pairSignature = useMemo(() => cards.map((c) => c.id).join('-'), [cards]);
 
@@ -51,6 +52,7 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
     const evaluateRecording = useCallback(
         async (blob: Blob) => {
             if (cards.length === 0 || isEvaluating) return;
+            const attempt = generation.current;
             setIsEvaluating(true);
             setEvalError(null);
             try {
@@ -65,17 +67,17 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
                     learningLanguage || 'en',
                     fluentLanguage || 'ru'
                 );
-                setEvalResult(result);
-            } catch (err) {
-                console.error('Voice recall evaluation failed:', err);
-                setEvalError(
+                if (attempt === generation.current) setEvalResult(result);
+            } catch (error) {
+                if (attempt !== generation.current) return;
+                setEvalError(error instanceof Error ? error.message :
                     intl.formatMessage({
                         id: 'flashcards.voice.errorFallback',
                         defaultMessage: 'Could not transcribe or evaluate your recording. Please try again.',
                     })
                 );
             } finally {
-                setIsEvaluating(false);
+                if (attempt === generation.current) setIsEvaluating(false);
             }
         },
         [cards, isEvaluating, learningLanguage, fluentLanguage, intl]
@@ -97,6 +99,7 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
         setEvalError(null);
         startTimeRef.current = Date.now();
         resetRecorder();
+        return () => { generation.current++; };
     }, [pairSignature, resetRecorder]);
 
     const toggleHint = useCallback((cardId: number) => {
@@ -109,7 +112,7 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
     const handleAdvance = (rating: Rating) => {
         const elapsedMs = Math.max(500, Date.now() - startTimeRef.current);
         onCompletePair(
-            cards.map((c) => c.id),
+            cards.slice(0, 3).map((c) => c.id),
             rating,
             elapsedMs
         );
@@ -218,8 +221,12 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
                         <Button
                             type="button"
                             variant="primary"
-                            disabled={!recorder.isSupported || isEvaluating}
-                            onClick={() => void recorder.startRecording()}
+                            disabled={!recorder.isSupported || isEvaluating || recorder.status === 'requesting'}
+                            onClick={() => {
+                                setEvalResult(null);
+                                setEvalError(null);
+                                void recorder.startRecording();
+                            }}
                             aria-pressed={false}
                         >
                             <Mic size={14} aria-hidden="true" />

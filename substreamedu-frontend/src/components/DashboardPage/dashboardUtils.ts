@@ -1,3 +1,4 @@
+import type { AssignmentItem } from '../../services/GroupService';
 import { Variants } from 'framer-motion';
 import { RecentVideo } from '../../hooks/useRecentVideos';
 
@@ -23,8 +24,6 @@ export interface DerivedDashboardMetrics {
     latestRecentVideo: RecentVideo | null;
     heroVideoTargetUrl: string;
     sessionCardsCount: number;
-    dueCount: number;
-    newCardsCount: number;
     totalWords: number;
     learningWords: number;
     isNewUser: boolean;
@@ -32,8 +31,6 @@ export interface DerivedDashboardMetrics {
     weekActivity: boolean[];
     upcomingDue: number[];
 }
-
-export const DAYS_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 
 export const dashboardContainerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -65,7 +62,7 @@ export const computeWeekActivity = (
     const reviewedToday = stats?.reviewedToday ?? false;
     const activeStreakCount = stats ? Math.min(stats.streakDays, 7) : 0;
 
-    return DAYS_LETTERS.map((_, idx) =>
+    return Array.from({ length: 7 }, (_, idx) =>
         reviewedToday
             ? idx <= currentDayIndex && currentDayIndex - idx < activeStreakCount
             : idx < currentDayIndex && currentDayIndex - 1 - idx < activeStreakCount
@@ -95,17 +92,12 @@ export const deriveDashboardMetrics = (
     const heroVideoTargetUrl = getHeroVideoTargetUrl(latestRecentVideo);
 
     const sessionCardsCount = stats ? (stats.sessionCards ?? stats.dueToday ?? 0) : 0;
-    const dueCount = stats ? (stats.sessionDueCards ?? stats.dueToday ?? 0) : 0;
-    const newCardsCount = stats ? (stats.sessionNewCards ?? 0) : 0;
     const totalWords = stats?.totalWords ?? 0;
     const learningWords = stats?.learningWords ?? 0;
     const isNewUser = !statsLoading && stats !== null && totalWords === 0;
     const isAllCaughtUp = !isNewUser && !statsLoading && stats !== null && sessionCardsCount === 0;
     const weekActivity = computeWeekActivity(stats, currentDayIndex);
-    const upcomingDue =
-        stats?.upcomingDue && stats.upcomingDue.length === 7
-            ? stats.upcomingDue
-            : [dueCount, 0, 0, 0, 0, 0, 0];
+    const upcomingDue = stats?.upcomingDue?.length === 7 ? stats.upcomingDue : [];
 
     return {
         currentDayIndex,
@@ -114,8 +106,6 @@ export const deriveDashboardMetrics = (
         latestRecentVideo,
         heroVideoTargetUrl,
         sessionCardsCount,
-        dueCount,
-        newCardsCount,
         totalWords,
         learningWords,
         isNewUser,
@@ -125,3 +115,16 @@ export const deriveDashboardMetrics = (
     };
 };
 
+
+export function planAssignments(items: AssignmentItem[], now: number) {
+    const pending = items.filter(item => item.myAttempt?.status !== 'completed' && item.shareToken && item.id);
+    const dated = pending.map(item => ({ item, due: Date.parse(item.dueAt || '') }))
+        .filter(task => Number.isFinite(task.due)).sort((a, b) => a.due - b.due);
+    const late = dated.filter(task => task.due < now);
+    const next = dated.find(task => task.due >= now);
+    const visible = [];
+    if (late.length) visible.push({ item: late[late.length - 1].item, label: 'overdue' as const });
+    if (next) visible.push({ item: next.item, label: 'due' as const });
+    if (!dated.length && pending.length) visible.push({ item: pending[0], label: 'homework' as const });
+    return { visible, more: pending.length > visible.length };
+}

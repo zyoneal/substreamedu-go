@@ -144,6 +144,7 @@
 }
 
 .homeworkCopy {
+  white-space: pre-line;
   font-size: 14px;
   color: var(--color-body);
   margin: 8px 0 0 0;
@@ -153,11 +154,12 @@
 /* Vocabulary Cards Grid */
 .vocabGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 16px;
 }
 
 .vocabCard {
+  overflow-wrap: anywhere;
   background-color: var(--color-canvas);
   border: 1px solid var(--color-hairline);
   border-radius: var(--rounded-xl);
@@ -279,7 +281,9 @@
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.saveWordBtn:hover {
+.saveWordBtn:disabled:not(.saveWordBtnSaved) { opacity: 0.55; cursor: default; }
+
+.saveWordBtn:hover:not(:disabled) {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -342,6 +346,13 @@
   border-color: var(--color-hairline-strong);
   background-color: var(--color-surface-hover);
   color: var(--color-ink);
+}
+
+.quizOptionItem[aria-pressed="true"]:not(.optionDisabled) {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
 }
 
 .quizOptionRow {
@@ -453,45 +464,21 @@
   margin: 0 0 14px 0;
 }
 
-.exercisePanel {
-  background-color: var(--color-surface-elevated);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--rounded-lg);
-  padding: 16px;
-}
-
-.exerciseHeading {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-color: var(--color-mute);
-  margin-bottom: 8px;
-}
-
-.exercisePrompt {
+.grammarClue {
+  margin: 10px 0 0;
+  color: var(--color-body);
   font-size: 15px;
-  color: var(--color-ink);
-  margin-bottom: 12px;
   line-height: 1.5;
 }
 
-.grammarInputGroup {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.grammarInput {
-  max-width: 260px;
-}
-
 .grammarFeedback {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-hairline);
+  overflow-wrap: anywhere;
 }
+
+.grammarFeedback h3 { margin-top: 12px; }
 
 /* Speaking Prompts List */
 .speakingCard {
@@ -619,4 +606,67 @@ color: var(--color-ink);
   align-items: center;
   gap: var(--spacing-sm);
   flex-wrap: wrap;
+}
+
+.clipRow, .clipActions, .clipSource {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.clipRow, .clipSource {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-body);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.clipSource { margin-bottom: 20px; gap: 16px; }
+.clipSource span { flex: 1 1 260px; }
+.clipRow { justify-content: space-between; }
+.clipActions + .clipRow { margin-top: 10px; }
+.clipPrompt { margin: 16px 0; line-height: 1.8; font-size: 17px; overflow-wrap: anywhere; }
+.blank {
+  color: var(--color-accent);
+  background: var(--color-surface-soft);
+  border-radius: var(--rounded-sm);
+  padding: 2px 12px;
+  overflow-wrap: anywhere;
+}
+.clipActions input { flex: 1 1 180px; min-width: 0; }
+@media (max-width: 600px) {
+  .clipActions input, .clipActions button { width: 100%; min-height: 44px; }
+  .clipSource { gap: 8px; }
+  .clipSource span { order: -1; }
+  .clipRow { font-size: 13px; }
+}
+
+.vocabDefinition bdi { color: var(--color-ink); font-weight: 500; }
+
+@media (max-width: 600px) {
+  .vocabFooter { flex-wrap: wrap; }
+  .saveWordBtn, .timestampLink, .soundBtn { min-height: 44px; min-width: 44px; }
+}
+
+.practiceWrapper {
+  max-width: 720px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.practiceLink, .practiceWrapper .sectionBlock {
+  margin-top: var(--spacing-md);
+}
+
+.practiceWrapper details {
+  margin: var(--spacing-md) 0;
+}
+
+.practiceWrapper summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.practiceWrapper .title {
+  scroll-margin-top: 100px;
 }

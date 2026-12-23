@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { DemoLink } from './DemoLink';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
 import { buildFaqItems } from './homePageData';
 import styles from './HomePage.module.css';
 
@@ -21,7 +20,7 @@ export const HomeReviewsFaqSection: React.FC = () => {
 
   return (
     <>
-      <section className={styles.faqSection}>
+      <section id="faq" className={styles.faqSection}>
         <div className={styles.container}>
           <div className={styles.faqGrid}>
             <div className={styles.faqHeaderCol}>
@@ -80,7 +79,7 @@ export const HomeReviewsFaqSection: React.FC = () => {
         </div>
       </section>
 
-      <section className={styles.ctaSection}>
+      <section id="final-demo" className={styles.ctaSection}>
         <div className={styles.container}>
           <div className={styles.ctaInner}>
             <h2 className={styles.ctaTitle}>
@@ -89,10 +88,7 @@ export const HomeReviewsFaqSection: React.FC = () => {
                 defaultMessage="Learn English from the content you already enjoy."
               />
             </h2>
-            <Link to="/login" className={`${styles.btnPrimary} ${styles.ctaBtn}`}>
-              <FormattedMessage id="homePage.cta.button" defaultMessage="Start free" />
-              <ArrowRight size={14} className={styles.btnIcon} aria-hidden="true" />
-            </Link>
+            <DemoLink placement="final" />
           </div>
         </div>
       </section>

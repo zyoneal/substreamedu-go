@@ -14,9 +14,9 @@ describe('HomePromoSection helpers', () => {
   it('resolves active chapter index from playback timestamp', () => {
     expect(getActiveChapterIndex(0)).toBe(0);
     expect(getActiveChapterIndex(3.0)).toBe(0);
-    expect(getActiveChapterIndex(8.2)).toBe(1);
-    expect(getActiveChapterIndex(14.5)).toBe(2);
-    expect(getActiveChapterIndex(20.0)).toBe(3);
+    expect(getActiveChapterIndex(5.2)).toBe(1);
+    expect(getActiveChapterIndex(11.5)).toBe(2);
+    expect(PROMO_CHAPTERS).toHaveLength(3);
   });
 
   it('clamps chapter progress percentage between 0 and 100', () => {
@@ -45,7 +45,7 @@ describe('HomePromoSection component', () => {
     });
   });
 
-  it('renders promo video and all four interactive chapters', () => {
+  it('renders promo video and three learner interactive chapters', () => {
     render(
       <IntlProvider locale="en" messages={{}}>
         <MemoryRouter>
@@ -54,7 +54,7 @@ describe('HomePromoSection component', () => {
       </IntlProvider>
     );
 
-    const video = screen.getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    const video = screen.getByLabelText(/product promo video/i) as HTMLVideoElement;
     expect(video.getAttribute('src')).toBe('/promo_en.mp4');
     expect(video.getAttribute('poster')).toBe('/promo-poster-en.jpg');
 
@@ -72,7 +72,7 @@ describe('HomePromoSection component', () => {
       </IntlProvider>
     );
 
-    const video = screen.getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    const video = screen.getByLabelText(/product promo video/i) as HTMLVideoElement;
     const srsChapterBtn = screen.getByRole('button', { name: /Swipe SRS Flashcards/i });
     fireEvent.click(srsChapterBtn);
 
@@ -80,21 +80,25 @@ describe('HomePromoSection component', () => {
     expect(video.play).toHaveBeenCalled();
   });
 
-  it('toggles playback when clicking directly on the video without rendering overlay controls', () => {
-    render(
-      <IntlProvider locale="en" messages={{}}>
-        <MemoryRouter>
-          <HomePromoSection />
-        </MemoryRouter>
-      </IntlProvider>
-    );
-
-    const video = screen.getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
-    expect(screen.queryByRole('button', { name: /Mute promo video/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Replay promo video/i })).not.toBeInTheDocument();
-
-    Object.defineProperty(video, 'paused', { configurable: true, value: false });
-    fireEvent.click(video);
-    expect(video.pause).toHaveBeenCalled();
+  it('waits for the video to enter the viewport and respects manual pause', () => {
+    const previous = window.IntersectionObserver;
+    let notify: (ratio: number) => void;
+    window.IntersectionObserver = jest.fn(callback => ({
+      observe: () => { notify = ratio => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]); },
+      disconnect: jest.fn(),
+    })) as unknown as typeof IntersectionObserver;
+    try {
+      render(<IntlProvider locale="en"><MemoryRouter><HomePromoSection /></MemoryRouter></IntlProvider>);
+      const video = screen.getByLabelText(/product promo video/i) as HTMLVideoElement;
+      expect(video.controls).toBe(true);
+      expect(video.preload).toBe('none');
+      expect(video.play).not.toHaveBeenCalled();
+      notify!(0.8);
+      expect(video.play).toHaveBeenCalledTimes(1);
+      fireEvent.pause(video);
+      notify!(0);
+      notify!(1);
+      expect(video.play).toHaveBeenCalledTimes(1);
+    } finally { window.IntersectionObserver = previous; }
   });
 });

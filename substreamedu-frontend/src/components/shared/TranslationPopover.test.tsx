@@ -1,6 +1,9 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
+import { AuthContext } from '../../store/AuthContext';
+import { DictionaryService } from '../../services/DictionaryService';
+import { getLocaleMessages } from '../../locales/homeTranslations';
 import { TranslationPopover } from './TranslationPopover';
 import { INITIAL_TRANSLATION_DATA, TranslationData } from '../VideoPage/types';
 
@@ -41,6 +44,12 @@ describe('TranslationPopover Component', () => {
             </IntlProvider>
         );
     };
+
+    it('keeps rejected names out of both recommendation and chunk controls', () => {
+        renderPopover({ selectedText: 'York', selectedSentence: 'New York is busy.',
+            recommendedSelections: ['New York'], chunks: ['New York'] });
+        expect(screen.queryByText('New York')).toBeNull();
+    });
 
     it('returns null if isPopoverOpen is false or selectionPosition is null', () => {
         const { container: closedContainer } = render(
@@ -179,4 +188,44 @@ describe('TranslationPopover Component', () => {
         expect(actionsEl!.contains(saveButton)).toBe(true);
         expect(actionsEl!.contains(closeButton)).toBe(true);
     });
+});
+
+it('shows history only for a selection with saved encounters', async () => {
+    const fetch = jest.spyOn(DictionaryService, 'fetchEncounters').mockResolvedValueOnce([]).mockResolvedValueOnce([
+        { source: 'Film', createdAt: '2026-05-02T00:00:00Z', context: 'I put up with rain.', translation: 'терплю' },
+        { source: 'Book', createdAt: '2026-03-01T00:00:00Z', context: 'Put up with it.', translation: 'смирись' },
+    ]);
+    const saved = jest.fn();
+    function Example() {
+        const [term, setTerm] = React.useState('put');
+        return <TranslationPopover selectionPosition={{ x: 120, y: 250 }} isPopoverOpen isLoading={false}
+            selectedText={term} selectedSentence="We put up with this." translation={term === 'put' ? 'класть' : 'терпеть'}
+            onChunkClick={setTerm} onSaveToDict={() => saved(term)} onClose={jest.fn()} />;
+    }
+    try {
+        render(<IntlProvider locale="ru" messages={getLocaleMessages('ru')}>
+            <AuthContext.Provider value={{ isLoggedIn: true, authorities: [], setAuthorities: jest.fn(), setIsLoggedIn: jest.fn() }}>
+                <Example />
+            </AuthContext.Provider>
+        </IntlProvider>);
+        expect(screen.queryByRole('button', { name: /История сохранений/ })).toBeNull();
+        await act(async () => { await fetch.mock.results[0].value; });
+        expect(screen.queryByRole('button', { name: /История сохранений/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'put up with' }));
+        expect(screen.getByRole('button', { name: 'put up with' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByRole('button', { name: /История сохранений/ })).toBeNull();
+        fireEvent.click(await screen.findByRole('button', { name: /История сохранений/ }));
+        await waitFor(() => expect(screen.getByText('I put up with rain.')).toBeVisible());
+        expect(screen.getByText('Put up with it.')).toBeVisible();
+        expect(screen.getByText(/Film/)).toHaveTextContent('02.05.2026');
+        expect(fetch).toHaveBeenCalledWith('put up with');
+        fireEvent.click(screen.getByText('Сохранить'));
+        expect(saved).toHaveBeenCalledWith('put up with');
+        fetch.mockRejectedValueOnce(new Error('offline'));
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'put' })); });
+        expect(screen.queryByRole('button', { name: /История сохранений/ })).toBeNull();
+        expect(screen.queryByText('I put up with rain.')).toBeNull();
+        fireEvent.click(screen.getByText('Сохранить'));
+        expect(saved).toHaveBeenLastCalledWith('put');
+    } finally { fetch.mockRestore(); }
 });

@@ -3,9 +3,11 @@ import fs from 'fs';
 import path from 'path';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 
 import HomePage from './HomePage';
+import { AnalyticsService } from '../../services/AnalyticsService';
+import { currentPilot } from '../../services/firstLesson';
 
 // Mock IntersectionObserver for framer-motion whileInView
 beforeAll(() => {
@@ -18,7 +20,7 @@ beforeAll(() => {
     disconnect = jest.fn();
     takeRecords = jest.fn().mockReturnValue([]);
   }
-  global.IntersectionObserver = MockIntersectionObserver as any;
+  global.IntersectionObserver = MockIntersectionObserver;
 
   window.HTMLMediaElement.prototype.play = jest.fn().mockImplementation(() => Promise.resolve());
   window.HTMLMediaElement.prototype.pause = jest.fn();
@@ -49,12 +51,14 @@ describe('HomePage', () => {
     expect(heading).toBeInTheDocument();
   });
 
-  it('renders Try with a YouTube video button leading to /youtube-demo?onboarding=true', () => {
+  it('uses one demo destination and includes a hands-on phrase below the hero', () => {
     renderHomePage();
-    const tryBtn = screen.getByRole('link', { name: /try with a youtube video/i });
-    expect(tryBtn).toBeInTheDocument();
-    expect(tryBtn).toHaveAttribute('href', '/youtube-demo?onboarding=true');
-    expect(screen.queryByRole('button', { name: /watch demo/i })).not.toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Try for free' });
+    expect(links).toHaveLength(2);
+    links.forEach(link => expect(link).toHaveAttribute('href', '/youtube-demo?onboarding=true'));
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
+    expect(screen.getByText(/been rehearsing/)).toHaveTextContent('call it a day');
+    expect(screen.getByRole('link', { name: 'Books' })).toHaveAttribute('href', '/books');
   });
 
   it('renders vertical promo walkthrough hero with interactive chapter controls', () => {
@@ -62,21 +66,53 @@ describe('HomePage', () => {
     const promoHero = screen.getByTestId('home-promo-section');
     expect(promoHero).toBeInTheDocument();
 
-    const video = within(promoHero).getByLabelText(/25-second product promo video/i) as HTMLVideoElement;
+    const video = within(promoHero).getByLabelText(/product promo video/i) as HTMLVideoElement;
     expect(video.getAttribute('src')).toBe('/promo_en.mp4');
 
     const smartPlayerBtn = within(promoHero).getByRole('button', { name: /Smart Listening Controls/i });
     act(() => {
       fireEvent.click(smartPlayerBtn);
     });
-    expect(video.currentTime).toBeGreaterThan(7);
+    expect(video.currentTime).toBeCloseTo(4.5);
+  });
+
+  it('leaves the lesson and demo link usable when the promo fails', () => {
+    renderHomePage();
+    const section = screen.getByTestId('home-promo-section');
+    fireEvent.error(section.querySelector('video')!);
+    expect(section.querySelector('video')).not.toBeVisible();
+    expect(within(section).getByRole('link')).toHaveAttribute('href', '/youtube-demo?onboarding=true');
+    expect(screen.getByText(/been rehearsing/)).toBeVisible();
   });
 
   it('reserves space for the portrait promo before the video loads', () => {
     renderHomePage();
-    const video = screen.getByLabelText(/25-second product promo video/i);
+    const video = screen.getByLabelText(/product promo video/i);
     expect(video.parentElement).toHaveClass('videoViewport');
     const css = fs.readFileSync(path.join(__dirname, 'HomePromoSection.module.css'), 'utf8');
     expect(css).toMatch(/\.videoViewport\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*16/);
   });
+});
+
+it('records the first pilot exposure when client navigation keeps the same hero', () => {
+  localStorage.clear();
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0.1);
+  const exposures: string[] = [];
+  const track = jest.spyOn(AnalyticsService, 'trackFirstLesson').mockImplementation(status => {
+    if (status === 'exposure' && currentPilot()) exposures.push(status);
+  });
+  try {
+    render(<IntlProvider locale="en"><MemoryRouter>
+      <Link to="/?intro=pilot">Join pilot</Link>
+      <HomePage />
+    </MemoryRouter></IntlProvider>);
+    expect(exposures).toHaveLength(0);
+    fireEvent.click(screen.getByText('Join pilot'));
+    expect(currentPilot()).toBe('promo');
+    expect(exposures).toEqual(['exposure']);
+  } finally {
+    random.mockRestore();
+    track.mockRestore();
+    localStorage.clear();
+  }
 });

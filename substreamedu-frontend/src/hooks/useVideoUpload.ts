@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { validateYouTubeUrl, YouTubeValidationResult } from '../utils/youtubeValidation';
 import { RecentVideo } from './useRecentVideos';
 import { YouTubeService } from '../services/YouTubeService';
@@ -31,7 +31,8 @@ export interface VideoUploadActions {
 }
 
 export const useVideoUpload = (
-  onVideoLoad: (video: RecentVideo) => void
+  onVideoLoad: (video: RecentVideo) => void,
+  chooserKey?: string
 ): [VideoUploadState, VideoUploadActions] => {
   const [videoUrl, setVideoUrl] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -42,7 +43,7 @@ export const useVideoUpload = (
       sessionStorage.setItem('videoCurrentTime', queryTime);
     }
     if (queryVideo) return queryVideo;
-    return sessionStorage.getItem('videoUrl') || null;
+    return chooserKey ? null : sessionStorage.getItem('videoUrl');
   });
   const [youtubeUrlInput, setYoutubeUrlInput] = useState<string>('');
   const [isYoutubeLoading, setIsYoutubeLoading] = useState<boolean>(false);
@@ -50,10 +51,18 @@ export const useVideoUpload = (
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showInfoBlock, setShowInfoBlock] = useState<boolean>(!videoUrl);
   const [mimeType, setMimeType] = useState<string | null>(
-    sessionStorage.getItem('videoMimeType') || null
+    () => chooserKey ? null : sessionStorage.getItem('videoMimeType')
   );
   const [youtubeValidation, setYoutubeValidation] = useState<YouTubeValidationResult | null>(null);
   const [isExtractingSubtitles, setIsExtractingSubtitles] = useState<boolean>(false);
+
+  // A menu link can reopen the chooser while the same /videos player is mounted.
+  useEffect(() => {
+    if (!chooserKey) return;
+    setVideoUrl(null);
+    setMimeType(null);
+    setShowInfoBlock(true);
+  }, [chooserKey]);
 
   const validateYoutubeInput = useCallback((url: string): YouTubeValidationResult => {
     const validation = validateYouTubeUrl(url);

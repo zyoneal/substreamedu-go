@@ -4,11 +4,8 @@
    --black = page background, --cream = ink, --cream-dim = body text.
    ================================================ */
 .page {
-  --font-display: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-serif: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-sans: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-body: 'e-Ukraine', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
 
   --black: var(--color-canvas);
   --cream: var(--color-ink);
@@ -44,7 +41,6 @@
   right: 0;
   height: 2px;
   background: var(--accent);
-  box-shadow: 0 0 10px rgba(10, 10, 10, 0.6), 0 0 2px rgba(10, 10, 10, 0.9);
   transform-origin: 0% 50%;
   z-index: var(--z-popover);
   pointer-events: none;
@@ -56,15 +52,15 @@
    CONTAINER
    ================================================ */
 .container {
-  max-width: 1560px;
+  max-width: var(--container-wide);
   margin: 0 auto;
-  padding: 0 48px;
+  padding: 0 var(--spacing-xl);
 }
 
 .sectionTitle {
   font-family: var(--font-display);
   font-size: clamp(1.9rem, 3.4vw, 2.7rem);
-  font-weight: 300;
+  font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.18;
   color: var(--cream);
@@ -73,56 +69,10 @@
 }
 
 /* ================================================
-   BUTTONS — pill shaped, editorial & tactile
-   ================================================ */
-.btnPrimary {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 36px;
-  background: var(--accent);
-  color: var(--black);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-text-decoration: none;
-  border-radius: var(--rounded-md);
-  border: 1px solid var(--accent);
-  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-  will-change: transform;
-}
-
-.btnPrimary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--black);
-  box-shadow: 0 0 24px rgba(10, 10, 10, 0.22);
-}
-
-.btnPrimary:active {
-  transform: scale(0.975);
-}
-
-.btnIcon {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.btnPrimary:hover .btnIcon {
-  transform: translateX(4px);
-}
-
-/* ================================================
    PRICING
    ================================================ */
 .pricingSection {
-  padding: 140px 0;
+  padding: clamp(40px, 6vw, 88px) 0;
 }
 
 .pricingSectionHeader {
@@ -379,7 +329,8 @@ text-align: center;
    FAQ — asymmetric 2-column layout
    ================================================ */
 .faqSection {
-  padding: 140px 0;
+  scroll-margin-top: var(--app-header-height);
+  padding: clamp(40px, 6vw, 88px) 0;
 }
 
 .faqGrid {
@@ -525,29 +476,27 @@ text-align: center;
    FINAL CTA — massive type, editorial
    ================================================ */
 .ctaSection {
-  padding: 80px 0 160px;
+  padding: clamp(40px, 6vw, 88px) 0;
 }
 
 .ctaInner {
   text-align: left;
-  padding: 100px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xl);
 }
 
 .ctaTitle {
   font-family: var(--font-serif);
   font-size: clamp(2rem, 3.6vw, 3rem);
-  font-weight: 300;
+  font-weight: 500;
   color: var(--cream);
-  margin: 0 0 48px;
+  margin: 0;
   letter-spacing: -0.015em;
   line-height: 1.15;
   max-width: 680px;
-}
-
-.ctaBtn {
-  height: 56px;
-  padding: 0 40px;
-  font-size: 13px;
 }
 
 /* ================================================
@@ -555,7 +504,7 @@ text-align: center;
    ================================================ */
 @media (max-width: 1024px) {
   .container {
-    padding: 0 32px;
+    padding: 0 var(--spacing-lg);
   }
 
   .pricingGrid {
@@ -580,12 +529,7 @@ text-align: center;
    ================================================ */
 @media (max-width: 768px) {
   .container {
-    padding: 0 20px;
-  }
-
-  .btnPrimary {
-    justify-content: center;
-    width: 100%;
+    padding: 0 var(--spacing-lg);
   }
 
   .pricingSection,
@@ -598,11 +542,7 @@ text-align: center;
   }
 
   .ctaSection {
-    padding: 40px 0 100px;
-  }
-
-  .ctaInner {
-    padding: 60px 0;
+    padding: var(--spacing-3xl) 0;
   }
 
   .ctaTitle {
@@ -636,41 +576,12 @@ text-align: center;
     right: 0;
     z-index: var(--z-sticky);
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: rgba(245, 243, 239, 0.92);
+    background: var(--color-glass);
     border-top: 1px solid var(--gray-200);
 }
 
-  .stickyMobileCtaBtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    height: 48px;
-    background: var(--cream);
-    color: var(--black);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-text-decoration: none;
-    border-radius: var(--rounded-md);
-    border: none;
-    transition: background 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-      transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .stickyMobileCtaBtn:active {
-    transform: scale(0.975);
-    background: var(--accent);
-  }
-
-  /* Prevent content being hidden behind sticky bar */
-  .ctaSection {
-    padding-bottom: 100px;
-  }
+  .stickyMobileCta a { width: 100%; }
 }
-
 
 /* ================================================
    PIXZEN — editorial sections & hairline separators

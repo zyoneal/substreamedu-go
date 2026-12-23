@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/candidate.json",
+    "sha256": "8778014816c053d17ba61ec0d89ea3ce2bb8644deb8b5ebd86aee3483f819696",
+    "bytes": 15578
+  },
+  "artifact": {
+    "path": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+    "sha256": "444b5265be23e58fa745ff0ef4bcf6b98e77f0598ddddce301a0f65e75b05bb4",
+    "bytes": 1284790
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/browser-check-runtime",
+      "severity": "error",
+      "message": "browser-check could not complete its Chrome inspection.",
+      "subject": {
+        "artifact": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html"
+      },
+      "evidence": {
+        "reason": "Archify did not launch a desktop browser in the macOS Codex sandbox. Retry this browser operation in an approved session outside the command sandbox."
+      },
+      "supportedFixes": [
+        "resolve the reported Chrome inspection error, then rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.finalize.json",
+    "summaryReceipt": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.finalize-summary.json",
+    "browserCheckReceipt": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3846,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

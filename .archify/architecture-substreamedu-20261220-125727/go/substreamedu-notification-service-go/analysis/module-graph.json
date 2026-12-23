@@ -1,0 +1,668 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-notification-service-go",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "snapshotId": "f022e3fdd0c8c67b7fc59c51f3c82a7dd8f9d8cbbe1a7a03e651adbea7bedb17"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 4
+  },
+  "modules": [
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "label": "github.com/substreamedu/substreamedu-notification-service/cmd/server",
+      "path": "github.com/substreamedu/substreamedu-notification-service/cmd/server",
+      "files": 2,
+      "loc": 256,
+      "fanIn": 0,
+      "fanOut": 10,
+      "instability": 1,
+      "entry": [
+        "cmd/server/main.go",
+        "cmd/server/init_db.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/bot",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/bot",
+      "files": 3,
+      "loc": 1198,
+      "fanIn": 1,
+      "fanOut": 6,
+      "instability": 0.857,
+      "entry": [
+        "internal/bot/reminders.go",
+        "internal/bot/session.go",
+        "internal/bot/telegram.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/client",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/client",
+      "files": 1,
+      "loc": 329,
+      "fanIn": 3,
+      "fanOut": 2,
+      "instability": 0.4,
+      "entry": [
+        "internal/client/clients.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/config",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/config",
+      "files": 1,
+      "loc": 95,
+      "fanIn": 4,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/config/config.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/dto",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/dto",
+      "files": 1,
+      "loc": 81,
+      "fanIn": 5,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/dto/dto.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-handler",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/handler",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/handler",
+      "files": 1,
+      "loc": 73,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/handler/health.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/kafka",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/kafka",
+      "files": 1,
+      "loc": 160,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "internal/kafka/kafka.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-middleware",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/middleware",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/middleware",
+      "files": 2,
+      "loc": 92,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/middleware/middleware.go",
+        "internal/middleware/tracing.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-model",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/model",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/model",
+      "files": 1,
+      "loc": 18,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/model/telegram_user.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/repository",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/repository",
+      "files": 4,
+      "loc": 354,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "internal/repository/migrations.go",
+        "internal/repository/reminders.go",
+        "internal/repository/session_repository.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/service",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/service",
+      "files": 1,
+      "loc": 76,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "internal/service/bot_service.go"
+      ]
+    },
+    {
+      "id": "github-com-substreamedu-substreamedu-notification-service-internal-telemetry",
+      "label": "github.com/substreamedu/substreamedu-notification-service/internal/telemetry",
+      "path": "github.com/substreamedu/substreamedu-notification-service/internal/telemetry",
+      "files": 1,
+      "loc": 49,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/telemetry/tracing.go"
+      ]
+    }
+  ],
+  "fileModules": {
+    "cmd/server/init_db.go": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+    "cmd/server/main.go": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+    "internal/bot/reminders.go": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+    "internal/bot/session.go": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+    "internal/bot/telegram.go": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+    "internal/client/clients.go": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+    "internal/config/config.go": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+    "internal/dto/dto.go": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+    "internal/handler/health.go": "github-com-substreamedu-substreamedu-notification-service-internal-handler",
+    "internal/kafka/kafka.go": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+    "internal/middleware/middleware.go": "github-com-substreamedu-substreamedu-notification-service-internal-middleware",
+    "internal/middleware/tracing.go": "github-com-substreamedu-substreamedu-notification-service-internal-middleware",
+    "internal/model/telegram_user.go": "github-com-substreamedu-substreamedu-notification-service-internal-model",
+    "internal/repository/migrations.go": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+    "internal/repository/reminders.go": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+    "internal/repository/session_repository.go": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+    "internal/repository/telegram_repository.go": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+    "internal/service/bot_service.go": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+    "internal/telemetry/tracing.go": "github-com-substreamedu-substreamedu-notification-service-internal-telemetry"
+  },
+  "edges": [
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/bot/reminders.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/bot/session.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 18,
+          "to": "internal/bot/telegram.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 19,
+          "to": "internal/client/clients.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/init_db.go",
+          "line": 9,
+          "to": "internal/config/config.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 20,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 21,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-handler",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 22,
+          "to": "internal/handler/health.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 23,
+          "to": "internal/kafka/kafka.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-middleware",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 24,
+          "to": "internal/middleware/middleware.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 24,
+          "to": "internal/middleware/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 25,
+          "to": "internal/repository/migrations.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 25,
+          "to": "internal/repository/reminders.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 25,
+          "to": "internal/repository/session_repository.go"
+        },
+        {
+          "file": "cmd/server/main.go",
+          "line": 25,
+          "to": "internal/repository/telegram_repository.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 26,
+          "to": "internal/service/bot_service.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-cmd-server",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-telemetry",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/server/main.go",
+          "line": 27,
+          "to": "internal/telemetry/tracing.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/bot/reminders.go",
+          "line": 16,
+          "to": "internal/client/clients.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/bot/telegram.go",
+          "line": 16,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/bot/reminders.go",
+          "line": 17,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/bot/session.go",
+          "line": 8,
+          "to": "internal/dto/dto.go"
+        },
+        {
+          "file": "internal/bot/telegram.go",
+          "line": 17,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-model",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/bot/telegram.go",
+          "line": 18,
+          "to": "internal/model/telegram_user.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "internal/bot/reminders.go",
+          "line": 18,
+          "to": "internal/repository/migrations.go"
+        },
+        {
+          "file": "internal/bot/reminders.go",
+          "line": 18,
+          "to": "internal/repository/reminders.go"
+        },
+        {
+          "file": "internal/bot/reminders.go",
+          "line": 18,
+          "to": "internal/repository/session_repository.go"
+        },
+        {
+          "file": "internal/bot/reminders.go",
+          "line": 18,
+          "to": "internal/repository/telegram_repository.go"
+        },
+        {
+          "file": "internal/bot/telegram.go",
+          "line": 19,
+          "to": "internal/repository/migrations.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-bot",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/bot/telegram.go",
+          "line": 20,
+          "to": "internal/service/bot_service.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/client/clients.go",
+          "line": 13,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/client/clients.go",
+          "line": 14,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-config",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/kafka/kafka.go",
+          "line": 10,
+          "to": "internal/config/config.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/kafka/kafka.go",
+          "line": 11,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-repository",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-model",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/repository/telegram_repository.go",
+          "line": 10,
+          "to": "internal/model/telegram_user.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-client",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/service/bot_service.go",
+          "line": 7,
+          "to": "internal/client/clients.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-dto",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/service/bot_service.go",
+          "line": 8,
+          "to": "internal/dto/dto.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-substreamedu-substreamedu-notification-service-internal-service",
+      "to": "github-com-substreamedu-substreamedu-notification-service-internal-kafka",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/service/bot_service.go",
+          "line": 9,
+          "to": "internal/kafka/kafka.go"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 133,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

@@ -1,3 +1,4 @@
+import { AnalyticsService } from './AnalyticsService';
 import { constants } from '../constants/constants';
 import { DictionaryService } from './DictionaryService';
 
@@ -46,6 +47,8 @@ export async function deliver(owner: string, batch: Review[]) {
     if (navigator.onLine === false) throw Error('Offline');
     try {
       const receipt = await DictionaryService.reviewCard2Button(id, rating, responseTimeMs, { reviewId, expectedReviews });
+      check(owner);
+      AnalyticsService.trackReviewWord({ status: 'success', rating, reviewId });
       if (rating === 'forgot' || receipt.repeatInSession) repeat.add(id);
     } catch (error) {
       const response = (error as { response?: { status: number; data?: { code?: string } } })?.response;

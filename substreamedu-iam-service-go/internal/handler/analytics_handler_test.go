@@ -425,3 +425,26 @@ func TestGetAnalytics_AccessControl(t *testing.T) {
 		}
 	}
 }
+
+func TestRecordEvent_FirstLesson(t *testing.T) {
+	for _, tc := range []struct {
+		format, status string
+		want           int
+	}{
+		{"promo", "exposure", 200}, {"phrase", "translation", 200}, {"phrase", "visit", 200},
+		{"", "", 400}, {"video", "visit", 400}, {"promo", "unknown", 400},
+	} {
+		h, repo := setupTestAnalyticsHandler()
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		body, _ := json.Marshal(RecordEventRequest{
+			Event: "first_lesson", AnonymousID: "anon_test",
+			Properties: map[string]interface{}{"format": tc.format, "status": tc.status},
+		})
+		c.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/auth/events", bytes.NewReader(body))
+		h.RecordEvent(c)
+		if w.Code != tc.want || (tc.want == 400 && len(repo.events) != 0) {
+			t.Errorf("%s/%s: got %d, want %d, recorded %d", tc.format, tc.status, w.Code, tc.want, len(repo.events))
+		}
+	}
+}

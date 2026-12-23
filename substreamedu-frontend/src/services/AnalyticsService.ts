@@ -1,3 +1,4 @@
+import { currentPilot } from './firstLesson';
 import { axiosService } from './AxiosService';
 import { urls } from '../constants/urls';
 import { debugLog } from '../utils/debug';
@@ -201,6 +202,7 @@ export const AnalyticsService = {
   init: (): void => {
     captureAndPersistUTMs();
     getOrCreateAnonymousId();
+    AnalyticsService.trackFirstLesson('visit');
     debugLog('[Analytics] Native analytics service initialized');
   },
 
@@ -211,6 +213,11 @@ export const AnalyticsService = {
 
   reset: (): void => {
     debugLog('[Analytics] Reset session');
+  },
+
+  trackFirstLesson: (status: 'exposure' | 'translation' | 'visit'): void => {
+    const format = currentPilot();
+    if (format) sendBackendEvent('first_lesson', { format, status });
   },
 
   trackSignup: (method: 'google' | 'otp', _email?: string, extra: Record<string, any> = {}): void => {

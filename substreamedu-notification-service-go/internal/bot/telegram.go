@@ -2,13 +2,10 @@ package bot
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"math"
-	"math/big"
+	"net/http"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,39 +21,35 @@ import (
 	"go.uber.org/zap"
 )
 
-const (
-	defaultReviewHour	= 9
-	maxRetryAttempts	= 3
-	baseRetryDelay		= 2 * time.Second
-	defaultTimezone		= "Europe/Kyiv"
-)
-
 type TelegramBot struct {
-	api		*tgbotapi.BotAPI
-	botService	*service.BotService
-	telegramRepo	repository.TelegramUserRepository
-	sessionRepo	*repository.SessionRepository
-	logger		*zap.Logger
-	userStates	sync.Map
-	reviewSessions	sync.Map
+	reminders      *reminderJob
+	api            *tgbotapi.BotAPI
+	botService     *service.BotService
+	telegramRepo   repository.TelegramUserRepository
+	sessionRepo    *repository.SessionRepository
+	logger         *zap.Logger
+	userStates     sync.Map
+	reviewSessions sync.Map
 }
 
 func New(cfg *config.TelegramConfig, botService *service.BotService, telegramRepo repository.TelegramUserRepository, sessionRepo *repository.SessionRepository, logger *zap.Logger) (*TelegramBot, error) {
-	api, err := tgbotapi.NewBotAPI(cfg.Token)
+	api, err := tgbotapi.NewBotAPIWithClient(cfg.Token, tgbotapi.APIEndpoint, &http.Client{Timeout: 75 * time.Second})
 	if err != nil {
 		return nil, fmt.Errorf("create bot api: %w", err)
 	}
 
 	bot := &TelegramBot{
-		api:		api,
-		botService:	botService,
-		telegramRepo:	telegramRepo,
-		sessionRepo:	sessionRepo,
-		logger:		logger,
+		reminders:    &reminderJob{store: telegramRepo, source: botService, send: api.Send, log: logger},
+		api:          api,
+		botService:   botService,
+		telegramRepo: telegramRepo,
+		sessionRepo:  sessionRepo,
+		logger:       logger,
 	}
 
 	commands := tgbotapi.NewSetMyCommands(
 		tgbotapi.BotCommand{Command: "start", Description: "Start the bot and authenticate"},
+		tgbotapi.BotCommand{Command: "reminders", Description: "Set daily reminders, time zone or turn them off"},
 		tgbotapi.BotCommand{Command: "random_word", Description: "Get a random word to learn"},
 		tgbotapi.BotCommand{Command: "review", Description: "Review previously learned words"},
 		tgbotapi.BotCommand{Command: "show_progress", Description: "View your learning progress"},
@@ -83,193 +76,63 @@ func New(cfg *config.TelegramConfig, botService *service.BotService, telegramRep
 
 func (b *TelegramBot) Start(ctx context.Context) {
 
-	go b.StartDailyReviewJob(ctx)
+	go b.reminders.run(ctx)
 
 	u := tgbotapi.NewUpdate(0)
 	u.Timeout = 60
 
-	updates := b.api.GetUpdatesChan(u)
+	defer b.api.StopReceivingUpdates()
+	b.processUpdates(ctx, b.api.GetUpdatesChan(u))
+}
 
+// A chat always uses the same worker, so a slow configuration request
+// cannot overtake the next /reminders off or account switch.
+func (b *TelegramBot) processUpdates(ctx context.Context, updates <-chan tgbotapi.Update) {
+	var queues [3]chan tgbotapi.Update
+	var workers sync.WaitGroup
+	for i := range queues {
+		queue := make(chan tgbotapi.Update, 32)
+		queues[i] = queue
+		workers.Go(func() {
+			for update := range queue {
+				if ctx.Err() != nil {
+					return
+				}
+				b.handleUpdate(ctx, update)
+			}
+		})
+	}
+	defer func() {
+		for _, queue := range queues {
+			close(queue)
+		}
+		workers.Wait()
+	}()
 	for {
 		select {
 		case <-ctx.Done():
-			b.api.StopReceivingUpdates()
 			return
-		case update := <-updates:
-			go b.handleUpdate(ctx, update)
-		}
-	}
-}
-
-func loadTimezone() *time.Location {
-	tzName := os.Getenv("TZ")
-	if tzName == "" {
-		tzName = defaultTimezone
-	}
-
-	loc, err := time.LoadLocation(tzName)
-	if err != nil {
-
-		return time.UTC
-	}
-	return loc
-}
-
-func (b *TelegramBot) StartDailyReviewJob(ctx context.Context) {
-	loc := loadTimezone()
-
-	b.logger.Info("Daily review scheduler started",
-		zap.String("timezone", loc.String()),
-		zap.Int("review_hour", defaultReviewHour),
-	)
-
-	now := time.Now().In(loc)
-	todayStr := now.Format("2006-01-02")
-	scheduledToday := time.Date(now.Year(), now.Month(), now.Day(), defaultReviewHour, 0, 0, 0, loc)
-
-	if now.After(scheduledToday) {
-		hasRunToday, err := b.sessionRepo.HasSession(ctx, 0, "daily_review_"+todayStr)
-		if err == nil && hasRunToday {
-			b.logger.Info("Startup check: daily reviews already completed today; skipping catch-up",
-				zap.String("date", todayStr),
-			)
-		} else {
-			b.logger.Info("Startup catch-up: scheduled time already passed today, triggering now",
-				zap.Time("scheduled_time", scheduledToday),
-				zap.Time("current_time", now),
-			)
-			b.triggerDailyReviews(ctx)
-		}
-	}
-
-	for {
-		now = time.Now().In(loc)
-		nextRun := time.Date(now.Year(), now.Month(), now.Day(), defaultReviewHour, 0, 0, 0, loc)
-
-		if now.After(nextRun) {
-			nextRun = nextRun.Add(24 * time.Hour)
-		}
-
-		duration := nextRun.Sub(now)
-		b.logger.Info("Next daily review scheduled",
-			zap.Time("next_run", nextRun),
-			zap.Duration("wait_duration", duration),
-			zap.String("timezone", loc.String()),
-		)
-
-		select {
-		case <-ctx.Done():
-			b.logger.Info("Daily review scheduler stopped")
-			return
-		case <-time.After(duration):
-			b.triggerDailyReviews(ctx)
-		}
-	}
-}
-
-func (b *TelegramBot) triggerDailyReviews(ctx context.Context) {
-	start := time.Now()
-	b.logger.Info("Triggering daily reviews for all active users")
-
-	loc := loadTimezone()
-	todayStr := time.Now().In(loc).Format("2006-01-02")
-	_ = b.sessionRepo.SaveNamedSession(ctx, 0, "daily_review_"+todayStr, map[string]string{"executed_at": time.Now().Format(time.RFC3339)}, 24*time.Hour)
-
-	var users []model.TelegramUser
-	var err error
-
-	for attempt := 1; attempt <= maxRetryAttempts; attempt++ {
-		users, err = b.telegramRepo.FindAllActiveUsers(ctx)
-		if err == nil {
-			break
-		}
-
-		baseBackoff := time.Duration(math.Pow(2, float64(attempt-1))) * baseRetryDelay
-		backoff := baseBackoff
-		if maxMillis := int64(baseBackoff / time.Millisecond); maxMillis > 0 {
-			if n, rErr := rand.Int(rand.Reader, big.NewInt(maxMillis+1)); rErr == nil {
-				backoff = time.Duration(n.Int64()) * time.Millisecond
+		case update, ok := <-updates:
+			if !ok {
+				return
+			}
+			msg := update.Message
+			if msg == nil && update.CallbackQuery != nil {
+				msg = update.CallbackQuery.Message
+			}
+			if msg == nil || msg.Chat == nil {
+				continue
+			}
+			idx := msg.Chat.ID % int64(len(queues))
+			if idx < 0 {
+				idx = -idx
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case queues[idx] <- update:
 			}
 		}
-
-		b.logger.Warn("FindAllActiveUsers failed, retrying with full jitter",
-			zap.Int("attempt", attempt),
-			zap.Int("max_attempts", maxRetryAttempts),
-			zap.Duration("backoff", backoff),
-			zap.Error(err),
-		)
-
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(backoff):
-		}
-	}
-
-	if err != nil {
-		b.logger.Error("Failed to load users for daily review after all retries",
-			zap.Int("attempts", maxRetryAttempts),
-			zap.Error(err),
-		)
-		return
-	}
-
-	b.logger.Info("Daily review dispatch started",
-		zap.Int("user_count", len(users)),
-		zap.Duration("db_latency", time.Since(start)),
-	)
-
-	// Bulkhead: bound concurrent reviews to prevent API saturation and goroutine leaks
-	const maxConcurrentReviews = 10
-	sem := make(chan struct{}, maxConcurrentReviews)
-
-	for _, user := range users {
-		b.userStates.Store(user.ChatID, Authenticated(user.UserID))
-		select {
-		case <-ctx.Done():
-			return
-		case sem <- struct{}{}:
-			go func(u model.TelegramUser) {
-				defer func() { <-sem }()
-				b.runDailyReview(ctx, u.ChatID, u.UserID)
-			}(user)
-		}
-	}
-}
-
-func (b *TelegramBot) runDailyReview(ctx context.Context, chatID int64, userID uuid.UUID) {
-	start := time.Now()
-
-	words, err := b.botService.GetSrsCardsForToday(ctx, userID)
-	if err != nil {
-		b.logger.Error("Failed to fetch SRS cards for daily review",
-			zap.Int64("chat_id", chatID),
-			zap.String("user_id", userID.String()),
-			zap.Duration("latency", time.Since(start)),
-			zap.Error(err),
-		)
-		return
-	}
-
-	if len(words) > 0 {
-		streakMsg := ""
-		stats, err := b.botService.GetDictionaryStats(ctx, userID)
-		if err == nil && stats != nil && stats.StreakDays > 0 {
-			streakMsg = fmt.Sprintf(" Keep your *%d-day streak* 🔥 alive!", stats.StreakDays)
-		}
-
-		b.sendMessage(chatID, fmt.Sprintf("🌅 Good morning! You have *%d words* to review today.%s", len(words), streakMsg))
-		b.startReviewSession(ctx, chatID, words)
-
-		b.logger.Info("Daily review session started",
-			zap.Int64("chat_id", chatID),
-			zap.Int("word_count", len(words)),
-			zap.Duration("latency", time.Since(start)),
-		)
-	} else {
-		b.logger.Debug("No words due for user, skipping",
-			zap.Int64("chat_id", chatID),
-		)
 	}
 }
 
@@ -284,6 +147,12 @@ func (b *TelegramBot) handleUpdate(ctx context.Context, update tgbotapi.Update) 
 func (b *TelegramBot) handleTextMessage(ctx context.Context, msg *tgbotapi.Message) {
 	chatID := msg.Chat.ID
 	text := msg.Text
+	if msg.Chat.IsPrivate() && msg.From != nil && msg.From.ID == chatID && msg.Command() == "reminders" {
+		if user := b.getUserID(chatID); user != nil {
+			b.reminders.configure(ctx, chatID, *user, strings.TrimSpace(msg.CommandArguments()))
+		}
+		return
+	}
 
 	if state, ok := b.userStates.Load(chatID); ok {
 		if userState := state.(*UserState); userState.State == "AWAITING_TOKEN" {
@@ -322,7 +191,7 @@ func (b *TelegramBot) handleStartCommand(ctx context.Context, chatID int64, toke
 		b.userStates.Store(chatID, AwaitingToken())
 		b.sendMessage(chatID, "👋 Welcome! Please enter your authentication token from the website.")
 	} else {
-		b.sendMessage(chatID, "Welcome back! Use /review to start learning.")
+		b.sendMessage(chatID, "Welcome back! Use /review to practise or /reminders to set a daily reminder.")
 	}
 }
 
@@ -335,20 +204,20 @@ func (b *TelegramBot) authenticateWithToken(ctx context.Context, chatID int64, t
 	}
 
 	if user != nil {
-		b.userStates.Store(chatID, Authenticated(user.ID))
-
 		telegramUser := &model.TelegramUser{
-			ChatID:		chatID,
-			UserID:		user.ID,
-			IsActive:	true,
+			ChatID:   chatID,
+			UserID:   user.ID,
+			IsActive: true,
 		}
 		if err := b.telegramRepo.Save(ctx, telegramUser); err != nil {
 			b.logger.Error("Failed to save telegram user to database",
 				zap.Int64("chatID", chatID),
 				zap.Error(err))
+			b.sendMessage(chatID, "Could not link account. Try again.")
+			return
 		}
-
-		b.sendMessage(chatID, "✅ Successfully authenticated!")
+		b.userStates.Store(chatID, Authenticated(user.ID))
+		b.sendMessage(chatID, "Account linked. Use /review to practise or /reminders to set a daily reminder.")
 	} else {
 		b.sendMessage(chatID, "❌ Invalid token.")
 	}
@@ -504,11 +373,22 @@ func (b *TelegramBot) sendNextWord(chatID int64, session *ReviewSession) {
 }
 
 func (b *TelegramBot) handleCallbackQuery(ctx context.Context, callback *tgbotapi.CallbackQuery) {
+	if callback.Message == nil || callback.Message.Chat == nil || callback.From == nil {
+		return
+	}
 	chatID := callback.Message.Chat.ID
 	data := callback.Data
 
 	b.api.Request(tgbotapi.NewCallback(callback.ID, ""))
 
+	if strings.HasPrefix(data, "rem:") {
+		if callback.Message.Chat.IsPrivate() && callback.From.ID == chatID {
+			if user := b.getUserID(chatID); user != nil {
+				b.reminders.action(ctx, chatID, *user, data)
+			}
+		}
+		return
+	}
 	if strings.HasPrefix(data, "show_answer_") {
 		wordID, _ := strconv.ParseInt(strings.TrimPrefix(data, "show_answer_"), 10, 64)
 		b.showAnswer(chatID, wordID)

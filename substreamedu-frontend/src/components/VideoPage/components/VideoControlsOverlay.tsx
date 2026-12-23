@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState, useRef, useEffect } from 'react';
 import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
@@ -44,6 +45,7 @@ export interface VideoControlsOverlayProps {
     onTouchSeek: (e: React.TouchEvent<HTMLDivElement>) => void;
     onSeekTo?: (seconds: number) => void;
     onToggleFullscreen: () => void;
+    studyBar?: HTMLElement | null;
     hideTopControls?: boolean;
 }
 
@@ -84,6 +86,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
     onTouchSeek,
     onSeekTo,
     onToggleFullscreen,
+    studyBar,
     hideTopControls = false,
 }) => {
     const [isVolumeOpen, setIsVolumeOpen] = useState(false);
@@ -177,97 +180,97 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isVolumeOpen]);
+    const tools = !hideTopControls && (
+        <div className={styles.topControls} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.topControlsLeft}>
+                {/* Space for title or replace button */}
+            </div>
+            <div className={styles.topControlsRight}>
+                <button
+                    type="button"
+                    className={styles.controlButton}
+                    onClick={onOpenGrammarIndex}
+                    title="Grammar in this Video"
+                    aria-label="Grammar in this Video"
+                >
+                    <Lightbulb size={20} />
+                </button>
+                {!isMobile && (
+                    <button
+                        type="button"
+                        className={`${styles.controlButton} ${styles.desktopOnlyControl}`}
+                        onClick={onOpenLessonStudio}
+                        title="Teacher Studio / Lesson Builder"
+                        aria-label="Teacher Studio / Lesson Builder"
+                    >
+                        <GraduationCap size={20} />
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className={`${styles.controlButton} ${!showSubtitles ? styles.mutedControlButton : ''}`}
+                    onClick={onToggleSubtitles}
+                    aria-label={showSubtitles ? "Hide subtitles" : "Show subtitles"}
+                    aria-pressed={showSubtitles}
+                    title={showSubtitles ? "Hide subtitles" : "Show subtitles"}
+                >
+                    {showSubtitles ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+
+                <div className={styles.featureTogglesGroup}>
+                    {/* 1. Subtitle Blur Toggle */}
+                    <ToggleSwitch
+                        checked={blurSubtitles}
+                        onChange={onToggleBlur}
+                        label="Blur"
+                        size="sm"
+                        title={blurSubtitles ? "Subtitles blurred (Listening practice active) — click to show plain" : "Blur subtitles (Listening practice)"}
+                        ariaLabel="Toggle blur subtitles"
+                    />
+
+                    {/* 2. Subtitle Delay Toggle */}
+                    <ToggleSwitch
+                        checked={delay === -2}
+                        onChange={() => onDelayChange(delay === -2 ? 0 : -2)}
+                        label={delay === -2 ? "-2s" : "Delay"}
+                        size="sm"
+                        title={delay === -2 ? "Subtitle delay: -2s active — click for 0s" : "Delay subtitles by 2s (Listening practice)"}
+                        ariaLabel="Toggle subtitle delay -2s"
+                    />
+
+                    {/* 3. Speed up during silent gaps without subtitles */}
+                    {onToggleSkipSilence && (
+                        <ToggleSwitch
+                            checked={skipSilence}
+                            onChange={onToggleSkipSilence}
+                            label="2x Gap"
+                            size="sm"
+                            title={skipSilence ? "2x silence speed-up active — click to disable" : "Speed up to 2x during gaps without subtitles"}
+                            ariaLabel="Toggle 2x speed during silent gaps"
+                        />
+                    )}
+                </div>
+
+                {/* 4. Repeat Subtitle 3x */}
+                <button
+                    type="button"
+                    className={styles.quickPillButton}
+                    onClick={onRepeatCurrentSubtitle}
+                    title="Repeat current subtitle 3 times"
+                    aria-label="Repeat subtitle 3 times"
+                >
+                    <RotateCcw size={13} />
+                    <span>3x</span>
+                </button>
+            </div>
+        </div>
+    );
     return (
         <div
             className={`${styles.controlsOverlay} ${showControls ? styles.visible : ''}`}
-            onClick={onVideoClick}
+            onClick={e => { e.stopPropagation(); onVideoClick(); }}
         >
-            {/* 1. TOP CONTROLS */}
-            {!hideTopControls && (
-                <div className={styles.topControls} onClick={(e) => e.stopPropagation()}>
-                    <div className={styles.topControlsLeft}>
-                        {/* Space for title or replace button */}
-                    </div>
-                    <div className={styles.topControlsRight}>
-                        <button
-                            type="button"
-                            className={styles.controlButton}
-                            onClick={onOpenGrammarIndex}
-                            title="Grammar in this Video"
-                            aria-label="Grammar in this Video"
-                        >
-                            <Lightbulb size={20} />
-                        </button>
-                        {!isMobile && (
-                            <button
-                                type="button"
-                                className={`${styles.controlButton} ${styles.desktopOnlyControl}`}
-                                onClick={onOpenLessonStudio}
-                                title="Teacher Studio / Lesson Builder"
-                                aria-label="Teacher Studio / Lesson Builder"
-                            >
-                                <GraduationCap size={20} />
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            className={`${styles.controlButton} ${!showSubtitles ? styles.mutedControlButton : ''}`}
-                            onClick={onToggleSubtitles}
-                            aria-label={showSubtitles ? "Hide subtitles" : "Show subtitles"}
-                            aria-pressed={showSubtitles}
-                            title={showSubtitles ? "Hide subtitles" : "Show subtitles"}
-                        >
-                            {showSubtitles ? <EyeOff size={20} /> : <Eye size={20} />}
-                        </button>
-
-                        <div className={styles.featureTogglesGroup}>
-                            {/* 1. Subtitle Blur Toggle */}
-                            <ToggleSwitch
-                                checked={blurSubtitles}
-                                onChange={onToggleBlur}
-                                label="Blur"
-                                size="sm"
-                                title={blurSubtitles ? "Subtitles blurred (Listening practice active) — click to show plain" : "Blur subtitles (Listening practice)"}
-                                ariaLabel="Toggle blur subtitles"
-                            />
-
-                            {/* 2. Subtitle Delay Toggle */}
-                            <ToggleSwitch
-                                checked={delay === -2}
-                                onChange={() => onDelayChange(delay === -2 ? 0 : -2)}
-                                label={delay === -2 ? "-2s" : "Delay"}
-                                size="sm"
-                                title={delay === -2 ? "Subtitle delay: -2s active — click for 0s" : "Delay subtitles by 2s (Listening practice)"}
-                                ariaLabel="Toggle subtitle delay -2s"
-                            />
-
-                            {/* 3. Speed up during silent gaps without subtitles */}
-                            {onToggleSkipSilence && (
-                                <ToggleSwitch
-                                    checked={skipSilence}
-                                    onChange={onToggleSkipSilence}
-                                    label="2x Gap"
-                                    size="sm"
-                                    title={skipSilence ? "2x silence speed-up active — click to disable" : "Speed up to 2x during gaps without subtitles"}
-                                    ariaLabel="Toggle 2x speed during silent gaps"
-                                />
-                            )}
-                        </div>
-
-                        {/* 4. Repeat Subtitle 3x */}
-                        <button
-                            type="button"
-                            className={styles.quickPillButton}
-                            onClick={onRepeatCurrentSubtitle}
-                            title="Repeat current subtitle 3 times"
-                            aria-label="Repeat subtitle 3 times"
-                        >
-                            <RotateCcw size={13} />
-                            <span>3x</span>
-                        </button>
-                    </div>
-                </div>
-            )}
+            {studyBar ? createPortal(tools, studyBar) : tools}
 
             {/* 3. BOTTOM CONTROLS (Netflix-style edge-to-edge two-row layout) */}
             <div className={styles.bottomControls} onClick={(e) => e.stopPropagation()}>

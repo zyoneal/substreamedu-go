@@ -298,7 +298,7 @@ func TestVoiceEvaluateSentence(t *testing.T) {
 		h := &DictionaryHandler{}
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		c.Set("userId", uuid.New())
+		c.Set("userID", uuid.NewString())
 		req, _ := buildVoiceMultipartRequest(t, []byte("not-audio"), "bad.txt", "text/plain", map[string]string{
 			"words": `[{"word":"resilient"}]`,
 		})
@@ -312,7 +312,7 @@ func TestVoiceEvaluateSentence(t *testing.T) {
 		h := &DictionaryHandler{}
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		c.Set("userId", uuid.New())
+		c.Set("userID", uuid.NewString())
 		req, _ := buildVoiceMultipartRequest(t, []byte("audio"), "clip.webm", "audio/webm", map[string]string{
 			"words": `[{"word":"a"},{"word":"b"},{"word":"c"},{"word":"d"}]`,
 		})
@@ -326,7 +326,7 @@ func TestVoiceEvaluateSentence(t *testing.T) {
 		h := &DictionaryHandler{}
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		c.Set("userId", uuid.New())
+		c.Set("userID", uuid.NewString())
 		big := make([]byte, client.MaxAudioBytes+1024)
 		req, _ := buildVoiceMultipartRequest(t, big, "big.webm", "audio/webm", map[string]string{
 			"words": `[{"word":"resilient"}]`,
@@ -340,7 +340,7 @@ func TestVoiceEvaluateSentence(t *testing.T) {
 	t.Run("returns 200 with transcript and evaluation on valid voice upload", func(t *testing.T) {
 		sttServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"text":"Our team stayed resilient before the deadline."}`))
+			_, _ = w.Write([]byte(`{"duration":2.5,"text":"Our team stayed resilient before the deadline."}`))
 		}))
 		defer sttServer.Close()
 
@@ -350,7 +350,7 @@ func TestVoiceEvaluateSentence(t *testing.T) {
 
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		c.Set("userId", uuid.New())
+		c.Set("userID", uuid.NewString())
 		req, _ := buildVoiceMultipartRequest(t, []byte("webm-audio-data"), "clip.webm", "audio/webm;codecs=opus", map[string]string{
 			"words":            `[{"word":"resilient"},{"word":"deadline"}]`,
 			"learningLanguage": "en",

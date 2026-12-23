@@ -24,14 +24,18 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
     onListen,
 }) => {
     const getMasteryStatus = () => {
-        if (word.mastered) {
+        const reviews = word.totalReviews ?? word.reviewCount ?? 0;
+        if (word.mastered || word.status === 'mastered') {
             return { label: 'Mastered', variant: 'srs-mastered' as const };
         }
-        if (word.reviewCount && word.reviewCount > 5) {
+        if (reviews > 5) {
             return { label: 'Advanced', variant: 'srs-learning' as const };
         }
-        if (word.reviewCount && word.reviewCount > 2) {
+        if (reviews > 2) {
             return { label: 'Reviewing', variant: 'srs-learning' as const };
+        }
+        if (reviews > 0 || word.status === 'learning' || word.status === 'review') {
+            return { label: 'Learning', variant: 'srs-learning' as const };
         }
         return { label: 'New', variant: 'srs-new' as const };
     };

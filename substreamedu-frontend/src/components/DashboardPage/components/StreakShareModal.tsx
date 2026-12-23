@@ -1,14 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl, FormattedMessage } from 'react-intl';
-import X from 'lucide-react/dist/esm/icons/x';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Send from 'lucide-react/dist/esm/icons/send';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
+import { BookOpen, X, Copy, Download, Check, Share2, Send, ExternalLink, FileText } from 'lucide-react';
 import styles from './StreakShareModal.module.css';
 
 export type StreakTheme = 'solar' | 'cosmic' | 'onyx' | 'emerald';
@@ -53,8 +46,6 @@ export const VectorFlameIcon: React.FC<{
         />
     </svg>
 );
-
-const DAYS_OF_WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 const THEME_OPTIONS: { id: StreakTheme; label: string; swatchClass: string }[] = [
     { id: 'solar', label: 'Light', swatchClass: styles.swatchSolar },
@@ -170,10 +161,38 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [isOpen, onClose]);
 
-    const renderPosterCanvas = useCallback((): HTMLCanvasElement | null => {
+    if (!isOpen || typeof document === 'undefined' || !(streakDays > 0 || totalWords > 0)) return null;
+
+    const hasStreak = streakDays > 0;
+    const title = hasStreak
+        ? intl.formatMessage({ id: 'streakShare.title', defaultMessage: 'Share your streak' })
+        : intl.formatMessage({ id: 'dashboard.stats.shareProgress', defaultMessage: 'Share progress' });
+    const dictionary = intl.formatMessage({ id: 'nav.Dictionary', defaultMessage: 'Dictionary' });
+    const wordCount = intl.formatNumber(totalWords);
+    const wordLabel = intl.formatMessage({ id: 'dashboard.stats.totalWords', defaultMessage: 'words' }, { count: totalWords });
+    const headline = hasStreak ? String(streakDays) : wordCount;
+    const label = hasStreak
+        ? intl.formatMessage({ id: 'dashboard.stats.streak', defaultMessage: 'day streak' }, { count: streakDays })
+        : wordLabel;
+    const milestone = hasStreak ? 'Daily practice' : dictionary;
+    const motto = hasStreak ? getMotto(streakDays) : '';
+    const week = hasStreak || weekDays?.some(Boolean)
+        ? Array.from({ length: 7 }, (_, index) => {
+            const date = new Date();
+            date.setDate(date.getDate() - currentDayIndex + index);
+            return intl.formatDate(date, { weekday: 'narrow' });
+        })
+        : [];
+    const stats = [
+        ...(hasStreak ? [{ label: wordLabel, value: totalWords }] : []),
+        { label: intl.formatMessage({ id: 'dashboard.stats.learning', defaultMessage: 'Learning' }), value: learningWords },
+        { label: intl.formatMessage({ id: 'dashboard.stats.dueToday', defaultMessage: 'Due today' }), value: sessionCards ?? dueToday },
+    ].filter(stat => stat.value > 0);
+
+    const renderPosterCanvas = (): HTMLCanvasElement | null => {
         const canvas = document.createElement('canvas');
         const W = 1080;
-        const H = 1350;
+        const H = week.length ? 1350 : 1080;
         canvas.width = W;
         canvas.height = H;
         const ctx = canvas.getContext('2d');
@@ -212,7 +231,6 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
 
         ctx.fillStyle = muted;
         ctx.font = '500 22px "Geist Mono", ui-monospace, monospace';
-        const milestone = streakDays >= 7 ? `${streakDays}d streak` : 'Daily practice';
         ctx.textAlign = 'right';
         ctx.fillText(milestone, W - 104, 136);
         ctx.textAlign = 'left';
@@ -228,20 +246,20 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         ctx.fillStyle = fg;
         ctx.font = '600 220px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(streakDays), W / 2, 520);
+        ctx.fillText(headline, W / 2, 520, W - 208);
 
         ctx.fillStyle = accent;
         ctx.font = '500 32px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(streakDays === 1 ? 'Day streak' : 'Day streak', W / 2, 588);
+        ctx.fillText(label, W / 2, 588);
 
         ctx.fillStyle = muted;
         ctx.font = '400 26px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(getMotto(streakDays), W / 2, 646);
+        if (motto) ctx.fillText(motto, W / 2, 646);
 
         // 7-day consistency row
         const dayStartX = W / 2 - 3 * 112;
         const dayY = 780;
-        DAYS_OF_WEEK.forEach((letter, idx) => {
+        week.forEach((letter, idx) => {
             const cx = dayStartX + idx * 112;
             const active = isDayActive(idx);
             ctx.beginPath();
@@ -260,31 +278,28 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
             ctx.fillText(letter, cx, dayY + 8);
         });
 
-        // Bottom stats row
-        const statsY = 980;
-        ctx.strokeStyle = hairline;
-        ctx.beginPath();
-        ctx.moveTo(104, statsY - 64);
-        ctx.lineTo(W - 104, statsY - 64);
-        ctx.stroke();
+        if (stats.length) {
+            // Bottom stats row
+            const statsY = H - 370;
+            ctx.strokeStyle = hairline;
+            ctx.beginPath();
+            ctx.moveTo(104, statsY - 64);
+            ctx.lineTo(W - 104, statsY - 64);
+            ctx.stroke();
 
-        const stats = [
-            { label: 'Total words', value: totalWords.toLocaleString() },
-            { label: 'Learning', value: learningWords.toLocaleString() },
-            { label: 'Due today', value: String(sessionCards ?? dueToday) },
-        ];
-        const colW = (W - 208) / 3;
-        stats.forEach((st, idx) => {
-            const x = 104 + colW * idx + colW / 2;
-            ctx.fillStyle = fg;
-            ctx.font = '600 48px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(st.value, x, statsY + 12);
+            const colW = (W - 208) / stats.length;
+            stats.forEach((st, idx) => {
+                const x = 104 + colW * idx + colW / 2;
+                ctx.fillStyle = fg;
+                ctx.font = '600 48px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(intl.formatNumber(st.value), x, statsY + 12);
 
-            ctx.fillStyle = muted;
-            ctx.font = '400 22px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
-            ctx.fillText(st.label, x, statsY + 56);
-        });
+                ctx.fillStyle = muted;
+                ctx.font = '400 22px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
+                ctx.fillText(st.label, x, statsY + 56);
+            });
+        }
 
         // Footer
         ctx.fillStyle = muted;
@@ -293,13 +308,13 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         ctx.fillText('substreamedu.com', W / 2, H - 108);
 
         return canvas;
-    }, [theme, streakDays, totalWords, learningWords, dueToday, sessionCards, getMotto, isDayActive]);
+    };
 
     const handleDownloadPng = () => {
         const canvas = renderPosterCanvas();
         if (!canvas) return;
         const link = document.createElement('a');
-        link.download = `substreamedu-streak-${streakDays}d.png`;
+        link.download = hasStreak ? `substreamedu-streak-${streakDays}d.png` : 'substreamedu-vocabulary.png';
         link.href = canvas.toDataURL('image/png');
         link.click();
         showToast('Image downloaded');
@@ -329,7 +344,9 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         }
     };
 
-    const shareText = `Day ${streakDays} learning streak on SubStreamEdu — ${totalWords.toLocaleString()} words in my dictionary. https://substreamedu.com`;
+    const shareText = hasStreak
+        ? `Day ${streakDays} learning streak on SubStreamEdu — ${totalWords.toLocaleString()} words in my dictionary. https://substreamedu.com`
+        : `${dictionary} · ${wordCount} ${wordLabel} · https://substreamedu.com`;
 
     const handleCopyText = async () => {
         try {
@@ -352,7 +369,6 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         window.open(url, '_blank', 'noopener,noreferrer');
     };
 
-    if (!isOpen || typeof document === 'undefined') return null;
 
     const themeCardClass =
         theme === 'onyx'
@@ -371,7 +387,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
             }}
             role="dialog"
             aria-modal="true"
-            aria-label="Share learning streak"
+            aria-label={title}
         >
             <div className={styles.modalContainer}>
                 <header className={styles.modalHeader}>
@@ -381,10 +397,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                         </div>
                         <div className={styles.headerTitles}>
                             <h2 className={styles.modalTitle}>
-                                <FormattedMessage
-                                    id="streakShare.title"
-                                    defaultMessage="Share your streak"
-                                />
+                                {title}
                             </h2>
                             <p className={styles.modalSubtitle}>
                                 <FormattedMessage
@@ -414,70 +427,57 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                                         <span>SubStreamEdu</span>
                                     </span>
                                     <span className={styles.milestonePill}>
-                                        {streakDays}d streak
+                                        {milestone}
                                     </span>
                                 </div>
 
                                 <div className={styles.heroFlameContainer}>
                                     <div className={styles.flameIconWrapper}>
-                                        <VectorFlameIcon theme={theme} size={28} />
+                                        {hasStreak ? <VectorFlameIcon theme={theme} size={28} /> : <BookOpen size={28} aria-hidden="true" />}
                                     </div>
                                     <div className={styles.streakDisplay}>
-                                        <span className={styles.streakBigNumber}>{streakDays}</span>
-                                        <span className={styles.streakBigLabel}>
-                                            <FormattedMessage
-                                                id="streakShare.dayStreak"
-                                                defaultMessage="Day streak"
-                                            />
-                                        </span>
+                                        <span className={styles.streakBigNumber}>{headline}</span>
+                                        <span className={styles.streakBigLabel}>{label}</span>
                                     </div>
-                                    <p className={styles.mottoBadge}>{getMotto(streakDays)}</p>
+                                    {motto && <p className={styles.mottoBadge}>{motto}</p>}
                                 </div>
 
-                                <div className={styles.weekRingContainer}>
-                                    {DAYS_OF_WEEK.map((letter, idx) => {
-                                        const active = isDayActive(idx);
-                                        const isToday = idx === currentDayIndex;
-                                        return (
-                                            <div key={`${letter}-${idx}`} className={styles.dayNode}>
-                                                <span
-                                                    className={`${styles.dayCircle} ${active ? styles.dayCircleActive : ''} ${isToday ? styles.dayCircleToday : ''}`}
-                                                >
-                                                    {active ? <Check size={12} strokeWidth={2} /> : null}
-                                                </span>
-                                                <span
-                                                    className={`${styles.dayLabel} ${active ? styles.dayLabelActive : ''}`}
-                                                >
-                                                    {letter}
-                                                </span>
+                                {week.length > 0 && (
+                                    <div className={styles.weekRingContainer}>
+                                        {week.map((letter, idx) => {
+                                            const active = isDayActive(idx);
+                                            const isToday = idx === currentDayIndex;
+                                            return (
+                                                <div key={`${letter}-${idx}`} className={styles.dayNode}>
+                                                    <span
+                                                        className={`${styles.dayCircle} ${active ? styles.dayCircleActive : ''} ${isToday ? styles.dayCircleToday : ''}`}
+                                                    >
+                                                        {active ? <Check size={12} strokeWidth={2} /> : null}
+                                                    </span>
+                                                    <span
+                                                        className={`${styles.dayLabel} ${active ? styles.dayLabelActive : ''}`}
+                                                    >
+                                                        {letter}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {stats.length > 0 && (
+                                    <div className={styles.statsRow}>
+                                        {stats.map(stat => (
+                                            <div key={stat.label} className={styles.statChip}>
+                                                <span className={styles.statChipValue}>{intl.formatNumber(stat.value)}</span>
+                                                <span className={styles.statChipLabel}>{stat.label}</span>
                                             </div>
-                                        );
-                                    })}
-                                </div>
-
-                                <div className={styles.statsRow}>
-                                    <div className={styles.statChip}>
-                                        <span className={styles.statChipValue}>
-                                            {totalWords.toLocaleString()}
-                                        </span>
-                                        <span className={styles.statChipLabel}>Total words</span>
+                                        ))}
                                     </div>
-                                    <div className={styles.statChip}>
-                                        <span className={styles.statChipValue}>
-                                            {learningWords.toLocaleString()}
-                                        </span>
-                                        <span className={styles.statChipLabel}>Learning</span>
-                                    </div>
-                                    <div className={styles.statChip}>
-                                        <span className={styles.statChipValue}>
-                                            {sessionCards ?? dueToday}
-                                        </span>
-                                        <span className={styles.statChipLabel}>Due today</span>
-                                    </div>
-                                </div>
+                                )}
 
                                 <div className={styles.cardFooter}>
-                                    <span className={styles.footerTagline}>Active immersion</span>
+                                    {hasStreak && <span className={styles.footerTagline}>Active immersion</span>}
                                     <span className={styles.footerDomain}>substreamedu.com</span>
                                 </div>
                             </div>

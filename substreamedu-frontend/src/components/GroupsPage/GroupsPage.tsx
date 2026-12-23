@@ -1,3 +1,4 @@
+import { useTeacherCopy } from '../../locales/teacher';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -42,6 +43,7 @@ const getErrorMessage = (err: unknown, fallback: string): string => {
 };
 
 const GroupsPage: React.FC = () => {
+    const teacher = useTeacherCopy();
     usePixzenTheme();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -161,9 +163,9 @@ const GroupsPage: React.FC = () => {
                     actions={
                         <div className={styles.headerActions}>
                             <Button variant="secondary" asChild>
-                                <Link to="/lessons">
+                                <Link to="/teacher">
                                     <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
-                                    Lesson Studio
+                                    {teacher.workspace}
                                 </Link>
                             </Button>
                             <Button variant="accent" onClick={() => setIsCreateOpen(true)}>
@@ -302,7 +304,7 @@ const GroupsPage: React.FC = () => {
                                             </span>
                                             <span className={styles.metaStat}>
                                                 <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-                                                {group.lessonCount} {group.lessonCount === 1 ? 'lesson' : 'lessons'}
+                                                {group.lessonCount} {group.lessonCount === 1 ? 'assignment' : 'assignments'}
                                             </span>
                                         </div>
 

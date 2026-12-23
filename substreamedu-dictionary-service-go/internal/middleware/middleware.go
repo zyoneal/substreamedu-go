@@ -197,6 +197,22 @@ func (rl *RateLimiter) allow(ip string) bool {
 	return true
 }
 
+// UserRateLimit bounds requests per authenticated account after AuthMiddleware.
+func UserRateLimit(limiter *RateLimiter) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := c.GetString("userID")
+		if id == "" {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		if !limiter.allow(id) {
+			c.AbortWithStatus(http.StatusTooManyRequests)
+			return
+		}
+		c.Next()
+	}
+}
+
 func RateLimit(limiter *RateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !limiter.allow(c.ClientIP()) {

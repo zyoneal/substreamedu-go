@@ -327,6 +327,8 @@ type EvaluateSentenceTargetWord struct {
 }
 
 type EvaluateSentenceRequest struct {
+	PracticeStep     string                       `json:"practiceStep,omitempty" binding:"omitempty,oneof=dialogue independent"`
+	PartnerLine      string                       `json:"partnerLine,omitempty" binding:"max=500"`
 	Word             string                       `json:"word"`
 	Meaning          string                       `json:"meaning"`
 	Words            []EvaluateSentenceTargetWord `json:"words,omitempty"`
@@ -344,6 +346,7 @@ type EvaluateSentenceWordCheck struct {
 }
 
 type EvaluateSentenceResponse struct {
+	PartnerReply    string                      `json:"partner_reply,omitempty"`
 	IsCorrect       bool                        `json:"is_correct"`
 	Status          string                      `json:"status"` // "native" | "natural" | "minor_issues" | "incorrect"
 	Feedback        string                      `json:"feedback"`

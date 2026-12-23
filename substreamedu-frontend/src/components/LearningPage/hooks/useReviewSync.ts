@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { account, AccountChanged, deliver, enqueue, pending, Review, ReviewStorageError } from '../../../services/reviewQueue';
-import { AnalyticsService } from '../../../services/AnalyticsService';
 
 type Status = 'idle' | 'sending' | 'offline' | 'error' | 'storage' | 'reload' | 'conflict';
 type Job = () => Promise<void>;
@@ -19,6 +18,8 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
     const [status, setStatus] = useState<Status>('idle');
     const owner = useRef<string | null | undefined>();
     const busy = useRef(false);
+    const retryOnConnect = useRef(false);
+    const reconnected = useRef(false);
     const mounted = useRef(false);
     const switched = useRef(false);
     const job = useRef<Job>();
@@ -34,9 +35,11 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
         }
     }, [clearSnapshot]);
 
-    const retry = useCallback(async () => {
+    const retry = useCallback(async (): Promise<void> => {
         if (busy.current || !job.current) return;
         busy.current = true;
+        retryOnConnect.current = false;
+        reconnected.current = false;
         setStatus('sending');
         try {
             await job.current();
@@ -47,11 +50,14 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
                 setStatus('idle');
             }
         } catch (error) {
-            setStatus(switched.current || error instanceof AccountChanged ? 'reload' :
+            const failure = switched.current || error instanceof AccountChanged ? 'reload' :
                 error instanceof ReviewStorageError ? 'storage' :
-                navigator.onLine === false ? 'offline' : 'error');
+                navigator.onLine === false ? 'offline' : 'error';
+            retryOnConnect.current = failure === 'offline' || failure === 'error';
+            setStatus(failure);
         } finally {
             busy.current = false;
+            if (mounted.current && reconnected.current && retryOnConnect.current) void retry();
         }
     }, [ensureOwner]);
 
@@ -75,9 +81,8 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
                 conflict.current = id;
                 return;
             }
-            for (const { id, reviewId, expectedReviews, rating } of batch) {
+            for (const { id, reviewId, expectedReviews } of batch) {
                 if (result.repeat.has(id)) repeats.push({ id, reviewId, expectedReviews });
-                AnalyticsService.trackReviewWord({ status: 'success', rating, reviewId });
             }
             removals.push(result.remove);
         }
@@ -97,18 +102,19 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
         const changed = () => {
             try { ensureOwner(); } catch { setStatus('reload'); }
         };
+        // Subscribe for the whole session. A reconnect may precede the error render.
+        const online = () => {
+            if (busy.current) reconnected.current = true;
+            else if (retryOnConnect.current) void retry();
+        };
+        window.addEventListener('online', online);
         window.addEventListener('storage', changed);
         return () => {
             mounted.current = false;
             window.removeEventListener('storage', changed);
+            window.removeEventListener('online', online);
         };
     }, [recover, retry, ensureOwner]);
-
-    useEffect(() => {
-        if (status !== 'offline' && status !== 'error') return;
-        window.addEventListener('online', retry);
-        return () => window.removeEventListener('online', retry);
-    }, [status, retry]);
 
     const submit = useCallback((batch: Review[], confirmed: (repeat: Set<number>) => void) => {
         if (job.current || busy.current) return;
@@ -133,9 +139,6 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
                 return;
             }
             confirmed(result.repeat);
-            for (const item of batch) {
-                AnalyticsService.trackReviewWord({ status: 'success', rating: item.rating, reviewId: item.reviewId });
-            }
             result.remove();
         };
         void retry();

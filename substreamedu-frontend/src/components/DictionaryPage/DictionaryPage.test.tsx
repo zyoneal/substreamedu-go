@@ -40,6 +40,7 @@ jest.mock('../../services/DictionaryService', () => ({
     categorizeUserVocabulary: jest.fn(),
     fetchDictionaryItemsByUser: jest.fn(),
     fetchDashboardStats: jest.fn(),
+    importDictionaryWords: jest.fn(),
     deleteDictionaryResource: jest.fn(),
     deleteDictionaryItem: jest.fn(),
     exportAllDictionaryAsAnki: jest.fn(),
@@ -128,6 +129,59 @@ describe('DictionaryPage Empty State (0 words)', () => {
     expect(container.querySelector('.statsGrid')).toBeInTheDocument();
     expect(container.querySelector('.controlsContainer')).toBeInTheDocument();
     expect(container.querySelector('.mainContentArea')).toBeInTheDocument();
+  });
+
+  it('confirms collection deletion and abandons it on cancel', async () => {
+    jest.spyOn(AuthService, 'getUserEmail').mockReturnValue('test@example.com');
+    (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([{groupName:'My list',numberOfWords:2}]);
+    const confirm = jest.spyOn(window,'confirm').mockReturnValue(false);
+    try {
+      renderComponent();
+      fireEvent.click(await screen.findByLabelText('Delete collection'));
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('all its words'));
+      expect(DictionaryService.deleteDictionaryResource).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('counts input duplicates and clears the previous import on reopen', async () => {
+    jest.spyOn(AuthService, 'getUserEmail').mockReturnValue('test@example.com');
+    (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([]);
+    (DictionaryService.importDictionaryWords as jest.Mock).mockResolvedValue({importedCount:1,skippedCount:0});
+    renderComponent();
+    const open = screen.getByLabelText('Import words from CSV or TXT');
+    fireEvent.click(open);
+    fireEvent.change(await screen.findByLabelText('Collection Name'), {target:{value:'My list'}});
+    fireEvent.change(screen.getByLabelText(/Or paste words/), {target:{value:'oak,tree\noak,tree'}});
+    fireEvent.click(screen.getByText('Import 1 Words'));
+    expect(await screen.findByText(/Imported 1 word.*1 duplicate/)).toBeInTheDocument();
+    expect(DictionaryService.importDictionaryWords).toHaveBeenCalledWith('Import: My list',expect.any(Array));
+    fireEvent.click(screen.getByText('Close'));
+    fireEvent.click(open);
+    expect(await screen.findByLabelText('Collection Name')).toHaveValue('Imported Vocabulary');
+    expect(screen.queryByText(/Imported 1 word/)).toBeNull();
+  });
+
+  it('loads subsequent theme pages and clears the title query', async () => {
+    jest.spyOn(AuthService, 'getUserEmail').mockReturnValue('test@example.com');
+    (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([]);
+    (DictionaryService.fetchDictionaryCategories as jest.Mock).mockResolvedValue([
+      { categoryName: 'Nature', numberOfWords: 101 },
+    ]);
+    const load = DictionaryService.fetchDictionaryItemsByCategory as jest.Mock;
+    load.mockResolvedValueOnce({
+      items: Array.from({length:100}, (_,i) => ({id:i+1, word:'tree'+i})), hasMore:true,
+    }).mockResolvedValueOnce({items:[{id:101,word:'oak'}],hasMore:false});
+    renderComponent();
+    fireEvent.click(within(screen.getByRole('tablist', {name:'View mode'})).getByRole('tab', {name:/themes/i}));
+    const input = screen.getByLabelText('Search dictionary');
+    fireEvent.change(input, {target:{value:'Nature'}});
+    fireEvent.click(await screen.findByText('Nature'));
+    expect(input).toHaveValue('');
+    fireEvent.click(await screen.findByText(/Show more .*100 of 101/i));
+    expect(screen.getByText('oak')).toBeInTheDocument();
+    expect(load).toHaveBeenLastCalledWith('Nature',100,200);
   });
 
   it('hides Categorize Vocabulary button and shows up-to-date completion status when categorization finishes', async () => {

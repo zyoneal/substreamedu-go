@@ -1,0 +1,526 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 11,
+    "error": 0,
+    "warning": 1,
+    "info": 10,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "complexity/function",
+      "severity": "warning",
+      "count": 6,
+      "ids": [
+        "COMP-2c21d62ff5a8",
+        "COMP-9f56683e2972",
+        "COMP-2a749f4e979a",
+        "COMP-538ef951a650",
+        "COMP-782a843c3749",
+        "COMP-193b7fad9ec6"
+      ]
+    },
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 4,
+      "ids": [
+        "COUP-eb06c8675b48",
+        "COUP-ecce3b475092",
+        "COUP-0361c6ce5717",
+        "COUP-67f5feee0bf9"
+      ]
+    },
+    {
+      "code": "coupling/concentration",
+      "severity": "info",
+      "count": 1,
+      "ids": [
+        "COUP-5efaec8543fa"
+      ]
+    }
+  ],
+  "priorities": [
+    "COMP-2c21d62ff5a8",
+    "COMP-9f56683e2972",
+    "COMP-2a749f4e979a"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COMP-2c21d62ff5a8",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "*ExternalSubtitleService.SearchSubtitles in internal/service/external_subtitle_service.go has cyclomatic complexity 34 (130 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/service/external_subtitle_service.go:29",
+        "symbol": "*ExternalSubtitleService.SearchSubtitles",
+        "impact": {
+          "modules": 1,
+          "size": 34,
+          "fanIn": 2,
+          "files": 6
+        }
+      },
+      {
+        "id": "COMP-9f56683e2972",
+        "code": "complexity/function",
+        "severity": "info",
+        "message": "*YouTubeTranscriptClient.FetchTranscript in internal/client/youtube_transcript.go has cyclomatic complexity 20 (98 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/client/youtube_transcript.go:117",
+        "symbol": "*YouTubeTranscriptClient.FetchTranscript",
+        "impact": {
+          "modules": 1,
+          "size": 20,
+          "fanIn": 2,
+          "files": 5
+        }
+      },
+      {
+        "id": "COMP-2a749f4e979a",
+        "code": "complexity/function",
+        "severity": "info",
+        "message": "*YouTubeService.GetClip in internal/service/youtube_service.go has cyclomatic complexity 17 (80 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/service/youtube_service.go:41",
+        "symbol": "*YouTubeService.GetClip",
+        "impact": {
+          "modules": 1,
+          "size": 17,
+          "fanIn": 2,
+          "files": 6
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 13,
+      "edges": 24,
+      "hotspots": [
+        {
+          "id": "github-com-substreamedu-substreamedu-media-service-internal-client",
+          "path": "github.com/substreamedu/substreamedu-media-service/internal/client",
+          "files": 5,
+          "loc": 1164,
+          "fanIn": 2,
+          "fanOut": 3,
+          "instability": 0.6,
+          "entry": [
+            "internal/client/deepseek.go",
+            "internal/client/spotify.go",
+            "internal/client/subdl.go"
+          ],
+          "readingWeight": 3008.896
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-media-service-internal-service",
+          "path": "github.com/substreamedu/substreamedu-media-service/internal/service",
+          "files": 6,
+          "loc": 776,
+          "fanIn": 2,
+          "fanOut": 6,
+          "instability": 0.75,
+          "entry": [
+            "internal/service/ai_media_service.go",
+            "internal/service/external_subtitle_service.go",
+            "internal/service/lyrics_service.go"
+          ],
+          "readingWeight": 2005.931
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+          "path": "github.com/substreamedu/substreamedu-media-service/internal/handler",
+          "files": 3,
+          "loc": 624,
+          "fanIn": 2,
+          "fanOut": 2,
+          "instability": 0.5,
+          "entry": [
+            "internal/handler/admin_handler.go",
+            "internal/handler/health.go",
+            "internal/handler/media_handler.go"
+          ],
+          "readingWeight": 1613.017
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-media-service-internal-middleware",
+          "path": "github.com/substreamedu/substreamedu-media-service/internal/middleware",
+          "files": 3,
+          "loc": 280,
+          "fanIn": 2,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "internal/middleware/auth.go",
+            "internal/middleware/middleware.go",
+            "internal/middleware/tracing.go"
+          ],
+          "readingWeight": 723.79
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-media-service-internal-parser",
+          "path": "github.com/substreamedu/substreamedu-media-service/internal/parser",
+          "files": 1,
+          "loc": 217,
+          "fanIn": 2,
+          "fanOut": 1,
+          "instability": 0.333,
+          "entry": [
+            "internal/parser/subtitle_parser.go"
+          ],
+          "readingWeight": 560.937
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "github-com-substreamedu-substreamedu-media-service-internal-service",
+          "to": "github-com-substreamedu-substreamedu-media-service-internal-client",
+          "weight": 25,
+          "sample": "internal/service/ai_media_service.go:7"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-media-service-internal-handler",
+          "to": "github-com-substreamedu-substreamedu-media-service-internal-service",
+          "weight": 12,
+          "sample": "internal/handler/admin_handler.go:10"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-media-service-internal-service",
+          "weight": 6,
+          "sample": "cmd/server/main.go:21"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-media-service-cmd-server",
+          "to": "github-com-substreamedu-substreamedu-media-service-internal-client",
+          "weight": 5,
+          "sample": "cmd/server/main.go:15"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-media-service-internal-client",
+          "to": "github-com-substreamedu-substreamedu-media-service-internal-dto",
+          "weight": 5,
+          "sample": "internal/client/deepseek.go:12"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-5efaec8543fa",
+          "code": "coupling/concentration",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-media-service/internal/dto: 7 of the other 12 modules depend on it directly or through other modules (58%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+          "where": "module github-com-substreamedu-substreamedu-media-service-internal-dto",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 5,
+            "files": 1
+          }
+        },
+        {
+          "id": "COUP-eb06c8675b48",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-media-service/internal/service has no entry file: 2 modules import 6 of its 6 files directly (18 imports).",
+          "where": "cmd/server/main.go:21",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 6
+          }
+        },
+        {
+          "id": "COUP-ecce3b475092",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-media-service/internal/client has no entry file: 2 modules import 5 of its 5 files directly (30 imports).",
+          "where": "cmd/server/main.go:15",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 5
+          }
+        },
+        {
+          "id": "COUP-0361c6ce5717",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-media-service/internal/middleware has no entry file: 2 modules import 3 of its 3 files directly (6 imports).",
+          "where": "cmd/server/main.go:18",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 3
+          }
+        },
+        {
+          "id": "COUP-67f5feee0bf9",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/substreamedu/substreamedu-media-service/internal/handler has no entry file: 2 modules import 3 of its 3 files directly (6 imports).",
+          "where": "cmd/server/main.go:17",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 3
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COMP-2c21d62ff5a8",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 34,
+        "fanIn": 2,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-9f56683e2972",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-client"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-2a749f4e979a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 2,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-538ef951a650",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-client"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-782a843c3749",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-client"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-193b7fad9ec6",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-parser"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 1
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-5efaec8543fa",
+      "code": "coupling/concentration",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-dto"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 5,
+        "files": 1
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-eb06c8675b48",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-ecce3b475092",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-client"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-0361c6ce5717",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-middleware"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-67f5feee0bf9",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-media-service-internal-handler"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "files": {
+      "analyzed": 27,
+      "excludedByRole": 7,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/target/**/*.kt",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 1
+      },
+      {
+        "adapter": "c",
+        "files": 3
+      }
+    ],
+    "unresolved": {
+      "external": 201,
+      "outside": 0,
+      "unknown": 0,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

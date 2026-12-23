@@ -287,7 +287,7 @@ export const useSubtitleTranslation = ({
         },
         onSuccess: (saved: DictionaryItem & { alreadyExists?: boolean }, word, context) => {
             reconcileSave(context?.provisionalId, saved);
-            confirmWordSave(word, !!saved.alreadyExists);
+            confirmWordSave();
             setOnboardingStep?.('completed');
             showNotification(saved.alreadyExists
                 ? 'This word is already in your dictionary.'
@@ -316,10 +316,13 @@ export const useSubtitleTranslation = ({
         }
     }, [setIsPopoverOpen]);
 
+    const translationRequest = useRef(0);
     const fetchTranslation = useCallback(
         async (text: string, sentence: string, _isSingleWord: boolean, extended?: string) => {
             if (!isMountedRef.current) return;
 
+            const request = ++translationRequest.current;
+            setTranslationData(INITIAL_TRANSLATION_DATA);
             setSelectedText(text);
             setIsLoading(true);
             setShowSubmitButton(false);
@@ -350,7 +353,7 @@ export const useSubtitleTranslation = ({
                     disableLemmatization: disableLemmatizationRef.current || undefined,
                 });
 
-                if (!isMountedRef.current) return;
+                if (!isMountedRef.current || request !== translationRequest.current) return;
 
                 if (originalResult) {
                     debugLog('Original translation result:', originalResult);
@@ -405,6 +408,7 @@ export const useSubtitleTranslation = ({
 
                 setShowSubmitButton(Boolean(hasValidOriginal || hasValidDefinition));
             } catch (error: any) {
+                if (request !== translationRequest.current) return;
                 if (error?.message === 'GUEST_LIMIT_REACHED') {
                     setIsLoading(false);
                     setIsPopoverOpen(false);
@@ -425,7 +429,7 @@ export const useSubtitleTranslation = ({
                 }
                 setShowSubmitButton(false);
             } finally {
-                setIsLoading(false);
+                if (request === translationRequest.current) setIsLoading(false);
             }
         },
         [
@@ -535,6 +539,13 @@ export const useSubtitleTranslation = ({
     ]);
 
     // Handle outside clicks to dismiss popover
+    useEffect(() => {
+        const text = translationData.selectedOptionText?.trim();
+        if (isPopoverOpen && !isLoading && showSubmitButton && text && !text.startsWith('You have reached')) {
+            AnalyticsService.trackFirstLesson('translation');
+        }
+    }, [isPopoverOpen, isLoading, showSubmitButton, translationData.selectedOptionText]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             const popover = document.getElementById('popover-id');

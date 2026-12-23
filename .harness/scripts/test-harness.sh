@@ -369,6 +369,9 @@ DRY_OUT_ALL=$(HARNESS_ROOT="$SCOPE_REPO" BASE_REF=HEAD VERIFY_DRY_RUN=true "$ROO
 assert_exit "Shared go.work edit expands verify.sh to all 5 Go services" 0 \
   bash -c "printf '%s\n' \"\$1\" | grep -q 'substreamedu-iam-service-go' && printf '%s\n' \"\$1\" | grep -q 'substreamedu-gateway-go'" _ "$DRY_OUT_ALL"
 
+assert_exit "Git state matrix (replay with python3 .harness/scripts/test_verify_scope.py)" 0 \
+  python3 "$ROOT_DIR/.harness/scripts/test_verify_scope.py"
+
 echo ""
 echo "=========================================================="
 echo "Results: ${PASS} passed, ${FAIL} failed"

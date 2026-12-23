@@ -1,0 +1,876 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+    "sourceKind": "working-tree",
+    "root": "substreamedu-iam-service-go",
+    "url": "git@github.com:zyoneal/substreamedu-go.git",
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "snapshotId": "5a2dc9ae410f4a35c34b0e5e8e614f8aa628e01e0001d0ab787456ea383cfa36"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 7,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "adapterRevision": 7,
+    "configDigest": "6352ac7c60ad60d648d6bc7c05bf1960a6db7ad20370d972b422f9e8c9d446a2",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "goBuildScope": {
+      "goos": "darwin",
+      "goarch": "arm64",
+      "cgo": false,
+      "tests": true,
+      "tags": [],
+      "releaseTags": [
+        "go1.1",
+        "go1.10",
+        "go1.11",
+        "go1.12",
+        "go1.13",
+        "go1.14",
+        "go1.15",
+        "go1.16",
+        "go1.17",
+        "go1.18",
+        "go1.19",
+        "go1.2",
+        "go1.20",
+        "go1.21",
+        "go1.22",
+        "go1.23",
+        "go1.24",
+        "go1.25",
+        "go1.26",
+        "go1.27",
+        "go1.3",
+        "go1.4",
+        "go1.5",
+        "go1.6",
+        "go1.7",
+        "go1.8",
+        "go1.9"
+      ],
+      "toolTags": [
+        "arm64.v8.0",
+        "goexperiment.greenteagc",
+        "goexperiment.jsonv2",
+        "goexperiment.randomizedheapbase64",
+        "goexperiment.regabiargs",
+        "goexperiment.regabiwrappers",
+        "goexperiment.sizespecializedmalloc"
+      ]
+    },
+    "coverage": {
+      "files": 30,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-d161156441d5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*AnalyticsHandler.RecordEvent in internal/handler/analytics_handler.go has cyclomatic complexity 21 (90 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/handler/analytics_handler.go",
+        "function": "*AnalyticsHandler.RecordEvent",
+        "line": 144,
+        "endLine": 233
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 155,
+        "length": 90
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/handler/analytics_handler.go"
+        ],
+        "lines": [
+          144,
+          233
+        ],
+        "sha256": "b3359c6c049df60b3276f28c9d823e01e4ec7215edcba8363f369226cd27930d"
+      }
+    },
+    {
+      "id": "COMP-ba28d419b2fd",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "validateAvatarURL in internal/service/user_service.go has cyclomatic complexity 19 (55 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/service/user_service.go",
+        "function": "validateAvatarURL",
+        "line": 206,
+        "endLine": 260
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 3,
+        "deepestLine": 223,
+        "length": 55
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/service/user_service.go"
+        ],
+        "lines": [
+          206,
+          260
+        ],
+        "sha256": "c68b0d6fe1ff13f4423a574017500b83cbc32fce41ddec9b83fd27363483fa41"
+      }
+    },
+    {
+      "id": "COUP-4d12f27d1f82",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-iam-service/internal/model: 6 of the other 11 modules depend on it directly or through other modules (55%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-iam-service-internal-model"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 4,
+          "dependencies": 0,
+          "modules": 11,
+          "share": 0.55,
+          "sample": [
+            "github-com-substreamedu-substreamedu-iam-service-cmd-server",
+            "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+            "github-com-substreamedu-substreamedu-iam-service-internal-middleware",
+            "github-com-substreamedu-substreamedu-iam-service-internal-repository",
+            "github-com-substreamedu-substreamedu-iam-service-internal-router",
+            "github-com-substreamedu-substreamedu-iam-service-internal-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/model/analytics_event.go",
+          "internal/model/user.go"
+        ],
+        "sha256": "f6b38caed5fead897d4ab7c31bff1b7e0f11e6b4650cd1b7a0a71695b473cfb9"
+      }
+    },
+    {
+      "id": "COUP-f24a682443b9",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-iam-service/internal/handler has no entry file: 2 modules import 8 of its 8 files directly (16 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-iam-service-internal-handler"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/handler/admin_handler.go",
+          "internal/handler/analytics_handler.go",
+          "internal/handler/auth_handler.go",
+          "internal/handler/health_handler.go",
+          "internal/handler/promo_handler.go",
+          "internal/handler/response.go",
+          "internal/handler/usage_handler.go",
+          "internal/handler/user_handler.go"
+        ],
+        "moduleFiles": 8,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-iam-service-cmd-server",
+          "github-com-substreamedu-substreamedu-iam-service-internal-router"
+        ],
+        "viaEntry": 0,
+        "totalImports": 16,
+        "files": [
+          "cmd/server/main.go",
+          "internal/router/router.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/admin_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/analytics_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/auth_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/health_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/promo_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/response.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/usage_handler.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 19,
+            "to": "internal/handler/user_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/admin_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/analytics_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/auth_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/health_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/promo_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/response.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/usage_handler.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 10,
+            "to": "internal/handler/user_handler.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-iam-service/internal/handler that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/analytics_handler.go",
+          "internal/handler/auth_handler.go",
+          "internal/handler/health_handler.go",
+          "internal/handler/promo_handler.go",
+          "internal/handler/response.go",
+          "internal/handler/usage_handler.go",
+          "internal/handler/user_handler.go",
+          "internal/router/router.go"
+        ],
+        "sha256": "d734adf09d81870c2cf6a40b9ea285732e5665cb20f0d47eb4e726be8b6efe77"
+      }
+    },
+    {
+      "id": "COUP-266b5ec368b9",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-iam-service/internal/middleware has no entry file: 1 module imports 3 of its 3 files directly (3 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-iam-service-internal-middleware"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/middleware/internal_auth.go",
+          "internal/middleware/middleware.go",
+          "internal/middleware/tracing.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-iam-service-internal-router"
+        ],
+        "viaEntry": 0,
+        "totalImports": 3,
+        "files": [
+          "internal/router/router.go"
+        ],
+        "imports": [
+          {
+            "file": "internal/router/router.go",
+            "line": 11,
+            "to": "internal/middleware/internal_auth.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 11,
+            "to": "internal/middleware/middleware.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 11,
+            "to": "internal/middleware/tracing.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-iam-service/internal/middleware that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/middleware/internal_auth.go",
+          "internal/middleware/middleware.go",
+          "internal/middleware/tracing.go",
+          "internal/router/router.go"
+        ],
+        "sha256": "c5e064cce6dda7e498fe69a5aa9af1c606b605fc742e208472b79e00b93ad31a"
+      }
+    },
+    {
+      "id": "COUP-6be9f6054707",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-iam-service/internal/repository has no entry file: 3 modules import 3 of its 3 files directly (12 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-iam-service-internal-repository"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/repository/analytics_repository.go",
+          "internal/repository/migrator.go",
+          "internal/repository/user_repository.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-iam-service-cmd-server",
+          "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "github-com-substreamedu-substreamedu-iam-service-internal-service"
+        ],
+        "viaEntry": 0,
+        "totalImports": 12,
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/analytics_handler.go",
+          "internal/service/auth_service.go",
+          "internal/service/user_service.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 20,
+            "to": "internal/repository/analytics_repository.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 20,
+            "to": "internal/repository/migrator.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 20,
+            "to": "internal/repository/user_repository.go"
+          },
+          {
+            "file": "internal/handler/analytics_handler.go",
+            "line": 11,
+            "to": "internal/repository/analytics_repository.go"
+          },
+          {
+            "file": "internal/handler/analytics_handler.go",
+            "line": 11,
+            "to": "internal/repository/migrator.go"
+          },
+          {
+            "file": "internal/handler/analytics_handler.go",
+            "line": 11,
+            "to": "internal/repository/user_repository.go"
+          },
+          {
+            "file": "internal/service/auth_service.go",
+            "line": 15,
+            "to": "internal/repository/analytics_repository.go"
+          },
+          {
+            "file": "internal/service/auth_service.go",
+            "line": 15,
+            "to": "internal/repository/migrator.go"
+          },
+          {
+            "file": "internal/service/auth_service.go",
+            "line": 15,
+            "to": "internal/repository/user_repository.go"
+          },
+          {
+            "file": "internal/service/user_service.go",
+            "line": 18,
+            "to": "internal/repository/analytics_repository.go"
+          },
+          {
+            "file": "internal/service/user_service.go",
+            "line": 18,
+            "to": "internal/repository/migrator.go"
+          },
+          {
+            "file": "internal/service/user_service.go",
+            "line": 18,
+            "to": "internal/repository/user_repository.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-iam-service/internal/repository that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/analytics_handler.go",
+          "internal/repository/analytics_repository.go",
+          "internal/repository/migrator.go",
+          "internal/repository/user_repository.go",
+          "internal/service/auth_service.go",
+          "internal/service/user_service.go"
+        ],
+        "sha256": "8dd37b393640ec9526a62280d9316201970a19c23ee9d3b34d274ad065fa6ca1"
+      }
+    },
+    {
+      "id": "COUP-f751aa1eb1af",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/substreamedu/substreamedu-iam-service/internal/service has no entry file: 4 modules import 6 of its 6 files directly (48 imports).",
+      "subject": {
+        "module": "github-com-substreamedu-substreamedu-iam-service-internal-service"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/service/auth_service.go",
+          "internal/service/google_auth_service.go",
+          "internal/service/jwt_service.go",
+          "internal/service/mail_service.go",
+          "internal/service/rs256_service.go",
+          "internal/service/user_service.go"
+        ],
+        "moduleFiles": 6,
+        "consumers": [
+          "github-com-substreamedu-substreamedu-iam-service-cmd-server",
+          "github-com-substreamedu-substreamedu-iam-service-internal-handler",
+          "github-com-substreamedu-substreamedu-iam-service-internal-middleware",
+          "github-com-substreamedu-substreamedu-iam-service-internal-router"
+        ],
+        "viaEntry": 0,
+        "totalImports": 48,
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/auth_handler.go",
+          "internal/handler/promo_handler.go",
+          "internal/handler/usage_handler.go",
+          "internal/handler/user_handler.go",
+          "internal/middleware/middleware.go",
+          "internal/router/router.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 22,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 22,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 22,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 22,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 22,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 22,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 9,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 9,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 9,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 9,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 9,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/handler/admin_handler.go",
+            "line": 9,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/handler/auth_handler.go",
+            "line": 11,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/handler/auth_handler.go",
+            "line": 11,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/handler/auth_handler.go",
+            "line": 11,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/handler/auth_handler.go",
+            "line": 11,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/handler/auth_handler.go",
+            "line": 11,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/handler/auth_handler.go",
+            "line": 11,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/handler/promo_handler.go",
+            "line": 11,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/handler/promo_handler.go",
+            "line": 11,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/handler/promo_handler.go",
+            "line": 11,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/handler/promo_handler.go",
+            "line": 11,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/handler/promo_handler.go",
+            "line": 11,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/handler/promo_handler.go",
+            "line": 11,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/handler/usage_handler.go",
+            "line": 8,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/handler/usage_handler.go",
+            "line": 8,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/handler/usage_handler.go",
+            "line": 8,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/handler/usage_handler.go",
+            "line": 8,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/handler/usage_handler.go",
+            "line": 8,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/handler/usage_handler.go",
+            "line": 8,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/handler/user_handler.go",
+            "line": 11,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/handler/user_handler.go",
+            "line": 11,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/handler/user_handler.go",
+            "line": 11,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/handler/user_handler.go",
+            "line": 11,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/handler/user_handler.go",
+            "line": 11,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/handler/user_handler.go",
+            "line": 11,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/middleware/middleware.go",
+            "line": 15,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/middleware/middleware.go",
+            "line": 15,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/middleware/middleware.go",
+            "line": 15,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/middleware/middleware.go",
+            "line": 15,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/middleware/middleware.go",
+            "line": 15,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/middleware/middleware.go",
+            "line": 15,
+            "to": "internal/service/user_service.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 12,
+            "to": "internal/service/auth_service.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 12,
+            "to": "internal/service/google_auth_service.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 12,
+            "to": "internal/service/jwt_service.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 12,
+            "to": "internal/service/mail_service.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 12,
+            "to": "internal/service/rs256_service.go"
+          },
+          {
+            "file": "internal/router/router.go",
+            "line": 12,
+            "to": "internal/service/user_service.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/substreamedu/substreamedu-iam-service/internal/service that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/server/main.go",
+          "internal/handler/admin_handler.go",
+          "internal/handler/auth_handler.go",
+          "internal/handler/promo_handler.go",
+          "internal/handler/usage_handler.go",
+          "internal/handler/user_handler.go",
+          "internal/middleware/middleware.go",
+          "internal/router/router.go",
+          "internal/service/auth_service.go",
+          "internal/service/google_auth_service.go",
+          "internal/service/jwt_service.go",
+          "internal/service/mail_service.go",
+          "internal/service/rs256_service.go",
+          "internal/service/user_service.go"
+        ],
+        "sha256": "f8bceb64531f9fffe74c0ff0a825d0c590c930e26c484908fc96ebc76c7d8740"
+      }
+    }
+  ]
+}

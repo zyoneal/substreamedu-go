@@ -44,20 +44,6 @@
     box-shadow: 0 12px 36px rgba(10, 10, 10, 0.04);
 }
 
-.heroLabel {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 14px;
-    border-radius: var(--rounded-md);
-    background: var(--color-canvas);
-    border: 1px solid rgba(10, 10, 10, 0.12);
-    font-family: 'e-Ukraine', sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-color: var(--color-body);
-}
-
 .heroTitle {
     font-family: var(--font-display, 'e-UkraineHead', sans-serif);
     font-weight: 700;
@@ -110,56 +96,46 @@ color: var(--color-canvas);
     transform: translateY(0);
 }
 
-.ctaIcon { flex-shrink: 0; }
-
-.heroStats {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 40px;
-    margin-top: 12px;
-    padding: 22px 40px;
-    background: var(--color-canvas);
-    border: 1px solid rgba(10, 10, 10, 0.1);
-    border-radius: 18px;
+.schedule {
+    display: grid;
+    gap: 16px;
     width: 100%;
     max-width: 640px;
+    text-align: left;
+    border-top: 1px solid var(--color-hairline);
+    padding-top: 24px;
+    min-width: 0;
+}
+
+.schedule h2, .schedule p { margin: 0; }
+.schedule h2 { font-size: 21px; }
+.schedule p { font-size: 14px; line-height: 1.6; color: var(--color-body); }
+.fields { display: grid; gap: 16px; grid-template-columns: 1fr 2fr; }
+.fields label { display: grid; gap: 6px; font-size: 14px; min-width: 0; }
+.fields input, .fields select {
+    font: inherit;
+    height: 44px;
+    min-width: 0;
+    width: 100%;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-hairline-strong);
+    border-radius: var(--rounded-md);
+    padding: 0 10px;
+    color: var(--color-ink);
     box-sizing: border-box;
 }
-
-.statItem {
+.command {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    flex: 1;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--rounded-md);
+    background: var(--color-surface-hover);
 }
-
-.statNumber {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
-    font-weight: 700;
-    font-size: 30px;
-    line-height: 1;
-    color: var(--color-ink);
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-}
-
-.statLabel {
-    font-family: 'e-Ukraine', sans-serif;
-    font-weight: 700;
-    font-size: 11px;
-    line-height: 1.4;
-    color: var(--color-mute);
-letter-spacing: 0.14em;
-}
-
-.statDivider {
-    width: 1px;
-    height: 36px;
-    background: rgba(10, 10, 10, 0.12);
-    flex-shrink: 0;
-}
+.schedule code { font: 14px var(--font-mono); overflow-wrap: anywhere; user-select: all; }
+.heroCta { box-sizing: border-box; }
 
 .loading,
 .error {
@@ -181,12 +157,12 @@ letter-spacing: 0.14em;
     .container { padding: 84px 20px 48px; }
     .heroSection { padding: 36px 24px 32px; border-radius: 20px; gap: 20px; }
     .heroCta { padding: 15px 28px; width: 100%; }
-    .heroStats { gap: 20px; padding: 18px 20px; }
+
 }
 
 @media (max-width: 520px) {
-    .heroStats { flex-direction: column; gap: 18px; }
-    .statDivider { width: 100%; height: 1px; }
+    .fields { grid-template-columns: minmax(0, 1fr); }
+    .command button { width: 100%; }
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {

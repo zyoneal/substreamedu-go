@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 import VideoPage from './VideoPage';
 import { AuthContext } from '../../store/AuthContext';
 import enMessages from '../../locales/en.json';
@@ -87,6 +87,8 @@ const renderVideoPage = (initialEntry: string) => {
     >
       <IntlProvider locale="en" messages={enMessages}>
         <MemoryRouter initialEntries={[initialEntry]}>
+          <Link to="/videos?tab=upload">Movies</Link>
+          <Link to="/videos">Videos</Link>
           <VideoPage />
         </MemoryRouter>
       </IntlProvider>
@@ -99,6 +101,38 @@ describe('VideoPage Replace button from Resume Watching', () => {
     sessionStorage.clear();
     localStorage.clear();
     window.scrollTo = jest.fn();
+  });
+
+  it('opens the file chooser tab even with a recent session video', () => {
+    const previous = 'https://youtu.be/d9gkFenaKFs';
+    sessionStorage.setItem('videoUrl', previous);
+    renderVideoPage('/videos?tab=upload');
+    expect(screen.getByTestId('video-upload')).toBeInTheDocument();
+    expect(screen.queryByTestId('mock-video-player')).toBeNull();
+    expect(sessionStorage.getItem('videoUrl')).toBe(previous);
+    fireEvent.click(screen.getByRole('tab', { name: 'Google Drive' }));
+    expect(screen.getByTestId('google-drive-button')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'YouTube' }));
+    expect(screen.getByTestId('youtube-url-input')).toBeInTheDocument();
+  });
+
+  it('opens Movies from a playing video on the same route', () => {
+    const previous = 'https://youtu.be/d9gkFenaKFs';
+    sessionStorage.setItem('videoUrl', previous);
+    renderVideoPage('/videos');
+    expect(screen.getByTestId('mock-video-player')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Movies' }));
+    expect(screen.getByTestId('video-upload')).toBeInTheDocument();
+    expect(screen.queryByTestId('mock-video-player')).toBeNull();
+    expect(sessionStorage.getItem('videoUrl')).toBe(previous);
+  });
+
+  it('switches between Movies and Videos without a page reload', () => {
+    renderVideoPage('/videos');
+    fireEvent.click(screen.getByRole('link', { name: 'Movies' }));
+    expect(screen.getByTestId('video-upload')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Videos' }));
+    expect(screen.getByTestId('youtube-url-input')).toBeInTheDocument();
   });
 
   it('stays on the video selection screen after clicking Replace when opened with ?videoUrl=...&t=...', () => {

@@ -25,6 +25,8 @@ export interface DictionaryItem {
     difficulty?: 'easy' | 'medium' | 'hard';
     lastReviewed?: string;
     reviewCount?: number;
+    totalReviews?: number;
+    status?: string;
     nextReview?: string;
     mastered?: boolean;
 }
@@ -79,11 +81,11 @@ export const getSourceType = (resourceName: string): 'youtube' | 'movies' | 'son
     if (name === 'youtube' || name === 'video subtitle' || name.startsWith('yt:')) {
         return 'youtube';
     }
+    if (name === 'pasted text' || name === 'imported vocabulary' || name.startsWith('import:')) {
+        return 'text';
+    }
     if (name.endsWith('.srt')) {
         return 'movies';
-    }
-    if (name === 'pasted text') {
-        return 'text';
     }
 
     return 'songs';

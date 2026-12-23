@@ -1,3 +1,4 @@
+import { useStudioCopy } from '../../locales/lessonStudio';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -114,6 +115,7 @@ const renderAttemptBadge = (attempt?: AssignmentAttemptSummary, dueAt?: string) 
 };
 
 const GroupDetailPage: React.FC = () => {
+    const copy = useStudioCopy();
     usePixzenTheme();
     const { groupId } = useParams<{ groupId: string }>();
     const navigate = useNavigate();
@@ -127,7 +129,8 @@ const GroupDetailPage: React.FC = () => {
 
     // Actions state
     const [regenerating, setRegenerating] = useState(false);
-    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<AssignmentItem | 'group' | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
     const [memberToRemove, setMemberToRemove] = useState<GroupMemberProgress | null>(null);
     const [busyAction, setBusyAction] = useState(false);
@@ -141,7 +144,6 @@ const GroupDetailPage: React.FC = () => {
     const [assignmentInstructions, setAssignmentInstructions] = useState('');
     const [assignmentDueDate, setAssignmentDueDate] = useState('');
     const [creatingAssignment, setCreatingAssignment] = useState(false);
-    const [deletingAssignmentId, setDeletingAssignmentId] = useState<string | null>(null);
 
     // Word sets modal & adopt state
     const [wordSetModalOpen, setWordSetModalOpen] = useState(false);
@@ -219,6 +221,8 @@ const GroupDetailPage: React.FC = () => {
     }, [groupId]);
 
     useEffect(() => {
+        setDeleteTarget(null);
+        setDeleteError(null);
         loadDetail();
     }, [loadDetail]);
 
@@ -263,15 +267,34 @@ const GroupDetailPage: React.FC = () => {
         }
     };
 
-    const handleDeleteGroup = async () => {
-        if (!groupId) return;
+    const deletingGroup = deleteTarget === 'group';
+    const selectedTask = deleteTarget && deleteTarget !== 'group' ? deleteTarget : null;
+    const task = selectedTask && assignments.find(item => item.id === selectedTask.id);
+    const protectedWork = (task ? [task] : assignments).some(item =>
+        (item.completedCount ?? 0) > 0 || (item.openedCount ?? 0) > 0
+        || item.attempts?.some(attempt => attempt.status !== 'not_started')
+    );
+    const deleteLabel = deletingGroup ? copy.deleteClass : copy.deleteTask;
+    const blocked = protectedWork || !!deleteError || (!!selectedTask && !task);
+
+    const handleDelete = async () => {
+        if (!groupId || !deleteTarget || busyAction || blocked || detail?.group.id !== groupId) return;
         setBusyAction(true);
         try {
-            await GroupService.deleteGroup(groupId);
-            navigate('/groups');
+            if (task) {
+                await GroupService.deleteAssignment(groupId, task.id);
+                await loadDetail();
+            } else if (deletingGroup) {
+                await GroupService.deleteGroup(groupId);
+                navigate('/groups');
+            }
+            setDeleteTarget(null);
+        } catch (err) {
+            const conflict = (err as { response?: { status?: number } })?.response?.status === 409;
+            setDeleteError(conflict ? copy.attemptsProtected : copy.deleteFailed);
+            if (conflict) await loadDetail();
         } finally {
             setBusyAction(false);
-            setConfirmDeleteOpen(false);
         }
     };
 
@@ -324,17 +347,6 @@ const GroupDetailPage: React.FC = () => {
             await loadDetail();
         } finally {
             setCreatingAssignment(false);
-        }
-    };
-
-    const handleDeleteAssignment = async (assignmentId: string) => {
-        if (!groupId) return;
-        setDeletingAssignmentId(assignmentId);
-        try {
-            await GroupService.deleteAssignment(groupId, assignmentId);
-            await loadDetail();
-        } finally {
-            setDeletingAssignmentId(null);
         }
     };
 
@@ -532,9 +544,9 @@ const GroupDetailPage: React.FC = () => {
                                         {activeTab === 'board' ? 'Back to overview' : 'Whiteboard'}
                                     </Button>
                                     {isTeacher ? (
-                                        <Button variant="secondary" onClick={() => setConfirmDeleteOpen(true)}>
+                                        <Button variant="secondary" onClick={() => setDeleteTarget('group')}>
                                             <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Delete group
+                                            {copy.deleteClass}
                                         </Button>
                                     ) : (
                                         <Button variant="secondary" onClick={() => setConfirmLeaveOpen(true)}>
@@ -693,12 +705,12 @@ const GroupDetailPage: React.FC = () => {
 
                                                         <div className={styles.rowActions}>
                                                             <Button
-                                                                variant={isTeacher ? 'secondary' : 'primary'}
+                                                                variant={isTeacher || assignment.myAttempt?.status === 'completed' ? 'secondary' : 'primary'}
                                                                 size="sm"
                                                                 asChild
                                                             >
                                                                 <Link to={lessonUrl}>
-                                                                    {isTeacher ? 'Preview' : 'Open homework'}
+                                                                    {isTeacher ? 'Preview' : assignment.myAttempt?.status === 'completed' ? copy.viewResult : copy.openTask}
                                                                     <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                                                 </Link>
                                                             </Button>
@@ -706,9 +718,9 @@ const GroupDetailPage: React.FC = () => {
                                                                 <Button
                                                                     variant="ghost"
                                                                     size="icon"
-                                                                    aria-label={`Delete ${assignment.title}`}
-                                                                    onClick={() => handleDeleteAssignment(assignment.id)}
-                                                                    disabled={deletingAssignmentId === assignment.id}
+                                                                    aria-label={`${copy.deleteLabel} ${assignment.title}`}
+                                                                    onClick={() => setDeleteTarget(assignment)}
+                                                                    disabled={busyAction}
                                                                 >
                                                                     <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
                                                                 </Button>
@@ -1159,12 +1171,25 @@ const GroupDetailPage: React.FC = () => {
             </Modal>
 
             <ConfirmModal
-                isOpen={confirmDeleteOpen}
-                onClose={() => setConfirmDeleteOpen(false)}
-                onConfirm={handleDeleteGroup}
-                title="Delete group?"
-                message="This removes the group and disconnects all students. Students keep their own saved vocabulary."
-                confirmText="Delete group"
+                isOpen={!!deleteTarget}
+                onClose={() => {
+                    if (!busyAction) {
+                        setDeleteTarget(null);
+                        setDeleteError(null);
+                    }
+                }}
+                onConfirm={handleDelete}
+                title={blocked ? deleteLabel : deleteLabel + '?'}
+                message={<>
+                    <strong>{detail?.group.name}{selectedTask && <> · {selectedTask.title}</>}</strong>
+                    {task && !loading && <div>{copy.submittedCount}: {task.completedCount ?? 0}</div>}
+                    {blocked
+                        ? <div role="alert">{deleteError || copy.attemptsProtected}</div>
+                        : <div>{task ? copy.taskWarning : copy.classWarning}</div>}
+                </>}
+                confirmText={deleteLabel}
+                cancelText={blocked ? copy.closeDelete : copy.cancelDelete}
+                hideConfirm={blocked}
                 variant="danger"
                 isLoading={busyAction}
             />

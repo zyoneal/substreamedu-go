@@ -306,6 +306,8 @@
 }
 
 .groupCard {
+    min-width: 0;
+    overflow-wrap: anywhere;
     position: relative;
     border-radius: var(--rounded-lg);
     border: 1px solid var(--color-hairline);
@@ -1139,7 +1141,7 @@
     }
 
     .groupsGrid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1166,10 +1168,24 @@
         width: 100%;
     }
 
+    .groupCard .groupCardHeader {
+        padding-right: calc(44px + var(--spacing-sm));
+    }
+
     .actionIconBtn,
     .deleteGroupBtn,
     .paginationBtn {
         min-width: 44px;
         min-height: 44px;
+    }
+}
+
+@media (max-width: 420px) {
+    .groupCardHeader {
+        flex-wrap: wrap;
+        gap: var(--spacing-sm);
+    }
+    .groupHeaderLeft, .wordChip {
+        max-width: 100%;
     }
 }

@@ -150,7 +150,9 @@ func (r *LessonRepository) GetByUserID(ctx context.Context, userID string) ([]dt
 	}
 
 	query := `
-		SELECT id, user_id, share_token, title, target_level, media_source, youtube_id, content, created_at, updated_at
+		SELECT id, user_id, share_token, title, target_level, media_source, youtube_id, content, created_at, updated_at,
+		       EXISTS(SELECT 1 FROM assignments a WHERE a.lesson_id = lessons.id)
+		       OR EXISTS(SELECT 1 FROM group_lessons gl WHERE gl.lesson_id = lessons.id)
 		FROM lessons
 		WHERE user_id = $1
 		ORDER BY created_at DESC
@@ -170,7 +172,8 @@ func (r *LessonRepository) GetByUserID(ctx context.Context, userID string) ([]dt
 		var contentBytes []byte
 		var createdAt, updatedAt time.Time
 
-		if err := rows.Scan(&id, &uUUID, &token, &title, &targetLevel, &mediaSource, &youtubeID, &contentBytes, &createdAt, &updatedAt); err != nil {
+		var assigned bool
+		if err := rows.Scan(&id, &uUUID, &token, &title, &targetLevel, &mediaSource, &youtubeID, &contentBytes, &createdAt, &updatedAt, &assigned); err != nil {
 			return nil, fmt.Errorf("failed to scan lesson row: %w", err)
 		}
 
@@ -184,6 +187,7 @@ func (r *LessonRepository) GetByUserID(ctx context.Context, userID string) ([]dt
 		}
 
 		results = append(results, dto.LessonResponse{
+			Assigned:    assigned,
 			ID:          id.String(),
 			UserID:      userStr,
 			ShareToken:  token,
@@ -197,7 +201,20 @@ func (r *LessonRepository) GetByUserID(ctx context.Context, userID string) ([]dt
 		})
 	}
 
-	return results, nil
+	return results, rows.Err()
+}
+
+// Lock before checking references in a new statement. Concurrent assignment
+// inserts take a foreign-key lock on this row and must serialize with this edit.
+func lockLesson(ctx context.Context, tx pgx.Tx, lessonID, owner uuid.UUID) (bool, error) {
+	var id uuid.UUID
+	if err := tx.QueryRow(ctx, "SELECT id FROM lessons WHERE id=$1 AND user_id=$2 FOR UPDATE", lessonID, owner).Scan(&id); err != nil {
+		return false, err
+	}
+	var assigned bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assignments WHERE lesson_id=$1)
+		OR EXISTS(SELECT 1 FROM group_lessons WHERE lesson_id=$1)`, id).Scan(&assigned)
+	return assigned, err
 }
 
 // UpdateLesson updates an existing lesson owned by the given user
@@ -216,6 +233,15 @@ func (r *LessonRepository) UpdateLesson(ctx context.Context, lessonID string, us
 		return nil, fmt.Errorf("failed to marshal lesson content: %w", err)
 	}
 
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	assigned, err := lockLesson(ctx, tx, idUUID, userUUID)
+	if err != nil {
+		return nil, err
+	}
 	var token, mediaSource, youtubeID string
 	var createdAt, updatedAt time.Time
 	query := `
@@ -224,9 +250,18 @@ func (r *LessonRepository) UpdateLesson(ctx context.Context, lessonID string, us
 		WHERE id = $4 AND user_id = $5
 		RETURNING share_token, COALESCE(media_source, ''), COALESCE(youtube_id, ''), created_at, updated_at
 	`
-	err = r.db.QueryRow(ctx, query, req.Title, req.TargetLevel, contentBytes, idUUID, userUUID).Scan(
-		&token, &mediaSource, &youtubeID, &createdAt, &updatedAt,
-	)
+	if assigned {
+		// Published versions keep their ID, public link, questions and grades.
+		err = tx.QueryRow(ctx, `
+			INSERT INTO lessons (user_id, share_token, title, target_level, media_source, youtube_id, content)
+			SELECT user_id, $1, $2, $3, media_source, youtube_id, $4 FROM lessons WHERE id=$5 AND user_id=$6
+			RETURNING id, share_token, COALESCE(media_source,''), COALESCE(youtube_id,''), created_at, updated_at
+		`, generateShareToken(), req.Title, req.TargetLevel, contentBytes, idUUID, userUUID).Scan(
+			&idUUID, &token, &mediaSource, &youtubeID, &createdAt, &updatedAt)
+	} else {
+		err = tx.QueryRow(ctx, query, req.Title, req.TargetLevel, contentBytes, idUUID, userUUID).Scan(
+			&token, &mediaSource, &youtubeID, &createdAt, &updatedAt)
+	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errors.New("lesson not found or not owned by user")
@@ -234,6 +269,9 @@ func (r *LessonRepository) UpdateLesson(ctx context.Context, lessonID string, us
 		return nil, fmt.Errorf("failed to update lesson: %w", err)
 	}
 
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
 	uidStr := userUUID.String()
 	return &dto.LessonResponse{
 		ID:          idUUID.String(),
@@ -260,13 +298,20 @@ func (r *LessonRepository) DeleteByID(ctx context.Context, lessonID string, user
 		return fmt.Errorf("invalid user_id: %w", err)
 	}
 
-	query := `DELETE FROM lessons WHERE id = $1 AND user_id = $2`
-	tag, err := r.db.Exec(ctx, query, idUUID, userUUID)
+	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to delete lesson: %w", err)
+		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return errors.New("lesson not found or not owned by user")
+	defer tx.Rollback(ctx)
+	assigned, err := lockLesson(ctx, tx, idUUID, userUUID)
+	if err != nil {
+		return err
 	}
-	return nil
+	if assigned {
+		return errors.New("cannot delete an assigned lesson")
+	}
+	if _, err = tx.Exec(ctx, "DELETE FROM lessons WHERE id=$1 AND user_id=$2", idUUID, userUUID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

@@ -7,13 +7,11 @@ import {
     ArrowRight,
     BookOpen,
     Check,
-    RotateCcw,
 } from 'lucide-react';
 import { VectorFlameIcon } from './StreakShareModal';
 import { DueForecastChart } from '../../ui/DueForecastChart';
 import { StorageMeter } from '../../ui/StorageMeter';
 import {
-    DAYS_LETTERS,
     DashboardStats,
     DerivedDashboardMetrics,
     dashboardItemVariants,
@@ -38,43 +36,42 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
     const intl = useIntl();
     const {
         currentDayIndex,
-        sessionCardsCount,
-        dueCount,
-        newCardsCount,
         totalWords,
         learningWords,
         isNewUser,
-        isAllCaughtUp,
         weekActivity,
         upcomingDue,
     } = metrics;
 
-    const toReviewLabel = intl.formatMessage(
-        { id: 'dashboard.stats.toReviewCount', defaultMessage: '{count} to review' },
-        { count: dueCount }
-    );
-    const newCardsLabel = intl.formatMessage(
-        { id: 'dashboard.stats.newCount', defaultMessage: '{count} new' },
-        { count: newCardsCount }
-    );
+    const showForecast = !statsLoading && !isNewUser && upcomingDue.slice(1).some(n => n > 0);
+    const today = new Date();
+    const streakDays = stats?.streakDays ?? 0;
+
+    const hasStreak = streakDays > 0;
+    const canShare = !statsLoading && (hasStreak || totalWords > 0);
+    const shareProgress = intl.formatMessage({ id: 'dashboard.stats.shareProgress', defaultMessage: 'Share progress' });
 
     const streakContent = (
         <>
             <div className={styles.streakTop}>
                 <div className={styles.streakNumberRow}>
                     <VectorFlameIcon theme="solar" size={20} />
-                    <span
-                        className={`${styles.metricValue} ${isNewUser ? styles.metricValueMuted : ''} ${
-                            statsLoading ? styles.metricValueLoading : ''
-                        }`}
-                    >
-                        {statsLoading ? '–' : stats?.streakDays ?? 0}
-                    </span>
-                    <span className={styles.metricLabel}>
-                        <FormattedMessage id="dashboard.stats.streak" defaultMessage="day streak" />
-                    </span>
+                    {statsLoading ? (
+                        <span className={styles.metricValueLoading}>–</span>
+                    ) : hasStreak ? (
+                        <>
+                            <span className={styles.metricValue}>{streakDays}</span>
+                            <span className={styles.metricLabel}>
+                                <FormattedMessage id="dashboard.stats.streak" defaultMessage="day streak" values={{ count: streakDays }} />
+                            </span>
+                        </>
+                    ) : (
+                        <span className={styles.zeroStateHeading}>
+                            <FormattedMessage id="dashboard.stats.startStreak" defaultMessage="Start a streak today" />
+                        </span>
+                    )}
                 </div>
-                {!isNewUser && (
+                {canShare && hasStreak && (
                     <span className={styles.shareAction}>
                         <Share2 size={13} strokeWidth={1.75} aria-hidden="true" />
                         <FormattedMessage id="dashboard.stats.share" defaultMessage="Share" />
@@ -90,9 +87,10 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
                     defaultMessage: 'Weekly consistency',
                 })}
             >
-                {DAYS_LETTERS.map((day, idx) => {
-                    const isActive = weekActivity[idx] ?? false;
+                {weekActivity.map((isActive, idx) => {
                     const isToday = idx === currentDayIndex;
+                    const date = new Date(today);
+                    date.setDate(today.getDate() - currentDayIndex + idx);
                     return (
                         <div
                             key={idx}
@@ -105,7 +103,7 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
                                     isToday ? styles.weekDayLetterToday : ''
                                 }`}
                             >
-                                {day}
+                                {intl.formatDate(date, { weekday: 'narrow' })}
                             </span>
                             <div
                                 className={`${styles.weekDot} ${
@@ -123,100 +121,23 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
 
     return (
         <>
-            {/* PRIMARY ACTION: DAILY REVIEW QUEUE (6 COLS) */}
-            <MotionLink
-                to={isNewUser ? '/videos' : '/learning'}
-                className={`${styles.bentoCard} ${styles.cardReview}`}
-                variants={dashboardItemVariants}
-                aria-busy={statsLoading}
-            >
-                <div className={styles.metricTopGroup}>
-                    {isNewUser ? (
-                        <>
-                            <span className={styles.zeroStateHeading}>
-                                <FormattedMessage id="dashboard.zeroState.srsTitle" defaultMessage="Start Your Deck" />
-                            </span>
-                            <span className={styles.metricSubtext}>
-                                <FormattedMessage
-                                    id="dashboard.zeroState.srsBadge"
-                                    defaultMessage="Save words while watching"
-                                />
-                            </span>
-                        </>
-                    ) : isAllCaughtUp ? (
-                        <>
-                            <div className={styles.metricRow}>
-                                <span className={`${styles.metricValue} ${styles.metricValueSuccess}`}>0</span>
-                                <span className={styles.metricLabel}>
-                                    <FormattedMessage id="dashboard.stats.dueToday" defaultMessage="due today" />
-                                </span>
-                            </div>
-                            <span className={styles.metricSubtextSuccess}>
-                                <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-                                <FormattedMessage
-                                    id="dashboard.stats.dailyGoalCompleted"
-                                    defaultMessage="Daily goal completed"
-                                />
-                            </span>
-                        </>
-                    ) : (
-                        <>
-                            <div className={styles.metricRow}>
-                                <span
-                                    className={`${styles.metricValue} ${
-                                        sessionCardsCount > 0 ? styles.metricValueAccent : ''
-                                    } ${statsLoading ? styles.metricValueLoading : ''}`}
-                                >
-                                    {statsLoading ? '–' : sessionCardsCount}
-                                </span>
-                                <span className={styles.metricLabel}>
-                                    <FormattedMessage id="dashboard.stats.cardsToday" defaultMessage="cards today" />
-                                </span>
-                            </div>
-                            {!statsLoading && sessionCardsCount > 0 && (
-                                <span className={styles.metricSubtext}>
-                                    {dueCount > 0 && toReviewLabel}
-                                    {dueCount > 0 && newCardsCount > 0 && ', '}
-                                    {newCardsCount > 0 && newCardsLabel}
-                                </span>
-                            )}
-                        </>
-                    )}
-                </div>
-
-                {!statsLoading && !isNewUser && upcomingDue.some((n) => n > 0) && (
+            {showForecast && (
+                <motion.div className={`${styles.bentoCard} ${styles.forecast}`} variants={dashboardItemVariants}>
                     <DueForecastChart
                         counts={upcomingDue}
-                        caption={intl.formatMessage({
-                            id: 'dashboard.stats.sevenDayLoad',
-                            defaultMessage: '7-day load',
-                        })}
+                        locale={intl.locale}
+                        hideTodayValue={upcomingDue[0] === metrics.sessionCardsCount}
+                        formatTotal={count => intl.formatMessage(
+                            { id: 'dashboard.stats.forecastTotal', defaultMessage: '{count} total' }, { count }
+                        )}
+                        caption={intl.formatMessage({ id: 'dashboard.stats.sevenDayLoad', defaultMessage: '7-day load' })}
                         ariaLabel={intl.formatMessage({
-                            id: 'dashboard.stats.sevenDayForecast',
-                            defaultMessage: '7-day FSRS review forecast',
+                            id: 'dashboard.stats.sevenDayForecast', defaultMessage: '7-day FSRS review forecast',
                         })}
                     />
-                )}
+                </motion.div>
+            )}
 
-                <div className={styles.metricFooter}>
-                    <span className={styles.metricFooterTitle}>
-                        <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <FormattedMessage id="learning" defaultMessage="Repetition" />
-                    </span>
-                    <span className={!isNewUser && !isAllCaughtUp ? styles.accentActionBtn : styles.inlineAction}>
-                        {isNewUser ? (
-                            <FormattedMessage id="dashboard.bento.exploreVideos" defaultMessage="Explore Videos" />
-                        ) : isAllCaughtUp ? (
-                            <FormattedMessage id="dashboard.bento.practiceMore" defaultMessage="Practice More" />
-                        ) : (
-                            <FormattedMessage id="dashboard.bento.startReview" defaultMessage="Start Review" />
-                        )}
-                        <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                </div>
-            </MotionLink>
-
-            {/* DICTIONARY VAULT (3 COLS) */}
             <MotionLink
                 to={isNewUser ? '/videos' : '/dictionary'}
                 className={`${styles.bentoCard} ${styles.cardVault}`}
@@ -250,7 +171,7 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
                                     {statsLoading ? '–' : totalWords}
                                 </span>
                                 <span className={styles.metricLabel}>
-                                    <FormattedMessage id="dashboard.stats.totalWords" defaultMessage="total words" />
+                                    <FormattedMessage id="dashboard.stats.totalWords" defaultMessage="total words" values={{ count: totalWords }} />
                                 </span>
                             </div>
                             <span className={styles.metricSubtext}>
@@ -262,23 +183,23 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
                                     compact
                                     showLegend={false}
                                     total={totalWords}
-                                    ariaLabel="Vocabulary mastery breakdown"
+                                    ariaLabel={intl.formatMessage({ id: 'dashboard.stats.breakdown', defaultMessage: 'Vocabulary mastery breakdown' })}
                                     segments={[
                                         {
                                             id: 'mastered',
-                                            label: 'Mastered',
+                                            label: intl.formatMessage({ id: 'dashboard.stats.mastered', defaultMessage: 'Mastered' }),
                                             value: Math.max(0, totalWords - learningWords - (stats?.newWords ?? 0)),
                                             tone: 'mastered',
                                         },
                                         {
                                             id: 'learning',
-                                            label: 'In progress',
+                                            label: intl.formatMessage({ id: 'dashboard.stats.learning', defaultMessage: 'In progress' }),
                                             value: learningWords,
                                             tone: 'learning',
                                         },
                                         {
                                             id: 'new',
-                                            label: 'New',
+                                            label: intl.formatMessage({ id: 'dashboard.stats.new', defaultMessage: 'New' }),
                                             value: stats?.newWords ?? 0,
                                             tone: 'new',
                                         },
@@ -292,14 +213,13 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
                 <div className={styles.metricFooter}>
                     <span className={styles.metricFooterTitle}>
                         <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <FormattedMessage id="dictionary" defaultMessage="Dictionary" />
+                        <FormattedMessage id="nav.Dictionary" defaultMessage="Dictionary" />
                     </span>
                     <ArrowRight size={15} strokeWidth={1.75} className={styles.quietChevron} aria-hidden="true" />
                 </div>
             </MotionLink>
 
-            {/* STREAK WIDGET (3 COLS) — native button when active */}
-            {!isNewUser ? (
+            {canShare && hasStreak ? (
                 <motion.button
                     type="button"
                     className={`${styles.bentoCard} ${styles.cardStreak}`}
@@ -323,6 +243,12 @@ export const DashboardTelemetryCards: React.FC<DashboardTelemetryCardsProps> = (
                     aria-busy={statsLoading}
                 >
                     {streakContent}
+                    {canShare && (
+                        <button type="button" className={styles.progressShare} onClick={onOpenStreakModal}>
+                            <Share2 size={14} aria-hidden="true" />
+                            {shareProgress}
+                        </button>
+                    )}
                 </motion.div>
             )}
         </>

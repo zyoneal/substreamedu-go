@@ -1,19 +1,5 @@
-import { AnalyticsService } from '../services/AnalyticsService';
-import type { SaveWordData } from './useDictionary';
-
-/** Called only after the personal dictionary API confirms a save. */
-export function confirmWordSave(
-    word: Pick<SaveWordData, 'highlightedText' | 'translation' | 'resourceName'>,
-    alreadyExists: boolean,
-) {
-    if (!alreadyExists) {
-        AnalyticsService.trackSaveWord({
-            text: word.highlightedText,
-            translation: word.translation || undefined,
-            resourceName: word.resourceName,
-            status: 'success',
-        });
-    }
+/** Complete onboarding after the dictionary confirms a new or existing word. */
+export function confirmWordSave() {
     try {
         localStorage.setItem('substreamedu_onboarding_completed', 'true');
     } catch {

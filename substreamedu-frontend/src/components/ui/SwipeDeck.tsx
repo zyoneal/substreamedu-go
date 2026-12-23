@@ -137,7 +137,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
 
         const flyingRef = useRef<FlyingState | null>(null);
 
-        const renderFrame = (): void => {
+        const renderFrame = React.useCallback((): void => {
             const { x, y, topDepth, back1Depth, back2Depth } = springsRef.current;
             const topEl = topCardRef.current;
             const p = clamp(Math.abs(x.x) / (DECK_THRESHOLD * 1.6), 0, 1);
@@ -178,7 +178,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                 ghostRef.current.style.transform = `translate(${fly.x.x.toFixed(2)}px, ${fly.y.x.toFixed(2)}px) rotate(${rot.toFixed(2)}deg)`;
                 ghostRef.current.style.opacity = fade.toFixed(3);
             }
-        };
+        }, []);
 
         const ensureLoop = (): void => {
             if (rafRef.current !== null) return;
@@ -328,6 +328,21 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
             };
         }, []);
 
+        const cancelDrag = React.useCallback(() => {
+            const drag = dragRef.current;
+            dragRef.current = null;
+            if (!drag?.active) return;
+            setIsDragging(false);
+            const { x, y } = springsRef.current;
+            x.t = x.x = x.v = y.t = y.x = y.v = 0;
+            renderFrame();
+        }, [renderFrame]);
+
+        useEffect(() => {
+            window.addEventListener('blur', cancelDrag);
+            return () => window.removeEventListener('blur', cancelDrag);
+        }, [cancelDrag]);
+
         const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
             if (!canSwipe) return;
             if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -363,6 +378,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
             const drag = dragRef.current;
             if (!drag || e.pointerId !== drag.pointerId) return;
 
+            if (e.pointerType === 'mouse' && e.buttons === 0) return cancelDrag();
             const dx = e.clientX - drag.startX;
             const dy = e.clientY - drag.startY;
 
@@ -492,7 +508,9 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={finishDrag}
-                    onPointerCancel={finishDrag}
+                    onPointerCancel={e => { if (dragRef.current?.pointerId === e.pointerId) cancelDrag(); }}
+                    onLostPointerCapture={e => { if (dragRef.current?.pointerId === e.pointerId) cancelDrag(); }}
+                    onDragStart={e => e.preventDefault()}
                 >
                     <span
                         ref={rightStampRef}

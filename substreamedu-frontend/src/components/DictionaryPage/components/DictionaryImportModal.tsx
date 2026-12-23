@@ -50,11 +50,12 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
         setError(null);
         setResultSummary(null);
         try {
+            const name = resourceName.trim() || 'Imported Vocabulary';
             const res = await DictionaryService.importDictionaryWords(
-                resourceName.trim() || 'Imported Vocabulary',
+                /^(import:|imported vocabulary$)/i.test(name) ? name : `Import: ${name}`,
                 parsed.items
             );
-            setResultSummary(`Imported ${res.importedCount} word(s), skipped ${res.skippedCount} duplicate(s).`);
+            setResultSummary(`Imported ${res.importedCount} word(s), ${parsed.duplicateCount} duplicate(s) in input, ${parsed.invalidLines.length} invalid row(s), ${res.skippedCount} skipped by server.`);
             await onImportComplete();
             setRawText('');
         } catch (err) {
@@ -120,6 +121,12 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                     />
                 </div>
 
+                {parsed.invalidLines.length > 0 && <p role="alert" className={styles.importErrorText}>
+                    Skipping rows with a missing word or unmatched quotes: {parsed.invalidLines.join(', ')}
+                </p>}
+                {parsed.duplicateCount > 0 && <p className={styles.importPreviewMeta}>
+                    Duplicate rows in input: {parsed.duplicateCount}
+                </p>}
                 {parsed.items.length > 0 && (
                     <p className={styles.importPreviewMeta}>
                         Ready to import <strong>{parsed.items.length}</strong> word(s)

@@ -244,8 +244,11 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
             []
         );
 
+        const translationRequest = useRef(0);
         const fetchTranslation = useCallback(
             async (text: string, sentence: string) => {
+                const request = ++translationRequest.current;
+                setTranslationData(null);
                 setIsLoadingTranslation(true);
                 try {
                     const res: TranslationProdResponse = await SubtitleService.getTranslationProd({
@@ -256,7 +259,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         fluentLanguage: fluentLanguage || 'en',
                     });
 
-                    if (res) {
+                    if (request === translationRequest.current && res) {
                         setTranslationData({
                             ...INITIAL_TRANSLATION_DATA,
                             translation: res.translation,
@@ -271,6 +274,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         });
                     }
                 } catch {
+                    if (request !== translationRequest.current) return;
                     setTranslationData({
                         ...INITIAL_TRANSLATION_DATA,
                         translation: 'Could not fetch translation',
@@ -278,7 +282,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         transcription: '',
                     });
                 } finally {
-                    setIsLoadingTranslation(false);
+                    if (request === translationRequest.current) setIsLoadingTranslation(false);
                 }
             },
             [book.title, fluentLanguage, learningLanguage]
@@ -710,11 +714,16 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         isLoading={isLoadingTranslation}
                         selectedText={selectedText}
                         selectedSentence={selectedSentence}
+                        onChunkClick={term => {
+                            if (!selectedSentence) return;
+                            setSelectedText(term);
+                            void fetchTranslation(term, selectedSentence);
+                        }}
                         translationData={translationData || undefined}
                         onSaveToDict={handleSaveToDict}
                         onClose={() => setIsPopoverOpen(false)}
                         isSaving={saveWordMutation.isPending}
-                        showSubmitButton={Boolean(translationData?.translation)}
+                        showSubmitButton={Boolean(translationData?.translation && translationData.translation !== 'Could not fetch translation')}
                     />
                 )}
 

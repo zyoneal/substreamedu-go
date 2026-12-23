@@ -65,12 +65,25 @@ GO_TOUCHED=false
 FE_TOUCHED=false
 BASE_REF="${BASE_REF:-origin/main}"
 
-MODIFIED=$(git status --porcelain -uall | sed -E 's/^.. //; s/^.* -> //; s/^"//; s/"$//' || true)
-if [ -n "$(git rev-parse --verify "$BASE_REF" 2>/dev/null || true)" ]; then
-  BRANCH_MODS=$(git diff --name-only "$BASE_REF"...HEAD 2>/dev/null || true)
-  ALL_MODS=$(printf "%s\n%s" "$MODIFIED" "$BRANCH_MODS" | sort -u | grep -v '^$' || true)
-else
-  ALL_MODS="$MODIFIED"
+# Keep both sides of moves and all three local states. A porcelain " -> "
+# separator is ambiguous in filenames. Never narrow checks on incomplete data.
+collect_changes() {
+  local base_commit
+  base_commit=$(git merge-base "$BASE_REF" HEAD) || return 1
+  git -c core.quotePath=false diff --no-renames --name-only "$base_commit" HEAD -- || return 1
+  git -c core.quotePath=false diff --no-renames --name-only --cached -- || return 1
+  git -c core.quotePath=false diff --no-renames --name-only -- || return 1
+  git -c core.quotePath=false ls-files --others --exclude-standard
+}
+
+if ! ALL_MODS=$(collect_changes | LC_ALL=C sort -u); then
+  echo "⚠️  Cannot determine changes against $BASE_REF. Running full verification." >&2
+  FULL_VERIFY=true
+  ALL_MODS=""
+elif grep -q '^"' <<< "$ALL_MODS"; then
+  # Git C-quotes control characters. Line-based ESLint selection is unsafe here.
+  echo "⚠️  Quoted Git paths detected. Running full verification." >&2
+  FULL_VERIFY=true
 fi
 
 # If no files modified, or full run forced via FULL_VERIFY=true, check all services & frontend
@@ -80,24 +93,24 @@ if [ -z "$ALL_MODS" ] || [ "${FULL_VERIFY:-false}" = "true" ]; then
   GO_SERVICES=("${ALL_GO_SERVICES[@]}")
 else
   # Shared Go workspace/linter config requires checking all Go services
-  if echo "$ALL_MODS" | grep -qE '^(\.golangci\.yml|go\.work(\.sum)?$)'; then
+  if grep -qE '^(\.golangci\.yml|go\.work(\.sum)?$)' <<< "$ALL_MODS"; then
     GO_TOUCHED=true
     GO_SERVICES=("${ALL_GO_SERVICES[@]}")
   else
     for svc in "${ALL_GO_SERVICES[@]}"; do
-      if echo "$ALL_MODS" | grep -qE "^${svc}/"; then
+      if grep -qE "^${svc}/" <<< "$ALL_MODS"; then
         GO_TOUCHED=true
         GO_SERVICES+=("$svc")
       fi
     done
   fi
 
-  if echo "$ALL_MODS" | grep -qE '^substreamedu-frontend/'; then
+  if grep -qE '^substreamedu-frontend/' <<< "$ALL_MODS"; then
     FE_TOUCHED=true
   fi
 
   # If harness, context, or CI touched, run all Go services + Frontend to ensure zero regression
-  if echo "$ALL_MODS" | grep -qE '^(context/|\.harness/|verify\.sh|AGENTS\.md|\.claude/|\.github/workflows/ci\.yml)'; then
+  if grep -qE '^(context/|\.harness/|verify\.sh|AGENTS\.md|\.claude/|\.github/workflows/ci\.yml)' <<< "$ALL_MODS"; then
     GO_TOUCHED=true
     FE_TOUCHED=true
     GO_SERVICES=("${ALL_GO_SERVICES[@]}")

@@ -5,7 +5,7 @@
    ========================================================================== */
 
 .dashboardContainer {
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--app-header-height));
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-body);
@@ -23,7 +23,8 @@
 }
 
 .contentWrapper {
-    max-width: var(--container-wide);
+    max-width: min(100%, var(--container-wide));
+    overflow-wrap: anywhere;
     margin: 0 auto;
     padding: var(--spacing-3xl) var(--spacing-xl) var(--spacing-section);
 }

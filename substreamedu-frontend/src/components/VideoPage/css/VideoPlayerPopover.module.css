@@ -5421,3 +5421,138 @@ background: var(--color-ink) !important;
         transform: scale(1.02);
     }
 }
+/* A separate study toolbar leaves the film and timeline clear on phones. */
+.mobileStudyBar {
+    width: 100%;
+    max-width: 32rem;
+    margin-top: var(--spacing-md);
+    background: var(--color-surface);
+    border-radius: var(--rounded-lg);
+}
+
+.mobileStudyBar .topControls {
+    padding: 0 var(--spacing-sm);
+}
+
+.mobileStudyBar .topControlsRight {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+}
+
+.mobileStudyBar .featureTogglesGroup {
+    display: contents;
+}
+
+.mobileStudyBar button {
+    min-height: 44px;
+    width: 100%;
+    justify-content: center;
+}
+
+.mobileStudyBar button[role='switch'] {
+    grid-row: 2;
+    border-top: 1px solid var(--color-hairline);
+}
+
+.expandedVideo .videoWrapper.expandedPlayer {
+    position: fixed;
+    inset: 0;
+    height: 100vh !important;
+    height: 100dvh !important;
+    width: 100% !important;
+    max-width: none !important;
+    z-index: var(--z-overlay);
+    transition: none;
+}
+
+.expandedPlayer .videoWithSubtitles.fullscreenContainer {
+    height: 100% !important;
+    background: var(--color-canvas);
+}
+
+.expandedPlayer .videoPlayerContainer {
+    border: none;
+    border-radius: 0;
+}
+
+.expandedPlayer .bottomControls {
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)) !important;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+    .videoWithSubtitles .currentSubtitle {
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: text;
+        font-size: 18px;
+        line-height: 1.55 !important;
+    }
+    .videoWithSubtitles .currentSubtitleContainer.hasContent {
+        min-height: 44px;
+        max-width: 100%;
+        box-shadow: none;
+    }
+    .videoWithSubtitles .controlButton,
+    .videoWithSubtitles .quickPillButton {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .registeredPlayerHeader {
+        align-items: center;
+        margin-block: var(--spacing-sm);
+    }
+    .registeredPlayerHeader .backButton {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: normal;
+        padding-inline: var(--spacing-md);
+    }
+    .registeredPlayerHeader button,
+    .registeredPlayerHeader .backButton,
+    .fullscreenContainer button[role='switch'] {
+        min-height: 44px;
+    }
+    .videoWithSubtitles .bottomControls {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        gap: var(--spacing-xs);
+        padding-top: 0 !important;
+    }
+    .videoWithSubtitles:not(.fullscreenContainer) .bottomControls {
+        padding: 0 4px 4px !important;
+    }
+    .videoWithSubtitles .transportRow {
+        display: contents;
+    }
+    .videoWithSubtitles .timelineRow {
+        grid-column: 2;
+        grid-row: 1;
+        gap: var(--spacing-xs);
+    }
+    .videoWithSubtitles .seekBarWrapper {
+        height: 44px;
+    }
+    .videoWithSubtitles .centerBigPlayButton {
+        width: 44px;
+        height: 44px;
+        top: 38%;
+    }
+    .fullscreenContainer .centerBigPlayButton {
+        top: 50%;
+    }
+    .fullscreenContainer .topControls {
+        padding-top: max(8px, env(safe-area-inset-top));
+    }
+    .fullscreenContainer .topControlsRight {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--spacing-xs);
+    }
+    .fullscreenContainer .fullscreenSubtitles {
+        bottom: max(22%, 92px) !important;
+    }
+}

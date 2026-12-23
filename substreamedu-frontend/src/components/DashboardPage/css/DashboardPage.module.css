@@ -34,14 +34,6 @@
     text-wrap: balance;
 }
 
-.pageSubtitle {
-    margin: var(--spacing-xs) 0 0;
-    font-size: 16px;
-    line-height: 1.5;
-    color: var(--color-body);
-    font-variant-numeric: tabular-nums;
-}
-
 /* --- Bento Grid (Flat 1px Hairline Surfaces, Zero Shadows, Zero Lifts) --- */
 
 .bentoGrid {
@@ -90,8 +82,18 @@
     color: var(--color-mute);
 }
 
-.cardReview {
+.forecast {
     grid-column: span 6;
+    justify-content: center;
+}
+
+.forecast > [role='img'] {
+    border-top: none;
+    padding-top: 0;
+}
+
+@media (min-width: 1025px) {
+    .bentoGrid:not(:has(.forecast)) :is(.cardVault, .cardStreak) { grid-column: span 6; }
 }
 
 .cardVault {
@@ -172,18 +174,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.metricValueAccent {
-    color: var(--color-accent);
-}
-
-.metricValueSuccess {
-    color: var(--color-success);
-}
-
-.metricValueMuted {
-    color: var(--color-mute);
-}
-
 .metricValueLoading {
     opacity: 0.45;
 }
@@ -204,10 +194,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.metricSubtextSuccess {
-    color: var(--color-success);
-}
-
 .metricFooter {
     display: flex;
     align-items: center;
@@ -221,29 +207,6 @@
     font-size: 13px;
     font-weight: 500;
     color: var(--color-body);
-}
-
-.inlineAction {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--color-ink);
-}
-
-.accentActionBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    height: 36px;
-    padding: 0 var(--spacing-lg);
-    border-radius: var(--rounded-md);
-    background-color: var(--color-accent);
-    color: var(--color-on-accent);
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
 }
 
 .primaryActionBtn {
@@ -327,6 +290,7 @@
 
 .streakTop {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-sm);
@@ -343,6 +307,23 @@
     color: var(--color-body);
     font-size: 12px;
     font-weight: 500;
+}
+
+.progressShare {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--spacing-xs);
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-body);
+    cursor: pointer;
+}
+
+.progressShare:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
 }
 
 .streakNumberRow {
@@ -687,7 +668,7 @@
 /* --- Responsive --- */
 
 @media (max-width: 1024px) {
-    .cardReview,
+    .forecast { grid-column: span 12; }
     .cardVault,
     .cardStreak,
     .cardFormat,
@@ -711,11 +692,12 @@
     }
 
     .bentoGrid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
+    .forecast,
     .sectionHeading,
-    .cardReview,
+    .formatList,
     .cardVault,
     .cardStreak,
     .cardHeroVideo,
@@ -740,36 +722,39 @@
     }
 }
 
-.homeworkBanner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-lg);
-    padding: var(--spacing-lg) var(--spacing-xl);
-    margin-bottom: var(--spacing-lg);
-    border-radius: var(--rounded-lg);
-    border: 1px solid var(--color-hairline-strong);
-    background-color: var(--color-surface-elevated);
-    color: var(--color-ink);
-    text-decoration: none;
-    flex-wrap: wrap;
-    transition: border-color var(--duration-fast) var(--ease-out),
-        background-color var(--duration-fast) var(--ease-out);
+.plan {
+    margin-bottom: var(--spacing-xl);
+    padding-inline: var(--spacing-lg);
 }
 
-.homeworkBanner:hover {
-    border-color: var(--color-ink);
-}
-
-.homeworkBannerLeft {
+.planRow {
     display: flex;
+    min-height: 58px;
     align-items: center;
     gap: var(--spacing-md);
-    min-width: 0;
+    padding-block: var(--spacing-sm);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--color-body);
+    overflow-wrap: anywhere;
+    text-decoration: none;
 }
 
-.homeworkBannerTitle {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--color-ink);
+.planRow + .planRow { border-top: 1px solid var(--color-hairline); }
+.planRow strong { font-weight: 500; color: var(--color-ink); }
+.planRow svg { flex-shrink: 0; }
+.planRow > svg:last-child, .planRow > button { margin-left: auto; }
+.planRow > button { flex-shrink: 0; max-width: 50%; white-space: normal; min-height: 44px; height: auto; }
+a.planRow:hover, a.planRow:hover strong { color: var(--color-accent); }
+a.planRow:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+.planText { min-width: 0; display: grid; gap: var(--spacing-xxs); }
+.planText time { font-variant-numeric: tabular-nums; }
+.overdue { color: var(--color-danger); }
+
+@media (max-width: 540px) {
+    .plan { padding-inline: var(--spacing-md); }
+    .planRow { gap: var(--spacing-sm); }
+    .planRow:has(button) { flex-wrap: wrap; }
+    .planRow:has(button) .planText { flex: 1 1 110px; }
+    .planRow > button { max-width: 100%; }
 }

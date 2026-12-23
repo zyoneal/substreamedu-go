@@ -333,7 +333,11 @@ const TextPasteHighlighter: React.FC = () => {
         setSelectionPosition(null);
     };
 
+    const translationRequest = useRef(0);
+    const selectionContext = useRef<string>();
     const fetchTranslation = async (text: string, sentence: string, isSingleWord: boolean, extended?: string) => {
+        const request = ++translationRequest.current;
+        selectionContext.current = extended;
         setIsLoading(true);
         setShowSubmitButton(false);
 
@@ -352,6 +356,7 @@ const TextPasteHighlighter: React.FC = () => {
             learningLanguage: learningLanguage,
             fluentLanguage: fluentLanguage,
         }).catch(error => {
+            if (request !== translationRequest.current) return null;
             if (error?.message === 'GUEST_LIMIT_REACHED') {
                 return null;
             }
@@ -364,6 +369,7 @@ const TextPasteHighlighter: React.FC = () => {
         });
         try {
             const originalResult = await originalPromise;
+            if (request !== translationRequest.current) return;
             if (originalResult) {
                 setTranslation(originalResult.translation || ' ');
                 setDefinition(originalResult.definition);
@@ -386,15 +392,15 @@ const TextPasteHighlighter: React.FC = () => {
                 originalResult.definition !== null &&
                 originalResult.definition !== undefined &&
                 String(originalResult.definition).trim() !== "";
-            if (hasValidOriginal || hasValidDefinition || translation) {
+            if (hasValidOriginal || hasValidDefinition) {
                 setShowSubmitButton(true);
             } else {
                 setShowSubmitButton(false);
             }
         } catch {
-            setShowSubmitButton(!!translation);
+            setShowSubmitButton(false);
         } finally {
-            setIsLoading(false);
+            if (request === translationRequest.current) setIsLoading(false);
         }
     };
 
@@ -919,6 +925,20 @@ const TextPasteHighlighter: React.FC = () => {
             isMobile={isMobile}
             selectedText={selectedText}
             selectedSentence={selectedSentence}
+            onChunkClick={term => {
+                if (!selectedSentence) return;
+                setSelectedText(term);
+                setTranslation(null);
+                setDefinition(null);
+                setImageUrl(null);
+                setTranscription(null);
+                setRecommendedSelections(null);
+                setOtherMeanings(null);
+                setExamples(null);
+                setSynonyms(null);
+                setCollocations(null);
+                void fetchTranslation(term, selectedSentence, !term.includes(' '), selectionContext.current);
+            }}
             translation={translation}
             definition={definition}
             transcription={transcription}

@@ -478,6 +478,8 @@ func (s *LearningService) mapCardToDto(dw *model.Dictionary) dto.DictionaryItemD
 		RollingRetention:   dw.RollingRetention,
 		CardType:           dw.CardType,
 		Note:               dw.Note,
+		TimestampSec:       dw.TimestampSec,
+		SourceUrl:          dw.SourceUrl,
 	}
 }
 

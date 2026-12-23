@@ -51,6 +51,31 @@ describe('useVoiceRecorder', () => {
         });
     });
 
+    it('discards a recording on reset or unmount without uploading', async () => {
+        const onStop = jest.fn();
+        const { result, unmount } = renderHook(() => useVoiceRecorder({ onStop }));
+        await act(async () => result.current.startRecording());
+        act(() => result.current.reset());
+        await act(async () => result.current.startRecording());
+        unmount();
+        expect(onStop).not.toHaveBeenCalled();
+    });
+
+    it('releases late microphone access and allows only one permission request', async () => {
+        const stop = jest.fn();
+        const request = navigator.mediaDevices.getUserMedia as jest.Mock;
+        request.mockResolvedValue({ getTracks: () => [{ stop }] });
+        const { result, unmount } = renderHook(() => useVoiceRecorder());
+        await act(async () => {
+            const first = result.current.startRecording();
+            const second = result.current.startRecording();
+            unmount();
+            await Promise.all([first, second]);
+        });
+        expect(request).toHaveBeenCalledTimes(1);
+        expect(stop).toHaveBeenCalledTimes(1);
+    });
+
     it('records audio, stops manually, and delivers audioBlob to onStop', async () => {
         const onStop = jest.fn();
         const { result } = renderHook(() => useVoiceRecorder({ maxDurationSec: 20, onStop }));

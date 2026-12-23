@@ -35,6 +35,13 @@ import {
     Skeleton,
     Textarea,
 } from '../ui';
+import { TeacherAssignments, TeacherPanel } from './TeacherAssignments';
+import { useStudioCopy } from '../../locales/lessonStudio';
+import { useQuestionChecks } from '../VideoPage/components/LessonStudioChecks';
+import { lessonEvidence, reviewLines } from './lessonReview.logic';
+import { QuestionEditor, validQuestion } from './QuestionEditor';
+import { StudentLessonView } from './StudentLessonPage';
+import { useTeacherCopy } from '../../locales/teacher';
 import styles from './LessonLibraryPage.module.css';
 
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
@@ -48,6 +55,12 @@ const LESSON_TEMPLATES = [
 
 const LessonLibraryPage: React.FC = () => {
     usePixzenTheme();
+    const t = useTeacherCopy();
+    const [panel, setPanel] = useState<TeacherPanel | null>(null);
+    const [preview, setPreview] = useState<LessonResponse | null>(null);
+    const [questions, setQuestions] = useState<LessonPlan['comprehension_questions']>([]);
+    const [duplicating, setDuplicating] = useState(false);
+    const [notice, setNotice] = useState('');
 
     const [lessons, setLessons] = useState<LessonResponse[]>([]);
     const [loading, setLoading] = useState(true);
@@ -72,6 +85,9 @@ const LessonLibraryPage: React.FC = () => {
     const [editHomework, setEditHomework] = useState('');
     const [editVocab, setEditVocab] = useState<LessonPlan['vocabulary']>([]);
     const [editSpeaking, setEditSpeaking] = useState<string[]>([]);
+    const checks = useQuestionChecks(!!editingLesson);
+    const studio = useStudioCopy();
+    const [sourceText, setSourceText] = useState('');
     const [savingEdit, setSavingEdit] = useState(false);
     const [editError, setEditError] = useState<string | null>(null);
 
@@ -86,11 +102,11 @@ const LessonLibraryPage: React.FC = () => {
             const list = await LessonService.getMyLessons();
             setLessons(list);
         } catch {
-            setError('Could not load your lesson library.');
+            setError(t.failure);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [t.failure]);
 
     useEffect(() => {
         loadLessons();
@@ -114,14 +130,15 @@ const LessonLibraryPage: React.FC = () => {
         e.preventDefault();
         const text = genText.trim();
         if (text.length < 40) {
-            setGenError('Paste at least a short paragraph or lyrics (40+ characters).');
+            setGenError(t.minimum);
             return;
         }
         setGenerating(true);
         setGenError(null);
         try {
             const tpl = LESSON_TEMPLATES.find((t) => t.id === genTemplate);
-            const title = genTitle.trim() || `${tpl?.label || 'Custom'} Lesson (${genLevel})`;
+            const source = tpl ? t[tpl.id === 'speaking' ? 'speakingClub' : tpl.id] : t.article;
+            const title = genTitle.trim() || `${source} (${genLevel})`;
             const plan = await LessonService.generateLesson({
                 title,
                 language: 'English',
@@ -130,26 +147,40 @@ const LessonLibraryPage: React.FC = () => {
                 transcript: text,
                 custom_focus: tpl?.focus,
             });
-            await LessonService.saveLesson({
+            openEditor({
+                id: '', share_token: '', created_at: '', updated_at: '',
                 title: plan.title || title,
                 target_level: genLevel,
-                media_source: tpl?.label || 'Custom Text',
+                media_source: source,
                 youtube_id: '',
                 content: plan,
-            });
+            }, text);
             setGenOpen(false);
             setGenTitle('');
             setGenText('');
-            await loadLessons();
         } catch {
-            setGenError('Could not generate lesson. Please try again.');
+            setGenError(t.failure);
         } finally {
             setGenerating(false);
         }
     };
 
-    const openEditor = (lesson: LessonResponse) => {
+    const changeSource = (text: string, level: string) => {
+        setSourceText(text);
+        setEditError(null);
+        checks.reset({ subtitles: reviewLines(text), level });
+    };
+
+    const changeQuestions = (next: typeof questions) => {
+        setEditError(null);
+        checks.reset(undefined, next);
+        setQuestions(next);
+    };
+
+    const openEditor = (lesson: LessonResponse, text = lessonEvidence(lesson.content)) => {
+        changeSource(text, lesson.target_level || 'B1');
         setEditingLesson(lesson);
+        setQuestions((lesson.content.comprehension_questions || []).map(q => ({ ...q, options: q.options || [] })));
         setEditTitle(lesson.title);
         setEditLevel(lesson.target_level || 'B1');
         setEditSummary(lesson.content?.summary || '');
@@ -159,54 +190,77 @@ const LessonLibraryPage: React.FC = () => {
         setEditError(null);
     };
 
+    const draft = editingLesson && {
+        ...editingLesson, title: editTitle.trim(), target_level: editLevel,
+        content: {
+            ...editingLesson.content, title: editTitle.trim(), level: editLevel,
+            summary: editSummary.trim(), homework_idea: editHomework.trim(),
+            vocabulary: editVocab.filter(v => v.word.trim()),
+            speaking_prompts: editSpeaking.map(value => value.trim()).filter(Boolean),
+            comprehension_questions: questions,
+        },
+    };
+
+    const validate = () => {
+        if (!draft?.title) setEditError(t.title);
+        else if (!questions.every(validQuestion)) setEditError(t.invalid);
+        else {
+            setEditError(null);
+            return true;
+        }
+        return false;
+    };
+
     const handleSaveEdit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!editingLesson) return;
-        const trimmedTitle = editTitle.trim();
-        if (!trimmedTitle) {
-            setEditError('Lesson title is required.');
+        if (savingEdit || checks.pending || !draft || !validate()) return;
+        if (questions.length && !sourceText.trim()) {
+            setEditError(t.reviewHelp);
             return;
         }
         setSavingEdit(true);
-        setEditError(null);
         try {
-            const updatedContent: LessonPlan = {
-                ...editingLesson.content,
-                title: trimmedTitle,
-                level: editLevel,
-                summary: editSummary.trim(),
-                homework_idea: editHomework.trim(),
-                vocabulary: editVocab.filter((v) => v.word.trim() !== ''),
-                speaking_prompts: editSpeaking.map((s) => s.trim()).filter(Boolean),
-            };
-            await LessonService.updateLesson(editingLesson.id, {
-                title: trimmedTitle,
-                target_level: editLevel,
-                media_source: editingLesson.media_source,
-                youtube_id: editingLesson.youtube_id,
-                content: updatedContent,
-            });
+            const { id, title, target_level, media_source, youtube_id, content } = draft;
+            if (!await checks.reviewAll(questions)) return;
+            const payload = { title, target_level, media_source, youtube_id, content,
+                review_source: questions.length ? checks.source.current?.subtitles : undefined };
+            const saved = id ? await LessonService.updateLesson(id, payload) : await LessonService.saveLesson(payload);
+            setNotice(id && saved.id !== id ? t.preserved : '');
+            setSearchQuery('');
+            setLevelFilter('ALL');
             setEditingLesson(null);
             await loadLessons();
-        } catch {
-            setEditError('Could not save changes.');
+        } catch (err) {
+            if (!checks.applyRejection(err, questions)) setEditError(t.failure);
         } finally {
             setSavingEdit(false);
         }
     };
 
     const handleDuplicate = async (lesson: LessonResponse) => {
-        await LessonService.saveLesson({
-            title: `${lesson.title} (Copy)`,
-            target_level: lesson.target_level || 'B1',
-            media_source: lesson.media_source,
-            youtube_id: lesson.youtube_id,
-            content: {
-                ...lesson.content,
-                title: `${lesson.title} (Copy)`,
-            },
-        });
-        await loadLessons();
+        if (duplicating) return;
+        if (lesson.content.comprehension_questions?.length) {
+            openEditor({ ...lesson, id: '', assigned: false, share_token: '', title: lesson.title + ' (' + t.copy + ')' });
+            return;
+        }
+        setDuplicating(true);
+        try {
+            await LessonService.saveLesson({
+                title: `${lesson.title} (${t.copy})`,
+                target_level: lesson.target_level || 'B1',
+                media_source: lesson.media_source,
+                youtube_id: lesson.youtube_id,
+                content: {
+                    ...lesson.content,
+                    title: `${lesson.title} (${t.copy})`,
+                },
+            });
+            await loadLessons();
+        } catch {
+            setNotice(t.failure);
+        } finally {
+            setDuplicating(false);
+        }
     };
 
     const handleDelete = async () => {
@@ -216,25 +270,34 @@ const LessonLibraryPage: React.FC = () => {
             await LessonService.deleteLesson(lessonToDelete.id);
             setLessonToDelete(null);
             await loadLessons();
+        } catch {
+            setLessonToDelete(null);
+            setNotice(t.failure);
         } finally {
             setDeleting(false);
         }
     };
 
+    if (preview) return <div className={styles.page}>
+        <Button variant="secondary" onClick={() => setPreview(null)}>{t.back}</Button>
+        <StudentLessonView preview={preview} />
+    </div>;
+
     return (
         <div className={styles.page}>
             <div className={styles.container}>
+                {notice && <p role="status">{notice}</p>}
                 <PageHeader
-                    title="Lesson Studio"
-                    subtitle="Build, edit, and organize interactive ESL lessons from any video, song, book chapter, or article."
+                    title={t.workspace}
+                    subtitle={t.description}
                     actions={
                         <div className={styles.headerActions}>
                             <Button variant="secondary" asChild>
-                                <Link to="/groups">Groups</Link>
+                                <Link to="/groups">{t.groups}</Link>
                             </Button>
                             <Button variant="accent" onClick={() => setGenOpen(true)}>
                                 <Lightbulb size={16} strokeWidth={1.75} aria-hidden="true" />
-                                New lesson from text
+                                {t.newLesson}
                             </Button>
                         </div>
                     }
@@ -246,17 +309,17 @@ const LessonLibraryPage: React.FC = () => {
                         <Input
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search lessons..."
-                            aria-label="Search lessons"
+                            placeholder={t.search}
+                            aria-label={t.search}
                             className={styles.searchInput}
                         />
                     </div>
                     <SegmentedControl
-                        ariaLabel="Filter by CEFR level"
+                        ariaLabel={t.level}
                         value={levelFilter}
                         onChange={setLevelFilter}
                         options={[
-                            { value: 'ALL', label: 'All' },
+                            { value: 'ALL', label: t.all },
                             ...CEFR_LEVELS.map((lvl) => ({ value: lvl, label: lvl })),
                         ]}
                     />
@@ -272,11 +335,11 @@ const LessonLibraryPage: React.FC = () => {
                         <CardContent className={styles.emptyWrap}>
                             <EmptyState
                                 icon={<AlertCircle size={20} strokeWidth={1.75} />}
-                                title="Could not load lessons"
+                                title={t.loadError}
                                 description={error}
                                 action={
                                     <Button variant="primary" onClick={loadLessons}>
-                                        Try again
+                                        {t.retry}
                                     </Button>
                                 }
                             />
@@ -287,17 +350,17 @@ const LessonLibraryPage: React.FC = () => {
                         <CardContent className={styles.emptyWrap}>
                             <EmptyState
                                 icon={<BookOpen size={20} strokeWidth={1.75} />}
-                                title={lessons.length === 0 ? 'No lessons saved yet' : 'No matching lessons'}
+                                title={lessons.length === 0 ? t.noLessons : t.noMatches}
                                 description={
                                     lessons.length === 0
-                                        ? 'Generate a lesson from any article, lyrics, or book excerpt here — or from a video in Video Player.'
-                                        : 'Try clearing your search or level filter.'
+                                        ? t.intro
+                                        : t.clear
                                 }
                                 action={
                                     lessons.length === 0 ? (
                                         <Button variant="primary" onClick={() => setGenOpen(true)}>
                                             <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Create first lesson
+                                            {t.newLesson}
                                         </Button>
                                     ) : undefined
                                 }
@@ -315,6 +378,7 @@ const LessonLibraryPage: React.FC = () => {
                                 <Card key={lesson.id} className={styles.lessonCard}>
                                     <CardHeader>
                                         <div className={styles.badgeRow}>
+                                            {lesson.assigned && <Badge variant="default">{t.assigned}</Badge>}
                                             <Badge variant="cefr">{lesson.target_level || 'B1'}</Badge>
                                             {lesson.media_source && (
                                                 <Badge variant="default">{lesson.media_source}</Badge>
@@ -329,28 +393,31 @@ const LessonLibraryPage: React.FC = () => {
                                     </CardHeader>
                                     <CardContent className={styles.cardBody}>
                                         <div className={styles.metaRow}>
-                                            <span>{lesson.content?.vocabulary?.length || 0} words</span>
+                                            <span>{t.words} {lesson.content?.vocabulary?.length || 0}</span>
                                             <span>·</span>
-                                            <span>{lesson.content?.comprehension_questions?.length || 0} questions</span>
+                                            <span>{t.questions} {lesson.content?.comprehension_questions?.length || 0}</span>
                                             <span>·</span>
-                                            <span>{lesson.content?.grammar_focus?.length || 0} grammar</span>
+                                            <span>{t.grammar} {lesson.content?.grammar_focus?.length || 0}</span>
                                         </div>
                                         <div className={styles.cardActions}>
                                             <Button variant="secondary" size="sm" asChild>
                                                 <Link to={`/lesson/${lesson.share_token}`}>
-                                                    Open
+                                                    {t.open}
                                                     <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
                                                 </Link>
                                             </Button>
                                             <Button variant="secondary" size="sm" onClick={() => openEditor(lesson)}>
                                                 <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
-                                                Edit
+                                                {t.edit}
                                             </Button>
-                                            <CopyButton text={shareUrl} label="Share" />
+                                            <Button size="sm" onClick={() => setPanel({ lesson, mode: 'assign' })}>{t.assign}</Button>
+                                            <Button size="sm" variant="secondary" onClick={() => setPanel({ lesson, mode: 'results' })}>{t.results}</Button>
+                                            <CopyButton text={shareUrl} label={t.share} />
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label={`Duplicate ${lesson.title}`}
+                                                disabled={duplicating}
+                                                aria-label={`${t.duplicate} ${lesson.title}`}
                                                 onClick={() => handleDuplicate(lesson)}
                                             >
                                                 <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -358,7 +425,8 @@ const LessonLibraryPage: React.FC = () => {
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label={`Delete ${lesson.title}`}
+                                                disabled={lesson.assigned}
+                                                aria-label={`${t.delete} ${lesson.title}`}
                                                 onClick={() => setLessonToDelete(lesson)}
                                             >
                                                 <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -372,20 +440,24 @@ const LessonLibraryPage: React.FC = () => {
                 )}
             </div>
 
+            {panel && <TeacherAssignments {...panel} onClose={() => setPanel(null)}
+                onAssigned={() => setLessons(list => list.map(item =>
+                    item.id === panel.lesson.id ? { ...item, assigned: true } : item))} />}
+
             {/* Universal Generator Modal */}
             <Modal
                 isOpen={genOpen}
-                onClose={() => setGenOpen(false)}
-                ariaLabel="Generate lesson from text"
+                onClose={() => !generating && setGenOpen(false)}
+                ariaLabel={t.newLesson}
                 size="md"
             >
-                <Modal.Header title="Generate lesson from any text" onClose={() => setGenOpen(false)} />
+                <Modal.Header title={t.newLesson} onClose={() => !generating && setGenOpen(false)} />
                 <Modal.Body>
                     <form id="gen-lesson-form" className={styles.modalForm} onSubmit={handleGenerateSubmit}>
                         <div className={styles.fieldRow}>
                             <div className={styles.field}>
                                 <label htmlFor="gen-template" className={styles.fieldLabel}>
-                                    Template
+                                    {t.template}
                                 </label>
                                 <select
                                     id="gen-template"
@@ -393,16 +465,16 @@ const LessonLibraryPage: React.FC = () => {
                                     value={genTemplate}
                                     onChange={(e) => setGenTemplate(e.target.value)}
                                 >
-                                    {LESSON_TEMPLATES.map((t) => (
-                                        <option key={t.id} value={t.id}>
-                                            {t.label}
+                                    {LESSON_TEMPLATES.map((template) => (
+                                        <option key={template.id} value={template.id}>
+                                            {t[template.id === 'speaking' ? 'speakingClub' : template.id]}
                                         </option>
                                     ))}
                                 </select>
                             </div>
                             <div className={styles.field}>
                                 <label htmlFor="gen-level" className={styles.fieldLabel}>
-                                    CEFR level
+                                    {t.level}
                                 </label>
                                 <select
                                     id="gen-level"
@@ -421,7 +493,7 @@ const LessonLibraryPage: React.FC = () => {
 
                         <div className={styles.field}>
                             <label htmlFor="gen-title" className={styles.fieldLabel}>
-                                Title (optional)
+                                {t.optional}
                             </label>
                             <Input
                                 id="gen-title"
@@ -433,13 +505,13 @@ const LessonLibraryPage: React.FC = () => {
 
                         <div className={styles.field}>
                             <label htmlFor="gen-text" className={styles.fieldLabel}>
-                                Source text, song lyrics, or book excerpt
+                                {t.source}
                             </label>
                             <Textarea
                                 id="gen-text"
                                 value={genText}
                                 onChange={(e) => setGenText(e.target.value)}
-                                placeholder="Paste an English article, song lyrics, or book chapter..."
+                                placeholder={t.minimum}
                                 rows={7}
                             />
                         </div>
@@ -452,11 +524,11 @@ const LessonLibraryPage: React.FC = () => {
                     </form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" type="button" onClick={() => setGenOpen(false)}>
-                        Cancel
+                    <Button variant="secondary" type="button" onClick={() => !generating && setGenOpen(false)}>
+                        {t.cancel}
                     </Button>
                     <Button variant="accent" type="submit" form="gen-lesson-form" disabled={generating}>
-                        {generating ? 'Generating...' : 'Generate & save'}
+                        {generating ? t.working : t.generate}
                     </Button>
                 </Modal.Footer>
             </Modal>
@@ -464,17 +536,18 @@ const LessonLibraryPage: React.FC = () => {
             {/* Edit Lesson Modal */}
             <Modal
                 isOpen={Boolean(editingLesson)}
-                onClose={() => setEditingLesson(null)}
-                ariaLabel="Edit lesson"
+                onClose={() => !savingEdit && setEditingLesson(null)}
+                ariaLabel={t.edit}
                 size="lg"
             >
-                <Modal.Header title="Edit lesson" onClose={() => setEditingLesson(null)} />
+                <Modal.Header title={t.edit} onClose={() => !savingEdit && setEditingLesson(null)} />
                 <Modal.Body>
-                    <form id="edit-lesson-form" className={styles.modalForm} onSubmit={handleSaveEdit}>
+                    <form id="edit-lesson-form" onSubmit={handleSaveEdit}>
+                      <fieldset className={styles.modalForm} disabled={savingEdit}>
                         <div className={styles.fieldRow}>
                             <div className={styles.field}>
                                 <label htmlFor="edit-title" className={styles.fieldLabel}>
-                                    Lesson title
+                                    {t.title}
                                 </label>
                                 <Input
                                     id="edit-title"
@@ -484,13 +557,13 @@ const LessonLibraryPage: React.FC = () => {
                             </div>
                             <div className={styles.field}>
                                 <label htmlFor="edit-level" className={styles.fieldLabel}>
-                                    CEFR level
+                                    {t.level}
                                 </label>
                                 <select
                                     id="edit-level"
                                     className={styles.select}
                                     value={editLevel}
-                                    onChange={(e) => setEditLevel(e.target.value)}
+                                    onChange={(e) => { setEditLevel(e.target.value); changeSource(sourceText, e.target.value); }}
                                 >
                                     {CEFR_LEVELS.map((lvl) => (
                                         <option key={lvl} value={lvl}>
@@ -503,7 +576,7 @@ const LessonLibraryPage: React.FC = () => {
 
                         <div className={styles.field}>
                             <label htmlFor="edit-summary" className={styles.fieldLabel}>
-                                Summary
+                                {t.summary}
                             </label>
                             <Textarea
                                 id="edit-summary"
@@ -515,7 +588,7 @@ const LessonLibraryPage: React.FC = () => {
 
                         <div className={styles.field}>
                             <div className={styles.subHeader}>
-                                <span className={styles.fieldLabel}>Vocabulary ({editVocab.length})</span>
+                                <span className={styles.fieldLabel}>{t.vocabulary} ({editVocab.length})</span>
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -528,7 +601,7 @@ const LessonLibraryPage: React.FC = () => {
                                     }
                                 >
                                     <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                                    Add word
+                                    {t.word}
                                 </Button>
                             </div>
                             <div className={styles.editList}>
@@ -536,7 +609,7 @@ const LessonLibraryPage: React.FC = () => {
                                     <div key={idx} className={styles.vocabEditRow}>
                                         <Input
                                             value={v.word}
-                                            placeholder="Word / phrase"
+                                            placeholder={t.term}
                                             onChange={(e) => {
                                                 const next = [...editVocab];
                                                 next[idx] = { ...v, word: e.target.value };
@@ -545,7 +618,7 @@ const LessonLibraryPage: React.FC = () => {
                                         />
                                         <Input
                                             value={v.definition}
-                                            placeholder="Definition"
+                                            placeholder={t.definition}
                                             onChange={(e) => {
                                                 const next = [...editVocab];
                                                 next[idx] = { ...v, definition: e.target.value };
@@ -556,7 +629,7 @@ const LessonLibraryPage: React.FC = () => {
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            aria-label="Remove word"
+                                            aria-label={t.removeWord}
                                             onClick={() => setEditVocab(editVocab.filter((_, i) => i !== idx))}
                                         >
                                             <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -566,9 +639,22 @@ const LessonLibraryPage: React.FC = () => {
                             </div>
                         </div>
 
+                        {questions.length > 0 && <div className={styles.field}>
+                            <label className={styles.fieldLabel} htmlFor="review-source">{t.reviewSource}</label>
+                            <Textarea id="review-source" rows={4} value={sourceText}
+                                onChange={e => changeSource(e.target.value, editLevel)} />
+                            {!editError && <small>{t.reviewHelp}</small>}
+                        </div>}
+                        <QuestionEditor questions={questions} onChange={changeQuestions}
+                            actions={(q, i) => checks.actions(q, questions, replacement =>
+                                changeQuestions(questions.map((v, n) => n === i ? replacement : v)),
+                                savingEdit || !sourceText.trim())} />
+                        <Textarea aria-label={t.speaking} placeholder={t.speaking} value={editSpeaking.join('\n')}
+                            onChange={e => setEditSpeaking(e.target.value.split('\n'))} />
+                        {editingLesson?.assigned && <p>{t.preserved}</p>}
                         <div className={styles.field}>
                             <label htmlFor="edit-homework" className={styles.fieldLabel}>
-                                Homework / self-study mission
+                                {t.homework}
                             </label>
                             <Textarea
                                 id="edit-homework"
@@ -578,19 +664,25 @@ const LessonLibraryPage: React.FC = () => {
                             />
                         </div>
 
+                        {!savingEdit && questions.some(checks.needsReview) &&
+                            <p role="alert" className={styles.errorText}>{studio.reviewBlocked.replace('{numbers}',
+                                questions.flatMap((q, i) => checks.needsReview(q) ? [i + 1] : []).join(', '))}</p>}
                         {editError && (
                             <p role="alert" className={styles.errorText}>
                                 {editError}
                             </p>
                         )}
+                      </fieldset>
                     </form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" type="button" onClick={() => setEditingLesson(null)}>
-                        Cancel
+                    <Button variant="secondary" type="button" onClick={() => !savingEdit && setEditingLesson(null)}>
+                        {t.cancel}
                     </Button>
-                    <Button variant="accent" type="submit" form="edit-lesson-form" disabled={savingEdit}>
-                        {savingEdit ? 'Saving...' : 'Save changes'}
+                    <Button type="button" variant="secondary" disabled={savingEdit}
+                        onClick={() => { if (validate()) setPreview(draft); }}>{t.preview}</Button>
+                    <Button variant="accent" type="submit" form="edit-lesson-form" disabled={savingEdit || !!checks.pending}>
+                        {savingEdit && checks.pending ? studio.checking : editingLesson?.assigned ? t.version : editingLesson?.id ? t.save : t.saveNew}
                     </Button>
                 </Modal.Footer>
             </Modal>
@@ -599,9 +691,9 @@ const LessonLibraryPage: React.FC = () => {
                 isOpen={Boolean(lessonToDelete)}
                 onClose={() => setLessonToDelete(null)}
                 onConfirm={handleDelete}
-                title="Delete lesson?"
-                message={`Delete "${lessonToDelete?.title || ''}"? Any assignments linked to this lesson will also be removed.`}
-                confirmText="Delete"
+                title={t.delete + "?"}
+                message={`${t.delete} "${lessonToDelete?.title || ''}"?`}
+                confirmText={t.delete}
                 variant="danger"
                 isLoading={deleting}
             />

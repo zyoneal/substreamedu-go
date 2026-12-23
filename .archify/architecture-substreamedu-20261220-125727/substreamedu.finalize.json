@@ -1,0 +1,532 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-20T10:59:10.638Z",
+  "specification": {
+    "path": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/candidate.json",
+    "sha256": "8778014816c053d17ba61ec0d89ea3ce2bb8644deb8b5ebd86aee3483f819696",
+    "bytes": 15578
+  },
+  "artifact": {
+    "path": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+    "sha256": "444b5265be23e58fa745ff0ef4bcf6b98e77f0598ddddce301a0f65e75b05bb4",
+    "bytes": 1284790
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/Users/test/.nvm/versions/node/v24.15.0/bin/node",
+        "/private/tmp/archify-sse.iheoUu/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/candidate.json",
+        "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/test/Desktop/substreamedu-go",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "8778014816c053d17ba61ec0d89ea3ce2bb8644deb8b5ebd86aee3483f819696",
+          "bytes": 15578
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3566,
+      "command": [
+        "/Users/test/.nvm/versions/node/v24.15.0/bin/node",
+        "/private/tmp/archify-sse.iheoUu/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/candidate.json",
+        "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/test/Desktop/substreamedu-go",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "2934b100-c6dd-4b22-9f54-1a3c06ab3711",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/candidate.json",
+        "output": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+        "specification": {
+          "sha256": "8778014816c053d17ba61ec0d89ea3ce2bb8644deb8b5ebd86aee3483f819696",
+          "bytes": 15578
+        },
+        "artifact": {
+          "sha256": "444b5265be23e58fa745ff0ef4bcf6b98e77f0598ddddce301a0f65e75b05bb4",
+          "bytes": 1284790
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/zyoneal/substreamedu-go",
+          "revision": "48c5124abd2afafc655c3bd1fd5e0d941bff624d",
+          "references": 54,
+          "linkMode": "local-only"
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 136,
+      "command": [
+        "/Users/test/.nvm/versions/node/v24.15.0/bin/node",
+        "/private/tmp/archify-sse.iheoUu/archify/bin/archify.mjs",
+        "check",
+        "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+        "artifact": {
+          "sha256": "444b5265be23e58fa745ff0ef4bcf6b98e77f0598ddddce301a0f65e75b05bb4",
+          "bytes": 1284790
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 4,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 11,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 10,
+            "maxBends": 3,
+            "routesOverSuggestedBends": 3,
+            "maxStretch": 1.23,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 18,
+            "minInteriorSegmentPx": 51,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "gate-iam",
+                  "from": "gate",
+                  "to": "iam",
+                  "label": "Вход",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "right": {
+                  "id": "dict-redis",
+                  "from": "dict",
+                  "to": "redis",
+                  "label": "Кеш",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "point": [
+                  799,
+                  200
+                ]
+              },
+              {
+                "left": {
+                  "id": "gate-notify",
+                  "from": "gate",
+                  "to": "notify",
+                  "label": "Уведомления",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "media-pg",
+                  "from": "media",
+                  "to": "pg",
+                  "label": "Медиа",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "point": [
+                  1117,
+                  403
+                ]
+              },
+              {
+                "left": {
+                  "id": "gate-notify",
+                  "from": "gate",
+                  "to": "notify",
+                  "label": "Уведомления",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "media-redis",
+                  "from": "media",
+                  "to": "redis",
+                  "label": "Кеш",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "point": [
+                  1117,
+                  226
+                ]
+              },
+              {
+                "left": {
+                  "id": "dict-pg",
+                  "from": "dict",
+                  "to": "pg",
+                  "label": "Транзакция",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "right": {
+                  "id": "notify-iam",
+                  "from": "notify",
+                  "to": "iam",
+                  "label": "Профиль",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  799,
+                  403
+                ]
+              }
+            ],
+            "crowdedSides": [
+              {
+                "node": "dict",
+                "label": "Словарь",
+                "side": "right",
+                "relationships": 5,
+                "sidePx": 66,
+                "neededPx": 88
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "iam-pg",
+                  "from": "iam",
+                  "to": "pg",
+                  "label": "Аккаунты",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "dict-redis",
+                  "from": "dict",
+                  "to": "redis",
+                  "label": "Кеш",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "bends": 3,
+                "stretch": 1.076,
+                "directCorridorBlockers": [
+                  {
+                    "id": "iam",
+                    "label": "IAM",
+                    "box": [
+                      641,
+                      218,
+                      172,
+                      66
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "iam-redis",
+                  "from": "iam",
+                  "to": "redis",
+                  "label": "Кеш",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "bends": 3,
+                "stretch": 1.23
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 66,
+            "emptyTopRatio": 0.1,
+            "occupiedTop": 66,
+            "viewBoxTop": 0,
+            "canvasHeight": 657,
+            "typicalNodeHeight": 66,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 1291.8181818181818,
+            "actualBudgetPx": 1291.8181818181818,
+            "actualReaderWidth": 1321.8181818181818,
+            "desiredReaderWidth": 1321.8181818181818,
+            "viewportCap": 1376,
+            "limit": "source-size",
+            "requestedTargetPx": 10,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "web"
+            },
+            "minimumSourceTextPx": 11,
+            "minimumProjectedTextPx": 10,
+            "semanticTextCount": 52
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "2934b100-c6dd-4b22-9f54-1a3c06ab3711"
+      }
+    },
+    "browser-check": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 24,
+      "command": [
+        "/Users/test/.nvm/versions/node/v24.15.0/bin/node",
+        "/private/tmp/archify-sse.iheoUu/archify/bin/archify.mjs",
+        "browser-check",
+        "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "fail",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "2934b100-c6dd-4b22-9f54-1a3c06ab3711",
+        "artifact": {
+          "path": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html",
+          "sha256": "444b5265be23e58fa745ff0ef4bcf6b98e77f0598ddddce301a0f65e75b05bb4",
+          "bytes": 1284790
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/browser-check-runtime",
+            "severity": "error",
+            "message": "browser-check could not complete its Chrome inspection.",
+            "subject": {
+              "artifact": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html"
+            },
+            "evidence": {
+              "reason": "Archify did not launch a desktop browser in the macOS Codex sandbox. Retry this browser operation in an approved session outside the command sandbox."
+            },
+            "supportedFixes": [
+              "resolve the reported Chrome inspection error, then rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "fail",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "fail",
+          "viewports": []
+        },
+        "readability": {
+          "status": "fail",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "fail",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "substreamedu.browser-check.json",
+          "files": []
+        },
+        "error": "Archify did not launch a desktop browser in the macOS Codex sandbox. Retry this browser operation in an approved session outside the command sandbox."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/browser-check-runtime",
+      "severity": "error",
+      "message": "browser-check could not complete its Chrome inspection.",
+      "subject": {
+        "artifact": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.html"
+      },
+      "evidence": {
+        "reason": "Archify did not launch a desktop browser in the macOS Codex sandbox. Retry this browser operation in an approved session outside the command sandbox."
+      },
+      "supportedFixes": [
+        "resolve the reported Chrome inspection error, then rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.finalize.json",
+    "summaryReceipt": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.finalize-summary.json",
+    "browserCheckReceipt": "/Users/test/Desktop/substreamedu-go/.archify/architecture-substreamedu-20261220-125727/substreamedu.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-20T10:59:14.484Z",
+  "durationMs": 3846,
+  "update": {
+    "status": "unavailable",
+    "installedVersion": null,
+    "availableVersion": null,
+    "releaseNotes": null,
+    "checkedAt": null,
+    "source": null,
+    "noticeRequired": false,
+    "noticeText": null,
+    "reason": "disabled"
+  }
+}

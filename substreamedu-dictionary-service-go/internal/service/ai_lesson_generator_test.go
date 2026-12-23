@@ -367,3 +367,77 @@ func TestAIService_GenerateLessonPlan_ProviderOutageAndMalformedJSON(t *testing.
 		assertAllTranscriptQuotesGrounded(t, plan, subs)
 	})
 }
+
+func TestGroundingRejectsInventedDetails(t *testing.T) {
+	const line = "The team approved the final project."
+	plan := &dto.LessonPlan{
+		Vocabulary:   []dto.LessonVocabularyItem{{Word: "spaceship", Context: line, TimestampSec: 10}},
+		GrammarFocus: []dto.LessonGrammarPoint{{ExampleFromVideo: "The team rejected the final project."}},
+		ComprehensionQuestions: []dto.LessonQuestion{
+			{Question: "At 00:10 why did the astronaut fly to Jupiter?", Options: []string{"Fuel", "Oxygen"}},
+			{Question: "At 00:10 what did the team approve?", Options: []string{"Project", "Budget"}, CorrectIndex: 5},
+		},
+	}
+	GroundLessonPlan(plan, []dto.SubtitleCueDTO{{Text: line, Start: 10, End: 14}}, "ai")
+	assert.Empty(t, plan.Vocabulary)
+	assert.Empty(t, plan.GrammarFocus)
+	assert.Empty(t, plan.ComprehensionQuestions)
+}
+
+func TestGroundingChecksAllQuotedClaims(t *testing.T) {
+	const question = "What did the team approve?"
+	plan := &dto.LessonPlan{ComprehensionQuestions: []dto.LessonQuestion{
+		{Question: question, Options: []string{"Project", "Budget"}, Explanation: `They said "invented text".`},
+		{Question: question + " “The team’s spaceship landed”", Options: []string{"Project", "Budget"}},
+		{Question: question + " “no”", Options: []string{"Project", "Budget"}},
+		{Question: question, Options: []string{"«no»", "Budget"}},
+		{Question: question, Options: []string{"Project", `"unrelated distractor"`}},
+	}}
+	GroundLessonPlan(plan, []dto.SubtitleCueDTO{{Text: "The team approved the final project.", Start: 10, End: 14}}, "ai")
+	require.Len(t, plan.ComprehensionQuestions, 1)
+	assert.Equal(t, "Project", plan.ComprehensionQuestions[0].Options[0])
+	assert.Empty(t, plan.ComprehensionQuestions[0].Explanation)
+}
+
+func TestGeneratedQuestionNeedsExplicitKey(t *testing.T) {
+	var plan dto.LessonPlan
+	require.NoError(t, decodeGeneratedLesson([]byte(`{"comprehension_questions":[{},{"correct_index":null},{"correct_index":0},{"options":["A","B"],"answer":"B"},{"options":["A","a"],"answer":"a"}]}`), &plan))
+	require.Len(t, plan.ComprehensionQuestions, 5)
+	for i, want := range []int{-1, -1, 0, 1, -1} {
+		assert.Equal(t, want, plan.ComprehensionQuestions[i].CorrectIndex)
+	}
+}
+
+func TestStudioRejectsUnsupportedExercises(t *testing.T) {
+	const line = "The team approved the new budget."
+	plan := &dto.LessonPlan{
+		ComprehensionQuestions: []dto.LessonQuestion{
+			{Question: "When did they visit Mars?", Options: []string{"Friday", "Monday"}},
+			{Question: "What did the team approve?", Options: []string{"Budget", " budget "}},
+			{Question: "What did the team approve?", Options: []string{"Spaceship", "Budget"}, Explanation: `"The team approved the new budget."`},
+		},
+		GrammarFocus: []dto.LessonGrammarPoint{{Pattern: "Past simple", Rule: "Past action", ExampleFromVideo: line, ExerciseGapFill: "The team ___ the new budget.", ExerciseAnswer: "rejected"}},
+	}
+	GroundLessonPlan(plan, []dto.SubtitleCueDTO{{Text: line}}, "ai")
+	assert.Empty(t, plan.ComprehensionQuestions)
+	assert.Empty(t, plan.GrammarFocus)
+}
+
+func TestStudioFallbackUsesOnlyRealChoices(t *testing.T) {
+	input := []dto.SubtitleCueDTO{
+		{Text: "We should have respected the agreement before leaving.", Start: 12, End: 16},
+		{Text: "The telescope captured several spectacular images.", Start: 18, End: 22},
+	}
+	plan := (&AIService{}).generateAlgorithmicLessonPlan(dto.GenerateLessonRequest{Subtitles: input})
+	require.NotEmpty(t, plan.ComprehensionQuestions)
+	for _, q := range plan.ComprehensionQuestions {
+		require.NotNil(t, q.CueRef)
+		for _, opt := range q.Options {
+			assert.Contains(t, input[0].Text+" "+input[1].Text, opt)
+		}
+		assert.Contains(t, q.CueRef.Quote, q.Options[q.CorrectIndex])
+	}
+	for _, v := range plan.Vocabulary {
+		assert.NotContains(t, v.Definition, "Content vocabulary")
+	}
+}

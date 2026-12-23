@@ -59,3 +59,9 @@ describe('parseImportText', () => {
         expect(result.truncatedCount).toBe(6);
     });
 });
+
+it('reports input duplicates and malformed row numbers before writing', () => {
+    const result = parseImportText(['one,a','ONE,b',',orphan','two,"open','three,»open','four,"a, b"'].join('\n'));
+    expect(result).toMatchObject({duplicateCount: 1, invalidLines: [3,4,5]});
+    expect(result.items.map(item => item.word)).toEqual(['one','four']);
+});

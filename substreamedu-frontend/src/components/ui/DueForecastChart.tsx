@@ -10,6 +10,9 @@ export interface DueForecastChartProps {
     ariaLabel?: string;
     /** Optional caption shown on the top-left */
     caption?: string;
+    locale?: string;
+    hideTodayValue?: boolean;
+    formatTotal?: (total: number) => string;
     className?: string;
 }
 
@@ -20,6 +23,9 @@ export const DueForecastChart: React.FC<DueForecastChartProps> = ({
     startDate,
     ariaLabel = '7-day FSRS review forecast',
     caption = '7-day load',
+    locale,
+    hideTodayValue = false,
+    formatTotal,
     className = '',
 }) => {
     const normalized = useMemo(() => {
@@ -37,11 +43,11 @@ export const DueForecastChart: React.FC<DueForecastChartProps> = ({
     const dayLabels = useMemo(() => {
         const base = startDate ? new Date(startDate.getTime()) : new Date();
         return normalized.map((_, idx) => {
-            if (idx === 0) return 'Now';
+            if (!locale && idx === 0) return 'Now';
             const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + idx);
-            return WEEKDAY_SHORT[d.getDay()];
+            return locale ? d.toLocaleDateString(locale, { weekday: 'short' }) : WEEKDAY_SHORT[d.getDay()];
         });
-    }, [normalized, startDate]);
+    }, [normalized, startDate, locale]);
 
     const barMaxHeight = 28;
     const minNonZeroHeight = 4;
@@ -54,7 +60,7 @@ export const DueForecastChart: React.FC<DueForecastChartProps> = ({
         >
             <div className={styles.header}>
                 <span className={styles.caption}>{caption}</span>
-                <span className={styles.total}>{totalWeek} total</span>
+                <span className={styles.total}>{formatTotal ? formatTotal(totalWeek) : `${totalWeek} total`}</span>
             </div>
 
             <div className={styles.bars}>
@@ -74,7 +80,7 @@ export const DueForecastChart: React.FC<DueForecastChartProps> = ({
                             title={`${dayLabels[idx]}: ${count}`}
                         >
                             <span className={styles.value} aria-hidden="true">
-                                {count > 0 ? count : ''}
+                                {count > 0 && !(isToday && hideTodayValue) ? count : ''}
                             </span>
                             <div className={styles.track} aria-hidden="true">
                                 <svg

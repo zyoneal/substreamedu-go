@@ -261,11 +261,7 @@ func (r *DictionaryRepository) FindDueWordsSortedFiltered(ctx context.Context, u
 	args = append(args, limit)
 
 	query := fmt.Sprintf(`
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
-		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
-		       created_on, difficulty_score, lapses, consecutive_success, 
-		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
-		       COALESCE(definition, ''), COALESCE(image_url, ''), is_leech, stability, retrievability, rolling_retention, card_type, COALESCE(note, '')
+		SELECT `+newCardColumns+`
 		FROM dictionary 
 		WHERE user_id = $1
 		  AND status != 'new'
@@ -327,7 +323,8 @@ const newCardColumns = `id, user_id, highlighted_text, translated_text, transcri
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date,
 		       created_on, difficulty_score, lapses, consecutive_success,
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
-		       COALESCE(definition, ''), COALESCE(image_url, ''), is_leech, stability, retrievability, rolling_retention, card_type, COALESCE(note, '')`
+		       COALESCE(definition, ''), COALESCE(image_url, ''), is_leech, stability, retrievability, rolling_retention, card_type, COALESCE(note, ''),
+		       timestamp_sec, COALESCE(source_url, '')`
 
 // findNewRecognitionCardsSQL selects new non-production cards (recognition and any legacy type).
 // Production cards (card_type = 1) are deliberately excluded: they enter a session only
@@ -348,7 +345,8 @@ const findUnlockedNewProductionCardsSQL = `
 		       d.ease_factor, d.interval, d.repetition_level, d.last_reviewed, d.next_repetition_date,
 		       d.created_on, d.difficulty_score, d.lapses, d.consecutive_success,
 		       d.total_reviews, d.correct_reviews, d.hard_count, d.learning_step, d.learning_due,
-		       COALESCE(d.definition, ''), COALESCE(d.image_url, ''), d.is_leech, d.stability, d.retrievability, d.rolling_retention, d.card_type, COALESCE(d.note, '')
+		       COALESCE(d.definition, ''), COALESCE(d.image_url, ''), d.is_leech, d.stability, d.retrievability, d.rolling_retention, d.card_type, COALESCE(d.note, ''),
+		       d.timestamp_sec, COALESCE(d.source_url, '')
 		FROM dictionary d
 		WHERE d.user_id = $1 AND d.status = 'new' AND d.card_type = 1
 		  AND NOT EXISTS (
@@ -429,7 +427,7 @@ func scanNewCardRows(rows pgx.Rows) ([]model.Dictionary, error) {
 			&d.EaseFactor, &d.Interval, &d.RepetitionLevel, &d.LastReviewed, &d.NextRepetitionDate,
 			&d.CreatedAt, &d.DifficultyScore, &d.Lapses, &d.ConsecutiveSuccess,
 			&d.TotalReviews, &d.CorrectReviews, &d.HardCount, &d.LearningStep, &d.LearningDue, &d.Definition, &d.ImageUrl, &d.IsLeech,
-			&d.Stability, &d.Retrievability, &d.RollingRetention, &d.CardType, &d.Note,
+			&d.Stability, &d.Retrievability, &d.RollingRetention, &d.CardType, &d.Note, &d.TimestampSec, &d.SourceUrl,
 		)
 		if err != nil {
 			return nil, err

@@ -77,3 +77,10 @@ func TestNewCardQueries_AreParameterised(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionSceneColumns(t *testing.T) {
+	for _, query := range []string{newCardColumns, findNewRecognitionCardsSQL, findUnlockedNewProductionCardsSQL} {
+		projection := strings.Split(normalizeSQL(query), " FROM ")[0]
+		assert.Contains(t, strings.ReplaceAll(projection, "d.", ""), "timestamp_sec, COALESCE(source_url, '')")
+	}
+}

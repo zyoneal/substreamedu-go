@@ -74,6 +74,7 @@ export interface GenerateLessonRequest {
 }
 
 export interface SaveLessonRequest {
+  review_source?: GenerateLessonRequest["subtitles"];
   title: string;
   target_level: string;
   media_source: string;
@@ -82,6 +83,7 @@ export interface SaveLessonRequest {
 }
 
 export interface LessonResponse {
+  assigned?: boolean;
   id: string;
   user_id?: string;
   share_token: string;
@@ -148,11 +150,34 @@ export function sampleSubtitlesForLesson(
   return sampled;
 }
 
+export interface QuestionTask extends Pick<LessonQuestion, "question" | "options" | "correct_index"> {
+  action: "review" | "replace";
+  subtitles: NonNullable<GenerateLessonRequest["subtitles"]>;
+  level: string;
+  focus?: string;
+  exclude?: string[];
+}
+
+export interface QuestionResult {
+  status: "verified" | "mismatch" | "ambiguous" | "unsupported";
+  evidence?: LessonCueRef;
+  replacement?: LessonQuestion;
+}
+
 export const LessonService = {
-  async generateLesson(req: GenerateLessonRequest): Promise<LessonPlan> {
+  async questionTask(task: QuestionTask): Promise<QuestionResult> {
+    const { data } = await axiosService.post(`${baseURL}${urls.dictionary}/lessons/questions`, task);
+    const result = data?.data ?? data;
+    if (!["verified", "mismatch", "ambiguous", "unsupported"].includes(result?.status)) {
+      throw new Error("Invalid question result");
+    }
+    return result;
+  },
+
+  async generateLesson(req: GenerateLessonRequest, signal?: AbortSignal): Promise<LessonPlan> {
     const response = await axiosService.post(
       `${baseURL}${urls.dictionary}/lessons/generate`,
-      req
+      req, { signal }
     );
     const result = response.data?.data || response.data;
     if (result && (result.title || result.vocabulary || result.summary)) {
@@ -185,19 +210,9 @@ export const LessonService = {
   },
 
   async getMyLessons(): Promise<LessonResponse[]> {
-    try {
-      const response = await axiosService.get(
-        `${baseURL}${urls.dictionary}/lessons/my`
-      );
-      const result = response.data?.data || response.data;
-      if (Array.isArray(result)) {
-        return result;
-      }
-      return [];
-    } catch (error) {
-      console.error("Error fetching user lessons:", error);
-      return [];
-    }
+    const response = await axiosService.get(`${baseURL}${urls.dictionary}/lessons/my`);
+    const lessons = response.data?.data ?? response.data;
+    return Array.isArray(lessons) ? lessons : [];
   },
 
   async deleteLesson(id: string): Promise<void> {

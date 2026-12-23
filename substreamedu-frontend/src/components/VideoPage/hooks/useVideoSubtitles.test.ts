@@ -10,12 +10,7 @@ jest.mock('../../../services/SubtitleService', () => ({
         fetchSubtitlesForYoutube: jest.fn().mockResolvedValue([
             { id: 1, name: 'yt.srt', text: 'YouTube subtitle', startTimeMs: 0, endTimeMs: 3000 }
         ]),
-        fetchSubtitlesForYoutubeWithStatus: jest.fn().mockResolvedValue({
-            status: 'ready',
-            source: 'youtube',
-            subtitles: [{ id: 1, name: 'yt.srt', text: 'YouTube subtitle', startTimeMs: 0, endTimeMs: 3000 }],
-            retryable: false,
-        }),
+        fetchSubtitlesForYoutubeWithStatus: jest.fn(),
         fetchSubtitleFileContent: jest.fn().mockResolvedValue('1\n00:00:00,000 --> 00:00:02,000\nLocal sub'),
     }
 }));
@@ -39,6 +34,49 @@ describe('useVideoSubtitles', () => {
         sessionStorage.clear();
         localStorage.clear();
         jest.clearAllMocks();
+        (SubtitleService.fetchSubtitlesForYoutubeWithStatus as jest.Mock).mockResolvedValue({
+            status: 'ready',
+            source: 'youtube',
+            subtitles: [{ id: 1, name: 'yt.srt', text: 'YouTube subtitle', startTimeMs: 0, endTimeMs: 3000 }],
+            retryable: false,
+        });
+    });
+
+    it('prevents local and YouTube subtitle requests from overwriting each other', async () => {
+        let finish!: (value: unknown) => void;
+        const local = SubtitleService.fetchSubtitlesForVideo as jest.Mock;
+        local.mockReturnValueOnce(new Promise(done => { finish = done; }));
+        sessionStorage.setItem('subtitleName', 'local.srt');
+        const { result, rerender } = renderHook(({ videoId }: { videoId: string | null }) =>
+            useVideoSubtitles({ ...defaultProps, videoId }), { initialProps: { videoId: null as string | null } });
+        rerender({ videoId: 'second' });
+        await waitFor(() => expect(result.current.youtubeSubsStatus).toBe('ready'));
+        await act(async () => finish([{ name: 'local.srt', text: 'Previous lesson', startTimeMs: 0, endTimeMs: 2000 }]));
+        expect(result.current.subtitlesForVideo?.[0]?.text).toBe('YouTube subtitle');
+        expect(sessionStorage.getItem('videoSubtitles')).not.toContain('Previous lesson');
+        rerender({ videoId: null });
+        expect(local).toHaveBeenCalledTimes(1);
+        expect(result.current.subtitlesForVideo).toEqual([]);
+    });
+
+    it('ignores a late response for the previous video', async () => {
+        let resolve!: (value: unknown) => void;
+        (SubtitleService.fetchSubtitlesForYoutubeWithStatus as jest.Mock)
+            .mockReturnValueOnce(new Promise(done => { resolve = done; }));
+        const { result, rerender } = renderHook((videoId: string) =>
+            useVideoSubtitles({ ...defaultProps, videoId }), { initialProps: 'first' });
+        rerender('second');
+        await waitFor(() => expect(result.current.youtubeSubsStatus).toBe('ready'));
+        await act(async () => resolve({ status: 'no_track', subtitles: [] }));
+        expect(result.current.youtubeSubsStatus).toBe('ready');
+    });
+
+    it('keeps captions when the optional dictionary lookup fails', async () => {
+        const { result } = renderHook(() => useVideoSubtitles({
+            ...defaultProps, videoId: 'video', fetchDictionaryItemsForCards: jest.fn().mockRejectedValue(Error('offline')),
+        }));
+        await waitFor(() => expect(result.current.youtubeSubsStatus).toBe('ready'));
+        expect(result.current.subtitlesForVideo?.[0]?.text).toBe('YouTube subtitle');
     });
 
     it('initializes default subtitles state properly', () => {

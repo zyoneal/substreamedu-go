@@ -1,0 +1,307 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 3,
+    "error": 0,
+    "warning": 1,
+    "info": 2,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "count": 1,
+      "ids": [
+        "COUP-4c545daf3309"
+      ]
+    },
+    {
+      "code": "complexity/function",
+      "severity": "info",
+      "count": 1,
+      "ids": [
+        "COMP-320064323411"
+      ]
+    },
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 1,
+      "ids": [
+        "COUP-333829fa5f7a"
+      ]
+    }
+  ],
+  "priorities": [
+    "COUP-4c545daf3309",
+    "COMP-320064323411",
+    "COUP-333829fa5f7a"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COUP-4c545daf3309",
+        "code": "coupling/concentration",
+        "severity": "warning",
+        "message": "github.com/substreamedu/substreamedu-gateway/internal/middleware: it holds 45% of the analyzed source lines (555 of 1221, in 9 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+        "where": "module github-com-substreamedu-substreamedu-gateway-internal-middleware",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 1,
+          "files": 9
+        }
+      },
+      {
+        "id": "COMP-320064323411",
+        "code": "complexity/function",
+        "severity": "info",
+        "message": "*ProxyHandler.ServeHTTP in internal/proxy/proxy.go has nesting depth 5 (22 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/proxy/proxy.go:140",
+        "symbol": "*ProxyHandler.ServeHTTP",
+        "impact": {
+          "modules": 1,
+          "size": 6,
+          "fanIn": 1,
+          "files": 2
+        }
+      },
+      {
+        "id": "COUP-333829fa5f7a",
+        "code": "coupling/internal-leak",
+        "severity": "info",
+        "message": "github.com/substreamedu/substreamedu-gateway/internal/middleware has no entry file: 1 module imports 9 of its 9 files directly (9 imports).",
+        "where": "cmd/gateway/main.go:17",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 1,
+          "files": 9
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 7,
+      "edges": 8,
+      "hotspots": [
+        {
+          "id": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+          "path": "github.com/substreamedu/substreamedu-gateway/internal/middleware",
+          "files": 9,
+          "loc": 555,
+          "fanIn": 1,
+          "fanOut": 1,
+          "instability": 0.5,
+          "entry": [
+            "internal/middleware/block_internal.go",
+            "internal/middleware/bodylimit.go",
+            "internal/middleware/cache.go"
+          ],
+          "readingWeight": 1110
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+          "path": "github.com/substreamedu/substreamedu-gateway/internal/proxy",
+          "files": 2,
+          "loc": 310,
+          "fanIn": 1,
+          "fanOut": 1,
+          "instability": 0.5,
+          "entry": [
+            "internal/proxy/circuit_breaker.go",
+            "internal/proxy/proxy.go"
+          ],
+          "readingWeight": 620
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-gateway-internal-config",
+          "path": "github.com/substreamedu/substreamedu-gateway/internal/config",
+          "files": 1,
+          "loc": 111,
+          "fanIn": 2,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "internal/config/config.go"
+          ],
+          "readingWeight": 286.931
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+          "path": "github.com/substreamedu/substreamedu-gateway/internal/cache",
+          "files": 1,
+          "loc": 51,
+          "fanIn": 2,
+          "fanOut": 0,
+          "instability": 0,
+          "entry": [
+            "internal/cache/cache.go"
+          ],
+          "readingWeight": 131.833
+        },
+        {
+          "id": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+          "path": "github.com/substreamedu/substreamedu-gateway/cmd/gateway",
+          "files": 1,
+          "loc": 118,
+          "fanIn": 0,
+          "fanOut": 6,
+          "instability": 1,
+          "entry": [
+            "cmd/gateway/main.go"
+          ],
+          "readingWeight": 118
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+          "to": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+          "weight": 9,
+          "sample": "cmd/gateway/main.go:17"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+          "to": "github-com-substreamedu-substreamedu-gateway-internal-proxy",
+          "weight": 2,
+          "sample": "cmd/gateway/main.go:18"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-gateway-internal-middleware",
+          "to": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+          "weight": 2,
+          "sample": "internal/middleware/cache.go:8"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+          "to": "github-com-substreamedu-substreamedu-gateway-internal-cache",
+          "weight": 1,
+          "sample": "cmd/gateway/main.go:14"
+        },
+        {
+          "from": "github-com-substreamedu-substreamedu-gateway-cmd-gateway",
+          "to": "github-com-substreamedu-substreamedu-gateway-internal-config",
+          "weight": 1,
+          "sample": "cmd/gateway/main.go:15"
+        }
+      ],
+      "structuralSignals": []
+    }
+  },
+  "findings": [
+    {
+      "id": "COUP-4c545daf3309",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-gateway-internal-middleware"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 9
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-320064323411",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-gateway-internal-proxy"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 6,
+        "fanIn": 1,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-333829fa5f7a",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-substreamedu-substreamedu-gateway-internal-middleware"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 9
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "go",
+    "adapter": "go-parser@1.27.4",
+    "files": {
+      "analyzed": 16,
+      "excludedByRole": 3,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/target/**/*.kt",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "c",
+        "files": 2
+      }
+    ],
+    "unresolved": {
+      "external": 76,
+      "outside": 0,
+      "unknown": 0,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

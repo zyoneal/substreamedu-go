@@ -1,30 +1,47 @@
 import React, { useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useLocation } from 'react-router-dom';
+import { useIntl } from 'react-intl';
 import {
   motion,
   AnimatePresence,
   useScroll,
   useSpring,
-  useMotionValueEvent,
 } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { DemoLink } from './DemoLink';
+import { HomeExplore, HomeFooter } from './HomeExplore';
 import { SEO } from '../SEO/SEO';
 import {
   ORGANIZATION_JSON_LD,
   FAQ_JSON_LD,
 } from './homePageData';
+import { AuthContext } from '../../store/AuthContext';
+import { AnalyticsService } from '../../services/AnalyticsService';
+import { chooseIntro, Intro } from '../../services/firstLesson';
+import { FirstLesson } from './FirstLesson';
 import HomePromoSection from './HomePromoSection';
 import HomePricingSection from './HomePricingSection';
 import HomeReviewsFaqSection from './HomeReviewsFaqSection';
 import styles from './HomePage.module.css';
 
 import { usePixzenTheme } from './pixzen/usePixzenTheme';
-import { isUsageLimitsEnabled } from '../../constants/featureFlags';
+
 
 const HomePage: React.FC = () => {
   usePixzenTheme();
   const intl = useIntl();
+
+  const { isLoggedIn } = React.useContext(AuthContext);
+  const { search } = useLocation();
+  const [intro, setIntro] = useState<{ variant: Intro; search: string; signedIn: boolean } | null>(null);
+  React.useLayoutEffect(() => {
+    const variant = chooseIntro(search, isLoggedIn);
+    setIntro({ variant, search, signedIn: isLoggedIn });
+  }, [search, isLoggedIn]);
+  React.useEffect(() => {
+    if (intro && intro.search === search && !intro.signedIn && !isLoggedIn) {
+      AnalyticsService.trackFirstLesson('exposure');
+    }
+  }, [intro, search, isLoggedIn]);
 
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -36,11 +53,20 @@ const HomePage: React.FC = () => {
     mass: 0.2,
   });
 
-  // Sticky mobile CTA: show after scrolling past ~400px
   const [showMobileCta, setShowMobileCta] = useState(false);
-  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    setShowMobileCta(latest > 0.08);
-  });
+  React.useEffect(() => {
+    const faq = pageRef.current?.querySelector('#faq');
+    const final = pageRef.current?.querySelector('#final-demo');
+    if (!faq || !final || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(() => {
+      const bounds = faq.getBoundingClientRect();
+      setShowMobileCta(bounds.top < window.innerHeight && bounds.bottom > 0 &&
+        final.getBoundingClientRect().top >= window.innerHeight);
+    });
+    observer.observe(faq);
+    observer.observe(final);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className={styles.page} ref={pageRef}>
@@ -70,12 +96,13 @@ const HomePage: React.FC = () => {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      <HomePromoSection />
+      {intro && (intro.variant === 'phrase' && !isLoggedIn ? <FirstLesson /> : <><HomePromoSection /><FirstLesson embedded /></>)}
 
+      <HomeExplore />
       <HomePricingSection />
       <HomeReviewsFaqSection />
 
-      {/* Sticky mobile CTA bar — appears after scrolling past hero */}
+      <HomeFooter />
       <AnimatePresence>
         {showMobileCta && (
           <motion.div
@@ -85,20 +112,7 @@ const HomePage: React.FC = () => {
             exit={{ y: 80, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
           >
-            <Link to="/youtube-demo?onboarding=true" className={styles.stickyMobileCtaBtn}>
-              {isUsageLimitsEnabled() ? (
-                <FormattedMessage
-                  id="homePage.mobileCta.limits"
-                  defaultMessage="Try free with 100 translations"
-                />
-              ) : (
-                <FormattedMessage
-                  id="homePage.mobileCta.beta"
-                  defaultMessage="Start free in open beta"
-                />
-              )}
-              <ArrowRight size={13} aria-hidden="true" />
-            </Link>
+            <DemoLink placement="sticky" />
           </motion.div>
         )}
       </AnimatePresence>

@@ -13,6 +13,11 @@ import (
 	"go.uber.org/zap"
 )
 
+const (
+	groqChatModel   = "openai/gpt-oss-20b"
+	geminiChatModel = "gemini-3.1-flash-lite"
+)
+
 func (s *AIService) callWithFallback(ctx context.Context, dsReq dto.DeepSeekRequest) (string, error) {
 	var errs []string
 
@@ -25,50 +30,45 @@ func (s *AIService) callWithFallback(ctx context.Context, dsReq dto.DeepSeekRequ
 			return resp, nil
 		}
 		if err != nil {
-			s.logger.Warn("DeepSeek call failed in callWithFallback, trying Groq fallback", zap.Error(err))
+			s.logger.Warn("DeepSeek call failed in callWithFallback, trying Gemini fallback", zap.Error(err))
 			errs = append(errs, fmt.Sprintf("DeepSeek: %v", err))
 		}
 	} else {
 		errs = append(errs, "DeepSeek: not configured")
 	}
 
-	// 2. Try Groq (Fast Fallback: Llama-3.3-70B / 8B)
-	if s.groqKey != "" {
-		groqReq := dsReq
-		if groqReq.Model == "" || groqReq.Model == "deepseek-chat" {
-			groqReq.Model = "llama-3.3-70b-versatile"
-		}
-		resp, err := s.callGroq(ctx, groqReq)
-		if err == nil && strings.TrimSpace(resp) != "" {
-			return resp, nil
-		}
-		if err != nil {
-			s.logger.Warn("Groq call failed in callWithFallback, trying Gemini fallback", zap.Error(err))
-			errs = append(errs, fmt.Sprintf("Groq: %v", err))
-		}
-	} else {
-		errs = append(errs, "Groq: not configured")
+	// Try the native Gemini provider before Groq. A provider permission
+	// failure must not consume time reserved for a working fallback.
+	if ctx.Err() != nil {
+		return "", ctx.Err()
 	}
-
-	// 3. Try Gemini (Native Google Gemini 1.5/2.0 Flash)
 	if s.geminiKey != "" {
-		geminiReq := dsReq
-		geminiReq.Model = "gemini-1.5-flash"
-		resp, err := s.callGemini(ctx, geminiReq)
+		resp, err := s.callGemini(ctx, dsReq)
 		if err == nil && strings.TrimSpace(resp) != "" {
 			return resp, nil
 		}
 		if err != nil {
-			s.logger.Warn("Gemini call failed in callWithFallback", zap.Error(err))
 			errs = append(errs, fmt.Sprintf("Gemini: %v", err))
 		}
-	} else {
-		errs = append(errs, "Gemini: not configured")
+	}
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	if s.groqKey != "" {
+		resp, err := s.callGroq(ctx, dsReq)
+		if err == nil && strings.TrimSpace(resp) != "" {
+			return resp, nil
+		}
+		if err != nil {
+			errs = append(errs, fmt.Sprintf("Groq: %v", err))
+		}
+	}
+	if len(errs) == 0 {
+		return "", fmt.Errorf("all AI providers returned empty responses")
 	}
 
 	return "", fmt.Errorf("all AI providers failed: %s", strings.Join(errs, " | "))
 }
-
 
 func (s *AIService) callDeepSeek(ctx context.Context, dsReq dto.DeepSeekRequest) (string, error) {
 	if s.deepseekKey == "" {
@@ -132,7 +132,13 @@ func (s *AIService) callGroq(ctx context.Context, dsReq dto.DeepSeekRequest) (st
 	logger := s.getLogger(ctx)
 
 	result, err := s.groqBreaker.Execute(func() (interface{}, error) {
-		jsonData, err := json.Marshal(dsReq)
+		dsReq.Model = groqChatModel
+		// Leave room for internal reasoning even for short classification calls.
+		dsReq.MaxTokens += 512
+		jsonData, err := json.Marshal(struct {
+			dto.DeepSeekRequest
+			ReasoningEffort string `json:"reasoning_effort"`
+		}{dsReq, "low"})
 		if err != nil {
 			return "", err
 		}
@@ -154,32 +160,7 @@ func (s *AIService) callGroq(ctx context.Context, dsReq dto.DeepSeekRequest) (st
 		defer resp.Body.Close()
 
 		if resp.StatusCode != http.StatusOK {
-			body, _ := io.ReadAll(resp.Body)
-			// Auto-fallback from 70B to 8B on 429 Rate Limit
-			if resp.StatusCode == http.StatusTooManyRequests && dsReq.Model != "llama-3.1-8b-instant" {
-				logger.Warn("Groq 70B rate limited (429), attempting fast fallback to llama-3.1-8b-instant")
-				fallbackReq := dsReq
-				fallbackReq.Model = "llama-3.1-8b-instant"
-				fallbackJson, errFb := json.Marshal(fallbackReq)
-				if errFb == nil {
-					reqFb, errFbReq := http.NewRequestWithContext(ctx, "POST", s.groqURL+"/chat/completions", bytes.NewBuffer(fallbackJson))
-					if errFbReq == nil {
-						reqFb.Header.Set("Content-Type", "application/json")
-						reqFb.Header.Set("Authorization", "Bearer "+s.groqKey)
-						respFb, errDo := s.httpClient.Do(reqFb)
-						if errDo == nil {
-							defer respFb.Body.Close()
-							if respFb.StatusCode == http.StatusOK {
-								var fbResp dto.DeepSeekResponse
-								if errDecode := json.NewDecoder(respFb.Body).Decode(&fbResp); errDecode == nil && len(fbResp.Choices) > 0 {
-									return fbResp.Choices[0].Message.Content, nil
-								}
-							}
-						}
-					}
-				}
-			}
-			return "", fmt.Errorf("Groq API returned status %d: %s", resp.StatusCode, string(body))
+			return "", fmt.Errorf("Groq API returned status %d", resp.StatusCode)
 		}
 
 		var dsResp dto.DeepSeekResponse
@@ -258,7 +239,7 @@ func (s *AIService) callGemini(ctx context.Context, dsReq dto.DeepSeekRequest) (
 			return "", err
 		}
 
-		url := "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+		url := s.geminiURL + "/models/" + geminiChatModel + ":generateContent"
 
 		req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonData))
 		if err != nil {
@@ -268,7 +249,7 @@ func (s *AIService) callGemini(ctx context.Context, dsReq dto.DeepSeekRequest) (
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("x-goog-api-key", s.geminiKey)
 
-		logger.Debug("Calling Native Gemini API", zap.String("model", "gemini-1.5-flash"))
+		logger.Debug("Calling Native Gemini API", zap.String("model", geminiChatModel))
 
 		resp, err := s.httpClient.Do(req)
 		if err != nil {
@@ -276,57 +257,32 @@ func (s *AIService) callGemini(ctx context.Context, dsReq dto.DeepSeekRequest) (
 		}
 		defer resp.Body.Close()
 
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			return "", err
-		}
-
 		if resp.StatusCode != http.StatusOK {
-			// Fallback to gemini-2.0-flash
-			url2 := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
-			req2, err2 := http.NewRequestWithContext(ctx, "POST", url2, bytes.NewBuffer(jsonData))
-			if err2 == nil {
-				req2.Header.Set("Content-Type", "application/json")
-				req2.Header.Set("x-goog-api-key", s.geminiKey)
-				resp2, errDo2 := s.httpClient.Do(req2)
-				if errDo2 == nil {
-					defer resp2.Body.Close()
-					if resp2.StatusCode == http.StatusOK {
-						body2, _ := io.ReadAll(resp2.Body)
-						var geminiResp2 struct {
-							Candidates []struct {
-								Content struct {
-									Parts []struct {
-										Text string `json:"text"`
-									} `json:"parts"`
-								} `json:"content"`
-							} `json:"candidates"`
-						}
-						if errUnmarshal2 := json.Unmarshal(body2, &geminiResp2); errUnmarshal2 == nil && len(geminiResp2.Candidates) > 0 && len(geminiResp2.Candidates[0].Content.Parts) > 0 {
-							return geminiResp2.Candidates[0].Content.Parts[0].Text, nil
-						}
-					}
-				}
-			}
-			return "", fmt.Errorf("Gemini API returned status %d: %s", resp.StatusCode, string(body))
+			return "", fmt.Errorf("Gemini API returned status %d", resp.StatusCode)
 		}
-
 		var geminiResp struct {
 			Candidates []struct {
 				Content struct {
 					Parts []struct {
-						Text string `json:"text"`
+						Text    string `json:"text"`
+						Thought bool   `json:"thought"`
 					} `json:"parts"`
 				} `json:"content"`
 			} `json:"candidates"`
 		}
-
-		if err := json.Unmarshal(body, &geminiResp); err != nil {
+		if err := json.NewDecoder(resp.Body).Decode(&geminiResp); err != nil {
 			return "", err
 		}
-
-		if len(geminiResp.Candidates) > 0 && len(geminiResp.Candidates[0].Content.Parts) > 0 {
-			return geminiResp.Candidates[0].Content.Parts[0].Text, nil
+		if len(geminiResp.Candidates) > 0 {
+			var text strings.Builder
+			for _, part := range geminiResp.Candidates[0].Content.Parts {
+				if !part.Thought {
+					text.WriteString(part.Text)
+				}
+			}
+			if text.Len() > 0 {
+				return text.String(), nil
+			}
 		}
 
 		return "", fmt.Errorf("Gemini returned an empty or malformed candidate response")

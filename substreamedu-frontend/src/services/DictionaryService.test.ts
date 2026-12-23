@@ -27,6 +27,22 @@ describe('DictionaryService & SRS Session Invariants', () => {
     jest.clearAllMocks();
   });
 
+  it('distinguishes an unavailable dashboard from an empty account', async () => {
+    jest.mocked(axiosService.get).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: {} });
+    await expect(DictionaryService.fetchDashboardStats()).rejects.toThrow();
+    await expect(DictionaryService.fetchDashboardStats()).rejects.toThrow();
+  });
+
+  it('loads a bounded sample for one recall without fetching a whole dictionary', async () => {
+    jest.mocked(axiosService.get).mockResolvedValueOnce({ data: { hasMore: true, items: [
+      { highlightedText: ' ', translatedText: 'empty' },
+      { highlightedText: 'notice', translatedText: '', definition: 'to observe' },
+    ] } });
+    await expect(DictionaryService.fetchQuickRecall()).resolves.toEqual({ word: 'notice', answer: 'to observe' });
+    expect(axiosService.get).toHaveBeenCalledTimes(1);
+    expect(axiosService.get).toHaveBeenCalledWith(expect.stringMatching(/items\/light\?limit=8$/));
+  });
+
   describe('review receipts', () => {
     const operation = { reviewId: 'r1', expectedReviews: 3 };
     const send = () => DictionaryService.reviewCard2Button(42, 'remember', 800, operation);
@@ -105,6 +121,7 @@ describe('DictionaryService & SRS Session Invariants', () => {
         streakDays: 3,
         reviewedToday: false,
         weekDays: [true, false, false, false, false, false, false],
+        upcomingDue: [4, 2, 8, 3, 1, 0, 7],
       };
 
       (axiosService.get as jest.Mock).mockResolvedValueOnce({
@@ -116,6 +133,7 @@ describe('DictionaryService & SRS Session Invariants', () => {
       const stats = await DictionaryService.fetchDashboardStats();
       expect(stats.weekDays).toEqual([true, false, false, false, false, false, false]);
       expect(stats.reviewedToday).toBe(false);
+      expect(stats.upcomingDue).toEqual(mockWeekStats.upcomingDue);
     });
   });
 
@@ -166,4 +184,12 @@ describe('DictionaryService & SRS Session Invariants', () => {
       expect(result.fluentStory).toBe(mockSummary.fluentStory);
     });
   });
+});
+
+it('distinguishes a missing speech service from an evaluation timeout', async () => {
+  jest.mocked(axiosService.post).mockRejectedValueOnce({response:{status:503}})
+    .mockRejectedValueOnce({response:{status:504,data:{message:'Voice evaluation timed out.'}}});
+  const evaluate = () => DictionaryService.evaluateVoiceSentence(new Blob(['audio']), [], 'en');
+  await expect(evaluate()).rejects.toThrow('Speech recognition is unavailable');
+  await expect(evaluate()).rejects.toThrow('Voice evaluation timed out.');
 });

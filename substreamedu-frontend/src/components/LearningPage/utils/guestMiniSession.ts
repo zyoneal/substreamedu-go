@@ -25,7 +25,7 @@ export const CURATED_GUEST_CARDS: GuestMiniCard[] = [
     {
         id: 'curated_call_it_a_day',
         word: 'call it a day',
-        translation: 'закругляться на сегодня',
+        translation: 'finish for today',
         definition: 'To stop working on something for the rest of the day.',
         context: "We've been rehearsing for four hours — let's call it a day.",
         sourceLabel: 'Curated Demo Scene',
@@ -34,7 +34,7 @@ export const CURATED_GUEST_CARDS: GuestMiniCard[] = [
     {
         id: 'curated_resilient',
         word: 'resilient',
-        translation: 'устойчивый, жизнестойкий',
+        translation: 'able to bounce back',
         definition: 'Able to recover quickly from difficult conditions.',
         context: 'An idea is like a resilient parasite once it takes hold.',
         sourceLabel: 'Curated Demo Scene',
@@ -43,7 +43,7 @@ export const CURATED_GUEST_CARDS: GuestMiniCard[] = [
     {
         id: 'curated_perspective',
         word: 'perspective',
-        translation: 'точка зрения, взгляд',
+        translation: 'point of view',
         definition: 'A particular attitude toward or way of regarding something.',
         context: 'Hearing the story from her perspective changed everything.',
         sourceLabel: 'Curated Demo Scene',
@@ -52,6 +52,15 @@ export const CURATED_GUEST_CARDS: GuestMiniCard[] = [
 ];
 
 const normalizePhrase = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, ' ');
+
+// A demo saved before sign-in comes back under a guest_selection_* id.
+export function demoCardId(card: GuestMiniCard): string | undefined {
+    if (!card.isFromGuestSelection) return card.id;
+    return CURATED_GUEST_CARDS.find(example =>
+        example.sourceLabel === card.sourceLabel && example.context === card.context &&
+        normalizePhrase(example.word) === normalizePhrase(card.word)
+    )?.id;
+}
 
 /**
  * Builds a deduplicated local deck starting with the guest's highlighted phrase
@@ -87,6 +96,11 @@ export function buildGuestMiniDeck(pending?: PendingSaveWord | null): GuestMiniC
     return deck;
 }
 
+// Locale changes must preserve the queue, but a changed guest draft starts a new session.
+function deckIdentity(deck: GuestMiniCard[]) {
+    return JSON.stringify(deck.map(card => demoCardId(card) ? { ...card, translation: '' } : card));
+}
+
 export function loadGuestMiniSession(pending?: PendingSaveWord | null): GuestMiniSessionState {
     const freshDeck = buildGuestMiniDeck(pending);
     try {
@@ -94,13 +108,16 @@ export function loadGuestMiniSession(pending?: PendingSaveWord | null): GuestMin
         if (raw) {
             const parsed: GuestMiniSessionState = JSON.parse(raw);
             if (Array.isArray(parsed.deck) && Array.isArray(parsed.queueIds) && Array.isArray(parsed.recalledIds)) {
-                // If guest selected a new video phrase since last visit, ensure it is in the deck.
-                const hasSelection = pending?.highlightedText?.trim()
-                    ? parsed.deck.some((c) => normalizePhrase(c.word) === normalizePhrase(pending.highlightedText))
-                    : true;
-                if (hasSelection && parsed.deck.length > 0) {
-                    return parsed;
+                // A matching word can come from a different scene or from the demo.
+                // Reuse progress only for the same deck. Render the current source data.
+                const ids = new Set(freshDeck.map(card => card.id));
+                const savedIds = [...parsed.queueIds, ...parsed.recalledIds];
+                if (deckIdentity(parsed.deck) === deckIdentity(freshDeck) &&
+                    savedIds.length === ids.size && new Set(savedIds).size === ids.size &&
+                    savedIds.every(id => ids.has(id))) {
+                    return { ...parsed, deck: freshDeck };
                 }
+                clearGuestMiniSession();
             }
         }
     } catch {
@@ -157,6 +174,12 @@ export function rateGuestCard(state: GuestMiniSessionState, cardId: string, rati
 export function stageGuestProgressForTransfer(state: GuestMiniSessionState): { transferredWord: string | null; preservedExisting: boolean } {
     const existing = GuestLimitService.getPendingSaveWord();
     if (existing && existing.highlightedText?.trim()) {
+        const demo = state.deck.find(card => card.isFromGuestSelection && demoCardId(card) &&
+            card.sourceLabel === existing.resourceName && card.context === existing.context &&
+            card.word === existing.highlightedText.trim());
+        if (demo && demo.translation !== existing.translation) {
+            GuestLimitService.setPendingSaveWord({ ...existing, translation: demo.translation });
+        }
         return { transferredWord: existing.highlightedText.trim(), preservedExisting: true };
     }
 

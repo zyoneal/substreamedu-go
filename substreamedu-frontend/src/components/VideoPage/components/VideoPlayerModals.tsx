@@ -66,6 +66,7 @@ export interface VideoPlayerModalsProps {
     videoTitle: string;
     mediaSource?: string;
     youtubeId?: string;
+    lessonDuration?: number;
     lessonSubtitles?: Array<{ start: number; end: number; text: string }>;
     onCloseLessonStudio: () => void;
     onSeekToTime?: (timeSec: number) => void;
@@ -112,6 +113,7 @@ export const VideoPlayerModals: React.FC<VideoPlayerModalsProps> = ({
     videoTitle,
     mediaSource = 'youtube',
     youtubeId = '',
+    lessonDuration,
     lessonSubtitles = [],
     onCloseLessonStudio,
     onSeekToTime,
@@ -179,6 +181,7 @@ export const VideoPlayerModals: React.FC<VideoPlayerModalsProps> = ({
                     videoTitle={videoTitle}
                     mediaSource={mediaSource}
                     youtubeId={youtubeId}
+                    duration={lessonDuration}
                     subtitles={lessonSubtitles}
                     learningLanguage={learningLanguage}
                     onSeekToTime={onSeekToTime}

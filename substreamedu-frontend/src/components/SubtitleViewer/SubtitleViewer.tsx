@@ -302,7 +302,11 @@ const SubtitleViewer: React.FC = () => {
         return contextParts.join(' ');
     };
 
+    const translationRequest = useRef(0);
+    const selectionContext = useRef<string>();
     const fetchTranslation = async (text: string, sentence: string, isSingleWord: boolean, extended?: string) => {
+        const request = ++translationRequest.current;
+        selectionContext.current = extended;
         debugLog('Starting fetchTranslation for:', { text, sentence, isSingleWord });
         setIsLoadingTranslation(true);
         setShowSubmitButton(false);
@@ -326,6 +330,7 @@ const SubtitleViewer: React.FC = () => {
             learningLanguage: learningLanguage,
             fluentLanguage: fluentLanguage,
         }).catch(error => {
+            if (request !== translationRequest.current) return null;
             if (error?.message === 'GUEST_LIMIT_REACHED') {
                 return null;
             }
@@ -341,6 +346,7 @@ const SubtitleViewer: React.FC = () => {
 
         try {
             const originalResult = await originalPromise;
+            if (request !== translationRequest.current) return;
 
             if (originalResult) {
                 debugLog('Original translation result:', originalResult);
@@ -375,7 +381,7 @@ const SubtitleViewer: React.FC = () => {
             debugError('Error in fetchTranslation:', error);
             setShowSubmitButton(false);
         } finally {
-            setIsLoadingTranslation(false);
+            if (request === translationRequest.current) setIsLoadingTranslation(false);
         }
     };
 
@@ -881,6 +887,20 @@ const SubtitleViewer: React.FC = () => {
                 isMobile={isMobile}
                 selectedText={selectedText}
                 selectedSentence={selectedSentence}
+                onChunkClick={term => {
+                    if (!selectedSentence) return;
+                    setSelectedText(term);
+                    setTranslation(null);
+                    setDefinition(null);
+                    setImageUrl(null);
+                    setTranscription(null);
+                    setRecommendedSelections(null);
+                    setOtherMeanings(null);
+                    setExamples(null);
+                    setSynonyms(null);
+                    setCollocations(null);
+                    void fetchTranslation(term, selectedSentence, !term.includes(' '), selectionContext.current);
+                }}
                 translation={translation}
                 definition={definition}
                 transcription={transcription}
