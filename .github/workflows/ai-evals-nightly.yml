@@ -1,0 +1,124 @@
+name: AI Evals Nightly Drift Catcher
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Provider to evaluate (all = default fallback chain)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - deepseek
+          - gemini
+          - groq
+      update_baseline:
+        description: "Overwrite baseline.json with this run's metrics (commit manually)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ai-evals-nightly
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.26"
+
+jobs:
+  nightly-llm-eval:
+    name: Nightly Live LLM Eval & Drift Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: substreamedu-dictionary-service-go/go.sum
+
+      - name: Run Live LLM Eval Suite
+        working-directory: substreamedu-dictionary-service-go
+        env:
+          EVAL_LIVE: "true"
+          EVAL_PROVIDER: ${{ inputs.provider == 'all' && '' || inputs.provider }}
+          EVAL_REPORT_PATH: /tmp/eval_report.json
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: go test -v -count=1 ./internal/service/... -run '^TestLLMEvalLive$'
+
+      - name: Upload Eval Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-eval-report-${{ github.run_id }}
+          path: /tmp/eval_report.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Update Baseline (Manual Dispatch Only)
+        if: github.event_name == 'workflow_dispatch' && inputs.update_baseline == true
+        run: |
+          python3 .harness/scripts/compare-eval-baseline.py \
+            --report /tmp/eval_report.json \
+            --baseline substreamedu-dictionary-service-go/internal/service/testdata/evals/baseline.json \
+            --update-baseline
+          git diff substreamedu-dictionary-service-go/internal/service/testdata/evals/baseline.json
+
+      - name: Compare Against Baseline
+        id: compare
+        if: inputs.update_baseline != true
+        continue-on-error: true
+        run: |
+          python3 .harness/scripts/compare-eval-baseline.py \
+            --report /tmp/eval_report.json \
+            --baseline substreamedu-dictionary-service-go/internal/service/testdata/evals/baseline.json \
+            --markdown-out /tmp/eval_summary.md
+
+      - name: Append Summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f /tmp/eval_summary.md ]; then
+            cat /tmp/eval_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Send Telegram Alert on Regression
+        if: steps.compare.outcome == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_ALERT_CHAT_ID" ]; then
+            echo "TELEGRAM_BOT_TOKEN or TELEGRAM_ALERT_CHAT_ID not set; skipping Telegram alert."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+          summary = open("/tmp/eval_summary.md", encoding="utf-8").read()
+          text = f"Nightly AI Eval Regression Detected\n\n{summary}\nRun: {os.environ['RUN_URL']}"
+          if len(text) > 3900:
+              text = text[:3850] + "\n...\n" + os.environ["RUN_URL"]
+          payload = json.dumps({
+              "chat_id": os.environ["TELEGRAM_ALERT_CHAT_ID"],
+              "text": text,
+              "disable_web_page_preview": True,
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage",
+              data=payload,
+              headers={"Content-Type": "application/json"},
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("Telegram alert status:", resp.status)
+          PY
+
+      - name: Fail Job on Regression
+        if: steps.compare.outcome == 'failure'
+        run: exit 1

@@ -26,4 +26,25 @@ var (
 		Name:	"substreamedu_dictionary_additions_total",
 		Help:	"The total number of words added to dictionaries",
 	})
+
+	LLMRequestsTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "substreamedu_llm_requests_total",
+		Help: "Total number of outbound LLM provider requests by provider, model, and status",
+	}, []string{"provider", "model", "status"})
+
+	LLMFallbackTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "substreamedu_llm_fallback_total",
+		Help: "Total number of LLM provider fallbacks",
+	}, []string{"from_provider", "to_provider"})
+
+	LLMTokensTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "substreamedu_llm_tokens_total",
+		Help: "Total number of LLM tokens reported by providers",
+	}, []string{"provider", "model", "type"})
+
+	LLMLatencySeconds = promauto.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "substreamedu_llm_latency_seconds",
+		Help:    "Outbound LLM provider call latency in seconds",
+		Buckets: []float64{0.25, 0.5, 1, 2, 4, 8, 15, 30},
+	}, []string{"provider", "model"})
 )

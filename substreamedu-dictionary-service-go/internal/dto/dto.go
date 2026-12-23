@@ -275,8 +275,16 @@ type DeepSeekMessage struct {
 	Content	string	`json:"content"`
 }
 
+// DeepSeekUsage holds token accounting returned by OpenAI-compatible LLM APIs.
+type DeepSeekUsage struct {
+	PromptTokens     int `json:"prompt_tokens"`
+	CompletionTokens int `json:"completion_tokens"`
+	TotalTokens      int `json:"total_tokens"`
+}
+
 type DeepSeekResponse struct {
 	Choices []DeepSeekChoice `json:"choices"`
+	Usage   *DeepSeekUsage   `json:"usage,omitempty"`
 }
 
 type DeepSeekChoice struct {

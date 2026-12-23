@@ -62,14 +62,20 @@ type lessonGroundingEvalCase struct {
 }
 
 type evalCaseResult struct {
-	ID          string   `json:"id"`
-	Flow        string   `json:"flow"`
-	Category    string   `json:"category"`
-	Detail      string   `json:"detail,omitempty"`
-	Tags        []string `json:"failure_tags,omitempty"`
-	LatencyMs   int64    `json:"latency_ms"`
-	Passed      bool     `json:"passed"`
-	SchemaValid bool     `json:"schema_valid"`
+	ID               string   `json:"id"`
+	Flow             string   `json:"flow"`
+	Category         string   `json:"category"`
+	Detail           string   `json:"detail,omitempty"`
+	ProviderUsed     string   `json:"provider_used,omitempty"`
+	ModelUsed        string   `json:"model_used,omitempty"`
+	Tags             []string `json:"failure_tags,omitempty"`
+	Attempts         []string `json:"attempts,omitempty"`
+	LatencyMs        int64    `json:"latency_ms"`
+	FallbackCount    int      `json:"fallback_count"`
+	PromptTokens     int      `json:"prompt_tokens"`
+	CompletionTokens int      `json:"completion_tokens"`
+	Passed           bool     `json:"passed"`
+	SchemaValid      bool     `json:"schema_valid"`
 }
 
 type evalFlowSummary struct {
@@ -78,12 +84,15 @@ type evalFlowSummary struct {
 	Passed          int     `json:"passed"`
 	PassRate        float64 `json:"pass_rate"`
 	SchemaValidRate float64 `json:"schema_valid_rate"`
+	FallbackRate    float64 `json:"fallback_rate"`
+	AvgTokens       float64 `json:"avg_tokens"`
 	LatencyP50Ms    int64   `json:"latency_p50_ms"`
 	LatencyP95Ms    int64   `json:"latency_p95_ms"`
 }
 
 type evalSuiteReport struct {
 	Mode        string            `json:"mode"`
+	Provider    string            `json:"provider,omitempty"`
 	GeneratedAt string            `json:"generated_at"`
 	Flows       []evalFlowSummary `json:"flows"`
 	Results     []evalCaseResult  `json:"results"`
@@ -114,6 +123,11 @@ func newMockEvalAIService(t *testing.T, responseBody string, forceError bool) (*
 		resp := dto.DeepSeekResponse{
 			Choices: []dto.DeepSeekChoice{
 				{Message: dto.DeepSeekMessage{Role: "assistant", Content: responseBody}},
+			},
+			Usage: &dto.DeepSeekUsage{
+				PromptTokens:     120,
+				CompletionTokens: max(1, len(responseBody)/4),
+				TotalTokens:      120 + max(1, len(responseBody)/4),
 			},
 		}
 		_ = json.NewEncoder(w).Encode(resp)
@@ -282,6 +296,8 @@ func summarizeFlow(flow string, results []evalCaseResult) evalFlowSummary {
 	var latencies []int64
 	passed := 0
 	schemaValid := 0
+	fallbacks := 0
+	totalTokens := 0
 	for _, r := range results {
 		if r.Flow != flow {
 			continue
@@ -293,6 +309,10 @@ func summarizeFlow(flow string, results []evalCaseResult) evalFlowSummary {
 		if r.SchemaValid {
 			schemaValid++
 		}
+		if r.FallbackCount > 0 {
+			fallbacks++
+		}
+		totalTokens += r.PromptTokens + r.CompletionTokens
 	}
 	sort.Slice(latencies, func(i, j int) bool { return latencies[i] < latencies[j] })
 	total := len(latencies)
@@ -300,10 +320,44 @@ func summarizeFlow(flow string, results []evalCaseResult) evalFlowSummary {
 	if total > 0 {
 		summary.PassRate = float64(passed) / float64(total)
 		summary.SchemaValidRate = float64(schemaValid) / float64(total)
+		summary.FallbackRate = float64(fallbacks) / float64(total)
+		summary.AvgTokens = float64(totalTokens) / float64(total)
 		summary.LatencyP50Ms = latencies[(total-1)*50/100]
 		summary.LatencyP95Ms = latencies[(total-1)*95/100]
 	}
 	return summary
+}
+
+func TestLLMEvalOfflinePromptBudget(t *testing.T) {
+	svc := NewAIService("test-key", "", "", nil, zap.NewNop())
+
+	// Approximate token ceiling (chars/4) guards against accidental prompt bloat.
+	const maxTranslationPromptChars = 8000
+	const maxCEFRPromptChars = 2500
+
+	trCases := loadEvalJSON[translationEvalCase](t, "translation_eval.json")
+	for _, tc := range trCases {
+		sysPrompt, userPrompt := svc.createTranslationPrompt(
+			tc.Request.HighlightedText,
+			tc.Request.LearningLanguage,
+			tc.Request.FluentLanguage,
+			tc.Request.Context,
+			tc.Request.ExtendedContext,
+			false,
+		)
+		totalChars := len(sysPrompt) + len(userPrompt)
+		require.NotEmpty(t, sysPrompt, "case %s: system prompt must not be empty", tc.ID)
+		require.NotEmpty(t, userPrompt, "case %s: user prompt must not be empty", tc.ID)
+		require.LessOrEqual(t, totalChars, maxTranslationPromptChars,
+			"case %s: translation prompt exceeded budget (%d > %d chars)", tc.ID, totalChars, maxTranslationPromptChars)
+	}
+
+	for _, level := range []string{"A1", "A2", "B1", "B2", "C1", "C2"} {
+		p := svc.createCEFRLevelPrompt(level, "English", "daily habits")
+		require.NotEmpty(t, p, "CEFR %s prompt must not be empty", level)
+		require.LessOrEqual(t, len(p), maxCEFRPromptChars,
+			"CEFR %s prompt exceeded budget (%d > %d chars)", level, len(p), maxCEFRPromptChars)
+	}
 }
 
 func TestLLMEvalOffline(t *testing.T) {
@@ -321,16 +375,22 @@ func TestLLMEvalOffline(t *testing.T) {
 			svc, cleanup := newMockEvalAIService(t, tc.MockResponse, false)
 			defer cleanup()
 
+			ctx, sink := withLLMTelemetry(context.Background())
 			start := time.Now()
-			out, _, err := svc.TranslateWithContext(context.Background(), tc.Request)
+			out, _, err := svc.TranslateWithContext(ctx, tc.Request)
 			lat := time.Since(start).Milliseconds()
+			meta := sink.Summary()
 
 			passed, schemaOK, tags, detail := evaluateTranslationOutput(tc, out, err)
 			results = append(results, evalCaseResult{
 				ID: tc.ID, Flow: "translation", Category: tc.Category,
+				ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+				FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+				CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
 				Passed: passed, SchemaValid: schemaOK, LatencyMs: lat, Tags: tags, Detail: detail,
 			})
 			require.True(t, passed, "case %s failed (%v): %s", tc.ID, tags, detail)
+			require.Equal(t, 0, meta.FallbackCount, "case %s should not trigger fallback on healthy mock", tc.ID)
 		})
 	}
 
@@ -339,13 +399,18 @@ func TestLLMEvalOffline(t *testing.T) {
 			svc, cleanup := newMockEvalAIService(t, tc.MockResponse, tc.SimulateHTTPError)
 			defer cleanup()
 
+			ctx, sink := withLLMTelemetry(context.Background())
 			start := time.Now()
-			resp, err := svc.EvaluateSentence(context.Background(), tc.Request)
+			resp, err := svc.EvaluateSentence(ctx, tc.Request)
 			lat := time.Since(start).Milliseconds()
+			meta := sink.Summary()
 
 			passed, schemaOK, tags, detail := evaluateSentenceOutput(tc, resp, err)
 			results = append(results, evalCaseResult{
 				ID: tc.ID, Flow: "sentence_eval", Category: tc.Category,
+				ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+				FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+				CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
 				Passed: passed, SchemaValid: schemaOK, LatencyMs: lat, Tags: tags, Detail: detail,
 			})
 			require.True(t, passed, "case %s failed (%v): %s", tc.ID, tags, detail)
@@ -357,13 +422,18 @@ func TestLLMEvalOffline(t *testing.T) {
 			svc, cleanup := newMockEvalAIService(t, tc.MockResponse, tc.SimulateHTTPError)
 			defer cleanup()
 
+			ctx, sink := withLLMTelemetry(context.Background())
 			start := time.Now()
-			plan, err := svc.GenerateLessonPlan(context.Background(), tc.Request)
+			plan, err := svc.GenerateLessonPlan(ctx, tc.Request)
 			lat := time.Since(start).Milliseconds()
+			meta := sink.Summary()
 
 			passed, schemaOK, tags, detail := evaluateLessonOutput(tc, plan, err)
 			results = append(results, evalCaseResult{
 				ID: tc.ID, Flow: "lesson_grounding", Category: tc.Category,
+				ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+				FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+				CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
 				Passed: passed, SchemaValid: schemaOK, LatencyMs: lat, Tags: tags, Detail: detail,
 			})
 			require.True(t, passed, "case %s failed (%v): %s", tc.ID, tags, detail)
@@ -383,6 +453,24 @@ func TestLLMEvalLive(t *testing.T) {
 	deepseekKey := os.Getenv("DEEPSEEK_API_KEY")
 	groqKey := os.Getenv("GROQ_API_KEY")
 	geminiKey := os.Getenv("GEMINI_API_KEY")
+
+	providerFilter := strings.ToLower(strings.TrimSpace(os.Getenv("EVAL_PROVIDER")))
+	switch providerFilter {
+	case "":
+		// Use all configured providers in default fallback order.
+	case "deepseek":
+		groqKey, geminiKey = "", ""
+		require.NotEmpty(t, deepseekKey, "DEEPSEEK_API_KEY must be set for EVAL_PROVIDER=deepseek")
+	case "gemini":
+		deepseekKey, groqKey = "", ""
+		require.NotEmpty(t, geminiKey, "GEMINI_API_KEY must be set for EVAL_PROVIDER=gemini")
+	case "groq":
+		deepseekKey, geminiKey = "", ""
+		require.NotEmpty(t, groqKey, "GROQ_API_KEY must be set for EVAL_PROVIDER=groq")
+	default:
+		t.Fatalf("unsupported EVAL_PROVIDER=%q (expected deepseek, gemini, or groq)", providerFilter)
+	}
+
 	require.True(t, deepseekKey != "" || groqKey != "" || geminiKey != "",
 		"at least one of DEEPSEEK_API_KEY, GROQ_API_KEY, GEMINI_API_KEY must be set for EVAL_LIVE=true")
 
@@ -394,11 +482,16 @@ func TestLLMEvalLive(t *testing.T) {
 
 	var results []evalCaseResult
 	for _, tc := range trCases {
+		ctx, sink := withLLMTelemetry(context.Background())
 		start := time.Now()
-		out, _, err := svc.TranslateWithContext(context.Background(), tc.Request)
+		out, _, err := svc.TranslateWithContext(ctx, tc.Request)
+		meta := sink.Summary()
 		passed, schemaOK, tags, detail := evaluateTranslationOutput(tc, out, err)
 		results = append(results, evalCaseResult{
 			ID: tc.ID, Flow: "translation", Category: tc.Category,
+			ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+			FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+			CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
 			Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
 		})
 	}
@@ -406,11 +499,16 @@ func TestLLMEvalLive(t *testing.T) {
 		if tc.SimulateHTTPError || tc.Category == "fallback_malformed_json" || tc.Category == "contradiction_guard" {
 			continue
 		}
+		ctx, sink := withLLMTelemetry(context.Background())
 		start := time.Now()
-		resp, err := svc.EvaluateSentence(context.Background(), tc.Request)
+		resp, err := svc.EvaluateSentence(ctx, tc.Request)
+		meta := sink.Summary()
 		passed, schemaOK, tags, detail := evaluateSentenceOutput(tc, resp, err)
 		results = append(results, evalCaseResult{
 			ID: tc.ID, Flow: "sentence_eval", Category: tc.Category,
+			ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+			FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+			CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
 			Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
 		})
 	}
@@ -418,11 +516,16 @@ func TestLLMEvalLive(t *testing.T) {
 		if tc.SimulateHTTPError || tc.Category == "fallback_malformed_json" || tc.Category == "hallucination_guard" || tc.Category == "timestamp_snap" || tc.Category == "source_separation" {
 			continue
 		}
+		ctx, sink := withLLMTelemetry(context.Background())
 		start := time.Now()
-		plan, err := svc.GenerateLessonPlan(context.Background(), tc.Request)
+		plan, err := svc.GenerateLessonPlan(ctx, tc.Request)
+		meta := sink.Summary()
 		passed, schemaOK, tags, detail := evaluateLessonOutput(tc, plan, err)
 		results = append(results, evalCaseResult{
 			ID: tc.ID, Flow: "lesson_grounding", Category: tc.Category,
+			ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+			FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+			CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
 			Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
 		})
 	}
@@ -432,7 +535,7 @@ func TestLLMEvalLive(t *testing.T) {
 		reportPath = filepath.Join(t.TempDir(), "eval_report.json")
 	}
 	report := writeEvalReport(t, reportPath, "live", results)
-	t.Logf("Live LLM eval complete: %d/%d passed (report: %s)", report.PassedCases, report.TotalCases, reportPath)
+	t.Logf("Live LLM eval complete (provider=%s): %d/%d passed (report: %s)", providerFilter, report.PassedCases, report.TotalCases, reportPath)
 }
 
 func writeEvalReport(t *testing.T, reportPath, mode string, results []evalCaseResult) evalSuiteReport {
@@ -445,6 +548,7 @@ func writeEvalReport(t *testing.T, reportPath, mode string, results []evalCaseRe
 	}
 	report := evalSuiteReport{
 		Mode:        mode,
+		Provider:    strings.ToLower(strings.TrimSpace(os.Getenv("EVAL_PROVIDER"))),
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
 		TotalCases:  len(results),
 		PassedCases: passed,
