@@ -41,8 +41,15 @@ func (f *fakeDB) Close() error                         { return nil }
 func (f *fakeDB) Lock() error                          { return nil }
 func (f *fakeDB) Unlock() error                        { return nil }
 func (f *fakeDB) Drop() error                          { return nil }
-func (f *fakeDB) Run(io.Reader) error                  { f.runs++; return nil }
 func (f *fakeDB) Version() (int, bool, error)          { return f.version, f.dirty, nil }
+
+// Run reads the whole migration, as a real driver does: migrate still writes to
+// it from another goroutine.
+func (f *fakeDB) Run(migration io.Reader) error {
+	f.runs++
+	_, err := io.Copy(io.Discard, migration)
+	return err
+}
 
 func (f *fakeDB) SetVersion(version int, dirty bool) error {
 	f.version, f.dirty = version, dirty
