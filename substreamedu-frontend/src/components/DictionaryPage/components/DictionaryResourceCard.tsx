@@ -1,7 +1,9 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useSourceTitle } from '../../../hooks/useSourceTitle';
+import { translateKnown } from '../../../locales/knownMessages';
 import {
     DictionaryResource,
     getSourceType,
@@ -22,10 +24,11 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
     layout,
     onDelete,
 }) => {
+    const intl = useIntl();
     const sourceType = getSourceType(resource.groupName || '');
     const SourceIcon = getSourceIcon(sourceType);
     const rawName = resource.groupName || '';
-    const displayTitle = useSourceTitle(rawName) || 'Untitled Group';
+    const displayTitle = translateKnown(intl, useSourceTitle(rawName)) || intl.formatMessage({ id: 'dictionary.untitledGroup', defaultMessage: 'Untitled Group' });
 
     if (layout === 'list') {
         return (
@@ -48,7 +51,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
 
                     <div className={styles.listItemRight}>
                         <span className={styles.groupWordCountPill}>
-                            {resource.numberOfWords} {resource.numberOfWords === 1 ? 'word' : 'words'}
+                            {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: resource.numberOfWords })}
                         </span>
                         <button
                             className={styles.actionIconBtn}
@@ -57,8 +60,8 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
                                 e.stopPropagation();
                                 onDelete(resource.groupName || '');
                             }}
-                            title="Delete collection"
-                            aria-label="Delete collection"
+                            title={intl.formatMessage({ id: 'dictionary.deleteCollection', defaultMessage: 'Delete collection' })}
+                            aria-label={intl.formatMessage({ id: 'dictionary.deleteCollection', defaultMessage: 'Delete collection' })}
                         >
                             <Trash2 size={13} />
                         </button>
@@ -80,8 +83,8 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
                     e.stopPropagation();
                     onDelete(resource.groupName || '');
                 }}
-                title="Delete collection"
-                aria-label="Delete collection"
+                title={intl.formatMessage({ id: 'dictionary.deleteCollection', defaultMessage: 'Delete collection' })}
+                aria-label={intl.formatMessage({ id: 'dictionary.deleteCollection', defaultMessage: 'Delete collection' })}
             >
                 <Trash2 size={14} />
             </button>
@@ -100,7 +103,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
                         </h3>
                     </div>
                     <span className={styles.groupWordCountPill}>
-                        {resource.numberOfWords} {resource.numberOfWords === 1 ? 'word' : 'words'}
+                        {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: resource.numberOfWords })}
                     </span>
                 </div>
 

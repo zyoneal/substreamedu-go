@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import Play from 'lucide-react/dist/esm/icons/play';
 import { Clock } from 'lucide-react';
@@ -33,10 +34,13 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
     onPlayTTS,
     onDeleteItem,
     onYouGlishClick,
-}) => (
+}) => {
+    const intl = useIntl();
+
+    return (
     <div className={styles.listSection}>
         <div className={styles.listHeader}>
-            <h3>Terms in this set ({displayTotal})</h3>
+            <h3>{intl.formatMessage({ id: 'wordSet.termsTitle', defaultMessage: 'Terms in this set ({count})' }, { count: displayTotal })}</h3>
         </div>
         <div className={styles.listGrid}>
             {dictionaryItems.map((item, index) => (
@@ -55,7 +59,7 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                                     e.stopPropagation();
                                     onYouGlishClick(item.highlightedText);
                                 }}
-                                title="Click to go to YouGlish"
+                                title={intl.formatMessage({ id: 'wordSet.openYouGlish', defaultMessage: 'Click to go to YouGlish' })}
                             >
                                 {item.highlightedText}
                             </button>
@@ -70,7 +74,7 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                                     onPlayTTS(item.highlightedText, item.id);
                                 }}
                                 className={styles.listPlayButton}
-                                aria-label={`Play pronunciation of ${item.highlightedText}`}
+                                aria-label={intl.formatMessage({ id: 'wordSet.playWord', defaultMessage: 'Play pronunciation of {word}' }, { word: item.highlightedText })}
                             >
                                 <Play size={14} />
                             </button>
@@ -79,7 +83,7 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                                     e.stopPropagation();
                                     onDeleteItem(item.resourceName, item.id);
                                 }}
-                                ariaLabel="Delete term"
+                                ariaLabel={intl.formatMessage({ id: 'wordSet.deleteTerm', defaultMessage: 'Delete term' })}
                             />
                         </div>
                     </div>
@@ -107,8 +111,8 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                                         to={jumpUrl}
                                         onClick={e => e.stopPropagation()}
                                         className={styles.timestampJumpLink}
-                                        title={`Jump to ${formatted} in video`}
-                                        aria-label={`Jump to ${formatted} in video`}
+                                        title={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
+                                        aria-label={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
                                     >
                                         <Clock size={12} aria-hidden="true" />
                                         <span>{formatted}</span>
@@ -125,9 +129,10 @@ export const DictionaryTermsList: React.FC<DictionaryTermsListProps> = React.mem
                 </div>
             ))}
             <div ref={loadMoreRef} className={styles.sentinel}>
-                {isLoadingMore && <div className={styles.loadingMoreText}>Loading more...</div>}
+                {isLoadingMore && <div className={styles.loadingMoreText}>{intl.formatMessage({ id: 'wordSet.loadingMore', defaultMessage: 'Loading more...' })}</div>}
             </div>
         </div>
     </div>
-));
+    );
+});
 

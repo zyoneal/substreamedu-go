@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
+import { useIntl } from 'react-intl';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, BookOpen, Check } from 'lucide-react';
 import { LanguageContext } from '../LanguageContext';
@@ -14,6 +15,7 @@ import styles from './css/BookReader.module.css';
 
 export const BookReaderPage: React.FC = () => {
     usePixzenTheme();
+    const intl = useIntl();
     const { bookId } = useParams<{ bookId: string }>();
     const navigate = useNavigate();
     const { learningLanguage, fluentLanguage } = useContext(LanguageContext);
@@ -150,7 +152,7 @@ export const BookReaderPage: React.FC = () => {
             <div className={styles.readerContainer}>
                 <div className={styles.readerStateBox}>
                     <BookOpen size={32} className={styles.readerLoadingIcon} />
-                    <p className={styles.readerStateMono}>Opening book...</p>
+                    <p className={styles.readerStateMono}>{intl.formatMessage({ id: 'books.opening', defaultMessage: 'Opening book...' })}</p>
                 </div>
             </div>
         );
@@ -160,12 +162,12 @@ export const BookReaderPage: React.FC = () => {
         return (
             <div className={styles.readerContainer}>
                 <div className={styles.readerStateBox}>
-                    <h2 className={styles.readerStateHeading}>Book Not Found</h2>
+                    <h2 className={styles.readerStateHeading}>{intl.formatMessage({ id: 'books.notFound', defaultMessage: 'Book Not Found' })}</h2>
                     <p className={styles.readerStateBody}>
-                        The requested book could not be loaded.
+                        {intl.formatMessage({ id: 'books.notFoundHint', defaultMessage: 'The requested book could not be loaded.' })}
                     </p>
                     <Link to="/books" className={styles.navChapterBtn}>
-                        Back to Library
+                        {intl.formatMessage({ id: 'books.backToLibrary', defaultMessage: 'Back to Library' })}
                     </Link>
                 </div>
             </div>
@@ -196,6 +198,8 @@ export const BookReaderPage: React.FC = () => {
                     <FocusModeToggle
                         active={isFocusMode}
                         onToggle={() => setIsFocusMode(false)}
+                        activeLabel={intl.formatMessage({ id: 'books.focusOff', defaultMessage: 'Exit focus' })}
+                        inactiveLabel={intl.formatMessage({ id: 'books.focusOn', defaultMessage: 'Focus' })}
                     />
                 </div>
             )}
@@ -225,11 +229,11 @@ export const BookReaderPage: React.FC = () => {
                         disabled={currentChapterIndex <= 0}
                     >
                         <ChevronLeft size={16} />
-                        <span>Previous Chapter</span>
+                        <span>{intl.formatMessage({ id: 'books.previousChapter', defaultMessage: 'Previous Chapter' })}</span>
                     </button>
 
                     <span className={styles.progressLabelCenter}>
-                        Chapter {currentChapterIndex + 1} of {totalChapters} ({progressPercentage}%)
+                        {intl.formatMessage({ id: 'books.chapterPosition', defaultMessage: 'Chapter {current} of {total} ({percent}%)' }, { current: currentChapterIndex + 1, total: totalChapters, percent: progressPercentage })}
                     </span>
 
                     {currentChapterIndex >= totalChapters - 1 ? (
@@ -237,9 +241,9 @@ export const BookReaderPage: React.FC = () => {
                             type="button"
                             className={styles.navChapterBtn}
                             onClick={handleFinishBook}
-                            title="Finish reading book"
+                            title={intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}
                         >
-                            <span>Finish Book</span>
+                            <span>{intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}</span>
                             <Check size={16} />
                         </button>
                     ) : (
@@ -248,7 +252,7 @@ export const BookReaderPage: React.FC = () => {
                             className={styles.navChapterBtn}
                             onClick={() => handleSelectChapter(currentChapterIndex + 1)}
                         >
-                            <span>Next Chapter</span>
+                            <span>{intl.formatMessage({ id: 'books.nextChapter', defaultMessage: 'Next Chapter' })}</span>
                             <ChevronRight size={16} />
                         </button>
                     )}

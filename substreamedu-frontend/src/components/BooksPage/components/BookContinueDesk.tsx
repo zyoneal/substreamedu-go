@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { ArrowRight, Upload } from 'lucide-react';
 import { Book, CEFRLevel, ReadingProgress } from '../types/book.types';
 import { Badge, Button } from '../../ui';
+import { translateKnown } from '../../../locales/knownMessages';
 import styles from '../css/BooksCatalog.module.css';
 
 interface BookContinueDeskProps {
@@ -19,6 +20,7 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
     levelSubtitle,
     onOpenUpload,
 }) => {
+    const intl = useIntl();
     const percentage = progress ? Math.min(100, Math.round(progress.scrollPercentage)) : 0;
     const isStarted = percentage > 0;
 
@@ -43,13 +45,15 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
     return (
         <section
             className={styles.readingDesk}
-            aria-label={isStarted ? 'Continue Reading' : 'Featured Reading'}
+            aria-label={isStarted
+                ? intl.formatMessage({ id: 'books.deskContinueBadge', defaultMessage: 'Continue Reading' })
+                : intl.formatMessage({ id: 'books.deskFeaturedBadge', defaultMessage: 'Recommended Start' })}
             data-testid="book-continue-desk"
         >
             <div className={styles.deskLeft}>
                 <div className={styles.deskBookCover} style={coverStyle} aria-hidden="true">
                     <span className={styles.coverEditionStamp}>{book.level}</span>
-                    <span className={styles.coverMiniAuthor}>{book.author}</span>
+                    <span className={styles.coverMiniAuthor}>{translateKnown(intl, book.author)}</span>
                 </div>
 
                 <div className={styles.deskInfo}>
@@ -69,21 +73,21 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
                         </Badge>
                         <span className={styles.deskTelemetry}>
                             {book.isCustom
-                                ? 'Custom'
+                                ? intl.formatMessage({ id: 'books.custom', defaultMessage: 'Custom' })
                                 : `${book.level} · ${levelSubtitle(book.level)}`}
                             {' · '}
-                            {book.estimatedMinutes} min
+                            {intl.formatMessage({ id: 'books.minutes', defaultMessage: '{count} min' }, { count: book.estimatedMinutes })}
                             {' · '}
-                            {book.chapters.length} ch
+                            {intl.formatMessage({ id: 'books.chapterCount', defaultMessage: '{count, plural, one {# chapter} other {# chapters}}' }, { count: book.chapters.length })}
                         </span>
                     </div>
 
                     <h2 className={styles.deskBookTitle}>
                         {isStarted
-                            ? `Resume: ${book.title}`
+                            ? intl.formatMessage({ id: 'books.resume', defaultMessage: 'Resume: {title}' }, { title: book.title })
                             : `${book.title} — ${currentChapter?.title || 'Chapter 1'}`}
                     </h2>
-                    <p className={styles.deskBookAuthor}>{book.author}</p>
+                    <p className={styles.deskBookAuthor}>{translateKnown(intl, book.author)}</p>
 
                     <div className={styles.deskActionRow}>
                         <Button asChild variant="accent">
@@ -114,7 +118,7 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
                                     />
                                 </div>
                                 <span className={styles.deskProgressText}>
-                                    {percentage}% completed
+                                    {intl.formatMessage({ id: 'books.percentDone', defaultMessage: '{percent}% completed' }, { percent: percentage })}
                                 </span>
                             </div>
                         ) : (
@@ -136,11 +140,11 @@ export const BookContinueDesk: React.FC<BookContinueDeskProps> = ({
                 <Link
                     to={`/books/${book.id}`}
                     className={styles.deskExcerpt}
-                    aria-label={`Preview ${currentChapter.title}`}
+                    aria-label={intl.formatMessage({ id: 'books.previewChapter', defaultMessage: 'Preview {title}' }, { title: currentChapter.title })}
                 >
                     <div className={styles.excerptHeader}>
                         <span className={styles.excerptChapterTag}>{currentChapter.title}</span>
-                        <span className={styles.excerptHint}>Click any word to translate</span>
+                        <span className={styles.excerptHint}>{intl.formatMessage({ id: 'books.clickToTranslate', defaultMessage: 'Click any word to translate' })}</span>
                     </div>
                     <p className={styles.excerptBody}>“{rawExcerpt}”</p>
                 </Link>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Upload } from 'lucide-react';
 import { Modal } from '../../ui/modal';
 import { Input } from '../../ui/input';
@@ -18,7 +19,9 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
     onClose,
     onImportComplete,
 }) => {
-    const [resourceName, setResourceName] = useState('Imported Vocabulary');
+    const intl = useIntl();
+    const defaultName = intl.formatMessage({ id: 'dictionary.importDefaultName', defaultMessage: 'Imported Vocabulary' });
+    const [resourceName, setResourceName] = useState(defaultName);
     const [rawText, setRawText] = useState('');
     const [selectedFileName, setSelectedFileName] = useState('');
     const [isImporting, setIsImporting] = useState(false);
@@ -50,16 +53,23 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
         setError(null);
         setResultSummary(null);
         try {
-            const name = resourceName.trim() || 'Imported Vocabulary';
+            const typedName = resourceName.trim();
+            // The server and the source filter recognise the English default name.
+            const name = !typedName || typedName === defaultName ? 'Imported Vocabulary' : typedName;
             const res = await DictionaryService.importDictionaryWords(
                 /^(import:|imported vocabulary$)/i.test(name) ? name : `Import: ${name}`,
                 parsed.items
             );
-            setResultSummary(`Imported ${res.importedCount} word(s), ${parsed.duplicateCount} duplicate(s) in input, ${parsed.invalidLines.length} invalid row(s), ${res.skippedCount} skipped by server.`);
+            setResultSummary(intl.formatMessage({ id: 'dictionary.importResult', defaultMessage: 'Imported {imported} word(s), {duplicates} duplicate(s) in input, {invalid} invalid row(s), {skipped} skipped by server.' }, {
+                imported: res.importedCount,
+                duplicates: parsed.duplicateCount,
+                invalid: parsed.invalidLines.length,
+                skipped: res.skippedCount,
+            }));
             await onImportComplete();
             setRawText('');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to import words.');
+            setError(err instanceof Error ? err.message : intl.formatMessage({ id: 'dictionary.importFailed', defaultMessage: 'Failed to import words.' }));
         } finally {
             setIsImporting(false);
         }
@@ -68,35 +78,35 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
     return (
         <Modal isOpen={isOpen} onClose={onClose} size="md">
             <Modal.Header
-                title="Import Vocabulary (CSV / TXT)"
+                title={intl.formatMessage({ id: 'dictionary.importTitle', defaultMessage: 'Import Vocabulary (CSV / TXT)' })}
                 icon={<Upload size={18} />}
                 onClose={onClose}
             />
             <Modal.Body>
                 <div className={styles.modalFieldGroup}>
                     <label htmlFor="import-collection-input" className={styles.modalLabel}>
-                        Collection Name
+                        {intl.formatMessage({ id: 'dictionary.importCollection', defaultMessage: 'Collection Name' })}
                     </label>
                     <Input
                         id="import-collection-input"
                         value={resourceName}
                         onChange={(e) => setResourceName(e.target.value)}
                         className={styles.modalInput}
-                        placeholder="Imported Vocabulary"
+                        placeholder={defaultName}
                     />
                 </div>
 
                 <div className={styles.modalFieldGroup}>
                     <label htmlFor="import-file-input" className={styles.modalLabel}>
-                        Upload .csv / .txt file (optional)
+                        {intl.formatMessage({ id: 'dictionary.importFile', defaultMessage: 'Upload .csv / .txt file (optional)' })}
                     </label>
                     <FileDropZone
                         inputId="import-file-input"
                         accept=".csv,.txt,.tsv"
                         compact
                         variant="light"
-                        title="Drop .csv or .txt file here, or click to browse"
-                        hint="Supports comma, tab, semicolon, or dash-separated lists"
+                        title={intl.formatMessage({ id: 'dictionary.importDrop', defaultMessage: 'Drop .csv or .txt file here, or click to browse' })}
+                        hint={intl.formatMessage({ id: 'dictionary.importFormats', defaultMessage: 'Supports comma, tab, semicolon, or dash-separated lists' })}
                         selectedFileName={selectedFileName}
                         isBusy={isImporting}
                         onFilesSelected={handleFilesSelected}
@@ -105,7 +115,7 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
 
                 <div className={styles.modalFieldGroup}>
                     <label htmlFor="import-text-area" className={styles.modalLabel}>
-                        Or paste words (one per line, CSV, or &quot;word - meaning&quot;)
+                        {intl.formatMessage({ id: 'dictionary.importPaste', defaultMessage: 'Or paste words (one per line, CSV, or "word - meaning")' })}
                     </label>
                     <textarea
                         id="import-text-area"
@@ -122,15 +132,15 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                 </div>
 
                 {parsed.invalidLines.length > 0 && <p role="alert" className={styles.importErrorText}>
-                    Skipping rows with a missing word or unmatched quotes: {parsed.invalidLines.join(', ')}
+                    {intl.formatMessage({ id: 'dictionary.importInvalid', defaultMessage: 'Skipping rows with a missing word or unmatched quotes: {rows}' }, { rows: parsed.invalidLines.join(', ') })}
                 </p>}
                 {parsed.duplicateCount > 0 && <p className={styles.importPreviewMeta}>
-                    Duplicate rows in input: {parsed.duplicateCount}
+                    {intl.formatMessage({ id: 'dictionary.importDuplicates', defaultMessage: 'Duplicate rows in input: {count}' }, { count: parsed.duplicateCount })}
                 </p>}
                 {parsed.items.length > 0 && (
                     <p className={styles.importPreviewMeta}>
-                        Ready to import <strong>{parsed.items.length}</strong> word(s)
-                        {parsed.truncatedCount > 0 ? ` (${parsed.truncatedCount} extra lines truncated at 200-item batch limit)` : ''}.
+                        {intl.formatMessage({ id: 'dictionary.importReady', defaultMessage: 'Ready to import {count} word(s).' }, { count: parsed.items.length })}
+                        {parsed.truncatedCount > 0 && ` ${intl.formatMessage({ id: 'dictionary.importTruncated', defaultMessage: '{count} extra lines truncated at 200-item batch limit.' }, { count: parsed.truncatedCount })}`}
                     </p>
                 )}
 
@@ -139,7 +149,7 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
             </Modal.Body>
             <Modal.Footer>
                 <button type="button" onClick={onClose} className={styles.modalCancelBtn}>
-                    Close
+                    {intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' })}
                 </button>
                 <button
                     type="button"
@@ -147,7 +157,7 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                     onClick={handleSubmit}
                     className={styles.modalSaveBtn}
                 >
-                    {isImporting ? 'Importing...' : `Import ${parsed.items.length || ''} Words`}
+                    {isImporting ? intl.formatMessage({ id: 'dictionary.importing', defaultMessage: 'Importing...' }) : intl.formatMessage({ id: 'dictionary.importSubmit', defaultMessage: '{count, plural, =0 {Import Words} one {Import # Word} other {Import # Words}}' }, { count: parsed.items.length })}
                 </button>
             </Modal.Footer>
         </Modal>

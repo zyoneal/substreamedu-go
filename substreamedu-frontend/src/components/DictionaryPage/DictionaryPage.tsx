@@ -30,6 +30,7 @@ import { AnimatedStatValue } from '../ui/AnimatedStatValue';
 import { StorageMeter } from '../ui/StorageMeter';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { parseDoTags } from '../../utils/textUtils';
+import { translateKnown } from '../../locales/knownMessages';
 import { useDictionaryData } from './hooks/useDictionaryData';
 import { useDictionarySearchPagination } from './hooks/useDictionarySearchPagination';
 import { DictionaryResourceCard } from './components/DictionaryResourceCard';
@@ -265,7 +266,7 @@ const DictionaryPage: React.FC = () => {
                             options={viewModeOptions}
                             value={view.mode}
                             onChange={handleSwitchViewMode}
-                            ariaLabel="View mode"
+                            ariaLabel={intl.formatMessage({ id: 'dictionary.viewMode', defaultMessage: 'View mode' })}
                             roleMode="tablist"
                             variant="light"
                             size="md"
@@ -275,23 +276,23 @@ const DictionaryPage: React.FC = () => {
                             type="button"
                             onClick={() => setIsImportModalOpen(true)}
                             className={styles.exportButton}
-                            title="Import words from CSV or TXT"
-                            aria-label="Import words from CSV or TXT"
+                            title={intl.formatMessage({ id: 'dictionary.importHint', defaultMessage: 'Import words from CSV or TXT' })}
+                            aria-label={intl.formatMessage({ id: 'dictionary.importHint', defaultMessage: 'Import words from CSV or TXT' })}
                         >
                             <Upload size={14} />
-                            <span>Import</span>
+                            <span>{intl.formatMessage({ id: 'dictionary.import', defaultMessage: 'Import' })}</span>
                         </button>
 
                         <LoadingToSuccessButton
                             state={exportButtonState}
                             onClick={handleExport}
                             idleIcon={<Download size={14} />}
-                            idleLabel="Export Anki"
-                            loadingLabel="Exporting..."
-                            successLabel="Exported"
+                            idleLabel={intl.formatMessage({ id: 'dictionary.exportAnki', defaultMessage: 'Export Anki' })}
+                            loadingLabel={intl.formatMessage({ id: 'dictionary.exporting', defaultMessage: 'Exporting...' })}
+                            successLabel={intl.formatMessage({ id: 'dictionary.exported', defaultMessage: 'Exported' })}
                             className={styles.exportButton}
-                            title="Export entire dictionary to Anki (.apkg)"
-                            ariaLabel="Export entire dictionary to Anki (.apkg)"
+                            title={intl.formatMessage({ id: 'dictionary.exportHint', defaultMessage: 'Export entire dictionary to Anki (.apkg)' })}
+                            ariaLabel={intl.formatMessage({ id: 'dictionary.exportHint', defaultMessage: 'Export entire dictionary to Anki (.apkg)' })}
                         />
                     </div>
                 </motion.div>
@@ -300,36 +301,36 @@ const DictionaryPage: React.FC = () => {
                 <motion.div className={styles.statsGrid} variants={itemVariants}>
                     <div className={styles.statCard}>
                         <div className={styles.statHeader}>
-                            <span className={styles.statLabel}>Total Vocabulary Words</span>
+                            <span className={styles.statLabel}>{intl.formatMessage({ id: 'dictionary.statTotal', defaultMessage: 'Total Vocabulary Words' })}</span>
                             <BookOpen size={16} className={styles.statIcon} />
                         </div>
                         <div className={styles.statBottomRow}>
                             <AnimatedStatValue value={totalWordsCount} className={styles.statValue} />
-                            <span className={styles.statSubtext}>words saved</span>
+                            <span className={styles.statSubtext}>{intl.formatMessage({ id: 'dictionary.statTotalUnit', defaultMessage: '{count, plural, one {word saved} other {words saved}}' }, { count: totalWordsCount })}</span>
                         </div>
                     </div>
 
                     <div className={styles.statCard}>
                         <div className={styles.statHeader}>
-                            <span className={styles.statLabel}>Mastered in Memory</span>
+                            <span className={styles.statLabel}>{intl.formatMessage({ id: 'dictionary.statMastered', defaultMessage: 'Mastered in Memory' })}</span>
                             <Lightbulb size={16} className={styles.statIcon} />
                         </div>
                         <div className={styles.statBottomRow}>
                             <AnimatedStatValue value={masteredCount} className={styles.statValue} />
                             <span className={styles.statSubtext}>
-                                {totalWordsCount > 0 ? `${Math.round((masteredCount / totalWordsCount) * 100)}% retention` : '0% retention'}
+                                {intl.formatMessage({ id: 'dictionary.statRetention', defaultMessage: '{percent}% retention' }, { percent: totalWordsCount > 0 ? Math.round((masteredCount / totalWordsCount) * 100) : 0 })}
                             </span>
                         </div>
                     </div>
 
                     <div className={styles.statCard}>
                         <div className={styles.statHeader}>
-                            <span className={styles.statLabel}>Active Collections</span>
+                            <span className={styles.statLabel}>{intl.formatMessage({ id: 'dictionary.statCollections', defaultMessage: 'Active Collections' })}</span>
                             <Layers size={16} className={styles.statIcon} />
                         </div>
                         <div className={styles.statBottomRow}>
                             <AnimatedStatValue value={activeGroupsCount} className={styles.statValue} />
-                            <span className={styles.statSubtext}>media sources</span>
+                            <span className={styles.statSubtext}>{intl.formatMessage({ id: 'dictionary.statCollectionsUnit', defaultMessage: '{count, plural, one {media source} other {media sources}}' }, { count: activeGroupsCount })}</span>
                         </div>
                     </div>
                 </motion.div>
@@ -338,11 +339,11 @@ const DictionaryPage: React.FC = () => {
                     <motion.div variants={itemVariants} style={{ marginBottom: 16 }}>
                         <StorageMeter
                             total={meterBreakdown.total}
-                            ariaLabel="Dictionary retention breakdown"
+                            ariaLabel={intl.formatMessage({ id: 'dictionary.breakdown', defaultMessage: 'Dictionary retention breakdown' })}
                             segments={[
-                                { id: 'mastered', label: 'Mastered', value: meterBreakdown.mastered, tone: 'mastered' },
-                                { id: 'learning', label: 'Learning', value: meterBreakdown.learning, tone: 'learning' },
-                                { id: 'new', label: 'New', value: meterBreakdown.newCount, tone: 'new' },
+                                { id: 'mastered', label: intl.formatMessage({ id: 'dictionary.levelMastered', defaultMessage: 'Mastered' }), value: meterBreakdown.mastered, tone: 'mastered' },
+                                { id: 'learning', label: intl.formatMessage({ id: 'dictionary.levelLearning', defaultMessage: 'Learning' }), value: meterBreakdown.learning, tone: 'learning' },
+                                { id: 'new', label: intl.formatMessage({ id: 'dictionary.meterNew', defaultMessage: 'New' }), value: meterBreakdown.newCount, tone: 'new' },
                             ]}
                         />
                     </motion.div>
@@ -355,7 +356,7 @@ const DictionaryPage: React.FC = () => {
                             options={categoryFilterOptions}
                             value={selectedCategory ?? 'all'}
                             onChange={(val) => setSelectedCategory(val === 'all' ? null : val)}
-                            ariaLabel="Source category filter"
+                            ariaLabel={intl.formatMessage({ id: 'dictionary.sourceFilter', defaultMessage: 'Source category filter' })}
                             roleMode="tablist"
                             variant="light"
                             size="sm"
@@ -371,20 +372,20 @@ const DictionaryPage: React.FC = () => {
                                     view.mode === 'groups'
                                         ? intl.formatMessage({ id: 'searchGroupsPlaceholder', defaultMessage: 'Search collections...' })
                                         : view.mode === 'categories'
-                                        ? 'Search themes or words...'
+                                        ? intl.formatMessage({ id: 'dictionary.searchThemes', defaultMessage: 'Search themes or words...' })
                                         : intl.formatMessage({ id: 'searchWordsPlaceholder', defaultMessage: 'Search words or context...' })
                                 }
                                 value={search.query}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className={styles.dictionarySearch}
-                                aria-label="Search dictionary"
+                                aria-label={intl.formatMessage({ id: 'dictionary.searchLabel', defaultMessage: 'Search dictionary' })}
                             />
                             {search.query && (
                                 <button
                                     type="button"
                                     onClick={clearSearch}
                                     className={styles.searchClearBtn}
-                                    aria-label="Clear search"
+                                    aria-label={intl.formatMessage({ id: 'dictionary.clearSearch', defaultMessage: 'Clear Search' })}
                                 >
                                     <X size={14} />
                                 </button>
@@ -392,14 +393,14 @@ const DictionaryPage: React.FC = () => {
                         </div>
 
                         {view.mode === 'groups' && (
-                            <div className={styles.layoutToggle} role="radiogroup" aria-label="Layout mode">
+                            <div className={styles.layoutToggle} role="radiogroup" aria-label={intl.formatMessage({ id: 'dictionary.layoutMode', defaultMessage: 'Layout mode' })}>
                                 <button
                                     onClick={() => setLayout('grid')}
                                     className={`${styles.layoutButton} ${view.layout === 'grid' ? styles.layoutButtonActive : ''}`}
                                     role="radio"
                                     aria-checked={view.layout === 'grid'}
-                                    title="Grid layout"
-                                    aria-label="Grid layout"
+                                    title={intl.formatMessage({ id: 'dictionary.layoutGrid', defaultMessage: 'Grid layout' })}
+                                    aria-label={intl.formatMessage({ id: 'dictionary.layoutGrid', defaultMessage: 'Grid layout' })}
                                 >
                                     <Grid3X3 size={15} />
                                 </button>
@@ -408,8 +409,8 @@ const DictionaryPage: React.FC = () => {
                                     className={`${styles.layoutButton} ${view.layout === 'list' ? styles.layoutButtonActive : ''}`}
                                     role="radio"
                                     aria-checked={view.layout === 'list'}
-                                    title="List layout"
-                                    aria-label="List layout"
+                                    title={intl.formatMessage({ id: 'dictionary.layoutList', defaultMessage: 'List layout' })}
+                                    aria-label={intl.formatMessage({ id: 'dictionary.layoutList', defaultMessage: 'List layout' })}
                                 >
                                     <List size={15} />
                                 </button>
@@ -460,13 +461,13 @@ const DictionaryPage: React.FC = () => {
                                 </div>
                                 <h3 className={styles.emptyStateTitle}>
                                     {search.debouncedQuery
-                                        ? `No collections found for "${search.debouncedQuery}"`
+                                        ? intl.formatMessage({ id: 'dictionary.noCollectionsFor', defaultMessage: 'No collections found for "{query}"' }, { query: search.debouncedQuery })
                                         : intl.formatMessage({ id: 'noGroupsFound', defaultMessage: 'No collections yet' })}
                                 </h3>
                                 <p className={styles.emptyStateText}>
                                     {search.debouncedQuery
-                                        ? 'Try searching with a different term.'
-                                        : 'Save new words while watching videos, reading subtitles, or exploring songs.'}
+                                        ? intl.formatMessage({ id: 'dictionary.tryOtherTerm', defaultMessage: 'Try searching with a different term.' })
+                                        : intl.formatMessage({ id: 'dictionary.emptyHint', defaultMessage: 'Save new words while watching videos, reading subtitles, or exploring songs.' })}
                                 </p>
                                 <div className={styles.emptyStateActions}>
                                     {search.debouncedQuery ? (
@@ -475,12 +476,12 @@ const DictionaryPage: React.FC = () => {
                                             className={styles.emptyStateActionSecondary}
                                         >
                                             <Search size={14} />
-                                            <span>Clear Search</span>
+                                            <span>{intl.formatMessage({ id: 'dictionary.clearSearch', defaultMessage: 'Clear Search' })}</span>
                                         </button>
                                     ) : (
                                         <Link to="/videos" className={styles.emptyStateAction}>
                                             <Play size={14} />
-                                            <span>Explore Videos</span>
+                                            <span>{intl.formatMessage({ id: 'dictionary.exploreVideos', defaultMessage: 'Explore Videos' })}</span>
                                         </Link>
                                     )}
                                 </div>
@@ -497,12 +498,12 @@ const DictionaryPage: React.FC = () => {
                                     className={styles.backToCategoriesBtn}
                                 >
                                     <ArrowLeft size={14} />
-                                    <span>Back to Themes</span>
+                                    <span>{intl.formatMessage({ id: 'dictionary.backToThemes', defaultMessage: 'Back to Themes' })}</span>
                                 </button>
                                 <div className={styles.categoryHeading}>
-                                    <span>{selectedCategoryName}</span>
+                                    <span>{translateKnown(intl, selectedCategoryName)}</span>
                                     <span className={styles.categoryCountBadge}>
-                                        {filteredCategoryWords.length} {filteredCategoryWords.length === 1 ? 'word' : 'words'}
+                                        {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: filteredCategoryWords.length })}
                                     </span>
                                 </div>
                                 {isLoadingCategoryWords ? (
@@ -512,8 +513,8 @@ const DictionaryPage: React.FC = () => {
                                         ))}
                                     </div>
                                 ) : categoryFailed ? (
-                                    <p role="alert">Could not load theme. <button type="button"
-                                        onClick={() => handleSelectCategory(selectedCategoryName)}>Retry</button></p>
+                                    <p role="alert">{intl.formatMessage({ id: 'dictionary.themeFailed', defaultMessage: 'Could not load theme.' })} <button type="button"
+                                        onClick={() => handleSelectCategory(selectedCategoryName)}>{intl.formatMessage({ id: 'dictionary.retry', defaultMessage: 'Retry' })}</button></p>
                                 ) : filteredCategoryWords.length > 0 ? (
                                     <>{filteredCategoryWords.slice(0, themeLimit).map((word, i) => (
                                         <DictionaryWordCard
@@ -527,7 +528,7 @@ const DictionaryPage: React.FC = () => {
                                     ))}
                                     {themeLimit < filteredCategoryWords.length && <button type="button"
                                         className={styles.backToCategoriesBtn} onClick={() => setThemeLimit(n => n + 100)}>
-                                        Show more ({themeLimit} of {filteredCategoryWords.length})
+                                        {intl.formatMessage({ id: 'dictionary.showMore', defaultMessage: 'Show more ({shown} of {total})' }, { shown: themeLimit, total: filteredCategoryWords.length })}
                                     </button>}</>
                                 ) : (
                                     <div className={styles.emptyState}>
@@ -536,11 +537,11 @@ const DictionaryPage: React.FC = () => {
                                         </div>
                                         <h3 className={styles.emptyStateTitle}>
                                             {search.debouncedQuery
-                                                ? `No words found for "${search.debouncedQuery}" in ${selectedCategoryName}`
-                                                : 'No words in this theme'}
+                                                ? intl.formatMessage({ id: 'dictionary.noThemeWordsFor', defaultMessage: 'No words found for "{query}" in {theme}' }, { query: search.debouncedQuery, theme: translateKnown(intl, selectedCategoryName) })
+                                                : intl.formatMessage({ id: 'dictionary.noThemeWords', defaultMessage: 'No words in this theme' })}
                                         </h3>
                                         <p className={styles.emptyStateText}>
-                                            Words categorized under this theme will appear here.
+                                            {intl.formatMessage({ id: 'dictionary.noThemeWordsHint', defaultMessage: 'Words categorized under this theme will appear here.' })}
                                         </p>
                                     </div>
                                 )}
@@ -555,9 +556,9 @@ const DictionaryPage: React.FC = () => {
                                     return (
                                         <div className={styles.categorizeBanner}>
                                             <div className={styles.categorizeBannerText}>
-                                                <h3 className={styles.categorizeBannerTitle}>AI Semantic Categorization</h3>
+                                                <h3 className={styles.categorizeBannerTitle}>{intl.formatMessage({ id: 'dictionary.categorizeTitle', defaultMessage: 'AI Semantic Categorization' })}</h3>
                                                 <p className={styles.categorizeBannerSubtitle}>
-                                                    Automatically clusters your phrasal verbs, idioms, and vocabulary into 12 semantic themes.
+                                                    {intl.formatMessage({ id: 'dictionary.categorizeSubtitle', defaultMessage: 'Automatically clusters your phrasal verbs, idioms, and vocabulary into 12 semantic themes.' })}
                                                 </p>
                                                 {categorizeProgress && (
                                                     <div>
@@ -572,9 +573,9 @@ const DictionaryPage: React.FC = () => {
                                                         <span className={styles.categorizeStatusText}>
                                                             {isCategorizeUpToDate
                                                                 ? categorizeProgress.total > 0
-                                                                    ? `All ${categorizeProgress.total} words categorized — up to date.`
-                                                                    : 'Your vocabulary is already up to date.'
-                                                                : `Processed ${categorizeProgress.processed} / ${categorizeProgress.total} words (${categorizeProgress.remaining} remaining)`}
+                                                                    ? intl.formatMessage({ id: 'dictionary.categorizeAllDone', defaultMessage: '{total, plural, one {All # word categorized — up to date.} other {All # words categorized — up to date.}}' }, { total: categorizeProgress.total })
+                                                                    : intl.formatMessage({ id: 'dictionary.categorizeNothing', defaultMessage: 'Your vocabulary is already up to date.' })
+                                                                : intl.formatMessage({ id: 'dictionary.categorizeProgress', defaultMessage: 'Processed {processed} / {total} words ({remaining} remaining)' }, { ...categorizeProgress })}
                                                         </span>
                                                     </div>
                                                 )}
@@ -587,7 +588,7 @@ const DictionaryPage: React.FC = () => {
                                             {isCategorizeUpToDate ? (
                                                 <div className={styles.categorizeDoneBadge} role="status">
                                                     <CheckCircle2 size={15} />
-                                                    <span>Up to date</span>
+                                                    <span>{intl.formatMessage({ id: 'dictionary.upToDate', defaultMessage: 'Up to date' })}</span>
                                                 </div>
                                             ) : (
                                                 <button
@@ -596,7 +597,7 @@ const DictionaryPage: React.FC = () => {
                                                     className={styles.categorizeBtn}
                                                 >
                                                     <RefreshCw size={14} className={isCategorizing ? 'animate-spin' : ''} />
-                                                    <span>{isCategorizing ? 'Categorizing…' : 'Categorize Vocabulary'}</span>
+                                                    <span>{isCategorizing ? intl.formatMessage({ id: 'dictionary.categorizing', defaultMessage: 'Categorizing…' }) : intl.formatMessage({ id: 'dictionary.categorize', defaultMessage: 'Categorize Vocabulary' })}</span>
                                                 </button>
                                             )}
                                         </div>
@@ -626,11 +627,11 @@ const DictionaryPage: React.FC = () => {
                                                             <Tag size={18} />
                                                         </div>
                                                         <h3 className={styles.groupTitle}>
-                                                            {cat.categoryName}
+                                                            {translateKnown(intl, cat.categoryName)}
                                                         </h3>
                                                     </div>
                                                     <span className={styles.groupWordCountPill}>
-                                                        {cat.numberOfWords} {cat.numberOfWords === 1 ? 'word' : 'words'}
+                                                        {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: cat.numberOfWords })}
                                                     </span>
                                                 </div>
                                             </div>
@@ -643,13 +644,13 @@ const DictionaryPage: React.FC = () => {
                                         </div>
                                         <h3 className={styles.emptyStateTitle}>
                                             {search.debouncedQuery
-                                                ? `No themes found for "${search.debouncedQuery}"`
-                                                : 'No Themes Categorized Yet'}
+                                                ? intl.formatMessage({ id: 'dictionary.noThemesFor', defaultMessage: 'No themes found for "{query}"' }, { query: search.debouncedQuery })
+                                                : intl.formatMessage({ id: 'dictionary.noThemes', defaultMessage: 'No Themes Categorized Yet' })}
                                         </h3>
                                         <p className={styles.emptyStateText}>
                                             {search.debouncedQuery
-                                                ? 'Try adjusting your search terms.'
-                                                : 'Run AI Semantic Categorization above to automatically cluster your words and phrases into 12 themes.'}
+                                                ? intl.formatMessage({ id: 'dictionary.adjustSearch', defaultMessage: 'Try adjusting your search terms.' })
+                                                : intl.formatMessage({ id: 'dictionary.noThemesHint', defaultMessage: 'Run AI Semantic Categorization above to automatically cluster your words and phrases into 12 themes.' })}
                                         </p>
                                     </div>
                                 )}
@@ -682,13 +683,13 @@ const DictionaryPage: React.FC = () => {
                                 </div>
                                 <h3 className={styles.emptyStateTitle}>
                                     {search.debouncedQuery
-                                        ? `No words found for "${search.debouncedQuery}"`
+                                        ? intl.formatMessage({ id: 'dictionary.noWordsFor', defaultMessage: 'No words found for "{query}"' }, { query: search.debouncedQuery })
                                         : intl.formatMessage({ id: 'noWordsFound', defaultMessage: 'No words saved yet' })}
                                 </h3>
                                 <p className={styles.emptyStateText}>
                                     {search.debouncedQuery
-                                        ? 'Try adjusting your search terms or category filters.'
-                                        : 'Start adding words to your vocabulary vault during your review sessions.'}
+                                        ? intl.formatMessage({ id: 'dictionary.adjustSearchOrFilter', defaultMessage: 'Try adjusting your search terms or category filters.' })
+                                        : intl.formatMessage({ id: 'dictionary.noWordsHint', defaultMessage: 'Start adding words to your vocabulary vault during your review sessions.' })}
                                 </p>
                                 <div className={styles.emptyStateActions}>
                                     {search.debouncedQuery && (
@@ -697,7 +698,7 @@ const DictionaryPage: React.FC = () => {
                                             className={styles.emptyStateActionSecondary}
                                         >
                                             <Search size={14} />
-                                            <span>Clear Search</span>
+                                            <span>{intl.formatMessage({ id: 'dictionary.clearSearch', defaultMessage: 'Clear Search' })}</span>
                                         </button>
                                     )}
                                 </div>

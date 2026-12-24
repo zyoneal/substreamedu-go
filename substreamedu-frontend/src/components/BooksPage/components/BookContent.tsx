@@ -19,6 +19,8 @@ import { PageFlip, PageFlipHandle } from '../../ui/PageFlip';
 import { Book } from '../types/book.types';
 import { BookChapterPageItem, paginateBook } from '../utils/paginateBook';
 import { readWordSelection } from '../../../utils/wordSelection';
+import { translateKnown } from '../../../locales/knownMessages';
+import { bookLevelName } from '../utils/bookLevelName';
 import styles from '../css/BookReader.module.css';
 
 export interface BookContentHandle {
@@ -39,14 +41,6 @@ interface BookContentProps {
     onFinishBook?: () => void;
     onWordSaved?: (word: string) => void;
 }
-
-const LEVEL_LABELS: Record<string, string> = {
-    A1: 'Elementary',
-    A2: 'Pre-Intermediate',
-    B1: 'Intermediate',
-    B2: 'Upper-Intermediate',
-    C1: 'Advanced',
-};
 
 export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>(
     (
@@ -283,7 +277,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     if (request !== translationRequest.current) return;
                     setTranslationData({
                         ...INITIAL_TRANSLATION_DATA,
-                        translation: 'Could not fetch translation',
+                        translation: intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }),
                         definition: '',
                         transcription: '',
                     });
@@ -291,7 +285,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     if (request === translationRequest.current) setIsLoadingTranslation(false);
                 }
             },
-            [book.title, fluentLanguage, learningLanguage]
+            [book.title, fluentLanguage, intl, learningLanguage]
         );
 
         // Text drag/selection lookup
@@ -467,11 +461,15 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         <header className={styles.pageRunningHeader} aria-hidden="true">
                             <span className={styles.pageRunningTitle}>
                                 {isLeftPage
-                                    ? book.author
-                                    : `Section ${item.chapterIndex + 1} · ${item.chapterPageNumber}/${item.chapterPageCount}`}
+                                    ? translateKnown(intl, book.author)
+                                    : intl.formatMessage({ id: 'books.sectionPosition', defaultMessage: 'Section {section} · {page}/{pages}' }, {
+                                        section: item.chapterIndex + 1,
+                                        page: item.chapterPageNumber,
+                                        pages: item.chapterPageCount,
+                                    })}
                             </span>
                             <span className={styles.pageRunningMeta}>
-                                {book.isCustom ? 'CUSTOM' : book.level}
+                                {book.isCustom ? intl.formatMessage({ id: 'books.custom', defaultMessage: 'Custom' }).toUpperCase() : book.level}
                             </span>
                         </header>
 
@@ -575,19 +573,20 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 handleWordClick,
                 handleWordMouseEnter,
                 handleWordMouseLeave,
+                intl,
             ]
         );
 
         const pageNodes = useMemo(() => {
             return paginated.pages.map((item) => {
                 if (item.kind === 'cover') {
-                    const levelLabel = LEVEL_LABELS[book.level] || book.level;
+                    const levelLabel = bookLevelName(intl, book.level);
                     return (
                         <div key="cover" className={styles.bookCoverSheet}>
                             <div className={styles.coverTopRow}>
                                 <span className={styles.coverEditionPill}>
                                     {book.isCustom
-                                        ? 'PERSONAL EDITION'
+                                        ? intl.formatMessage({ id: 'books.personalEdition', defaultMessage: 'Personal edition' }).toUpperCase()
                                         : `${book.level} · ${levelLabel.toUpperCase()}`}
                                 </span>
                                 <span className={styles.coverBrandTag}>SubStreamEdu</span>
@@ -596,7 +595,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                             <div className={styles.coverCenterBlock}>
                                 <span className={styles.coverAccentRule} aria-hidden="true" />
                                 <p className={styles.coverBookTitle}>{book.title}</p>
-                                <p className={styles.coverBookAuthor}>{book.author}</p>
+                                <p className={styles.coverBookAuthor}>{translateKnown(intl, book.author)}</p>
                                 <p className={styles.coverBookDescription}>{book.description}</p>
                             </div>
 
@@ -604,19 +603,19 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                                 <div className={styles.coverTelemetryRow}>
                                     <span className={styles.coverTelemetryItem}>
                                         <FileText size={12} aria-hidden="true" />
-                                        {book.chapters.length} chapters
+                                        {intl.formatMessage({ id: 'books.chapterCount', defaultMessage: '{count, plural, one {# chapter} other {# chapters}}' }, { count: book.chapters.length })}
                                     </span>
                                     <span className={styles.coverTelemetryItem}>
                                         <Clock size={12} aria-hidden="true" />
-                                        {book.estimatedMinutes} min
+                                        {intl.formatMessage({ id: 'books.minutes', defaultMessage: '{count} min' }, { count: book.estimatedMinutes })}
                                     </span>
                                     <span className={styles.coverTelemetryItem}>
                                         <BookOpen size={12} aria-hidden="true" />
-                                        {book.totalWords.toLocaleString()} words
+                                        {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: book.totalWords })}
                                     </span>
                                 </div>
                                 <span className={styles.coverTurnPrompt}>
-                                    Click or drag corner to open
+                                    {intl.formatMessage({ id: 'books.openPrompt', defaultMessage: 'Click or drag corner to open' })}
                                 </span>
                             </div>
                         </div>
@@ -627,13 +626,13 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     return (
                         <div key="back-cover" className={styles.bookBackCoverSheet}>
                             <span className={styles.coverAccentRule} aria-hidden="true" />
-                            <p className={styles.backCoverEyebrow}>END OF EDITION</p>
+                            <p className={styles.backCoverEyebrow}>{intl.formatMessage({ id: 'books.endOfEdition', defaultMessage: 'End of edition' }).toUpperCase()}</p>
                             <p className={styles.backCoverTitle}>{book.title}</p>
-                            <p className={styles.backCoverAuthor}>{book.author}</p>
+                            <p className={styles.backCoverAuthor}>{translateKnown(intl, book.author)}</p>
                             <p className={styles.backCoverSummary}>
-                                {book.chapters.length} chapters ·{' '}
-                                {book.totalWords.toLocaleString()} words · Click any word inside
-                                to save vocabulary to your FSRS deck.
+                                {intl.formatMessage({ id: 'books.chapterCount', defaultMessage: '{count, plural, one {# chapter} other {# chapters}}' }, { count: book.chapters.length })} ·{' '}
+                                {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: book.totalWords })} ·{' '}
+                                {intl.formatMessage({ id: 'books.backCoverHint', defaultMessage: 'Click any word inside to save vocabulary to your FSRS deck.' })}
                             </p>
                             <div className={styles.backCoverActions}>
                                 {onFinishBook && (
@@ -643,7 +642,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                                         onClick={onFinishBook}
                                     >
                                         <Check size={14} aria-hidden="true" />
-                                        <span>Complete &amp; Return to Library</span>
+                                        <span>{intl.formatMessage({ id: 'books.completeAndReturn', defaultMessage: 'Complete & Return to Library' })}</span>
                                     </button>
                                 )}
                                 <button
@@ -654,7 +653,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                                     }
                                 >
                                     <RotateCcw size={13} aria-hidden="true" />
-                                    <span>Back to Cover</span>
+                                    <span>{intl.formatMessage({ id: 'books.backToCover', defaultMessage: 'Back to Cover' })}</span>
                                 </button>
                             </div>
                         </div>
@@ -663,7 +662,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
 
                 return renderChapterPage(item);
             });
-        }, [book, onFinishBook, paginated.pages, renderChapterPage]);
+        }, [book, intl, onFinishBook, paginated.pages, renderChapterPage]);
 
         return (
             <main className={styles.flipStageWrapper}>
@@ -689,11 +688,13 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         pages={pageNodes}
                         initialPage={initialPage}
                         onPageRangeChange={handlePageRangeChange}
-                        ariaLabel={`${book.title} interactive book`}
+                        ariaLabel={intl.formatMessage({ id: 'books.interactiveBook', defaultMessage: '{title} interactive book' }, { title: book.title })}
+                        previousLabel={intl.formatMessage({ id: 'common.previousPage', defaultMessage: 'Previous page' })}
+                        nextLabel={intl.formatMessage({ id: 'common.nextPage', defaultMessage: 'Next page' })}
+                        formatPosition={(pages, total) => intl.formatMessage({ id: 'books.pagePosition', defaultMessage: '{pages} of {total}' }, { pages, total })}
                     />
                     <p className={styles.flipInteractionHint}>
-                        Drag any corner or use arrow keys to flip pages · Click any word to
-                        translate and save to FSRS
+                        {intl.formatMessage({ id: 'books.flipHint', defaultMessage: 'Drag any corner or use arrow keys to flip pages · Click any word to translate and save to FSRS' })}
                     </p>
                 </div>
 
@@ -714,7 +715,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                         onSaveToDict={handleSaveToDict}
                         onClose={() => setIsPopoverOpen(false)}
                         isSaving={saveWordMutation.isPending}
-                        showSubmitButton={Boolean(translationData?.translation && translationData.translation !== 'Could not fetch translation')}
+                        showSubmitButton={Boolean(translationData?.translation && translationData.translation !== intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }))}
                     />
                 )}
 

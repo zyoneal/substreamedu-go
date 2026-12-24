@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from '../DictionaryPage.module.css';
 
@@ -13,6 +14,7 @@ export const DictionaryPagination: React.FC<DictionaryPaginationProps> = ({
     totalPages,
     onPageChange,
 }) => {
+    const intl = useIntl();
     if (totalPages <= 1) return null;
 
     const getPageNumbers = () => {
@@ -42,12 +44,12 @@ export const DictionaryPagination: React.FC<DictionaryPaginationProps> = ({
     };
 
     return (
-        <nav className={styles.paginationNav} aria-label="Pagination">
+        <nav className={styles.paginationNav} aria-label={intl.formatMessage({ id: 'dictionary.pagination', defaultMessage: 'Pagination' })}>
             <button
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage === 1}
                 className={styles.paginationBtn}
-                aria-label="Previous page"
+                aria-label={intl.formatMessage({ id: 'common.previousPage', defaultMessage: 'Previous page' })}
             >
                 <ChevronLeft size={16} />
             </button>
@@ -72,7 +74,7 @@ export const DictionaryPagination: React.FC<DictionaryPaginationProps> = ({
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 className={styles.paginationBtn}
-                aria-label="Next page"
+                aria-label={intl.formatMessage({ id: 'common.nextPage', defaultMessage: 'Next page' })}
             >
                 <ChevronRight size={16} />
             </button>

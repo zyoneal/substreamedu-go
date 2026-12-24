@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useIntl } from 'react-intl';
 import { axiosService } from '../../../services/AxiosService';
 import { urls } from '../../../constants/urls';
+import { translateKnown } from '../../../locales/knownMessages';
 
 interface PromoError {
     response?: {
@@ -31,7 +32,7 @@ export const usePromo = () => {
             const response = await axiosService.post(urls.auth.promo, { code: promoCode });
             setStatus('success');
             const dataObj = response.data?.data || response.data;
-            setMessage(dataObj?.message || 'Premium activated.');
+            setMessage(translateKnown(intl, dataObj?.message || 'Premium activated.'));
             setPromoCode('');
 
             const token = dataObj?.token;
@@ -46,7 +47,7 @@ export const usePromo = () => {
             const errorMsg =
                 promoErr.response?.data?.message ||
                 intl.formatMessage({ id: 'paymentPage.promo.invalid', defaultMessage: 'Invalid code' });
-            setMessage(errorMsg);
+            setMessage(translateKnown(intl, errorMsg));
         }
     };
 

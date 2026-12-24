@@ -7,6 +7,8 @@ import { CURATED_BOOKS } from './data/curatedBooks';
 import { BookStorage } from './services/bookStorage';
 import { parsePlainText } from './services/txtParser';
 import { parseEpubFile } from './services/epubParser';
+import { translateKnown } from '../../locales/knownMessages';
+import { bookLevelName } from './utils/bookLevelName';
 import { BookContinueDesk } from './components/BookContinueDesk';
 import { BookFolioCard } from './components/BookFolioCard';
 import { Button, EmptyState, FileDropZone, Input, PageHeader } from '../ui';
@@ -16,19 +18,10 @@ type FilterTab = 'ALL' | CEFRLevel | 'MY_BOOKS';
 
 const FILTER_TABS: readonly FilterTab[] = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'MY_BOOKS'];
 
-const LEVEL_SUBTITLES: Record<CEFRLevel, string> = {
-    A1: 'Elementary',
-    A2: 'Pre-Int',
-    B1: 'Intermediate',
-    B2: 'Upper-Int',
-    C1: 'Advanced',
-};
-
-const getLevelSubtitle = (level: CEFRLevel): string => LEVEL_SUBTITLES[level] || '';
-
 export const BooksCatalogPage: React.FC = () => {
     usePixzenTheme();
     const intl = useIntl();
+    const getLevelSubtitle = (level: CEFRLevel) => bookLevelName(intl, level);
 
     const [customBooks, setCustomBooks] = useState<Book[]>([]);
     const [progressMap, setProgressMap] = useState<Record<string, ReadingProgress>>({});
@@ -106,7 +99,7 @@ export const BooksCatalogPage: React.FC = () => {
             setActiveFilter('MY_BOOKS');
             setIsUploadExpanded(false);
         } catch (err: unknown) {
-            setErrorMessage(err instanceof Error ? err.message : 'Failed to parse book file.');
+            setErrorMessage(err instanceof Error ? translateKnown(intl, err.message) : intl.formatMessage({ id: 'books.uploadFailed', defaultMessage: 'Failed to parse book file.' }));
         } finally {
             setIsUploading(false);
             setIsDragging(false);
@@ -191,7 +184,7 @@ export const BooksCatalogPage: React.FC = () => {
                 />
 
                 <div className={styles.controlBar}>
-                    <div className={styles.levelFilters} role="group" aria-label="Filter by level">
+                    <div className={styles.levelFilters} role="group" aria-label={intl.formatMessage({ id: 'books.filterLabel', defaultMessage: 'Filter by level' })}>
                         {FILTER_TABS.map((tab) => (
                             <button
                                 key={tab}

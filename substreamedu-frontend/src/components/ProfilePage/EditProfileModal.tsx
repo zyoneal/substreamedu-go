@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Camera, Trash2, Upload } from 'lucide-react';
 import { UserDto } from '../../interfaces/response/UserDto';
 import { UpdateProfileDto } from '../../interfaces/request/UpdateUserDto';
@@ -9,6 +10,7 @@ import {
     processAvatarFile,
     validateDisplayNameInput,
 } from './avatarUtils';
+import { translateKnown } from '../../locales/knownMessages';
 import styles from './ProfilePage.module.css';
 
 export interface EditProfileModalProps {
@@ -24,6 +26,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
     onClose,
     onSave,
 }) => {
+    const intl = useIntl();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [displayName, setDisplayName] = useState<string>(user.displayName || '');
     const [avatarUrl, setAvatarUrl] = useState<string>(user.avatarUrl || '');
@@ -121,10 +124,10 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
             isOpen={isOpen}
             onClose={saving ? () => {} : onClose}
             size="sm"
-            ariaLabel="Edit profile"
+            ariaLabel={intl.formatMessage({ id: 'profile.edit', defaultMessage: 'Edit profile' })}
         >
             <Modal.Header onClose={saving ? undefined : onClose}>
-                Edit profile
+                {intl.formatMessage({ id: 'profile.edit', defaultMessage: 'Edit profile' })}
             </Modal.Header>
             <form onSubmit={handleSubmit} noValidate>
                 <Modal.Body className={styles.editModalBody}>
@@ -134,7 +137,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
                             className={styles.editAvatarPreview}
                             onClick={handleChoosePhoto}
                             disabled={saving || processingImage}
-                            aria-label="Upload profile photo"
+                            aria-label={intl.formatMessage({ id: 'profile.uploadPhotoLabel', defaultMessage: 'Upload profile photo' })}
                         >
                             {showImage ? (
                                 <img
@@ -163,7 +166,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
                                     disabled={saving || processingImage}
                                 >
                                     <Upload size={14} strokeWidth={1.75} aria-hidden="true" />
-                                    {processingImage ? 'Processing...' : 'Upload photo'}
+                                    {processingImage ? intl.formatMessage({ id: 'profile.processing', defaultMessage: 'Processing...' }) : intl.formatMessage({ id: 'profile.uploadPhoto', defaultMessage: 'Upload photo' })}
                                 </Button>
                                 {avatarUrl && (
                                     <Button
@@ -174,12 +177,12 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
                                         disabled={saving || processingImage}
                                     >
                                         <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
-                                        Remove
+                                        {intl.formatMessage({ id: 'profile.removePhoto', defaultMessage: 'Remove' })}
                                     </Button>
                                 )}
                             </div>
                             <p className={styles.editFieldHint}>
-                                PNG, JPEG, or WebP up to 5 MB. Cropped to a square.
+                                {intl.formatMessage({ id: 'profile.photoHint', defaultMessage: 'PNG, JPEG, or WebP up to 5 MB. Cropped to a square.' })}
                             </p>
                         </div>
 
@@ -189,14 +192,14 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
                             accept="image/png,image/jpeg,image/webp"
                             className={styles.visuallyHidden}
                             onChange={handleFileChange}
-                            aria-label="Profile photo file"
+                            aria-label={intl.formatMessage({ id: 'profile.photoFile', defaultMessage: 'Profile photo file' })}
                         />
                     </div>
 
                     <div className={styles.editField}>
                         <div className={styles.editFieldLabelRow}>
                             <label htmlFor="profile-display-name" className={styles.editFieldLabel}>
-                                Display name
+                                {intl.formatMessage({ id: 'profile.displayName', defaultMessage: 'Display name' })}
                             </label>
                             <span className={styles.editCharCount}>
                                 {Array.from(trimmedName).length}/{MAX_DISPLAY_NAME_LENGTH}
@@ -209,19 +212,19 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
                                 setDisplayName(e.target.value);
                                 if (error) setError(null);
                             }}
-                            placeholder="Your name"
+                            placeholder={intl.formatMessage({ id: 'profile.namePlaceholder', defaultMessage: 'Your name' })}
                             maxLength={MAX_DISPLAY_NAME_LENGTH}
                             disabled={saving}
                             autoComplete="name"
                         />
                         <p className={styles.editFieldHint}>
-                            Leave blank to display your email address.
+                            {intl.formatMessage({ id: 'profile.nameHint', defaultMessage: 'Leave blank to display your email address.' })}
                         </p>
                     </div>
 
                     {error && (
                         <p role="alert" className={styles.feedbackError}>
-                            {error}
+                            {translateKnown(intl, error)}
                         </p>
                     )}
                 </Modal.Body>
@@ -232,14 +235,14 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
                         onClick={onClose}
                         disabled={saving}
                     >
-                        Cancel
+                        {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                     </Button>
                     <Button
                         type="submit"
                         variant="primary"
                         disabled={!hasChanges || saving || processingImage}
                     >
-                        {saving ? 'Saving...' : 'Save changes'}
+                        {saving ? intl.formatMessage({ id: 'profile.saving', defaultMessage: 'Saving...' }) : intl.formatMessage({ id: 'profile.save', defaultMessage: 'Save changes' })}
                     </Button>
                 </Modal.Footer>
             </form>

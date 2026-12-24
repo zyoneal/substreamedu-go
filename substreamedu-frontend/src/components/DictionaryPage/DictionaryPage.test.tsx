@@ -154,7 +154,7 @@ describe('DictionaryPage Empty State (0 words)', () => {
     fireEvent.click(open);
     fireEvent.change(await screen.findByLabelText('Collection Name'), {target:{value:'My list'}});
     fireEvent.change(screen.getByLabelText(/Or paste words/), {target:{value:'oak,tree\noak,tree'}});
-    fireEvent.click(screen.getByText('Import 1 Words'));
+    fireEvent.click(screen.getByText('Import 1 Word'));
     expect(await screen.findByText(/Imported 1 word.*1 duplicate/)).toBeInTheDocument();
     expect(DictionaryService.importDictionaryWords).toHaveBeenCalledWith('Import: My list',expect.any(Array));
     fireEvent.click(screen.getByText('Close'));

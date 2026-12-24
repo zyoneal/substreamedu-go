@@ -2,6 +2,7 @@ import React from 'react';
 import fs from 'fs';
 import path from 'path';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DictionaryItemsPage from './DictionaryItemsPage';
 import { DictionaryService } from '../../services/DictionaryService';
@@ -73,11 +74,13 @@ describe('DictionaryItemsPage Pixzen Light Editorial Redesign', () => {
 
     const renderPage = () =>
         render(
-            <MemoryRouter initialEntries={['/dictionary/resources/Deadpool1.srt']}>
-                <Routes>
-                    <Route path="/dictionary/resources/:resourceName" element={<DictionaryItemsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <IntlProvider locale="en">
+                <MemoryRouter initialEntries={['/dictionary/resources/Deadpool1.srt']}>
+                    <Routes>
+                        <Route path="/dictionary/resources/:resourceName" element={<DictionaryItemsPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </IntlProvider>
         );
 
     it('activates the Pixzen light editorial theme on body and renders pixzenGrain', async () => {

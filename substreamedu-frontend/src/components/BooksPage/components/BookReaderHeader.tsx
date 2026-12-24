@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, List, Minus, Plus } from 'lucide-react';
 import { FocusModeToggle } from '../../ui/FocusModeToggle';
@@ -25,10 +26,12 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
     isFocusMode = false,
     onToggleFocusMode,
 }) => {
+    const intl = useIntl();
+
     return (
         <header className={styles.readerHeader}>
             <div className={styles.headerLeft}>
-                <Link to="/books" className={styles.backLink} aria-label="Back to catalog">
+                <Link to="/books" className={styles.backLink} aria-label={intl.formatMessage({ id: 'books.backToCatalog', defaultMessage: 'Back to catalog' })}>
                     <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                 </Link>
                 <div className={styles.headerTitleGroup}>
@@ -44,8 +47,8 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     className={styles.fontControlBtn}
                     onClick={() => onChangeFontSize(-2)}
                     disabled={fontSize <= 14}
-                    title="Decrease font size"
-                    aria-label="Decrease font size"
+                    title={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
+                    aria-label={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
                 >
                     <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -57,8 +60,8 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     className={styles.fontControlBtn}
                     onClick={() => onChangeFontSize(2)}
                     disabled={fontSize >= 26}
-                    title="Increase font size"
-                    aria-label="Increase font size"
+                    title={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
+                    aria-label={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
                 >
                     <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -68,6 +71,8 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     <FocusModeToggle
                         active={isFocusMode}
                         onToggle={onToggleFocusMode}
+                        activeLabel={intl.formatMessage({ id: 'books.focusOff', defaultMessage: 'Exit focus' })}
+                        inactiveLabel={intl.formatMessage({ id: 'books.focusOn', defaultMessage: 'Focus' })}
                     />
                 )}
 
@@ -76,11 +81,11 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     type="button"
                     className={styles.headerPillBtn}
                     onClick={onToggleDrawer}
-                    title="Table of Contents"
-                    aria-label="Table of Contents"
+                    title={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
+                    aria-label={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
                 >
                     <List size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span className="hidden sm:inline">Chapters</span>
+                    <span className="hidden sm:inline">{intl.formatMessage({ id: 'books.chapters', defaultMessage: 'Chapters' })}</span>
                 </button>
             </div>
 
