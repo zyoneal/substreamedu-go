@@ -67,6 +67,14 @@ describe('pairSessionUtils', () => {
             expect(detectTargetWordInSentence('They decided to burn the midnight oil.', 'burn the midnight oil')).toBe(true);
         });
 
+        it('accepts inflected words inside a phrase, in order and side by side', () => {
+            expect(detectTargetWordInSentence('She never gives up.', 'give up')).toBe(true);
+            expect(detectTargetWordInSentence('I am looking forward to it!', 'look forward to')).toBe(true);
+            expect(detectTargetWordInSentence('Up they give.', 'give up')).toBe(false);
+            expect(detectTargetWordInSentence('Give it to me when you wake up.', 'give up')).toBe(false);
+            expect(detectTargetWordInSentence('Give', 'give up')).toBe(false);
+        });
+
         it('returns false when the word is absent', () => {
             expect(detectTargetWordInSentence('I bought a wooden statue.', 'figurine')).toBe(false);
             expect(detectTargetWordInSentence('', 'figurine')).toBe(false);

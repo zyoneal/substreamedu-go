@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useSourceTitle } from '../../../hooks/useSourceTitle';
-import { translateKnown } from '../../../locales/knownMessages';
+import { translateSource } from '../../../locales/knownMessages';
 import {
     DictionaryResource,
     getSourceType,
@@ -28,7 +28,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
     const sourceType = getSourceType(resource.groupName || '');
     const SourceIcon = getSourceIcon(sourceType);
     const rawName = resource.groupName || '';
-    const displayTitle = translateKnown(intl, useSourceTitle(rawName)) || intl.formatMessage({ id: 'dictionary.untitledGroup', defaultMessage: 'Untitled Group' });
+    const displayTitle = translateSource(intl, useSourceTitle(rawName)) || intl.formatMessage({ id: 'dictionary.untitledGroup', defaultMessage: 'Untitled Group' });
 
     if (layout === 'list') {
         return (

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import {
     AlertCircle,
@@ -42,6 +43,7 @@ import { lessonEvidence, reviewLines } from './lessonReview.logic';
 import { QuestionEditor, validQuestion } from './QuestionEditor';
 import { StudentLessonView } from './StudentLessonPage';
 import { useTeacherCopy } from '../../locales/teacher';
+import { translateMediaSource } from '../../locales/knownMessages';
 import styles from './LessonLibraryPage.module.css';
 
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
@@ -55,6 +57,7 @@ const LESSON_TEMPLATES = [
 
 const LessonLibraryPage: React.FC = () => {
     usePixzenTheme();
+    const intl = useIntl();
     const t = useTeacherCopy();
     const [panel, setPanel] = useState<TeacherPanel | null>(null);
     const [preview, setPreview] = useState<LessonResponse | null>(null);
@@ -381,7 +384,7 @@ const LessonLibraryPage: React.FC = () => {
                                             {lesson.assigned && <Badge variant="default">{t.assigned}</Badge>}
                                             <Badge variant="cefr">{lesson.target_level || 'B1'}</Badge>
                                             {lesson.media_source && (
-                                                <Badge variant="default">{lesson.media_source}</Badge>
+                                                <Badge variant="default">{translateMediaSource(intl, lesson.media_source)}</Badge>
                                             )}
                                         </div>
                                         <CardTitle>{lesson.title}</CardTitle>

@@ -111,3 +111,18 @@ export const translateWordLabel = (intl: IntlShape, label: string): string => {
     const message = WORD_LABELS.find(known => known.defaultMessage === label.trim().toLowerCase());
     return message ? intl.formatMessage(message) : label;
 };
+
+/** Name of a word source. Words saved from a class or a lesson are stored under "Class: …" and "Group: …". */
+export const translateSource = (intl: IntlShape, name: string): string => {
+    const [, kind, title] = name.match(/^(Class|Group): (.+)$/) || [];
+    if (kind === 'Class') return intl.formatMessage({ id: 'known.source.class', defaultMessage: 'Class: {title}' }, { title });
+    if (kind === 'Group') return intl.formatMessage({ id: 'known.source.lesson', defaultMessage: 'Lesson: {title}' }, { title });
+    return translateKnown(intl, name);
+};
+
+/** What a lesson was made from; templates already store a readable name. */
+export const translateMediaSource = (intl: IntlShape, source: string): string => {
+    if (source === 'youtube') return 'YouTube';
+    if (source === 'upload') return intl.formatMessage({ id: 'known.source.upload', defaultMessage: 'Uploaded video' });
+    return source;
+};

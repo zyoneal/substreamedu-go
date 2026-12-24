@@ -9,7 +9,7 @@ import Play from 'lucide-react/dist/esm/icons/play';
 
 import { useTTS } from '../../hooks/useTTS';
 import { useSourceTitle } from '../../hooks/useSourceTitle';
-import { translateKnown } from '../../locales/knownMessages';
+import { translateKnown, translateSource } from '../../locales/knownMessages';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { DictionaryTermsList } from './DictionaryTermsList';
 import { ParallaxFlashcardTicket } from './ParallaxFlashcardTicket';
@@ -36,7 +36,7 @@ const DictionaryItemsPage: React.FC = () => {
     const { resourceName } = useParams<{ resourceName: string }>();
     const navigate = useNavigate();
     const { play: playTTS, playingItemId } = useTTS();
-    const pageTitle = translateKnown(intl, useSourceTitle(resourceName)).replace(/_/g, ' ');
+    const pageTitle = translateSource(intl, useSourceTitle(resourceName)).replace(/_/g, ' ');
 
     const {
         dictionaryItems, currentIndex, setCurrentIndex, error, flipped,

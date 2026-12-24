@@ -4,7 +4,7 @@ import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 import { DictionaryService, SRSItemKind, SRSSessionFilters } from '../../../services/DictionaryService';
 import { YouTubeService } from '../../../services/YouTubeService';
 import { SegmentedControl } from '../../ui/SegmentedControl';
-import { translateKnown } from '../../../locales/knownMessages';
+import { translateKnown, translateSource } from '../../../locales/knownMessages';
 import styles from '../Flashcards.module.css';
 
 interface ResourceOption {
@@ -136,7 +136,7 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
                     </option>
                     {resources.map((res) => (
                         <option key={res.name} value={res.name}>
-                            {res.numberOfWords !== undefined ? `${res.title || res.name} (${res.numberOfWords})` : res.title || res.name}
+                            {translateSource(intl, res.title || res.name)}{res.numberOfWords !== undefined && ` (${res.numberOfWords})`}
                         </option>
                     ))}
                 </select>
