@@ -905,7 +905,7 @@ const GroupDetailPage: React.FC = () => {
                                         <CardDescription>
                                             {isTeacher
                                                 ? intl.formatMessage({ id: 'group.studentsHint', defaultMessage: 'Live vocabulary and review progress from each student’s dictionary.' })
-                                                : intl.formatMessage({ id: 'group.membersHint', defaultMessage: 'Teacher and classmates connected to this group.' })}
+                                                : intl.formatMessage({ id: 'group.membersHint', defaultMessage: 'Students in this class.' })}
                                         </CardDescription>
                                     </div>
                                     {isTeacher && studentMembers.length > 0 && (

@@ -5,6 +5,7 @@ import BookOpen from 'lucide-react/dist/esm/icons/book-open';
 import Layers from 'lucide-react/dist/esm/icons/layers';
 import styles from '../css/VideoPlayerPopover.module.css';
 import { TranslationOption } from '../types';
+import { translateWordLabel } from '../../../locales/knownMessages';
 
 export type { TranslationOption };
 
@@ -72,7 +73,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
                                     <span className={styles.optionPillText}>{opt.text}</span>
                                     {opt.register && (
                                         <span className={`${styles.optionRegisterTag} ${styles[`register_${opt.register}`] || ''}`}>
-                                            {opt.register}
+                                            {translateWordLabel(intl, opt.register)}
                                         </span>
                                     )}
                                     {opt.source === 'also' && !isSelected && (

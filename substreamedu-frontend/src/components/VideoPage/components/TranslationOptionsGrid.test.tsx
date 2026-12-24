@@ -29,6 +29,12 @@ describe('TranslationOptionsGrid Component', () => {
         expect(screen.getByText('run a business')).toBeInTheDocument();
     });
 
+    it('translates the style mark of an option', () => {
+        render(<TranslationOptionsGrid translationOptions={mockOptions} onSelectOption={jest.fn()} onChunkClick={jest.fn()} />, 'uk');
+        expect(screen.getByText('офіц.')).toBeInTheDocument();
+        expect(screen.queryByText('formal')).toBeNull();
+    });
+
     it('renders translation options pills and handles clicking an option', () => {
         const onSelectOption = jest.fn();
         render(

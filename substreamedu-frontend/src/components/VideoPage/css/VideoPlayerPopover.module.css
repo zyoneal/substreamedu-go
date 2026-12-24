@@ -4176,7 +4176,7 @@ video[playsinline] {
 .syncCheckKeepButton {
     padding: 8px 16px;
     background-color: var(--color-success);
-    color: var(--color-ink);
+    color: var(--color-on-primary);
     border: none;
     border-radius: 8px;
     font-weight: 600;
@@ -4196,7 +4196,7 @@ video[playsinline] {
 .syncCheckDiscardButton {
     padding: 8px 16px;
     background-color: var(--color-danger);
-    color: var(--color-ink);
+    color: var(--color-on-primary);
     border: none;
     border-radius: 8px;
     font-weight: 600;

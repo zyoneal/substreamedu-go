@@ -38,6 +38,7 @@ export interface UseSubtitleSearchResult {
     setShowSubtitleSearchModal: React.Dispatch<React.SetStateAction<boolean>>;
     showFilmSelection: boolean;
     setShowFilmSelection: React.Dispatch<React.SetStateAction<boolean>>;
+    openTitleSearch: () => void;
     availableSubtitles: SubtitleWithScore[];
     availableFilms: SubDLSearchResult[];
     searchQueryForFilms: string;
@@ -315,12 +316,20 @@ export const useSubtitleSearch = ({
         }
     }, [onSubtitleUpload, sanitizeSubtitles, setFileName, setSelectedSubtitle, setSubtitlesForVideo, showNotification, intl]);
 
+    /** Opens the title search from the subtitle list. Those subtitles were found, so no "nothing found" state. */
+    const openTitleSearch = useCallback(() => {
+        if (availableFilms.length === 0) setSearchQueryForFilms('');
+        setShowSubtitleSearchModal(false);
+        setShowFilmSelection(true);
+    }, [availableFilms.length]);
+
     return {
         isSearchingSubtitles,
         showSubtitleSearchModal,
         setShowSubtitleSearchModal,
         showFilmSelection,
         setShowFilmSelection,
+        openTitleSearch,
         availableSubtitles,
         availableFilms,
         searchQueryForFilms,

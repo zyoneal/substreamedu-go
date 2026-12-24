@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import { axiosService } from './AxiosService';
 import { EnhancedSong } from './EnhancedSongSearchService';
+import { decodeHtmlEntities } from '../components/LearningPage/utils/storyHighlightUtils';
 import { debugLog, debugWarn, debugError } from '../utils/debug';
 
 const QUOTA_STORAGE_KEY = 'youtube_music_quota_exceeded';
@@ -74,7 +75,7 @@ export class YouTubeMusicService {
             debugLog(`Found ${response.data.length} YouTube videos`);
 
             return response.data.slice(0, limit).map(item => {
-                const { title, artist } = this.parseMusicTitle(item.title);
+                const { title, artist } = this.parseMusicTitle(decodeHtmlEntities(item.title));
 
                 return {
                     id: `youtube-${item.id}`,

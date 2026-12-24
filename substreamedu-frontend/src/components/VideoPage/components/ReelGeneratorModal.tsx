@@ -824,6 +824,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
 
     return (
         <div
+            data-surface="espresso"
             className={styles.modalOverlay}
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget) onClose();
