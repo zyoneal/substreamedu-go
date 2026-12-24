@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -71,16 +72,24 @@ func (rl *RateLimiter) allow(ip string) bool {
 	return true
 }
 
-// clientIP extracts the client IP from RemoteAddr.
-// SECURITY: We do NOT trust X-Forwarded-For because it can be spoofed by clients.
-// Caddy (our trusted reverse proxy) sets RemoteAddr to the actual client IP.
+// clientIP identifies the caller behind the reverse proxy.
+// X-Forwarded-For is read only when the direct peer is on a private network
+// (Caddy), and only its last entry, which that peer wrote itself. Earlier
+// entries can be forged by the client.
 func (rl *RateLimiter) clientIP(r *http.Request) string {
-	ip := r.RemoteAddr
-	if idx := strings.LastIndex(ip, ":"); idx != -1 {
-		ip = ip[:idx]
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
 	}
-	ip = strings.Trim(ip, "[]")
-	return ip
+	peer := net.ParseIP(host)
+	if peer == nil || (!peer.IsPrivate() && !peer.IsLoopback()) {
+		return host
+	}
+	forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	if ip := net.ParseIP(strings.TrimSpace(forwarded[len(forwarded)-1])); ip != nil {
+		return ip.String()
+	}
+	return host
 }
 
 func RateLimit(limiter *RateLimiter) func(http.Handler) http.Handler {

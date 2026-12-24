@@ -68,17 +68,6 @@ type SubtitleResponseDto struct {
 	Text		string	`json:"text"`
 }
 
-type MusicTrackDto struct {
-	ID		string	`json:"id"`
-	Title		string	`json:"title"`
-	Artist		string	`json:"artist"`
-	Album		string	`json:"album"`
-	DurationMs	int	`json:"durationMs"`
-	PreviewURL	string	`json:"previewUrl"`
-	ImageURL	string	`json:"imageUrl"`
-	ExternalURL	string	`json:"externalUrl"`
-}
-
 type GenerateTextRequest struct {
 	CefrLevel	string	`json:"cefrLevel"`
 	Language	string	`json:"language"`

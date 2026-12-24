@@ -117,6 +117,10 @@ func AuthMiddleware(jwtService *service.JWTService) gin.HandlerFunc {
 			c.AbortWithStatusJSON(401, gin.H{"success": false, "message": "Invalid token"})
 			return
 		}
+		c.Set("token", tokenString)
+		if claims.ExpiresAt != nil {
+			c.Set("tokenExpiresAt", claims.ExpiresAt.Time)
+		}
 		c.Set("userID", claims.ID)
 		c.Set("userRole", claims.Role)
 		c.Next()

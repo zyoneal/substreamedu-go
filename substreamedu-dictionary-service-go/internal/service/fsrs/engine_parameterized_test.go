@@ -164,7 +164,7 @@ func TestParameterized_FullGraduation_AllGrades(t *testing.T) {
 		ms	int
 		minStab	float32
 	}{
-		{"EASY (fast)", 1000, 0.3},
+		{"GOOD (fast)", 1000, 0.3},
 		{"GOOD (medium)", 5000, 0.3},
 		{"HARD (slow)", 9000, 0.3},
 	}

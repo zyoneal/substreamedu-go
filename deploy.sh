@@ -41,6 +41,7 @@ load_optional_env_var "BACKUP_S3_ENDPOINT_URL"
 load_optional_env_var "BACKUP_RCLONE_REMOTE"
 load_optional_env_var "BACKUP_REQUIRE_OFFSITE"
 load_optional_env_var "ENABLE_AUTO_ROLLBACK"
+load_optional_env_var "BACKUP_ALLOW_MISSING"
 
 # Concurrency Mutex Lock (Self-Healing Host Mutex)
 exec 200>/tmp/substreamedu_deploy.lock
@@ -224,18 +225,37 @@ IAM_DUMP="./backups/iam_${BACKUP_TS}.dump"
 DICT_DUMP="./backups/dict_${BACKUP_TS}.dump"
 MEDIA_DUMP="./backups/media_${BACKUP_TS}.dump"
 
-docker compose exec -T postgres pg_dump -U postgres -Fc sse_iam > "$IAM_DUMP" 2>/dev/null || rm -f "$IAM_DUMP"
-docker compose exec -T postgres pg_dump -U postgres -Fc substreamedu_dictionary > "$DICT_DUMP" 2>/dev/null || rm -f "$DICT_DUMP"
-docker compose exec -T postgres pg_dump -U postgres -Fc substreamedu_media > "$MEDIA_DUMP" 2>/dev/null || rm -f "$MEDIA_DUMP"
-
 CREATED_DUMPS=()
-for dump_file in "$IAM_DUMP" "$DICT_DUMP" "$MEDIA_DUMP"; do
-    if [ -s "$dump_file" ]; then
-        CREATED_DUMPS+=("$dump_file")
-    else
-        rm -f "$dump_file" 2>/dev/null || true
+dump_database() {
+    local db="$1" out="$2"
+    if docker compose exec -T postgres pg_dump -U postgres -Fc "$db" > "$out" && [ -s "$out" ]; then
+        CREATED_DUMPS+=("$out")
+        return 0
     fi
-done
+    rm -f "$out"
+    echo "❌ Backup of '$db' failed."
+    return 1
+}
+
+# Only a host with neither a Postgres container nor its data volume has nothing to back up.
+PG_CONTAINER=$(docker ps -aq --filter "name=^/substreamedu-postgres$")
+PG_VOLUME=$(docker volume ls -q --filter "name=wordstream_pg_v3")
+if [ -z "$PG_CONTAINER" ] && [ -z "$PG_VOLUME" ]; then
+    echo "ℹ️ No existing database found (first install); skipping backup."
+else
+    BACKUP_OK=true
+    dump_database sse_iam "$IAM_DUMP" || BACKUP_OK=false
+    dump_database substreamedu_dictionary "$DICT_DUMP" || BACKUP_OK=false
+    dump_database substreamedu_media "$MEDIA_DUMP" || BACKUP_OK=false
+    if [ "$BACKUP_OK" != "true" ]; then
+        if [ "$BACKUP_ALLOW_MISSING" = "true" ]; then
+            echo "⚠️ BACKUP_ALLOW_MISSING=true: continuing without a complete backup."
+        else
+            echo "❌ Aborting before live containers change. Set BACKUP_ALLOW_MISSING=true to override."
+            exit 1
+        fi
+    fi
+fi
 
 upload_offsite_backups() {
     if [ ${#CREATED_DUMPS[@]} -eq 0 ]; then

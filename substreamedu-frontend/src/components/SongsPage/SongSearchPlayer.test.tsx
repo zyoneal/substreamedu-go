@@ -28,12 +28,6 @@ jest.mock('../../hooks/useDictionary', () => ({
     }),
 }));
 
-jest.mock('../../services/SpotifyService', () => ({
-    SpotifyService: {
-        searchTrack: jest.fn(),
-    },
-}));
-
 jest.mock('../../services/SubtitleService', () => ({
     SubtitleService: {
         getTranslationProd: jest.fn(),
@@ -148,6 +142,8 @@ describe('SongSearchPlayer (Pixzen Monochrome Editorial)', () => {
             expect(container.querySelector('.highlightedText')).toBeInTheDocument();
         });
 
+        expect(screen.getByTitle('YouTube player for Hello')).toHaveAttribute('src', 'https://www.youtube.com/embed/YQHsXMglC9A');
+
         const highlightedWord = container.querySelector('.highlightedText') as HTMLElement;
         const wordMatchSpy = jest.spyOn(englishMorphology, 'findWordMatch');
         const addListenerSpy = jest.spyOn(document, 'addEventListener');
@@ -171,5 +167,16 @@ describe('SongSearchPlayer (Pixzen Monochrome Editorial)', () => {
 
         wordMatchSpy.mockRestore();
         addListenerSpy.mockRestore();
+    });
+
+    it('reports a failed search instead of an empty result', async () => {
+        (EnhancedSongSearchService.searchSongs as jest.Mock).mockRejectedValueOnce(new Error('QUOTA_EXCEEDED'));
+        renderSongsPage();
+
+        fireEvent.change(screen.getByPlaceholderText(/search for any song/i), { target: { value: 'Adele' } });
+        fireEvent.click(screen.getByRole('button', { name: /^search$/i }));
+
+        expect(await screen.findByText(/error searching for songs/i)).toBeInTheDocument();
+        expect(screen.queryByText(/no songs found/i)).not.toBeInTheDocument();
     });
 });

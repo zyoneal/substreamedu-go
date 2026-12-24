@@ -13,7 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh *handler.GroupHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, idempotencyStore ...middleware.IdempotencyStore) {
+func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh *handler.GroupHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, guestQuota gin.HandlerFunc, idempotencyStore ...middleware.IdempotencyStore) {
 
 	const voiceRoute = "/practice/voice-evaluate"
 	jsonOnly := middleware.ValidateContentType()
@@ -45,12 +45,16 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 		root.Use(middleware.RateLimit(rateLimiter))
 		root.Use(middleware.OptionalAuthMiddleware(jwtSecret, internalServiceKey))
 
-		root.POST("/subtitles/generate-text", dh.GenerateTextByLevel)
+		aiRate := middleware.NewRateLimiter(20, time.Minute)
+		aiLimit := middleware.CallerRateLimit(aiRate)
+		// Reading needs many short lookups, so translation has a wider budget.
+		translationLimit := middleware.CallerRateLimit(middleware.NewRateLimiter(60, time.Minute))
+		root.POST("/subtitles/generate-text", aiLimit, guestQuota, dh.GenerateTextByLevel)
 
 		api := root.Group("/dictionary")
 		{
 
-			api.POST("/translation/prod", dh.GetTranslationProd)
+			api.POST("/translation/prod", translationLimit, guestQuota, dh.GetTranslationProd)
 
 			api.GET("/resources", dh.GetAllGroups)
 			api.GET("/resources/items", dh.GetAllLexemes)
@@ -69,18 +73,19 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 
 			api.GET("/random", dh.GetRandomWord)
 			api.GET("/streak", dh.GetStreak)
-			api.POST("/generate-text", dh.GenerateTextByLevel)
-			api.POST("/generate-cohesive", dh.GenerateCohesiveText)
-			api.POST("/generate-questions", dh.GenerateQuestions)
-			api.POST("/session-summary", dh.GenerateSessionSummary)
-			api.POST("/practice/generate-exercises", dh.GeneratePracticeExercises)
-			api.POST("/practice/evaluate-sentence", dh.EvaluateSentence)
-			api.POST("/grammar/analyze", dh.AnalyzeGrammar)
+			api.POST("/generate-text", aiLimit, guestQuota, dh.GenerateTextByLevel)
+			api.POST("/generate-cohesive", aiLimit, guestQuota, dh.GenerateCohesiveText)
+			api.POST("/generate-questions", aiLimit, guestQuota, dh.GenerateQuestions)
+			api.POST("/session-summary", aiLimit, guestQuota, dh.GenerateSessionSummary)
+			api.POST("/practice/generate-exercises", aiLimit, guestQuota, dh.GeneratePracticeExercises)
+			api.POST("/practice/evaluate-sentence", aiLimit, guestQuota, dh.EvaluateSentence)
+			api.POST("/grammar/analyze", aiLimit, guestQuota, dh.AnalyzeGrammar)
 
 			// Teacher Lesson Builder routes
-			api.POST("/lessons/generate", dh.GenerateLessonPlan)
-			api.POST("/lessons/questions", dh.LessonQuestion)
-			api.POST("/lessons", dh.SaveLessonPlan)
+			api.POST("/lessons/generate", aiLimit, guestQuota, dh.GenerateLessonPlan)
+			api.POST("/lessons/questions", aiLimit, guestQuota, dh.LessonQuestion)
+			// Publishing verifies every question with AI.
+			api.POST("/lessons", aiLimit, guestQuota, dh.SaveLessonPlan)
 			api.GET("/lessons/share/:shareToken", dh.GetSharedLessonPlan)
 
 			// Mutations require strict JWT authentication & idempotency deduplication
@@ -95,7 +100,7 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 				mutations.POST("/translated", dh.AddWord)
 				mutations.POST("/import", dh.ImportWords)
 				mutations.PATCH("/items/:id", dh.UpdateWord)
-				mutations.POST("/categorize", dh.CategorizeWordsBatch)
+				mutations.POST("/categorize", aiLimit, dh.CategorizeWordsBatch)
 				mutations.DELETE("/resources/:name/items/:id", dh.DeleteWord)
 				mutations.DELETE("/resources/:name", dh.DeleteResource)
 				mutations.POST("/srs/today/refresh", dh.RefreshSRS)
@@ -103,7 +108,7 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 				mutations.POST("/item/:id/review-sync", dh.SyncReview)
 				mutations.GET("/item/:id/review-sync/:reviewId", dh.ReviewRepeat)
 				mutations.GET("/lessons/my", dh.GetMyLessons)
-				mutations.PATCH("/lessons/:id", dh.UpdateLessonPlan)
+				mutations.PATCH("/lessons/:id", aiLimit, dh.UpdateLessonPlan)
 				mutations.DELETE("/lessons/:id", dh.DeleteLessonPlan)
 
 				if gh != nil {

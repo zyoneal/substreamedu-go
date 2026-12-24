@@ -18,7 +18,6 @@ var extSubtitleIDRegex = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$`)
 
 type MediaHandler struct {
 	youtubeService		*service.YouTubeService
-	musicService		*service.MusicService
 	subtitleService		*service.SubtitleService
 	externalSubtitleService	*service.ExternalSubtitleService
 	aiMediaService		*service.AiMediaService
@@ -27,7 +26,6 @@ type MediaHandler struct {
 
 func NewMediaHandler(
 	yt *service.YouTubeService,
-	ms *service.MusicService,
 	ss *service.SubtitleService,
 	es *service.ExternalSubtitleService,
 	ai *service.AiMediaService,
@@ -35,7 +33,6 @@ func NewMediaHandler(
 ) *MediaHandler {
 	return &MediaHandler{
 		youtubeService:			yt,
-		musicService:			ms,
 		subtitleService:		ss,
 		externalSubtitleService:	es,
 		aiMediaService:			ai,
@@ -210,22 +207,9 @@ func (h *MediaHandler) GetYoutubeClip(c *gin.Context) {
 	c.Header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
 	c.Header("Access-Control-Allow-Headers", "Range, Origin, Content-Type, Accept")
 	c.Header("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges")
-	c.Header("Cache-Control", "public, max-age=86400")
+	c.Header("Cache-Control", "private, max-age=86400")
 	c.Header("Content-Type", "video/mp4")
 	http.ServeFile(c.Writer, c.Request, filePath)
-}
-
-func (h *MediaHandler) SearchMusic(c *gin.Context) {
-	query := c.Query("q")
-	tracks, err := h.musicService.SearchTracks(c.Request.Context(), query)
-	if err != nil {
-		h.respondError(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-	if tracks == nil {
-		tracks = []dto.MusicTrackDto{}
-	}
-	h.respondSuccess(c, tracks)
 }
 
 func (h *MediaHandler) GetSubtitles(c *gin.Context) {

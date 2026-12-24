@@ -63,7 +63,7 @@ func (s *YouTubeService) GetClip(ctx context.Context, videoID string, startSec, 
 	}
 
 	cachePath := filepath.Join(cacheDir, fmt.Sprintf("%s_%.1f_%.1f.mp4", videoID, startSec, endSec))
-	if info, err := os.Stat(cachePath); err == nil && info.Size() > 1024 {
+	if info, err := os.Stat(cachePath); err == nil && info.Size() > 1024 && time.Since(info.ModTime()) < clipMaxAge {
 		s.logger.Info("Clip cache hit", zap.String("videoId", videoID), zap.String("path", cachePath))
 		return cachePath, nil
 	}
@@ -76,8 +76,12 @@ func (s *YouTubeService) GetClip(ctx context.Context, videoID string, startSec, 
 	}
 
 	// Double check cache after acquiring semaphore
-	if info, err := os.Stat(cachePath); err == nil && info.Size() > 1024 {
+	if info, err := os.Stat(cachePath); err == nil && info.Size() > 1024 && time.Since(info.ModTime()) < clipMaxAge {
 		return cachePath, nil
+	}
+
+	if err := pruneClips(cacheDir, time.Now(), clipCacheMaxBytes); err != nil {
+		s.logger.Warn("Failed to prune clip cache", zap.Error(err))
 	}
 
 	execCtx, cancel := context.WithTimeout(ctx, 45*time.Second)

@@ -81,7 +81,6 @@ func main() {
 	if err != nil {
 		logger.Fatal("Failed to create youtube client", zap.Error(err))
 	}
-	spotifyClient := client.NewSpotifyClient(&cfg.Spotify, logger)
 	subDLClient := client.NewSubDLClient(&cfg.SubDL, logger)
 	deepSeekClient := client.NewDeepSeekClient(&cfg.DeepSeek, logger)
 	transcriptClient := client.NewYouTubeTranscriptClient(logger)
@@ -89,13 +88,12 @@ func main() {
 	subtitleRepo := repository.NewSubtitleRepository(dbPool)
 
 	ytService := service.NewYouTubeService(ytClient, logger)
-	musicService := service.NewMusicService(spotifyClient, logger)
 	subtitleService := service.NewSubtitleService(subtitleRepo, transcriptClient, rdb, logger)
 	externalSubtitleService := service.NewExternalSubtitleService(subDLClient, logger)
 	aiService := service.NewAiMediaService(deepSeekClient, logger)
 	lyricsService := service.NewLyricsService(logger)
 
-	mediaHandler := handler.NewMediaHandler(ytService, musicService, subtitleService, externalSubtitleService, aiService, lyricsService)
+	mediaHandler := handler.NewMediaHandler(ytService, subtitleService, externalSubtitleService, aiService, lyricsService)
 	adminHandler := handler.NewAdminHandler(subtitleService)
 	healthHandler := handler.NewHealthHandler(dbPool, rdb)
 

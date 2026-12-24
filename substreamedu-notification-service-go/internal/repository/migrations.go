@@ -3,11 +3,14 @@ package repository
 
 import (
 	"embed"
+	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	"github.com/golang-migrate/migrate/v4/source"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"go.uber.org/zap"
 )
@@ -37,10 +40,44 @@ func RunMigrations(dsn string, logger *zap.Logger) error {
 	}
 	defer m.Close()
 
+	version, dirty, err := m.Version()
+	if err != nil && !errors.Is(err, migrate.ErrNilVersion) {
+		return fmt.Errorf("could not read schema version: %w", err)
+	}
+	if err == nil && !dirty {
+		ahead, err := schemaAhead(d, version)
+		if err != nil {
+			return fmt.Errorf("could not compare schema versions: %w", err)
+		}
+		if ahead {
+			logger.Warn("Database schema is newer than this build, skipping migrations", zap.Uint("version", version))
+			return nil
+		}
+	}
+
 	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
 		return fmt.Errorf("could not run up migrations: %w", err)
 	}
 
 	logger.Info("Database migrations applied successfully")
 	return nil
+}
+
+// schemaAhead reports whether the database is newer than the embedded
+// migrations. This is expected after a release that migrated is rolled back.
+func schemaAhead(src source.Driver, current uint) (bool, error) {
+	latest, err := src.First()
+	if err != nil {
+		return false, err
+	}
+	for {
+		next, err := src.Next(latest)
+		if errors.Is(err, fs.ErrNotExist) {
+			return current > latest, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		latest = next
+	}
 }

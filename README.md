@@ -31,7 +31,7 @@
 
 ## 🌟 Executive Overview
 
-**SubStreamEdu** is an enterprise-grade language acquisition ecosystem that eliminates the friction between authentic native immersion (YouTube video essays, cinema releases, Spotify music tracks, and synchronized SRT/VTT subtitles) and long-term neuro-cognitive memory retention.
+**SubStreamEdu** is an enterprise-grade language acquisition ecosystem that eliminates the friction between authentic native immersion (YouTube video essays, cinema releases, music on YouTube, and synchronized SRT/VTT subtitles) and long-term neuro-cognitive memory retention.
 
 By combining real-time in-context lexeme discovery with an implementation of the **Free Spaced Repetition Scheduler (FSRS v4)** in pure Go, SubStreamEdu automates the pathway from passive media enjoyment to active recall and bidirectional fluency:
 - **Recognition Cards ($L_2 \to L_1$)**: Target word + authentic media caption snippet $\to$ recall native translation.
@@ -46,7 +46,7 @@ By combining real-time in-context lexeme discovery with an implementation of the
 
 | Pillar | Engineering Realization | User Impact |
 | :--- | :--- | :--- |
-| **🎬 Interactive Streaming Sync** | Frame-accurate SRT/VTT caption parsers with tokenized lexeme overlays on YouTube, video uploads, and Spotify tracks. | Instant one-click dictionary lookups and context sentences without breaking playback flow. |
+| **🎬 Interactive Streaming Sync** | Frame-accurate SRT/VTT caption parsers with tokenized lexeme overlays on YouTube, video uploads, and song lyrics. | Instant one-click dictionary lookups and context sentences without breaking playback flow. |
 | **🧠 Pure Go FSRS v4 Scheduler** | Native Go implementation of the modern Free Spaced Repetition Scheduler (`Stability`, `Difficulty`, `Retrievability`). | Superior retention rates compared to legacy SM-2 (Anki) algorithms; zero external Python runtime overhead. |
 | **📱 Synchronous Telegram Bot** | Event-driven notification service integrated with Outbox/Kafka; daily queue alerts and interactive voice TTS reviews. | Seamless cross-device habit loop; practice flashcard reviews on commute without opening the browser. |
 | **🎨 Cinematic Design System** | Midnight espresso canvas (`#0d0c0b`), dual-tier micro-reticle cursor (ADR-015), 35mm lens vignette & projector glow (ADR-016), multi-plane parallax (ADR-017). | SOTD/Awwwards-grade visual elegance; zero layout reflow; 100% hardware-accelerated GPU transforms. |
@@ -71,7 +71,7 @@ graph TB
     subgraph Microservices ["⚙️ Core Go Microservices Tier"]
         GW -->|JWT Auth / Reverse Proxy| IAM["IAM Service :3002"]
         GW -->|SRS / Dictionaries / FSRS| DICT["Dictionary Service :3003"]
-        GW -->|Video / Captions / Spotify| MEDIA["Media Service :3004"]
+        GW -->|Video / Captions / Lyrics| MEDIA["Media Service :3004"]
         GW -->|Telegram Bot / Cron| NOTIF["Notification Service :3005"]
         BotClient --> NOTIF
     end
@@ -117,7 +117,7 @@ graph TB
 | **Gateway** | [`substreamedu-gateway-go`](substreamedu-gateway-go) | `8080` | HTTP / REST | High-throughput ingress entrypoint, sliding-window rate limiting, CORS management, and reverse proxying. |
 | **IAM Service** | [`substreamedu-iam-service-go`](substreamedu-iam-service-go) | `3002` | HTTP / REST | Identity management, Google OAuth2, bcrypt password hashing, JWT minting & role-based claims verification. |
 | **Dictionary Service** | [`substreamedu-dictionary-service-go`](substreamedu-dictionary-service-go) | `3003` | HTTP / REST | FSRS v4 repetition scheduler, dual-card generation (Recognition / Production), Anki `.apkg` export, Redis caching. |
-| **Media Service** | [`substreamedu-media-service-go`](substreamedu-media-service-go) | `3004` | HTTP / REST | Video stream ingestion, YouTube captions, Spotify metadata & track lyrics, SRT/VTT parsing and synchronization. |
+| **Media Service** | [`substreamedu-media-service-go`](substreamedu-media-service-go) | `3004` | HTTP / REST | Video stream ingestion, YouTube captions, track lyrics, SRT/VTT parsing and synchronization. |
 | **Notification Service** | [`substreamedu-notification-service-go`](substreamedu-notification-service-go) | `3005` | HTTP / Telegram | Automated Telegram Bot, cron-scheduled spaced review reminders, instant audio TTS synthesis, and habit streaks. |
 | **Frontend Web Client** | [`substreamedu-frontend`](substreamedu-frontend) | `3000` / `80` | SPA / React 18 | Responsive web application with Cinematic Espresso design system, dual-tier cursor, GSAP & Framer Motion scroll flow. |
 
@@ -215,7 +215,7 @@ SubStreamEdu adheres to Senior Engineer Spec-Driven Development (SDD) standards:
 1. **100% Distroless Containers**: Every Go microservice compiles into a static, stripped binary (`-ldflags="-s -w -extldflags '-static'"`) packed into `gcr.io/distroless/static-debian12:nonroot` with UID `65532`. No shell, package managers, or root privileges exist in production images.
 2. **Deterministic Database Migrations**: Database schemas are managed via versioned SQL migrations (`golang-migrate`) tracked in isolated `schema_migrations` tables across each database.
 3. **Strict Zero-Trust Identity**: Mutation routes (`POST`, `PUT`, `DELETE`) require cryptographically verified JWT claims; no service relies on untrusted query parameters (`?userId=...`) or spoofable client headers.
-4. **Resilient Circuit Breaking**: External integrations (dictionary APIs, YouTube/Spotify scrapers) feature hard timeouts (`<1.2s`) and circuit-breaker cooldowns to prevent cascading HTTP connection pool exhaustion.
+4. **Resilient Circuit Breaking**: External integrations (dictionary APIs, YouTube scrapers) feature hard timeouts (`<1.2s`) and circuit-breaker cooldowns to prevent cascading HTTP connection pool exhaustion.
 
 ---
 

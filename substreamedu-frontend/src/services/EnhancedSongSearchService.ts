@@ -1,8 +1,7 @@
 import axios from 'axios';
-import { axiosService } from './AxiosService';
 import { FreeLyricsService } from './FreeLyricsService';
 import { YouTubeMusicService } from './YouTubeMusicService';
-import { debugLog, debugWarn, debugError } from '../utils/debug';
+import { debugLog, debugError } from '../utils/debug';
 
 export interface EnhancedSong {
     id: string;
@@ -19,8 +18,6 @@ export interface EnhancedSong {
     };
 
     audio?: {
-        spotifyUrl?: string;
-        spotifyEmbedUrl?: string;
         youtubeUrl?: string;
         previewUrl?: string;
     };
@@ -52,109 +49,13 @@ export class EnhancedSongSearchService {
     private static readonly MUSIXMATCH_API_BASE = 'https://api.musixmatch.com/ws/1.1';
     private static readonly MUSIXMATCH_KEY = 'your_musixmatch_key_here'; 
 
-    
-    private static readonly BACKEND_API_URL = '/api';
-
+    /** Searches YouTube. Failures reach the caller, so they are not shown as "nothing found". */
     static async searchSongs(options: SearchOptions): Promise<EnhancedSong[]> {
-        const results: EnhancedSong[] = [];
-
-        debugLog('Starting enhanced search for:', options.query);
-
-        
-        let youtubeResults: EnhancedSong[] = [];
-        let useSpotify = false;
-
-        try {
-            youtubeResults = await YouTubeMusicService.searchMusic(options.query, 20);
-            debugLog(`YouTube search successful: ${youtubeResults.length} results`);
-        } catch (error) {
-            if (error instanceof Error && error.message === 'QUOTA_EXCEEDED') {
-                debugWarn('YouTube quota exceeded, falling back to Spotify');
-                useSpotify = true;
-            } else {
-                debugError('YouTube search failed, falling back to Spotify:', error);
-                useSpotify = true;
-            }
-        }
-
-        
-        let spotifyResults: EnhancedSong[] = [];
-        if (useSpotify || youtubeResults.length === 0) {
-            try {
-                spotifyResults = await this.searchSpotify(options.query);
-                debugLog(`Spotify fallback successful: ${spotifyResults.length} results`);
-            } catch (error) {
-                debugError('Spotify search also failed:', error);
-            }
-        }
-
-        
-        results.push(...youtubeResults);
-
-        if (spotifyResults.length > 0) {
-            spotifyResults.forEach(spotifySong => {
-                if (!results.find(r => this.isSameSong(r, spotifySong))) {
-                    results.push(spotifySong);
-                }
-            });
-        }
-
-        debugLog('Total results before filtering:', results.length);
-
+        debugLog('Starting song search for:', options.query);
+        const results = await YouTubeMusicService.searchMusic(options.query, 20);
+        debugLog(`YouTube search successful: ${results.length} results`);
         return this.applyFilters(results, options.filters).slice(0, options.limit || 50);
     }
-
-
-
-
-    private static async searchSpotify(query: string): Promise<EnhancedSong[]> {
-        try {
-            debugLog('Searching Spotify via backend API:', query);
-
-            
-            const response = await axiosService.get(`${this.BACKEND_API_URL}/music/search`, {
-                params: {
-                    query: query,
-                    source: 'spotify',
-                    limit: 10
-                }
-            });
-
-            const items = response.data || [];
-            debugLog(`Backend returned ${items.length} Spotify results`);
-
-            
-            return items.map((item: any) => ({
-                id: item.id || `spotify-${Date.now()}`,
-                title: item.title,
-                artist: item.artist || 'Unknown Artist',
-                year: item.year,
-                audio: {
-                    spotifyUrl: item.audio?.spotifyUrl,
-                    spotifyEmbedUrl: item.audio?.spotifyEmbedUrl,
-                    previewUrl: item.audio?.previewUrl
-                },
-                metadata: {
-                    language: 'en',
-                    imageUrl: item.imageUrl
-                }
-            }));
-
-        } catch (error) {
-            debugError('Backend Spotify search error:', error);
-            if (axios.isAxiosError(error)) {
-                debugError('Backend error details:', {
-                    status: error.response?.status,
-                    statusText: error.response?.statusText,
-                    data: error.response?.data,
-                    message: error.message
-                });
-            }
-            return [];
-        }
-    }
-
-
 
     static async getLyrics(artist: string, title: string): Promise<{ text: string; source: string } | null> {
         debugLog(`\n=== Multi-Source Lyrics Search ===`);
@@ -312,28 +213,6 @@ export class EnhancedSongSearchService {
             debugError('Musixmatch lyrics error:', error);
             return null;
         }
-    }
-
-    private static mergeWithSpotify(existing: EnhancedSong[], spotifyResults: EnhancedSong[]): EnhancedSong[] {
-        return existing.map(song => {
-            const spotifyMatch = spotifyResults.find(s => this.isSameSong(song, s));
-            if (spotifyMatch) {
-                return {
-                    ...song,
-                    audio: { ...song.audio, ...spotifyMatch.audio },
-                    metadata: { ...song.metadata, ...spotifyMatch.metadata }
-                };
-            }
-            return song;
-        });
-    }
-
-    private static isSameSong(song1: EnhancedSong, song2: EnhancedSong): boolean {
-        const normalize = (str: string) => str.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return (
-            normalize(song1.title) === normalize(song2.title) &&
-            normalize(song1.artist) === normalize(song2.artist)
-        );
     }
 
     private static applyFilters(songs: EnhancedSong[], filters?: SearchOptions['filters']): EnhancedSong[] {

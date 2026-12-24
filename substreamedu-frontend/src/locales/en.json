@@ -167,7 +167,6 @@
   "filmSelection.searchPlaceholder": "Search film or series title (e.g. Inception, Friends S01E01)…",
   "filmSelection.searchButton": "Search",
   "songs.selectLevel": "Choose a level and listen to songs in English",
-  "songs.spotifyLoginPrompt": "To listen to the full versions of songs, you need to be logged into <spotifyLink>Spotify</spotifyLink> in your browser.",
   "songs.searchPlaceholder": "Search for any song…",
   "songs.level": "Level",
   "songs.notFound": "Song not found",

@@ -31,13 +31,14 @@ routes:
     strip_prefix: 1
     prefix_path: /dictionary-service
     auth_policy: mixed (mutations require Bearer JWT; catalog reads public)
+    rate_limit: AI routes 20 req/min, translation 60 req/min (per account, or per IP for guests); guests share GUEST_AI_DAILY_LIMIT per IP per day
 
   - id: media-service
     public_path: /api/subtitles/**, /api/lyrics/**, /api/youtube/**
     upstream_target: http://media-service:3004
     strip_prefix: 1
     prefix_path: /media-service
-    auth_policy: mixed (upload/delete require Bearer JWT; streaming/search public)
+    auth_policy: mixed (upload/delete/clip extraction require Bearer JWT; search public)
 
   - id: notification-service
     public_path: /api/notifications/**

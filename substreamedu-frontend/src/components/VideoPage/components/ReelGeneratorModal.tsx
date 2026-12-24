@@ -10,6 +10,7 @@ import Eye from 'lucide-react/dist/esm/icons/eye';
 import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
 import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import styles from './ReelGeneratorModal.module.css';
+import { useClipSource } from '../hooks/useClipSource';
 import { debugLog, debugError } from '../../../utils/debug';
 
 export interface ReelGeneratorModalProps {
@@ -166,8 +167,11 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
     }, [isOpen, activeYoutubeId]);
 
     // Construct backend clip endpoint for YouTube videos or use local videoSource
-    const effectiveVideoSource = activeYoutubeId
+    const { source: clipSource, failed: clipFailed } = useClipSource(isOpen && activeYoutubeId
         ? `/api/youtube/clip/${activeYoutubeId}?start=${Math.floor(effectiveStart)}&end=${Math.ceil(effectiveEnd)}`
+        : null);
+    const effectiveVideoSource = activeYoutubeId
+        ? clipSource
         : (videoSource && !videoSource.includes('youtube.com') && !videoSource.includes('youtu.be') ? videoSource : null);
 
     const clipStart = activeYoutubeId ? 0 : effectiveStart;
@@ -294,7 +298,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
             if (!videoLoaded && activeYoutubeId) {
                 drawTextWithBox(
                     ctx,
-                    'Preparing HD Clip...',
+                    clipFailed ? 'Clip unavailable' : 'Preparing HD Clip...',
                     W / 2,
                     videoY + videoH / 2,
                     '600 13px "e-Ukraine", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -620,7 +624,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
         }
     }, [
         cleanWord, transcription, translation, sentence, theme, framingMode,
-        posterLoaded, videoLoaded, activeYoutubeId, clipStart, clipEnd,
+        posterLoaded, videoLoaded, clipFailed, activeYoutubeId, clipStart, clipEnd,
         contextSubtitles, effectiveStart, endSec, startSec
     ]);
 
@@ -825,10 +829,10 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
         >
             <div className={styles.modalContent} role="dialog" aria-modal="true">
                 {/* Hidden Source Video for Canvas Sampling */}
-                {effectiveVideoSource && (
+                {(activeYoutubeId || effectiveVideoSource) && (
                     <video
                         ref={hiddenVideoRef}
-                        src={effectiveVideoSource}
+                        src={effectiveVideoSource ?? undefined}
                         crossOrigin="anonymous"
                         playsInline
                         muted={false}

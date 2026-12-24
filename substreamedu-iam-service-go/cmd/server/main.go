@@ -207,7 +207,7 @@ func initDependencies(cfg *config.Config, pool *pgxpool.Pool, rdb *redis.Client,
 	authService := service.NewAuthService(userService, mailService, jwtService, otpCache, logger)
 	authService.SetAnalyticsRepository(analyticsRepo)
 
-	authHandler := handler.NewAuthHandler(authService, googleAuthService, logger)
+	authHandler := handler.NewAuthHandler(authService, googleAuthService, cache.NewRevokedTokens(rdb), logger)
 	userHandler := handler.NewUserHandler(userService, logger)
 	adminHandler := handler.NewAdminHandler(userService, logger)
 	healthHandler := handler.NewHealthHandler(pool)

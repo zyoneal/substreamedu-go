@@ -27,7 +27,6 @@ const (
 	Decay	= -0.5
 	Factor	= 19.0 / 81.0
 
-	FastThresholdMs	= 3000
 	SlowThresholdMs	= 8000
 
 	TargetRetention	= 0.90
@@ -175,8 +174,8 @@ func (e *Engine) graduateToReview(state *CardState, responseTimeMs int, params *
 	if state.RepetitionLevel == 0 {
 		// Senior FAANG Invariant: First graduation of a newly learned card
 		// MUST always be scheduled for tomorrow (1 day) so Day-2 reinforcement
-		// is never skipped. Fast first-try answers (< 3000ms, EASY) receive higher
-		// initial stability (1.5 vs 1.0) without skipping the Day-2 review.
+		// is never skipped. EASY receives higher initial stability (1.5 vs 1.0)
+		// without skipping the Day-2 review.
 		interval = 1
 		switch grade {
 		case AGAIN, HARD, GOOD:
@@ -344,10 +343,10 @@ func (e *Engine) reviewRemember(state *CardState, responseTimeMs int, params *Al
 	}
 }
 
+// inferGrade reads the grade from recall latency. Speed alone never means EASY:
+// its bonus stretched the third interval to about four months, so quick answers
+// count as GOOD and EASY is left for an explicit choice by the learner.
 func (e *Engine) inferGrade(responseTimeMs int) InternalGrade {
-	if responseTimeMs < FastThresholdMs {
-		return EASY
-	}
 	if responseTimeMs > SlowThresholdMs {
 		return HARD
 	}

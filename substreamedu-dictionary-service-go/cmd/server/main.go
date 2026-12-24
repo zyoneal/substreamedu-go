@@ -133,7 +133,8 @@ func main() {
 	} else {
 		idempotencyStore = middleware.NewMemoryIdempotencyStore()
 	}
-	router.Setup(r, cfg.Server.ContextPath, dictHandler, groupHandler, adminHandler, healthHandler, logger, cfg.JWT.SecretKey, cfg.InternalServiceKey, rateLimiter, idempotencyStore)
+	guestQuota := middleware.GuestDailyQuota(middleware.NewRedisQuotaCounter(rdb), cfg.GuestAIDailyLimit, logger)
+	router.Setup(r, cfg.Server.ContextPath, dictHandler, groupHandler, adminHandler, healthHandler, logger, cfg.JWT.SecretKey, cfg.InternalServiceKey, rateLimiter, guestQuota, idempotencyStore)
 
 	srv := &http.Server{
 		Addr:		":" + cfg.Server.Port,
