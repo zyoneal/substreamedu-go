@@ -139,7 +139,7 @@ jobs:
       - name: Run Diff-Scoped golangci-lint
         uses: golangci/golangci-lint-action@v7
         with:
-          version: v2
+          version: v2.15.0
           working-directory: ${{ matrix.service }}
           args: --config=../.golangci.yml --new-from-rev=${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }} --timeout=5m
 
