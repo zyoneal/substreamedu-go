@@ -95,6 +95,28 @@ describe('LoginPage (Pixzen Editorial)', () => {
     });
   });
 
+  it.each([
+    [401, /invalid code/i],
+    [400, /too many attempts/i],
+    [500, /verification failed/i],
+  ])('explains a code rejected with %s and confirms a resend', async (status, message) => {
+    jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
+    jest.spyOn(AuthService, 'verify').mockRejectedValue({ response: { status } });
+    renderLoginPage();
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'learner@substreamedu.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /get code/i }));
+
+    const code = await screen.findByLabelText(/confirmation code/i);
+    fireEvent.change(code, { target: { value: '482916' } });
+    fireEvent.click(screen.getByRole('button', { name: /verify/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(code).toHaveValue('');
+
+    fireEvent.click(screen.getByRole('button', { name: /resend code/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/new code is on its way/i);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('allows stepping back to email by clicking the completed first step', async () => {
     jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
     renderLoginPage();

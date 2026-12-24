@@ -22,6 +22,7 @@ export const BookReaderPage: React.FC = () => {
 
     const [book, setBook] = useState<Book | null>(null);
     const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
+    const [chapterPage, setChapterPage] = useState(1);
     const [startOnCover, setStartOnCover] = useState(true);
     const [fontSize, setFontSize] = useState<number>(16);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -54,16 +55,19 @@ export const BookReaderPage: React.FC = () => {
             }
 
             if (activeBook) {
-                setBook(activeBook);
 
                 // Restore previous reading progress; fresh books open on the front cover
                 const savedProgress = await BookStorage.getProgress(bookId);
+                setBook(activeBook);
+                setChapterPage(1);
                 if (savedProgress && savedProgress.currentChapterId) {
                     const chIndex = activeBook.chapters.findIndex(
                         (c) => c.id === savedProgress.currentChapterId
                     );
                     if (chIndex >= 0) {
                         setCurrentChapterIndex(chIndex);
+                        setChapterPage(savedProgress.chapterPage ?? 1);
+                        setFontSize(savedProgress.fontSize ?? 16);
                         setStartOnCover(false);
                     } else {
                         setCurrentChapterIndex(0);
@@ -97,6 +101,8 @@ export const BookReaderPage: React.FC = () => {
             const progress: ReadingProgress = {
                 bookId: book.id,
                 currentChapterId: chapter.id,
+                chapterPage,
+                fontSize,
                 scrollPercentage: markCompleted ? 100 : Math.min(progressPercentage, 95),
                 lastReadAt: Date.now(),
                 isCompleted: markCompleted && isLastChapter,
@@ -104,7 +110,7 @@ export const BookReaderPage: React.FC = () => {
 
             await BookStorage.saveProgress(progress);
         },
-        [book]
+        [book, chapterPage, fontSize]
     );
 
     useEffect(() => {
@@ -116,14 +122,15 @@ export const BookReaderPage: React.FC = () => {
     const handleSelectChapter = useCallback(
         (index: number) => {
             if (!book || index < 0 || index >= book.chapters.length) return;
+            setChapterPage(1);
             setCurrentChapterIndex(index);
             bookContentRef.current?.goToChapter(index, { animate: true });
-            saveCurrentProgress(index, false);
         },
-        [book, saveCurrentProgress]
+        [book]
     );
 
-    const handleActiveChapterChange = useCallback((chapterIdx: number) => {
+    const handleActiveChapterChange = useCallback((chapterIdx: number, page: number) => {
+        setChapterPage(page);
         setCurrentChapterIndex(chapterIdx);
     }, []);
 
@@ -198,6 +205,7 @@ export const BookReaderPage: React.FC = () => {
                 key={book.id}
                 book={book}
                 initialChapterIndex={currentChapterIndex}
+                initialChapterPage={chapterPage}
                 startOnCover={startOnCover}
                 fontSize={fontSize}
                 learningLanguage={learningLanguage || 'en'}

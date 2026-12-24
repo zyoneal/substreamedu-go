@@ -14,7 +14,7 @@
 .contentWrapper {
     max-width: var(--container-wide);
     margin: 0 auto;
-    padding: var(--spacing-3xl) var(--spacing-xl) var(--spacing-section);
+    padding: var(--spacing-xxl) var(--spacing-xl) var(--spacing-section);
 }
 
 /* --- Header --- */
@@ -25,7 +25,9 @@
     justify-content: space-between;
     gap: var(--spacing-lg);
     flex-wrap: wrap;
-    margin-bottom: var(--spacing-xxl);
+    max-width: var(--container-wide);
+    margin: 0 auto;
+    padding: var(--spacing-3xl) var(--spacing-xl) 0;
 }
 
 .headerLeft {
@@ -197,6 +199,7 @@
 
 .cardInner {
     position: relative;
+    display: grid;
     width: 100%;
     min-height: 360px;
     will-change: transform;
@@ -211,8 +214,8 @@
 
 .cardFront,
 .cardBack {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    grid-area: 1 / 1;
     width: 100%;
     min-height: 360px;
     box-sizing: border-box;
@@ -262,11 +265,21 @@
     font-variant-numeric: tabular-nums;
 }
 
+.ticketCollectionName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ticketNumber {
+    flex-shrink: 0;
+}
+
 .cardContent {
     position: relative;
     z-index: var(--z-raised);
     flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -694,6 +707,20 @@
 /* --- Responsive & Reduced Motion --- */
 
 @media (max-width: 768px) {
+    .header {
+        padding: var(--spacing-xl) var(--spacing-lg) 0;
+    }
+
+    .headerLeft {
+        flex-basis: 100%;
+    }
+
+    .pageTitle {
+        font-size: 24px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
     .contentWrapper {
         padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-4xl);
     }

@@ -7,6 +7,7 @@ import { LanguageContext } from "../LanguageContext";
 import { useIntl } from 'react-intl';
 import { debugLog, debugError } from '../../utils/debug';
 import { Lightbulb, Music } from 'lucide-react';
+import { readWordSelection } from '../../utils/wordSelection';
 import styles from "./SongSearchPlayer.module.css";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { createPortal } from 'react-dom';
@@ -486,7 +487,7 @@ export default function SongSearchPlayer() {
     };
 
     const handleTextSelection = () => {
-        const selection = window.getSelection();
+        const selection = readWordSelection();
         if (!selection || selection.toString().trim().length < 2) {
             if (!isMobile) {
                 setActiveSelection(null);

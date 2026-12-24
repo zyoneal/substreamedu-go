@@ -4,6 +4,7 @@ import { Volume2, Folder, Edit, Trash2, Clock } from 'lucide-react';
 import { Badge } from '../../ui';
 import { DictionaryItem, getHighlightedParts } from '../utils/dictionaryUtils';
 import { buildVideoJumpUrl, formatTimestampSec } from '../../../utils/videoTimestampUtils';
+import { useSourceTitle } from '../../../hooks/useSourceTitle';
 import styles from '../DictionaryPage.module.css';
 
 export interface DictionaryWordCardProps {
@@ -51,7 +52,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
         word.context &&
         word.context.trim().toLowerCase() !== (word.highlightedText || '').trim().toLowerCase()
     );
-    const sourceLabel = word.resourceName || 'vault';
+    const sourceLabel = useSourceTitle(word.resourceName || 'vault');
 
     return (
         <article

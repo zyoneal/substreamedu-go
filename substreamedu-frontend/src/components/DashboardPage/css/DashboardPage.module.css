@@ -743,7 +743,7 @@
 .planRow + .planRow { border-top: 1px solid var(--color-hairline); }
 .planRow strong { font-weight: 500; color: var(--color-ink); }
 .planRow svg { flex-shrink: 0; }
-.planRow > svg:last-child, .planRow > button { margin-left: auto; }
+.planRow > svg:last-child:not(:first-child), .planRow > button { margin-left: auto; }
 .planRow > button { flex-shrink: 0; max-width: 50%; white-space: normal; min-height: 44px; height: auto; }
 a.planRow:hover, a.planRow:hover strong { color: var(--color-accent); }
 a.planRow:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }

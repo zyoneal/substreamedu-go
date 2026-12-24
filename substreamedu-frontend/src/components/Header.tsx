@@ -122,8 +122,9 @@ const Header = () => {
             data-scrolled={isScrolled ? 'true' : 'false'}
             className={`${styles.header_container} ${!isLoggedIn && isHomepage ? styles.unauthenticatedLanding : ''}`.trim()}
         >
-            {!isLoggedIn && isHomepage && (
-                <Link to="/" className={styles.guestBrand}>
+            {!isLoggedIn && (
+                <Link to="/" aria-label="SubStreamEdu"
+                    className={`${styles.guestBrand} ${isHomepage ? '' : styles.guestBrandInner}`.trim()}>
                     <img src="/logo192.png" width={32} height={32} alt="" />
                     SubStreamEdu
                 </Link>

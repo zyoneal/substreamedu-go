@@ -47,7 +47,10 @@ export const YouTubeService = {
     if (!pending) {
       pending = YouTubeService.getVideoInfo(videoId)
         .then((info) => (info?.title || '').trim() || null)
-        .catch(() => null);
+        .catch(() => {
+          titleCache.delete(videoId); // a one-off failure must not stick until reload
+          return null;
+        });
       titleCache.set(videoId, pending);
     }
 

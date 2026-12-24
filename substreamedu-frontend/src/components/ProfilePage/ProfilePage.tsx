@@ -26,6 +26,7 @@ import { RegionService } from '../../services/RegionService';
 import { UserDto } from '../../interfaces/response/UserDto';
 import { UpdateProfileDto } from '../../interfaces/request/UpdateUserDto';
 import { FREE_SAVED_WORDS_LIMIT, FREE_TRANSLATION_LIMIT } from '../../constants/limits';
+import { isUsageLimitsEnabled } from '../../constants/featureFlags';
 import { SUPPORTED_LANGUAGES } from '../../constants/languageConfig';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { usePromo } from '../Subscribe/hooks/usePromo';
@@ -174,6 +175,8 @@ const ProfilePage: React.FC = () => {
     };
 
     const isPremium = Boolean(user?.isPremium);
+    // Open beta: nothing is capped, so quotas and the upgrade offer would mislead.
+    const isUnlimited = isPremium || !isUsageLimitsEnabled();
     const translationCount = user?.translationCount ?? 0;
     const savedWordsCount = user?.savedWordsCount ?? 0;
     const displayedSavedWordsCount = isPremium && dictionaryWordsCount !== null ? dictionaryWordsCount : savedWordsCount;
@@ -250,13 +253,13 @@ const ProfilePage: React.FC = () => {
                                                 {user.displayName || user.email}
                                             </span>
                                             <Badge variant={isPremium ? 'accent' : 'default'}>
-                                                {isPremium ? 'Premium' : 'Free plan'}
+                                                {isPremium ? 'Premium' : isUnlimited ? 'Open beta' : 'Free plan'}
                                             </Badge>
                                         </div>
                                         <p className={styles.planCaption}>
                                             {isPremium
                                                 ? 'Unlimited translations, saved words, and contextual AI.'
-                                                : `Includes ${FREE_TRANSLATION_LIMIT} translations and ${FREE_SAVED_WORDS_LIMIT} saved words.`}
+                                                : isUnlimited ? 'Everything is free during the open beta.' : `Includes ${FREE_TRANSLATION_LIMIT} translations and ${FREE_SAVED_WORDS_LIMIT} saved words.`}
                                         </p>
                                     </div>
                                 </div>
@@ -274,7 +277,7 @@ const ProfilePage: React.FC = () => {
                                         <Button variant="secondary" asChild>
                                             <Link to="/subscribe">View plans</Link>
                                         </Button>
-                                    ) : (
+                                    ) : !isUnlimited && (
                                         <Button variant="accent" asChild>
                                             <Link to="/subscribe">
                                                 <Lightbulb size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -289,10 +292,11 @@ const ProfilePage: React.FC = () => {
                         {/* 2. Usage & Limits */}
                         <Card>
                             <CardHeader>
-                                <CardTitle>Usage and limits</CardTitle>
+                                <CardTitle>{isUnlimited && !isPremium ? 'Usage' : 'Usage and limits'}</CardTitle>
                                 <CardDescription>
                                     {isPremium
                                         ? 'Your account has unlimited quota on all learning tools.'
+                                        : isUnlimited ? 'There are no limits during the open beta.'
                                         : 'Track your current free-tier usage across subtitles, books, and songs.'}
                                 </CardDescription>
                             </CardHeader>
@@ -302,12 +306,12 @@ const ProfilePage: React.FC = () => {
                                         <div className={styles.limitHeader}>
                                             <span className={styles.limitLabel}>Translations</span>
                                             <span className={styles.limitValue}>
-                                                {isPremium
+                                                {isUnlimited
                                                     ? `${translationCount.toLocaleString()} · Unlimited`
                                                     : `${translationCount.toLocaleString()} / ${FREE_TRANSLATION_LIMIT}`}
                                             </span>
                                         </div>
-                                        {!isPremium && (
+                                        {!isUnlimited && (
                                             <progress
                                                 className={`${styles.meter} ${getMeterToneClass(translationCount, FREE_TRANSLATION_LIMIT)}`}
                                                 value={Math.min(translationCount, FREE_TRANSLATION_LIMIT)}
@@ -321,12 +325,12 @@ const ProfilePage: React.FC = () => {
                                         <div className={styles.limitHeader}>
                                             <span className={styles.limitLabel}>Saved words</span>
                                             <span className={styles.limitValue}>
-                                                {isPremium
+                                                {isUnlimited
                                                     ? `${displayedSavedWordsCount.toLocaleString()} · Unlimited`
                                                     : `${savedWordsCount.toLocaleString()} / ${FREE_SAVED_WORDS_LIMIT}`}
                                             </span>
                                         </div>
-                                        {!isPremium && (
+                                        {!isUnlimited && (
                                             <progress
                                                 className={`${styles.meter} ${getMeterToneClass(savedWordsCount, FREE_SAVED_WORDS_LIMIT)}`}
                                                 value={Math.min(savedWordsCount, FREE_SAVED_WORDS_LIMIT)}

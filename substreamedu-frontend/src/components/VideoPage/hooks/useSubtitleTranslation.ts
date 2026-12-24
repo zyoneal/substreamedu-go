@@ -1,3 +1,4 @@
+import { readWordSelection } from '../../../utils/wordSelection';
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { persistentVideoUrl, videoSeconds } from '../../../utils/videoTimestampUtils';
 import { AxiosError } from 'axios';
@@ -482,7 +483,7 @@ export const useSubtitleTranslation = ({
     );
 
     const handleTextSelection = useCallback(() => {
-        const selection = window.getSelection();
+        const selection = readWordSelection();
         if (!selection || selection.toString().trim().length < 2) {
             setIsPopoverOpen(false);
             return;

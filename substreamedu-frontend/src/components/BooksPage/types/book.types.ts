@@ -25,6 +25,8 @@ export interface Book {
 export interface ReadingProgress {
     bookId: string;
     currentChapterId: string;
+    chapterPage?: number;
+    fontSize?: number;
     scrollPercentage: number;
     lastReadAt: number;
     isCompleted: boolean;

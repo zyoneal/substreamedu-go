@@ -14,6 +14,7 @@ import LoadingPage from "./components/LoadingPage/LoadingPage";
 import { IntlProvider } from 'react-intl';
 import PremiumLimitModal from './components/PremiumLimitModal';
 import ScrollToTop from './components/ScrollToTop';
+import { isMemberPath } from './routes/memberPaths';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
 
 import { CheckCircle2, X } from 'lucide-react';
@@ -215,10 +216,8 @@ const App: React.FC = () => {
         return <LoadingPage />;
     }
 
-    const allowedPaths = ['/login', '/', '/demo', '/tt', '/movies', '/dictionary-demo', '/review-demo', '/songs-demo', '/subtitles-demo', '/texts-demo', '/youtube-demo', '/videos', '/dashboard', '/dictionary', '/songs', '/text-paste', '/subtitles', '/subscribe', '/learning', '/books', '/ui-kit'];
-
-    if (!isLoggedIn && !allowedPaths.includes(location.pathname) && !location.pathname.startsWith('/dictionary/resources/') && !location.pathname.startsWith('/subtitles/') && !location.pathname.startsWith('/lesson/') && !location.pathname.startsWith('/books/')) {
-        return <Navigate to="/" />;
+    if (!isLoggedIn && isMemberPath(location.pathname)) {
+        return <Navigate to={urls.login} replace state={{ returnUrl: location.pathname + location.search }} />;
     }
 
     const isTiktokPage = location.pathname === '/tt';
