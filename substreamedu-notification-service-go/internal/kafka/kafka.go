@@ -65,11 +65,17 @@ func (p *Producer) Close() error {
 	return p.writer.Close()
 }
 
+const (
+	dlqAttempts   = 5
+	dlqRetryDelay = 500 * time.Millisecond
+)
+
 type Consumer struct {
-	reader    *kafka.Reader
-	dlqWriter *kafka.Writer
-	logger    *zap.Logger
-	handler   func(event *dto.WordReviewedEvent)
+	reader        *kafka.Reader
+	dlqWriter     *kafka.Writer
+	dlqRetryDelay time.Duration
+	logger        *zap.Logger
+	handler       func(event *dto.WordReviewedEvent)
 }
 
 func NewConsumer(cfg *config.KafkaConfig, logger *zap.Logger, handler func(event *dto.WordReviewedEvent)) *Consumer {
@@ -89,13 +95,16 @@ func NewConsumer(cfg *config.KafkaConfig, logger *zap.Logger, handler func(event
 		Topic:        cfg.Topic + "-dlq",
 		Balancer:     &kafka.LeastBytes{},
 		RequiredAcks: kafka.RequireOne,
+		// Nothing else creates this topic, so the first dead letter has to.
+		AllowAutoTopicCreation: true,
 	}
 
 	return &Consumer{
-		reader:    reader,
-		dlqWriter: dlqWriter,
-		logger:    logger,
-		handler:   handler,
+		reader:        reader,
+		dlqWriter:     dlqWriter,
+		dlqRetryDelay: dlqRetryDelay,
+		logger:        logger,
+		handler:       handler,
 	}
 }
 
@@ -131,7 +140,7 @@ func (c *Consumer) Start(ctx context.Context) {
 							{Key: "x-failed-at", Value: []byte(time.Now().UTC().Format(time.RFC3339))},
 						},
 					}
-					if dlqErr := c.dlqWriter.WriteMessages(ctx, dlqMsg); dlqErr != nil {
+					if dlqErr := c.writeDeadLetter(ctx, dlqMsg); dlqErr != nil {
 						c.logger.Error("Failed to forward bad message to DLQ", zap.Error(dlqErr))
 					} else {
 						c.logger.Info("Forwarded malformed message to DLQ topic", zap.String("topic", c.reader.Config().Topic+"-dlq"))
@@ -152,6 +161,25 @@ func (c *Consumer) Start(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// writeDeadLetter retries because the broker rejects the write that creates the
+// topic, and kafka-go returns that error without retrying. The attempts are
+// bounded so that one bad message cannot stall the partition.
+func (c *Consumer) writeDeadLetter(ctx context.Context, msg kafka.Message) error {
+	delay := c.dlqRetryDelay
+	for attempt := 1; ; attempt++ {
+		err := c.dlqWriter.WriteMessages(ctx, msg)
+		if err == nil || attempt == dlqAttempts {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(delay):
+		}
+		delay *= 2
+	}
 }
 
 func (c *Consumer) Close() error {
