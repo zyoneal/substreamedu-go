@@ -82,7 +82,7 @@ func startPostgres(t *testing.T, initScript string) string {
 	if exec.CommandContext(t.Context(), "docker", "image", "inspect", image).Run() != nil {
 		docker("pull", "--quiet", image)
 	}
-	id := docker("create", "-e", "POSTGRES_PASSWORD=postgres", "-e", "POSTGRES_PASSWORD_APP=" + appPassword, "-p", "127.0.0.1::5432", image)
+	id := docker("create", "-e", "POSTGRES_PASSWORD=postgres", "-e", "POSTGRES_PASSWORD_APP="+appPassword, "-p", "127.0.0.1::5432", image)
 	t.Cleanup(func() {
 		// The test context is already cancelled here.
 		_ = exec.CommandContext(context.Background(), "docker", "rm", "--force", "--volumes", id).Run()
