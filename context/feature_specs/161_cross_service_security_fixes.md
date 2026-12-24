@@ -43,6 +43,7 @@
 - `substreamedu-dictionary-service-go/internal/service/fsrs/engine_test.go`
 - `substreamedu-frontend/public/humans.txt`
 - `substreamedu-frontend/public/manifest.json`
+- `substreamedu-frontend/src/components/LessonPage/TeacherWorkspace.test.tsx`
 - `substreamedu-frontend/src/components/SongsPage/SongSearchPlayer.module.css`
 - `substreamedu-frontend/src/components/SongsPage/SongSearchPlayer.test.tsx`
 - `substreamedu-frontend/src/components/SongsPage/SongSearchPlayer.tsx`
