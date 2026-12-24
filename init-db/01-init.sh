@@ -8,18 +8,13 @@ echo "Starting FAANG-standard database initialization..."
 
 # Use local socket connection (trusted internally) to ensure the root password matches our env
 # This handles the case where the volume was created with a different password.
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "postgres" <<-EOSQL
+psql -v ON_ERROR_STOP=1 -v app_password="${POSTGRES_PASSWORD_APP:-substream_pass}" --username "$POSTGRES_USER" --dbname "postgres" <<-EOSQL
     -- Ensure the postgres user has the correct password from environment
     ALTER USER postgres WITH PASSWORD '$POSTGRES_PASSWORD';
     
     -- Create dedicated application user
-    DO \$\$
-    BEGIN
-        IF NOT EXISTS (SELECT FROM pg_catalog.pg_user WHERE usename = 'substream_app') THEN
-            CREATE USER substream_app WITH PASSWORD 'substream_pass';
-        END IF;
-    END
-    \$\$;
+    SELECT 'CREATE USER substream_app' WHERE NOT EXISTS (SELECT FROM pg_user WHERE usename = 'substream_app')\gexec
+    ALTER USER substream_app WITH PASSWORD :'app_password';
 
     -- Create databases
     SELECT 'CREATE DATABASE sse_iam' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'sse_iam')\gexec

@@ -103,6 +103,10 @@ if [ -d ".git" ]; then
     fi
 fi
 
+# Stop before building anything if the settings cannot give a working release.
+echo "🔐 Checking .env..."
+./check-env.sh .env
+
 # Determine which application services will be updated
 SERVICES_TO_BUILD=()
 if [ -z "$CHANGED_FILES" ] || echo "$CHANGED_FILES" | grep -qE "(docker-compose|deploy\.sh|\.env)"; then
@@ -320,6 +324,11 @@ upload_offsite_backups
 
 # Keep only the latest 15 local dumps
 ls -t ./backups/*.dump 2>/dev/null | tail -n +16 | xargs -r rm -f 2>/dev/null || true
+
+# Docker creates a missing bind-mount directory as root, while dictionary-service
+# writes there as uid 65532 (distroless nonroot).
+mkdir -p ./shared_media
+docker run --rm --entrypoint chown -v "$PWD/shared_media:/shared_media" redis:7-alpine -R 65532:65532 /shared_media
 
 # Step 4: Zero-Downtime Rolling Update
 echo "🚀 Applying rolling updates to containers..."

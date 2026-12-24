@@ -32,6 +32,9 @@ func main() {
 	defer logger.Sync()
 
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		logger.Fatal("Invalid configuration", zap.Error(err))
+	}
 
 	shutdownTracing := telemetry.InitTracing("dictionary-service", cfg.OTLPEndpoint)
 	defer func() {

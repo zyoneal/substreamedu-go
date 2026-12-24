@@ -1,52 +1,84 @@
-# 🚀 Руководство по настройке Continuous Delivery (CD на Git Push)
+# Запуск на новом сервере и автоматический деплой
 
-После настройки при каждом вашем команде `git push origin main` система автоматически:
-1. Прогонит юнит-тесты и линтер.
-2. Соберет Docker-образы всех микросервисов и загрузит их в реестр.
-3. Подключится по SSH к вашему серверу и перезапустит контейнеры без простоя (zero-downtime).
-4. Проверит здоровье все сервисов (`Health Checks`) и при необходимости отправит алерт.
+После настройки каждый push в `main` проходит CI. Если он успешен, GitHub подключается к серверу по SSH и запускает `deploy.sh`. Скрипт проверяет `.env`, собирает изменённые сервисы на сервере, делает дамп баз, обновляет контейнеры и проверяет их состояние. Если проверка не прошла, он возвращает предыдущие образы. При первой установке возвращать нечего.
 
----
+## 1. Подготовить сервер
 
-## 🔑 Шаг 1: Добавление ключей в GitHub Secrets (или GitLab CI)
-
-Для того чтобы GitHub мог автоматически подключаться к вашему серверу и выполнять деплой, добавьте 3 секрета в вашем репозитории:
-
-1. Перейдите в GitHub репозитории: **Settings** $\rightarrow$ **Secrets and variables** $\rightarrow$ **Actions** $\rightarrow$ **New repository secret**.
-2. Добавьте следующие переменные:
-
-| Имя секрета | Описание | Пример значения |
-| :--- | :--- | :--- |
-| **`SSH_HOST`** | IP-адрес или домен вашего сервера | `194.58.120.45` или `app.substreamedu.com` |
-| **`SSH_USER`** | Имя пользователя SSH на сервере | `root` или `ubuntu` |
-| **`SSH_PRIVATE_KEY`** | Содержимое закрытого SSH-ключа (из `~/.ssh/id_rsa` на локальном ПК или сервере) | `-----BEGIN OPENSSH PRIVATE KEY----- ...` |
-| **`PROJECT_DIR`** *(опционально)* | Путь к проекту на сервере | `/app` или `/home/ubuntu/substreamedu-go` |
-
----
-
-## 🖥️ Шаг 2: Подготовка сервера (1 раз на сервере)
-
-Убедитесь, что на вашем сервере добавлен публичный SSH-ключ (`~/.ssh/authorized_keys`), и проект склонирован по пути из `PROJECT_DIR`:
+Нужны Linux, Docker с плагином Compose, `git`, `curl`, `flock` (util-linux) и `fuser` (psmisc). Лимиты памяти контейнеров в сумме около 3 ГБ, сборка идёт на этом же сервере, поэтому берите не меньше 4 ГБ RAM и добавьте swap.
 
 ```bash
-# Проверка доступности Docker Compose на сервере
-docker compose version
-
-# Разрешение прав на исполнение скрипта деплоя
-cd /app  # или путь к вашему проекту
-chmod +x deploy.sh
+docker compose version && git --version && flock --version && fuser -V
 ```
 
----
+- Пользователь SSH должен иметь право запускать `docker` (`root` или участник группы `docker`).
+- Снаружи открыты порты 80, 443 (TCP и UDP) и порт SSH.
+- A-записи `substreamedu.com` и `www.substreamedu.com` указывают на IP сервера. Сделайте это до запуска: Caddy получает сертификат при старте.
 
-## 🎯 Шаг 3: Как проверить работу CD
-
-Просто отправьте ваши изменения в ветку `main`:
+## 2. Клонировать проект и заполнить `.env`
 
 ```bash
-git add .
-git commit -m "feat: setup continuous delivery pipeline"
-git push origin main
+git clone https://github.com/zyoneal/substreamedu-go.git ~/substreamedu-go
 ```
 
-Зайдите во вкладку **Actions** в GitHub (или **CI/CD Pipelines** в GitLab). Вы увидите автоматический процесс сборки и деплоя!
+```bash
+cd ~/substreamedu-go && cp .env.example .env && chmod 600 .env
+```
+
+Обязательные переменные. Для каждой свой секрет, `openssl rand -hex 32` создаёт подходящий.
+
+| Переменная | Для чего |
+|---|---|
+| `SECRET_KEY` | Подпись токенов входа. После замены всем нужно войти заново |
+| `INTERNAL_SERVICE_KEY` | Запросы между сервисами |
+| `REDIS_PASSWORD` | Redis |
+| `POSTGRES_PASSWORD` | Суперпользователь PostgreSQL |
+| `POSTGRES_PASSWORD_APP` | Роль `substream_app`, под которой работают сервисы |
+
+`POSTGRES_USER_APP=substream_app` оставьте как есть. В `ALLOWED_ORIGINS` укажите `https://substreamedu.com,https://www.substreamedu.com`.
+
+Ключи провайдеров:
+
+- **Вход:** `GOOGLE_OAUTH_CLIENT_ID` и `GOOGLE_OAUTH_CLIENT_SECRET` для Google, `SPRING_MAIL_USERNAME` и `SPRING_MAIL_PASSWORD` для кода по почте. Нужен хотя бы один способ.
+- **AI:** `DEEPSEEK_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`.
+- **Медиа:** `YOUTUBE_API_KEY`, `SUBDL_API_KEY`, `PIXABAY_API_KEY`.
+- **Бот:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`. С одним токеном может работать только один сервер.
+
+Для копий баз вне сервера задайте `BACKUP_S3_URI` или `BACKUP_RCLONE_REMOTE`. Без них дампы лежат на том же диске.
+
+```bash
+./check-env.sh
+```
+
+Скрипт показывает имена переменных с ошибками и не печатает значения. `deploy.sh` запускает его сам и без обязательных настроек не продолжает.
+
+## 3. Первый запуск
+
+```bash
+PROJECT_DIR="$HOME/substreamedu-go" ./deploy.sh
+```
+
+Базы, роль и таблицы создаются сами. В конце должно быть `Enterprise Deployment Rollout Successful!`. Затем проверьте сайт снаружи: недоступность домена `deploy.sh` отмечает только предупреждением.
+
+```bash
+curl -fsS https://substreamedu.com/api/health
+```
+
+## 4. Включить автоматический деплой
+
+GitHub → Settings → Secrets and variables → Actions:
+
+| Секрет | Значение |
+|---|---|
+| `SSH_HOST` | IP сервера |
+| `SSH_USER` | Пользователь SSH |
+| `SSH_PRIVATE_KEY` | Закрытый ключ, созданный для деплоя. Открытый добавьте в `~/.ssh/authorized_keys` на сервере |
+| `SSH_PORT` | Если порт не 22 |
+| `PROJECT_DIR` | Не нужен, если проект лежит в `~/substreamedu-go` |
+
+После следующего слияния в `main` результат виден в Actions → Continuous Delivery (CD).
+
+## Если нужно изменить настройки
+
+- Изменили `.env`: снова запустите `deploy.sh`, как в шаге 3. Без новых коммитов он пересобирает все сервисы, в том числе фронтенд, куда ключи Google попадают при сборке.
+- `POSTGRES_PASSWORD_APP` применяется при создании пустой базы. Позже сначала смените пароль командой `\password substream_app` в `docker compose exec postgres psql -U postgres`, затем значение в `.env`.
+- Состояние и журналы: `docker compose ps`, `docker compose logs --tail=100 <сервис>`.

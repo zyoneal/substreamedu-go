@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 )
@@ -85,6 +86,14 @@ func Load() *Config {
 		JWTSecret:	getEnv("SECRET_KEY", ""),
 		OTLPEndpoint:	getEnv("OTLP_ENDPOINT", "jaeger:4317"),
 	}
+}
+
+// Validate rejects a secret that would let anyone sign a token.
+func (c *Config) Validate() error {
+	if len(c.JWTSecret) < 32 {
+		return errors.New("SECRET_KEY must be at least 32 characters")
+	}
+	return nil
 }
 
 func getEnv(key, defaultValue string) string {

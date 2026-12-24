@@ -38,6 +38,9 @@ func main() {
 	defer cancel()
 
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		logger.Fatal("Invalid configuration", zap.Error(err))
+	}
 
 	shutdown := telemetry.InitTracing(logger, "notification-service", cfg.OTLPEndpoint)
 	defer shutdown(context.Background())
