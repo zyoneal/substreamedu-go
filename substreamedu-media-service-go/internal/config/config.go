@@ -9,7 +9,6 @@ type Config struct {
 	Server		ServerConfig
 	Database	DatabaseConfig
 	YouTube		YouTubeConfig
-	Spotify		SpotifyConfig
 	SubDL		SubDLConfig
 	DeepSeek	DeepSeekConfig
 	Redis		RedisConfig
@@ -38,11 +37,6 @@ func (c DatabaseConfig) DSN() string {
 
 type YouTubeConfig struct {
 	APIKey string
-}
-
-type SpotifyConfig struct {
-	ClientID	string
-	ClientSecret	string
 }
 
 type SubDLConfig struct {
@@ -75,10 +69,6 @@ func Load() *Config {
 		},
 		YouTube: YouTubeConfig{
 			APIKey: getEnv("YOUTUBE_API_KEY", ""),
-		},
-		Spotify: SpotifyConfig{
-			ClientID:	getEnv("SPOTIFY_CLIENT_ID", ""),
-			ClientSecret:	getEnv("SPOTIFY_CLIENT_SECRET", ""),
 		},
 		SubDL: SubDLConfig{
 			APIKey:		getEnv("SUBDL_API_KEY", ""),

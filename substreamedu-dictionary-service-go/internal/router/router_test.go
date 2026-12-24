@@ -47,7 +47,24 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 	logger := zap.NewNop()
 	rateLimiter := middleware.NewRateLimiter(100, time.Minute)
 
-	router.Setup(r, "/api", dh, gh, ah, hh, logger, "test-secret", "test-internal-key", rateLimiter)
+	router.Setup(r, "/api", dh, gh, ah, hh, logger, "test-secret", "test-internal-key", rateLimiter, func(c *gin.Context) {
+		if c.GetString("userID") == "" {
+			c.AbortWithStatus(http.StatusTooManyRequests)
+		}
+	})
+
+	t.Run("every AI route applies the guest quota", func(t *testing.T) {
+		for _, path := range []string{
+			"/subtitles/generate-text", "/dictionary/translation/prod", "/dictionary/generate-text",
+			"/dictionary/generate-cohesive", "/dictionary/generate-questions", "/dictionary/session-summary",
+			"/dictionary/practice/generate-exercises", "/dictionary/practice/evaluate-sentence",
+			"/dictionary/grammar/analyze", "/dictionary/lessons/generate", "/dictionary/lessons/questions", "/dictionary/lessons",
+		} {
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api"+path, nil))
+			assert.Equal(t, http.StatusTooManyRequests, w.Code, path)
+		}
+	})
 
 	t.Run("personal homework requires user JWT even for internal callers", func(t *testing.T) {
 		base := "/api/dictionary/assignments/" + uuid.NewString()

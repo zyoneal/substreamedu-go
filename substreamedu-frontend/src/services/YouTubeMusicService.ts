@@ -43,7 +43,7 @@ export class YouTubeMusicService {
         const resetTime = Date.now() + (24 * 60 * 60 * 1000);
         localStorage.setItem(QUOTA_RESET_TIME_KEY, resetTime.toString());
 
-        debugWarn('YouTube API quota exceeded. Falling back to Spotify until tomorrow.');
+        debugWarn('YouTube API quota exceeded. Song search is paused until tomorrow.');
     }
 
         private static clearQuotaExceeded(): void {

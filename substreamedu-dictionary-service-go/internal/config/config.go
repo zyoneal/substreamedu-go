@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -25,6 +26,7 @@ type Config struct {
 	InternalServiceKey string
 	OTLPEndpoint	string
 	EnforceUsageLimits bool
+	GuestAIDailyLimit int64
 }
 
 type NounProjectConfig struct {
@@ -130,6 +132,7 @@ func Load() *Config {
 		InternalServiceKey: getEnv("INTERNAL_SERVICE_KEY", ""),
 		OTLPEndpoint:	getEnv("OTLP_ENDPOINT", "jaeger:4317"),
 		EnforceUsageLimits: getEnvBool("ENFORCE_USAGE_LIMITS", false),
+		GuestAIDailyLimit: getEnvInt("GUEST_AI_DAILY_LIMIT", 200),
 	}
 }
 
@@ -143,6 +146,13 @@ func getEnvBool(key string, defaultValue bool) bool {
 	default:
 		return defaultValue
 	}
+}
+
+func getEnvInt(key string, defaultValue int64) int64 {
+	if value, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(key)), 10, 64); err == nil {
+		return value
+	}
+	return defaultValue
 }
 
 func getEnv(key, defaultValue string) string {

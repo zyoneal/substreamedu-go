@@ -213,6 +213,25 @@ func UserRateLimit(limiter *RateLimiter) gin.HandlerFunc {
 	}
 }
 
+// CallerRateLimit bounds requests per signed-in account, or per IP for guests,
+// so a class sharing one address does not share one budget.
+func CallerRateLimit(limiter *RateLimiter) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		key := "ip:" + c.ClientIP()
+		if id := c.GetString("userID"); id != "" {
+			key = "user:" + id
+		}
+		if !limiter.allow(key) {
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
+				"success": false,
+				"message": "Too many requests. Please try again later.",
+			})
+			return
+		}
+		c.Next()
+	}
+}
+
 func RateLimit(limiter *RateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !limiter.allow(c.ClientIP()) {

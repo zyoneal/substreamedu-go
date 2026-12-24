@@ -6,6 +6,7 @@
 - **In Progress**: None
 - **Backlog**: None
 - **Recent Completed**:
+  - **Spec 161 (ADR-179)**: Security & scheduling fixes: per-client gateway limit, Spotify removed, JWT revocation on logout, guest AI quota, rollback-safe migrations, mandatory pre-deploy dumps, fast answers graded GOOD.
   - **Spec 114**: Unslop Web Floor Sweep, Action-First Dashboard & Quiet Instrument HomePage — reduced `unslop-anything` findings from 256→173 (`noticeable` 76→12; 0 `oops-error`/`focus-removed`/`placeholder-label`/`slop-gradient`/`glow-shadow`), upgraded `Row` to native `<button>`, redesigned `DashboardPage` to action-first Today + hairline format rows, removed `HomePage` marquees/parallax/morphing, synced `DESIGN.md`, and extended `check-design-tokens.sh`.
   - **Spec 113 (ADR-178)**: Teacher Learning Groups MVP & Hardening (Phase 0) — added migration `000010_create_learning_groups` (`learning_groups`, `group_members`, `group_lessons`) in `dictionary-service`, JWT-authenticated `/api/dictionary/groups` API with Crockford `XXXX-XXXX` invite codes, member-scoped progress CTE (`card_type = 0`), join rate-limit (10/min), group/member caps (100/200), `/profile`, `/groups`, `/groups/:groupId`, and redesigned `DashboardPage`.
   - **Spec 112**: Dashboard 7-Day FSRS Due Forecast — added `upcomingDue` (`[]int64`, 7-day timezone-aware bucketing) to `dictionary-service` `/srs/stats`, built zero-dependency tokenized SVG primitive `DueForecastChart` in `src/components/ui/`, integrated it into `DashboardTelemetryCards`, and clamped `dashboardItemVariants` spring to `200ms`.

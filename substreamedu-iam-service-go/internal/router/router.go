@@ -86,6 +86,7 @@ func (r *Router) Setup() *gin.Engine {
 			auth.POST("/google", middleware.RateLimit(r.authLimiter), r.authHandler.GoogleAuth)
 			auth.GET("/internal/user/by-telegram-token/:token", r.authHandler.GetUserByTelegramToken)
 
+			auth.POST("/logout", middleware.AuthMiddleware(r.jwtService), r.authHandler.Logout)
 			auth.POST("/promo", middleware.AuthMiddleware(r.jwtService), r.promoHandler.ApplyPromo)
 			auth.POST("/events",
 				middleware.RateLimit(r.eventsLimiter),

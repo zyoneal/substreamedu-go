@@ -192,6 +192,7 @@ services:
       - IAM_SERVICE_URL=http://iam-service:3002
       - SHARED_MEDIA_DIR=${SHARED_MEDIA_DIR:-/var/www/shared_media}
       - ENFORCE_USAGE_LIMITS=${ENFORCE_USAGE_LIMITS:-false}
+      - GUEST_AI_DAILY_LIMIT=${GUEST_AI_DAILY_LIMIT:-200}
     volumes:
       - ./shared_media:/var/www/shared_media
     depends_on:
@@ -233,8 +234,6 @@ services:
       - POSTGRES_USER_APP=${POSTGRES_USER_APP:-${POSTGRES_USER:-substream_app}}
       - POSTGRES_PASSWORD_APP=${POSTGRES_PASSWORD_APP:-${POSTGRES_PASSWORD:-substream_pass}}
       - YOUTUBE_API_KEY=${YOUTUBE_API_KEY}
-      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
-      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
       - SUBDL_API_KEY=${SUBDL_API_KEY}
       - SECRET_KEY=${SECRET_KEY}

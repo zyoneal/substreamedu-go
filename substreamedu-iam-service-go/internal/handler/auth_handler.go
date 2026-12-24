@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -12,7 +14,16 @@ import (
 	"go.uber.org/zap"
 )
 
+// TokenRevoker makes a JWT unusable before it expires.
+type TokenRevoker interface {
+	Revoke(ctx context.Context, token string, expiresAt time.Time) error
+}
+
+// maxTokenLifetime bounds revocation of a token that carries no expiry.
+const maxTokenLifetime = 30 * 24 * time.Hour
+
 type AuthHandler struct {
+	revoker			TokenRevoker
 	authService		*service.AuthService
 	googleAuthService	*service.GoogleAuthService
 	logger			*zap.Logger
@@ -21,11 +32,13 @@ type AuthHandler struct {
 func NewAuthHandler(
 	authService *service.AuthService,
 	googleAuthService *service.GoogleAuthService,
+	revoker TokenRevoker,
 	logger *zap.Logger,
 ) *AuthHandler {
 	return &AuthHandler{
 		authService:		authService,
 		googleAuthService:	googleAuthService,
+		revoker:		revoker,
 		logger:			logger,
 	}
 }
@@ -95,6 +108,20 @@ func (h *AuthHandler) GoogleAuth(c *gin.Context) {
 	)
 
 	respondSuccess(c, authResp)
+}
+
+// Logout revokes the token that authenticated this request.
+func (h *AuthHandler) Logout(c *gin.Context) {
+	expiresAt := c.GetTime("tokenExpiresAt")
+	if expiresAt.IsZero() {
+		expiresAt = time.Now().Add(maxTokenLifetime)
+	}
+	if err := h.revoker.Revoke(c.Request.Context(), c.GetString("token"), expiresAt); err != nil {
+		h.logger.Error("Failed to revoke token", zap.Error(err))
+		c.JSON(http.StatusServiceUnavailable, dto.Error[any]("Could not sign out, please try again"))
+		return
+	}
+	respondSuccessMessage(c, "Signed out", nil)
 }
 
 func (h *AuthHandler) GetUserByTelegramToken(c *gin.Context) {

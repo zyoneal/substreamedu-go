@@ -105,6 +105,8 @@ paths:
     get:
       summary: Stream Short HD Video Clip
       description: Extracts and streams a 15–60s slice of a YouTube video for vertical 9:16 social reel generation.
+      security:
+        - bearerAuth: []
       parameters:
         - name: videoId
           in: path

@@ -1,7 +1,7 @@
 # SubStreamEdu: Project Overview
 
 ## 1. High-Level Project Goal & Target Users
-**SubStreamEdu** is an enterprise-grade, AI-powered language acquisition ecosystem that bridges entertainment streaming media (YouTube, Spotify, video clips, subtitles, and external subtitle sources) with cognitive memory retention. It translates in-context vocabulary and schedules reinforcement via a state-of-the-art Spaced Repetition System (SRS) powered by the **Free Spaced Repetition Scheduler (FSRS)** algorithm.
+**SubStreamEdu** is an enterprise-grade, AI-powered language acquisition ecosystem that bridges entertainment streaming media (YouTube, video clips, subtitles, and external subtitle sources) with cognitive memory retention. It translates in-context vocabulary and schedules reinforcement via a state-of-the-art Spaced Repetition System (SRS) powered by the **Free Spaced Repetition Scheduler (FSRS)** algorithm.
 
 ### Target Users
 1. **Self-Directed Language Learners**: Intermediate to advanced students who learn through authentic native streaming content (podcasts, YouTube video essays, music lyrics, films) rather than traditional textbook drills.
@@ -47,7 +47,7 @@
 
 | Feature Area | In-Scope (Strict Priority) | Out-of-Scope (Forbidden Scope Creep) |
 | :--- | :--- | :--- |
-| **Media Parsing** | SRT, VTT parsing, YouTube metadata & captions, Spotify track sync | Re-encoding video files, hosting raw 4K video files on local server |
+| **Media Parsing** | SRT, VTT parsing, YouTube metadata & captions, song lyrics | Re-encoding video files, hosting raw 4K video files on local server |
 | **SRS Algorithm** | FSRS v4 implementation, dual-card generation (Recognition/Production), Leech detection | Custom bespoke neural-network SRS models that diverge from FSRS standards |
 | **Identity & Access** | Google OAuth2, Email verification, JWT access tokens, role-based access (`USER`, `SYSTEM_ADMIN`) | Decentralized Web3 auth, phone SMS OTP gateways |
 | **Telegram Integration** | Flashcard review, audio pronunciations, streak tracking, account linking | Building a standalone mini-app store inside Telegram |

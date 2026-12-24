@@ -57,14 +57,14 @@ func TestNewCard_FastAnswer_DoesNotScheduleSixteenDays(t *testing.T) {
 	e := NewEngine(clock)
 	state := &CardState{Status: "new"}
 
-	// Speed < 3000ms triggers EASY grade, but first graduation of a new word
-	// must still be scheduled for tomorrow (1 day) for Day-2 reinforcement.
+	// First graduation of a new word is always scheduled for tomorrow (1 day)
+	// for Day-2 reinforcement, however quickly it was answered.
 	result := e.Review(state, Remember, 1200, nil)
 
 	assert.False(t, result.RepeatInSession)
 	assert.Equal(t, "review", state.Status)
 	assert.Equal(t, 1, result.NextIntervalDays, "first graduation must always schedule 1 day out (tomorrow)")
-	assert.Greater(t, state.Stability, float32(1.0), "fast initial answer still grants higher initial stability")
+	assert.Equal(t, float32(1.0), state.Stability, "speed alone grants no extra stability")
 	assert.LessOrEqual(t, state.Interval, float32(2.0))
 }
 

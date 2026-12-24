@@ -72,6 +72,22 @@ paths:
                     type: string
                   user:
                     $ref: '#/components/schemas/UserProfile'
+        '401':
+          description: Token is invalid or the Google email is not verified
+
+  /auth/logout:
+    post:
+      summary: Sign Out
+      description: Revokes the presented JWT until its natural expiry. The gateway rejects it afterwards.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token revoked
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '503':
+          description: Revocation could not be stored
 
   /auth/promo:
     post:
