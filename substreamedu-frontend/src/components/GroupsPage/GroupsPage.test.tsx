@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import GroupsPage from './GroupsPage';
 import { GroupService } from '../../services/GroupService';
@@ -56,9 +57,11 @@ describe('GroupsPage', () => {
         ]);
 
         render(
-            <MemoryRouter initialEntries={['/groups']}>
-                <GroupsPage />
-            </MemoryRouter>
+            <IntlProvider locale="en">
+                <MemoryRouter initialEntries={['/groups']}>
+                    <GroupsPage />
+                </MemoryRouter>
+            </IntlProvider>
         );
 
         expect(await screen.findByText('English B2')).toBeInTheDocument();
@@ -74,9 +77,11 @@ describe('GroupsPage', () => {
         });
 
         render(
-            <MemoryRouter initialEntries={['/groups']}>
-                <GroupsPage />
-            </MemoryRouter>
+            <IntlProvider locale="en">
+                <MemoryRouter initialEntries={['/groups']}>
+                    <GroupsPage />
+                </MemoryRouter>
+            </IntlProvider>
         );
 
         const input = await screen.findByRole('textbox', { name: /class invite code/i });
@@ -96,9 +101,11 @@ describe('GroupsPage', () => {
         });
 
         render(
-            <MemoryRouter initialEntries={['/groups']}>
-                <GroupsPage />
-            </MemoryRouter>
+            <IntlProvider locale="en">
+                <MemoryRouter initialEntries={['/groups']}>
+                    <GroupsPage />
+                </MemoryRouter>
+            </IntlProvider>
         );
 
         const input = await screen.findByRole('textbox', { name: /class invite code/i });

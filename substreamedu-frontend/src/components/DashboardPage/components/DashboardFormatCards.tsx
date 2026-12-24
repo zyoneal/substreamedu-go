@@ -150,16 +150,21 @@ export const DashboardFormatCards: React.FC<DashboardFormatCardsProps> = ({
                 </Link>
             </div>
 
-            <h2 className={styles.sectionHeading}>Classes and practice</h2>
+            <h2 className={styles.sectionHeading}><FormattedMessage id="dashboard.classes" defaultMessage="Classes and practice" /></h2>
 
             <div className={styles.formatList}>
                 <Link to="/groups" className={styles.formatRow}>
                     <div className={styles.formatRowMain}>
                         <Users size={18} strokeWidth={1.75} className={styles.rowIcon} aria-hidden="true" />
                         <div className={styles.formatCopy}>
-                            <h3 className={styles.cardTitle}>Groups and classes</h3>
+                            <h3 className={styles.cardTitle}>
+                                <FormattedMessage id="dashboard.groups" defaultMessage="Groups and classes" />
+                            </h3>
                             <p className={styles.cardDescription}>
-                                Join a class with an invite code, open assigned lessons, or manage your students.
+                                <FormattedMessage
+                                    id="dashboard.groups.desc"
+                                    defaultMessage="Join a class with an invite code, open assigned lessons, or manage your students."
+                                />
                             </p>
                         </div>
                     </div>

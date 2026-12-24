@@ -42,6 +42,15 @@ const KNOWN_MESSAGES = [
     { id: 'known.promo.activated', defaultMessage: 'Premium activated.' },
     { id: 'known.promo.activatedServer', defaultMessage: 'Premium activated successfully!' },
     { id: 'known.promo.invalid', defaultMessage: 'Invalid promo code' },
+    { id: 'known.group.noName', defaultMessage: 'Group name is required' },
+    { id: 'known.group.nameLength', defaultMessage: 'Group name must be between 1 and 120 characters' },
+    { id: 'known.group.descriptionLength', defaultMessage: 'Description is too long (max 500 characters)' },
+    { id: 'known.group.tooMany', defaultMessage: 'Maximum number of groups reached' },
+    { id: 'known.group.full', defaultMessage: 'This group has reached the maximum number of members' },
+    { id: 'known.group.defaultSet', defaultMessage: 'Class vocabulary' },
+    { id: 'known.group.setEmpty', defaultMessage: 'Word set must contain at least one word' },
+    { id: 'known.group.setWordText', defaultMessage: 'Word text is required' },
+    { id: 'known.group.setsUnavailable', defaultMessage: 'Word sets unavailable' },
 ];
 
 /** Translates a text from the list above; anything else, such as a user's own title, stays as is. */
