@@ -1,4 +1,6 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
+import { translateKnown } from '../../locales/knownMessages';
 
 import { Play, Music } from 'lucide-react';
 import { Card, CardContent } from '../ui/card';
@@ -20,6 +22,7 @@ export const SongSearchResults: React.FC<SongSearchResultsProps> = ({
     selectedSongId,
     loading
 }) => {
+    const intl = useIntl();
     debugLog('SongSearchResults rendering:', { songsCount: songs.length, loading, selectedSongId });
 
     if (loading) {
@@ -27,7 +30,7 @@ export const SongSearchResults: React.FC<SongSearchResultsProps> = ({
             <div className={styles.container}>
                 <div className={styles.loading}>
                     <div className={styles.spinner} />
-                    <p>Searching...</p>
+                    <p>{intl.formatMessage({ id: 'songs.searching', defaultMessage: 'Searching...' })}</p>
                 </div>
             </div>
         );
@@ -38,8 +41,8 @@ export const SongSearchResults: React.FC<SongSearchResultsProps> = ({
             <div className={styles.container}>
                 <div className={styles.empty}>
                     <Music size={36} className={styles.emptyIcon} />
-                    <h3>No songs found</h3>
-                    <p>Try a different search term</p>
+                    <h3>{intl.formatMessage({ id: 'songs.notFound', defaultMessage: 'No songs found' })}</h3>
+                    <p>{intl.formatMessage({ id: 'songs.notFoundHint', defaultMessage: 'Try a different search term' })}</p>
                 </div>
             </div>
         );
@@ -73,9 +76,9 @@ export const SongSearchResults: React.FC<SongSearchResultsProps> = ({
     return (
         <div className={styles.container}>
             <div className={styles.resultsHeader}>
-                <h2 className={styles.resultsTitle}>Search Results</h2>
+                <h2 className={styles.resultsTitle}>{intl.formatMessage({ id: 'songs.results', defaultMessage: 'Search Results' })}</h2>
                 <span className={styles.resultsCount}>
-                    {songs.length} {songs.length === 1 ? 'track' : 'tracks'}
+                    {intl.formatMessage({ id: 'songs.trackCount', defaultMessage: '{count, plural, one {# track} other {# tracks}}' }, { count: songs.length })}
                 </span>
             </div>
 
@@ -100,7 +103,7 @@ export const SongSearchResults: React.FC<SongSearchResultsProps> = ({
                                     onClick={() => onSongSelect(song)}
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`Play ${song.title} by ${song.artist}`}
+                                    aria-label={intl.formatMessage({ id: 'songs.play', defaultMessage: 'Play {title} by {artist}' }, { title: song.title, artist: translateKnown(intl, song.artist) })}
                                     onKeyDown={(e: React.KeyboardEvent) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
@@ -130,7 +133,7 @@ export const SongSearchResults: React.FC<SongSearchResultsProps> = ({
                                             <h4 className={styles.songTitle}>
                                                 {song.title}
                                             </h4>
-                                            <p className={styles.artistName}>{song.artist}</p>
+                                            <p className={styles.artistName}>{translateKnown(intl, song.artist)}</p>
                                         </div>
                                     </CardContent>
                                 </Card>

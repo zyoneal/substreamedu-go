@@ -34,7 +34,7 @@ export const OnboardingGuideBar: React.FC<OnboardingGuideBarProps> = ({
         <aside 
             className={styles.guideBarContainer} 
             data-testid="onboarding-guide-bar"
-            aria-label="Interactive learning guide"
+            aria-label={intl.formatMessage({ id: 'guide.label', defaultMessage: 'Interactive learning guide' })}
         >
             <div className={`${styles.guideCard} ${step === 2 ? styles.step2 : ''} ${step === 'completed' ? styles.completed : ''}`}>
                 <div className={styles.cardHeader}>
@@ -100,7 +100,7 @@ export const OnboardingGuideBar: React.FC<OnboardingGuideBarProps> = ({
                                 id: 'common.close',
                                 defaultMessage: 'Close'
                             })}
-                            title="Dismiss guide"
+                            title={intl.formatMessage({ id: 'guide.dismiss', defaultMessage: 'Dismiss guide' })}
                         >
                             <X size={15} />
                         </button>
@@ -126,7 +126,7 @@ export const OnboardingGuideBar: React.FC<OnboardingGuideBarProps> = ({
                             })}
                             {recommendedWords && recommendedWords.length > 0 && (
                                 <div className={styles.recommendedWordsWrapper}>
-                                    <span className={styles.recommendedWordsLabel}>Key phrases:</span>
+                                    <span className={styles.recommendedWordsLabel}>{intl.formatMessage({ id: 'guide.keyPhrases', defaultMessage: 'Key phrases:' })}</span>
                                     {recommendedWords.map((word) => (
                                         <span key={word} className={styles.recommendedWordChip}>
                                             {word}

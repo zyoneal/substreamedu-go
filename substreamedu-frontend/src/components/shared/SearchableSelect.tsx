@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useIntl } from 'react-intl';
 import styles from './SearchableSelect.module.css';
 
 interface SearchableSelectProps {
@@ -13,9 +14,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     options,
     value,
     onChange,
-    placeholder = 'Search...',
-    noOptionsMessage = 'No options found'
+    placeholder: placeholderText,
+    noOptionsMessage: noOptionsText
 }) => {
+    const intl = useIntl();
+    const placeholder = placeholderText ?? intl.formatMessage({ id: 'select.search', defaultMessage: 'Search...' });
+    const noOptionsMessage = noOptionsText ?? intl.formatMessage({ id: 'select.empty', defaultMessage: 'No options found' });
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -187,7 +191,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     {filteredOptions.length > 0 ? (
                         <>
                             <div className={styles.resultsCount}>
-                                {filteredOptions.length} {filteredOptions.length === 1 ? 'result' : 'results'}
+                                {intl.formatMessage({ id: 'select.resultCount', defaultMessage: '{count, plural, one {# result} other {# results}}' }, { count: filteredOptions.length })}
                             </div>
                             {filteredOptions.map((option, index) => (
                                 <button

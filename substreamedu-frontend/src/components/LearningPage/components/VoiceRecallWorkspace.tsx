@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 
 import { Mic, Square, Volume2, Eye, EyeOff, RotateCcw, AlertCircle } from 'lucide-react';
 
+import { translateKnown } from '../../../locales/knownMessages';
 import {
     DictionaryService,
     VoiceEvaluateResult,
@@ -260,7 +261,7 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
                 {activeError && (
                     <div className={styles.errorBanner} role="alert">
                         <AlertCircle size={16} aria-hidden="true" />
-                        <span>{activeError}</span>
+                        <span>{translateKnown(intl, activeError)}</span>
                     </div>
                 )}
 
@@ -283,7 +284,11 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
                                         key={wc.word}
                                         variant={wc.used && wc.accurate ? 'success' : 'danger'}
                                     >
-                                        {wc.word}: {wc.used && wc.accurate ? 'used' : wc.used ? 'check usage' : 'missing'}
+                                        {wc.word}: {wc.used && wc.accurate
+                                            ? intl.formatMessage({ id: 'voice.wordUsed', defaultMessage: 'used' })
+                                            : wc.used
+                                                ? intl.formatMessage({ id: 'voice.wordCheck', defaultMessage: 'check usage' })
+                                                : intl.formatMessage({ id: 'voice.wordMissing', defaultMessage: 'missing' })}
                                     </Badge>
                                 ))}
                             </div>

@@ -11,7 +11,7 @@ import { setupInterceptors } from './services/AxiosService';
 import { AuthContext } from './store/AuthContext';
 import { LanguageContext } from "./components/LanguageContext";
 import LoadingPage from "./components/LoadingPage/LoadingPage";
-import { IntlProvider } from 'react-intl';
+import { FormattedMessage, IntlProvider, useIntl } from 'react-intl';
 import PremiumLimitModal from './components/PremiumLimitModal';
 import ScrollToTop from './components/ScrollToTop';
 import { isMemberPath } from './routes/memberPaths';
@@ -23,6 +23,7 @@ import { AnalyticsService } from './services/AnalyticsService';
 import { usePendingWordAutoSave } from './hooks/usePendingWordAutoSave';
 
 const PendingSaveHandler: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => {
+    const intl = useIntl();
     const { savedNotification, setSavedNotification } = usePendingWordAutoSave(isLoggedIn);
 
     if (!savedNotification) return null;
@@ -49,10 +50,12 @@ const PendingSaveHandler: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) =
         >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '15px' }}>
                 <CheckCircle2 size={18} style={{ color: 'var(--color-success)', flexShrink: 0 }} aria-hidden="true" />
-                <span>{savedNotification}</span>
+                <span>{savedNotification.alreadyExists
+                    ? intl.formatMessage({ id: 'pendingSave.exists', defaultMessage: '"{word}" is already in your dictionary.' }, { word: savedNotification.word })
+                    : intl.formatMessage({ id: 'pendingSave.saved', defaultMessage: 'Saved "{word}" to your dictionary!' }, { word: savedNotification.word })}</span>
                 <button
                     type="button"
-                    aria-label="Dismiss notification"
+                    aria-label={intl.formatMessage({ id: 'notification.close', defaultMessage: 'Close notification' })}
                     onClick={() => setSavedNotification(null)}
                     style={{
                         marginLeft: 'auto',
@@ -75,7 +78,7 @@ const PendingSaveHandler: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) =
             
             <div style={{ borderTop: '1px solid var(--color-hairline)', paddingTop: '10px', marginTop: '2px', fontSize: '13px' }}>
                 <div style={{ marginBottom: '8px', color: 'var(--color-body)' }}>
-                    Don&apos;t forget this word! Practice it tomorrow.
+                    {intl.formatMessage({ id: 'pendingSave.reminder', defaultMessage: 'Don\'t forget this word! Practice it tomorrow.' })}
                 </div>
                 <a 
                     href="/telegramBot" 
@@ -91,7 +94,7 @@ const PendingSaveHandler: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) =
                         fontSize: '12px'
                     }}
                 >
-                    Connect Telegram Bot
+                    {intl.formatMessage({ id: 'pendingSave.telegram', defaultMessage: 'Connect Telegram Bot' })}
                 </a>
             </div>
         </div>
@@ -213,7 +216,11 @@ const App: React.FC = () => {
     }, [isLoggedIn, loadOptimized]);
 
     if (isLoading) {
-        return <LoadingPage />;
+        return (
+            <IntlProvider locale={uiLocale} defaultLocale="en" messages={uiMessages}>
+                <LoadingPage />
+            </IntlProvider>
+        );
     }
 
     if (!isLoggedIn && isMemberPath(location.pathname)) {
@@ -235,7 +242,7 @@ const App: React.FC = () => {
                                     href="#main-content"
                                     className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-md focus:bg-ink focus:text-canvas focus:font-medium"
                                 >
-                                    Skip to main content
+                                    <FormattedMessage id="common.skipToContent" defaultMessage="Skip to main content" />
                                 </a>
                                 <ScrollToTop />
                                 {!isTiktokPage && !isLoginPage && <Header />}
@@ -247,13 +254,13 @@ const App: React.FC = () => {
                                     </div>
                                 </main>
                             </div>
+                            <PremiumLimitModal
+                                type={premiumLimitType}
+                                onClose={() => setPremiumLimitType(null)}
+                            />
                         </IntlProvider>
                     </LanguageContext.Provider>
                 </AuthContext.Provider>
-                <PremiumLimitModal
-                    type={premiumLimitType}
-                    onClose={() => setPremiumLimitType(null)}
-                />
             </GoogleOAuthProvider>
             <ReactQueryDevtools initialIsOpen={false} />
         </QueryClientProvider>

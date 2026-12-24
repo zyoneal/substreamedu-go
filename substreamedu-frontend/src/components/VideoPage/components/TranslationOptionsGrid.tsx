@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import Lightbulb from 'lucide-react/dist/esm/icons/lightbulb';
 import BookOpen from 'lucide-react/dist/esm/icons/book-open';
 import Layers from 'lucide-react/dist/esm/icons/layers';
@@ -34,6 +35,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
     onSelectOption,
     onChunkClick,
 }) => {
+    const intl = useIntl();
     const matchingSelections = (recommendedSelections || []).filter(
         rec => selectedSentence?.toLowerCase().includes(rec.toLowerCase())
     );
@@ -53,7 +55,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
                 <div className={styles.optionsSection}>
                     <div className={styles.sectionHeaderSm}>
                         <BookOpen size={11} className={styles.sectionHeaderIcon} />
-                        <span>Alternatives & Meanings</span>
+                        <span>{intl.formatMessage({ id: 'options.alternatives', defaultMessage: 'Alternatives & Meanings' })}</span>
                     </div>
                     <div className={styles.optionsList}>
                         {translationOptions.map((opt, idx) => {
@@ -74,7 +76,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
                                         </span>
                                     )}
                                     {opt.source === 'also' && !isSelected && (
-                                        <span className={styles.optionAlsoTag}>also</span>
+                                        <span className={styles.optionAlsoTag}>{intl.formatMessage({ id: 'options.also', defaultMessage: 'also' })}</span>
                                     )}
                                 </button>
                             );
@@ -88,7 +90,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
                 <div className={styles.chunksSectionCompact}>
                     <div className={styles.sectionHeaderSm}>
                         <Layers size={11} className={styles.sectionHeaderIcon} />
-                        <span>Chunks</span>
+                        <span>{intl.formatMessage({ id: 'options.chunks', defaultMessage: 'Chunks' })}</span>
                     </div>
                     <div className={styles.chunksListCompact}>
                         {chunks.slice(0, 4).map((chunk, idx) => (
@@ -97,7 +99,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
                                 type="button"
                                 className={styles.chunkPill}
                                 onClick={() => onChunkClick(chunk)}
-                                title={`Translate "${chunk}" as a unit`}
+                                title={intl.formatMessage({ id: 'options.translateChunk', defaultMessage: 'Translate "{chunk}" as a unit' }, { chunk })}
                             >
                                 {chunk}
                             </button>
@@ -111,7 +113,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
                 <div className={styles.tagGroup}>
                     {synonyms && synonyms.length > 0 && (
                         <div className={styles.compactTagRow}>
-                            <span className={styles.tagLabel}>Syn:</span>
+                            <span className={styles.tagLabel}>{intl.formatMessage({ id: 'options.synonyms', defaultMessage: 'Syn:' })}</span>
                             {synonyms.slice(0, 3).map((syn, idx) => (
                                 <span key={idx} className={styles.tagChip}>{syn}</span>
                             ))}
@@ -120,7 +122,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
 
                     {collocations && collocations.length > 0 && (
                         <div className={styles.compactTagRow}>
-                            <span className={styles.tagLabel}>Use with:</span>
+                            <span className={styles.tagLabel}>{intl.formatMessage({ id: 'options.useWith', defaultMessage: 'Use with:' })}</span>
                             {collocations.slice(0, 3).map((collocation, idx) => (
                                 <span key={idx} className={`${styles.tagChip} ${styles.tagChipContrast}`}>{collocation}</span>
                             ))}
@@ -132,7 +134,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
             {/* Examples — 1 compact item */}
             {examples && examples.length > 0 && (
                 <div className={styles.compactExamples}>
-                    <span className={styles.compactExampleLabel}>Ex:</span>
+                    <span className={styles.compactExampleLabel}>{intl.formatMessage({ id: 'options.example', defaultMessage: 'Ex:' })}</span>
                     <span className={styles.compactExampleText}>"{examples[0]}"</span>
                 </div>
             )}
@@ -140,7 +142,7 @@ export const TranslationOptionsGrid: React.FC<TranslationOptionsGridProps> = ({
             {/* Typical Contexts */}
             {typicalContexts && typicalContexts.length > 0 && (
                 <div className={styles.compactTagRow} style={{ paddingTop: '2px' }}>
-                    <span className={styles.tagLabel}>In:</span>
+                    <span className={styles.tagLabel}>{intl.formatMessage({ id: 'options.contexts', defaultMessage: 'In:' })}</span>
                     {typicalContexts.slice(0, 3).map((ctx, idx) => (
                         <span key={idx} className={styles.typicalContextTag}>{ctx}</span>
                     ))}

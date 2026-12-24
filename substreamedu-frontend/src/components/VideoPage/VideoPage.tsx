@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useContext, useCallback } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { translateKnown } from '../../locales/knownMessages';
 import { SubtitleService } from '../../services/SubtitleService';
 import { AuthService } from '../../services/AuthService';
 import { AuthContext } from '../../store/AuthContext';
@@ -56,7 +57,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const targetGroupId = searchParams.get('groupId') || undefined;
-  const targetGroupName = searchParams.get('groupName') || 'Group';
+  const targetGroupName = searchParams.get('groupName') || intl.formatMessage({ id: 'video.group', defaultMessage: 'Group' });
   const { isLoggedIn } = useContext(AuthContext);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const hasAutoLoadedDemoRef = useRef<boolean>(false);
@@ -132,7 +133,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   }, [videoActions, searchParams, setSearchParams]);
 
   const [subtitles, setSubtitles] = useState<SubtitleDto[]>([]);
-  const [subtitleUploadStatus, setSubtitleUploadStatus] = useState<string | null>(null);
+  const [subtitleUploadStatus, setSubtitleUploadStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const handleVideoClick = (video: RecentVideo) => {
     if (!video.videoUrl) return;
@@ -224,7 +225,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
     const fileNameValidationError = validateFileName(file.name);
     if (fileNameValidationError) {
       videoActions.clearError();
-      setSubtitleUploadStatus(`Error: ${fileNameValidationError}`);
+      setSubtitleUploadStatus({ type: 'error', text: fileNameValidationError });
       return;
     }
 
@@ -233,17 +234,17 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
 
     try {
       await SubtitleService.uploadSubtitles(formData);
-      setSubtitleUploadStatus(intl.formatMessage({ id: 'videoPage.subtitleUploaded' }, { fileName: file.name }));
+      setSubtitleUploadStatus({ type: 'success', text: intl.formatMessage({ id: 'videoPage.subtitleUploaded' }, { fileName: file.name }) });
       fetchSubtitles();
 
       setTimeout(() => {
         setSubtitleUploadStatus(null);
       }, 3000);
     } catch {
-      setSubtitleUploadStatus(intl.formatMessage({
+      setSubtitleUploadStatus({ type: 'error', text: intl.formatMessage({
         id: 'videoPage.subtitleUploadError',
         defaultMessage: 'Failed to upload subtitles. Please check the file format and try again.'
-      }));
+      }) });
       setTimeout(() => {
         setSubtitleUploadStatus(null);
       }, 5000);
@@ -293,12 +294,12 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
             <div className={styles.groupLessonInfo}>
               <Users size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>
-                <strong>{targetGroupName}</strong> · Saved words and phrases go directly to this group
+                <strong>{targetGroupName}</strong> · {intl.formatMessage({ id: 'video.groupSaves', defaultMessage: 'Saved words and phrases go directly to this group' })}
               </span>
             </div>
             <Link to={`/groups/${targetGroupId}`} className={styles.groupBackLink}>
               <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-              Back to group
+              {intl.formatMessage({ id: 'video.backToGroup', defaultMessage: 'Back to group' })}
             </Link>
           </div>
         )}
@@ -467,8 +468,8 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
 
             {subtitleUploadStatus && (
               <StatusNotification
-                type={subtitleUploadStatus.startsWith('Error:') ? 'error' : 'success'}
-                message={subtitleUploadStatus}
+                type={subtitleUploadStatus.type}
+                message={subtitleUploadStatus.text}
                 onClose={() => setSubtitleUploadStatus(null)}
               />
             )}
@@ -476,7 +477,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
             {videoState.error && (
               <StatusNotification
                 type="error"
-                message={videoState.error}
+                message={translateKnown(intl, videoState.error)}
                 onClose={videoActions.clearError}
               />
             )}

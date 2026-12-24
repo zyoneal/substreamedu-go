@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { render } from '../../../testUtils/intl';
 import { SubtitleOverlay, SubtitleOverlayProps } from './SubtitleOverlay';
 import { DetectedGrammarPoint } from '../../../utils/grammarDetector';
 
@@ -43,6 +44,15 @@ describe('SubtitleOverlay Component', () => {
         onPlayVideo: jest.fn(),
         renderedSubtitle: <span>I went to the store yesterday.</span>,
     };
+
+    it('shows a server message about subtitles in the interface language and keeps unknown ones', () => {
+        const props = { ...defaultProps, currentSubtitle: null, subtitleLoadStatus: 'no_track' as const };
+        const { rerender } = render(<SubtitleOverlay {...props} subtitleLoadMessage="No subtitles found for this video." />, 'uk');
+        expect(screen.getByText('До цього відео немає субтитрів.')).toBeInTheDocument();
+
+        rerender(<SubtitleOverlay {...props} subtitleLoadMessage="Captions quota 42" />);
+        expect(screen.getByText('Captions quota 42')).toBeInTheDocument();
+    });
 
     it('renders renderedSubtitle content when subtitles are loaded', () => {
         render(<SubtitleOverlay {...defaultProps} />);

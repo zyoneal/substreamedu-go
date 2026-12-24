@@ -46,7 +46,7 @@ export const PromoSection: React.FC = () => {
                                 setPromoCode('');
                                 resetStatus();
                             }}
-                            aria-label="Clear promo code"
+                            aria-label={intl.formatMessage({ id: 'paymentPage.promo.clear', defaultMessage: 'Clear promo code' })}
                         >
                             <X size={15} />
                         </button>

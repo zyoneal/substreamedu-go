@@ -1,4 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
+import { intlWrapper } from '../../../testUtils/intl';
 import { useSubtitleSearch, UseSubtitleSearchParams } from './useSubtitleSearch';
 import { SubtitleService } from '../../../services/SubtitleService';
 
@@ -40,7 +41,7 @@ describe('useSubtitleSearch hook', () => {
     });
 
     it('initializes with default states', () => {
-        const { result } = renderHook(() => useSubtitleSearch(defaultParams));
+        const { result } = renderHook(() => useSubtitleSearch(defaultParams), { wrapper: intlWrapper });
         expect(result.current.isSearchingSubtitles).toBe(false);
         expect(result.current.showSubtitleSearchModal).toBe(false);
         expect(result.current.showFilmSelection).toBe(false);
@@ -49,7 +50,7 @@ describe('useSubtitleSearch hook', () => {
     });
 
     it('skips search when videoId is present (YouTube)', async () => {
-        const { result } = renderHook(() => useSubtitleSearch({ ...defaultParams, videoId: 'yt-123' }));
+        const { result } = renderHook(() => useSubtitleSearch({ ...defaultParams, videoId: 'yt-123' }), { wrapper: intlWrapper });
         await act(async () => {
             await result.current.searchSubtitlesForVideo();
         });
@@ -57,7 +58,7 @@ describe('useSubtitleSearch hook', () => {
     });
 
     it('opens film selection if video title is missing or generic', async () => {
-        const { result } = renderHook(() => useSubtitleSearch({ ...defaultParams, videoUrl: '' }));
+        const { result } = renderHook(() => useSubtitleSearch({ ...defaultParams, videoUrl: '' }), { wrapper: intlWrapper });
         await act(async () => {
             await result.current.searchSubtitlesForVideo();
         });
@@ -72,7 +73,7 @@ describe('useSubtitleSearch hook', () => {
             ]
         });
 
-        const { result } = renderHook(() => useSubtitleSearch(defaultParams));
+        const { result } = renderHook(() => useSubtitleSearch(defaultParams), { wrapper: intlWrapper });
 
         await act(async () => {
             await result.current.searchSubtitlesForVideo();
@@ -84,7 +85,7 @@ describe('useSubtitleSearch hook', () => {
     });
 
     it('discards temporary subtitles cleanly', () => {
-        const { result } = renderHook(() => useSubtitleSearch(defaultParams));
+        const { result } = renderHook(() => useSubtitleSearch(defaultParams), { wrapper: intlWrapper });
         act(() => {
             result.current.handleDiscardTemporarySubtitles();
         });

@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import React, { useState, useRef, useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
 import Eye from 'lucide-react/dist/esm/icons/eye';
@@ -89,6 +90,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
     studyBar,
     hideTopControls = false,
 }) => {
+    const intl = useIntl();
     const [isVolumeOpen, setIsVolumeOpen] = useState(false);
     const volumeControlRef = useRef<HTMLDivElement>(null);
 
@@ -190,8 +192,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     type="button"
                     className={styles.controlButton}
                     onClick={onOpenGrammarIndex}
-                    title="Grammar in this Video"
-                    aria-label="Grammar in this Video"
+                    title={intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
+                    aria-label={intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
                 >
                     <Lightbulb size={20} />
                 </button>
@@ -200,8 +202,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                         type="button"
                         className={`${styles.controlButton} ${styles.desktopOnlyControl}`}
                         onClick={onOpenLessonStudio}
-                        title="Teacher Studio / Lesson Builder"
-                        aria-label="Teacher Studio / Lesson Builder"
+                        title={intl.formatMessage({ id: 'player.lesson', defaultMessage: 'Teacher Studio / Lesson Builder' })}
+                        aria-label={intl.formatMessage({ id: 'player.lesson', defaultMessage: 'Teacher Studio / Lesson Builder' })}
                     >
                         <GraduationCap size={20} />
                     </button>
@@ -210,9 +212,9 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     type="button"
                     className={`${styles.controlButton} ${!showSubtitles ? styles.mutedControlButton : ''}`}
                     onClick={onToggleSubtitles}
-                    aria-label={showSubtitles ? "Hide subtitles" : "Show subtitles"}
+                    aria-label={showSubtitles ? intl.formatMessage({ id: 'player.hideSubtitles', defaultMessage: 'Hide subtitles' }) : intl.formatMessage({ id: 'player.showSubtitles', defaultMessage: 'Show subtitles' })}
                     aria-pressed={showSubtitles}
-                    title={showSubtitles ? "Hide subtitles" : "Show subtitles"}
+                    title={showSubtitles ? intl.formatMessage({ id: 'player.hideSubtitles', defaultMessage: 'Hide subtitles' }) : intl.formatMessage({ id: 'player.showSubtitles', defaultMessage: 'Show subtitles' })}
                 >
                     {showSubtitles ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -222,20 +224,20 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     <ToggleSwitch
                         checked={blurSubtitles}
                         onChange={onToggleBlur}
-                        label="Blur"
+                        label={intl.formatMessage({ id: 'player.blur', defaultMessage: 'Blur' })}
                         size="sm"
-                        title={blurSubtitles ? "Subtitles blurred (Listening practice active) — click to show plain" : "Blur subtitles (Listening practice)"}
-                        ariaLabel="Toggle blur subtitles"
+                        title={blurSubtitles ? intl.formatMessage({ id: 'player.blurOn', defaultMessage: 'Subtitles blurred (Listening practice active) — click to show plain' }) : intl.formatMessage({ id: 'player.blurOff', defaultMessage: 'Blur subtitles (Listening practice)' })}
+                        ariaLabel={intl.formatMessage({ id: 'player.blurLabel', defaultMessage: 'Toggle blur subtitles' })}
                     />
 
                     {/* 2. Subtitle Delay Toggle */}
                     <ToggleSwitch
                         checked={delay === -2}
                         onChange={() => onDelayChange(delay === -2 ? 0 : -2)}
-                        label={delay === -2 ? "-2s" : "Delay"}
+                        label={delay === -2 ? intl.formatMessage({ id: 'player.delayShort', defaultMessage: '-2s' }) : intl.formatMessage({ id: 'player.delay', defaultMessage: 'Delay' })}
                         size="sm"
-                        title={delay === -2 ? "Subtitle delay: -2s active — click for 0s" : "Delay subtitles by 2s (Listening practice)"}
-                        ariaLabel="Toggle subtitle delay -2s"
+                        title={delay === -2 ? intl.formatMessage({ id: 'player.delayOn', defaultMessage: 'Subtitle delay: -2s active — click for 0s' }) : intl.formatMessage({ id: 'player.delayOff', defaultMessage: 'Delay subtitles by 2s (Listening practice)' })}
+                        ariaLabel={intl.formatMessage({ id: 'player.delayLabel', defaultMessage: 'Toggle subtitle delay -2s' })}
                     />
 
                     {/* 3. Speed up during silent gaps without subtitles */}
@@ -243,10 +245,10 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                         <ToggleSwitch
                             checked={skipSilence}
                             onChange={onToggleSkipSilence}
-                            label="2x Gap"
+                            label={intl.formatMessage({ id: 'player.gap', defaultMessage: '2x Gap' })}
                             size="sm"
-                            title={skipSilence ? "2x silence speed-up active — click to disable" : "Speed up to 2x during gaps without subtitles"}
-                            ariaLabel="Toggle 2x speed during silent gaps"
+                            title={skipSilence ? intl.formatMessage({ id: 'player.gapOn', defaultMessage: '2x silence speed-up active — click to disable' }) : intl.formatMessage({ id: 'player.gapOff', defaultMessage: 'Speed up to 2x during gaps without subtitles' })}
+                            ariaLabel={intl.formatMessage({ id: 'player.gapLabel', defaultMessage: 'Toggle 2x speed during silent gaps' })}
                         />
                     )}
                 </div>
@@ -256,8 +258,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     type="button"
                     className={styles.quickPillButton}
                     onClick={onRepeatCurrentSubtitle}
-                    title="Repeat current subtitle 3 times"
-                    aria-label="Repeat subtitle 3 times"
+                    title={intl.formatMessage({ id: 'player.repeat', defaultMessage: 'Repeat current subtitle 3 times' })}
+                    aria-label={intl.formatMessage({ id: 'player.repeatLabel', defaultMessage: 'Repeat subtitle 3 times' })}
                 >
                     <RotateCcw size={13} />
                     <span>3x</span>
@@ -283,7 +285,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                         className={`${styles.seekBarWrapper} ${isScrubbing ? styles.scrubbing : ''}`}
                         role="slider"
                         tabIndex={0}
-                        aria-label="Seek video timeline"
+                        aria-label={intl.formatMessage({ id: 'player.seek', defaultMessage: 'Seek video timeline' })}
                         aria-valuemin={0}
                         aria-valuemax={Math.round(duration || 100)}
                         aria-valuenow={Math.round(currentTime || 0)}
@@ -332,8 +334,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                             type="button"
                             className={styles.controlButton}
                             onClick={onTogglePlayPause}
-                            aria-label={isPlaying ? "Pause" : "Play"}
-                            title={isPlaying ? "Pause (Space)" : "Play (Space)"}
+                            aria-label={isPlaying ? intl.formatMessage({ id: 'player.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'player.play', defaultMessage: 'Play' })}
+                            title={isPlaying ? intl.formatMessage({ id: 'player.pauseKey', defaultMessage: 'Pause (Space)' }) : intl.formatMessage({ id: 'player.playKey', defaultMessage: 'Play (Space)' })}
                         >
                             {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
                         </button>
@@ -347,8 +349,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                                     type="button"
                                     className={`${styles.controlButton} ${isVolumeOpen ? styles.activeControlButton : ''}`}
                                     onClick={() => setIsVolumeOpen((prev) => !prev)}
-                                    aria-label={isMuted ? "Unmute" : "Volume"}
-                                    title={isMuted ? "Unmute" : "Volume"}
+                                    aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
+                                    title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
                                 >
                                     {isMuted || volume === 0 ? (
                                         <VolumeX size={21} />
@@ -372,7 +374,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                                             value={isMuted ? 0 : volume}
                                             onChange={onVolumeChange}
                                             className={styles.horizontalVolumeSlider}
-                                            aria-label="Volume slider"
+                                            aria-label={intl.formatMessage({ id: 'player.volumeSlider', defaultMessage: 'Volume slider' })}
                                         />
                                         <span className={styles.volumePercentageText}>
                                             {isMuted || volume === 0 ? '0%' : `${Math.round(volume * 100)}%`}
@@ -381,8 +383,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                                             type="button"
                                             className={styles.volumeMuteMiniButton}
                                             onClick={onToggleMute}
-                                            aria-label={isMuted ? "Unmute" : "Mute"}
-                                            title={isMuted ? "Unmute" : "Mute"}
+                                            aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
+                                            title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
                                         >
                                             {isMuted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
                                         </button>
@@ -397,8 +399,8 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                             type="button"
                             className={styles.controlButton}
                             onClick={onToggleFullscreen}
-                            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                            aria-label={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
+                            title={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
                         >
                             {isFullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
                         </button>

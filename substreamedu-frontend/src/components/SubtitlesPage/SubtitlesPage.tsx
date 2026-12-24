@@ -32,7 +32,7 @@ const SubtitlesPage: React.FC = () => {
 			const resources = await SubtitleService.fetchAllSubtitles();
 			setSubtitles(resources);
 		} catch {
-			setError('Failed to load subtitles. Please try again later.');
+			setError(intl.formatMessage({ id: 'subs.listFailed', defaultMessage: 'Failed to load subtitles. Please try again later.' }));
 		} finally {
 			setIsLoading(false);
 		}
@@ -41,10 +41,10 @@ const SubtitlesPage: React.FC = () => {
 	const validateFileName = (fileName: string) => {
 		const validNameRegex = /^[a-zA-Z0-9._-]+$/;
 		if (!validNameRegex.test(fileName)) {
-			return 'Invalid file name. Please use alphanumeric characters, dots, and underscores only.';
+			return intl.formatMessage({ id: 'subs.badName', defaultMessage: 'Invalid file name. Please use alphanumeric characters, dots, and underscores only.' });
 		}
 		if (fileName.length > 50) {
-			return 'File name is too long. Please use a shorter name (less than 50 characters).';
+			return intl.formatMessage({ id: 'subs.longName', defaultMessage: 'File name is too long. Please use a shorter name (less than 50 characters).' });
 		}
 		return '';
 	};
@@ -66,7 +66,7 @@ const SubtitlesPage: React.FC = () => {
 			await SubtitleService.uploadSubtitles(formData);
 			await fetchSubtitles();
 		} catch {
-			setError('Failed to upload subtitles. Please try again.');
+			setError(intl.formatMessage({ id: 'subs.uploadFailed', defaultMessage: 'Failed to upload subtitles. Please try again.' }));
 		}
 	};
 
@@ -79,10 +79,8 @@ const SubtitlesPage: React.FC = () => {
 			setSubtitles((prevResources) =>
 				prevResources.filter((resource) => resource.name !== name)
 			);
-		} catch (err) {
-			if (err instanceof Error) {
-				setError(err.message);
-			}
+		} catch {
+			setError(intl.formatMessage({ id: 'subs.deleteFailed', defaultMessage: 'Could not delete subtitles. Please try again.' }));
 		} finally {
 			setDeletingName(null);
 		}
@@ -118,8 +116,7 @@ const SubtitlesPage: React.FC = () => {
 					<div className={styles.countBadge}>
 						<span className={styles.counterDot} aria-hidden="true" />
 						<span>
-							{filteredResources.length}{' '}
-							{filteredResources.length === 1 ? 'file' : 'files'}
+							{intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: filteredResources.length })}
 						</span>
 					</div>
 				</div>
@@ -146,7 +143,7 @@ const SubtitlesPage: React.FC = () => {
 								type="button"
 								onClick={() => setSearchQuery('')}
 								className={styles.clearButton}
-								aria-label="Clear search query"
+								aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}
 							>
 								<X size={16} />
 							</button>
@@ -179,7 +176,7 @@ const SubtitlesPage: React.FC = () => {
 					{isLoading ? (
 						<div className={styles.loadingState}>
 							<div className={styles.spinner} aria-hidden="true" />
-							<p className={styles.loadingText}>Loading subtitles...</p>
+							<p className={styles.loadingText}>{intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })}</p>
 						</div>
 					) : filteredResources.length > 0 ? (
 						<div className={styles.subtitlesList}>
@@ -201,8 +198,8 @@ const SubtitlesPage: React.FC = () => {
 										<button
 											type="button"
 											className={styles.deleteButton}
-											aria-label={`Delete ${subtitle.name}`}
-											title={`Delete ${subtitle.name}`}
+											aria-label={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
+											title={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
 											disabled={deletingName === subtitle.name}
 											onClick={(e) => {
 												e.preventDefault();
@@ -225,9 +222,9 @@ const SubtitlesPage: React.FC = () => {
 							<div className={styles.emptyIconBox} aria-hidden="true">
 								<FileText size={22} />
 							</div>
-							<h3 className={styles.emptyTitle}>No subtitles found</h3>
+							<h3 className={styles.emptyTitle}>{intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles found' })}</h3>
 							<p className={styles.emptyDescription}>
-								Upload your first subtitle file (.srt or .vtt) to begin reading and translating.
+								{intl.formatMessage({ id: 'subs.emptyHint', defaultMessage: 'Upload your first subtitle file (.srt or .vtt) to begin reading and translating.' })}
 							</p>
 						</div>
 					)}

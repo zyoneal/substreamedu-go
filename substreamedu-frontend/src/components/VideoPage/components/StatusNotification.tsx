@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 
 interface StatusNotificationProps {
   type: 'success' | 'error' | 'info' | 'warning';
@@ -15,6 +16,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
   autoClose = true,
   duration = 4000
 }) => {
+  const intl = useIntl();
   React.useEffect(() => {
     if (autoClose && onClose) {
       const timer = setTimeout(onClose, duration);
@@ -116,7 +118,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
             e.currentTarget.style.color = '#8e8e8e';
             e.currentTarget.style.transform = 'rotate(0deg)';
           }}
-          aria-label="Close notification"
+          aria-label={intl.formatMessage({ id: 'notification.close', defaultMessage: 'Close notification' })}
         >
           <svg
             width="16"

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useIntl } from 'react-intl';
 import Play from 'lucide-react/dist/esm/icons/play';
 import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
+import { translateKnown } from '../../../locales/knownMessages';
 import styles from './QuickStartVideoPicks.module.css';
 
 export interface QuickVideoPick {
@@ -99,7 +100,7 @@ export const QuickStartVideoPicks: React.FC<QuickStartVideoPicksProps> = ({
                             className={`${styles.card} ${isCardSelected ? styles.cardLoading : ''}`}
                             onClick={() => handleCardClick(item)}
                             disabled={disabled}
-                            aria-label={`Play ${item.title}`}
+                            aria-label={intl.formatMessage({ id: 'video.playItem', defaultMessage: 'Play {title}' }, { title: item.title })}
                         >
                             <div className={styles.thumbWrapper}>
                                 <img
@@ -122,7 +123,7 @@ export const QuickStartVideoPicks: React.FC<QuickStartVideoPicksProps> = ({
 
                             <div className={styles.cardContent}>
                                 <h4 className={styles.cardTitle}>{item.title}</h4>
-                                <p className={styles.cardDesc}>{item.description}</p>
+                                <p className={styles.cardDesc}>{translateKnown(intl, item.description)}</p>
                             </div>
                         </button>
                     );

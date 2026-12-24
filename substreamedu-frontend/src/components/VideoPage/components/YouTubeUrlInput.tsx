@@ -1,5 +1,6 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
+import { translateKnown } from '../../../locales/knownMessages';
 import { YouTubeValidationResult } from '../../../utils/youtubeValidation';
 
 import Check from 'lucide-react/dist/esm/icons/check';
@@ -41,7 +42,7 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
                     onChange(text.trim());
                 }
             } else {
-                alert('Clipboard API not supported. Please paste manually.');
+                alert(intl.formatMessage({ id: 'video.pasteUnsupported', defaultMessage: 'Clipboard API not supported. Please paste manually.' }));
             }
         } catch (error) {
             console.warn('Failed to read from clipboard:', error);
@@ -90,12 +91,12 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
 
                     <input
                         type="url"
-                        aria-label="YouTube video URL"
+                        aria-label={intl.formatMessage({ id: 'video.urlLabel', defaultMessage: 'YouTube video URL' })}
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
                         onKeyDown={handleKeyDown}
                         disabled={disabled || isLoading}
-                        placeholder="e.g. https://youtu.be/dQw4w9WgxcQ"
+                        placeholder={intl.formatMessage({ id: 'video.urlPlaceholder', defaultMessage: 'e.g. https://youtu.be/dQw4w9WgxcQ' })}
                         className={styles.input}
                         autoComplete="off"
                         spellCheck="false"
@@ -111,8 +112,8 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
                                 onClick={handleClearInput}
                                 disabled={disabled || isLoading}
                                 className={styles.clearButton}
-                                title="Clear input"
-                                aria-label="Clear input"
+                                title={intl.formatMessage({ id: 'common.clearInput', defaultMessage: 'Clear input' })}
+                                aria-label={intl.formatMessage({ id: 'common.clearInput', defaultMessage: 'Clear input' })}
                             >
                                 <Trash2 size={16} />
                             </button>
@@ -122,8 +123,8 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
                                 onClick={handlePasteFromClipboard}
                                 disabled={disabled || isLoading}
                                 className={styles.pasteButton}
-                                title="Paste from clipboard"
-                                aria-label="Paste YouTube URL from clipboard"
+                                title={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
+                                aria-label={intl.formatMessage({ id: 'video.pasteUrl', defaultMessage: 'Paste YouTube URL from clipboard' })}
                             >
                                 <Clipboard size={16} />
                             </button>
@@ -137,7 +138,7 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
                     className={styles.loadButton}
                 >
                     <span className={styles.buttonText}>
-                        {isLoading ? 'Loading…' : intl.formatMessage({
+                        {isLoading ? intl.formatMessage({ id: 'common.loading', defaultMessage: 'Loading…' }) : intl.formatMessage({
                             id: 'videoPage.watch',
                             defaultMessage: 'Watch'
                         })}
@@ -153,7 +154,7 @@ export const YouTubeUrlInput: React.FC<YouTubeUrlInputProps> = ({
                     aria-live="polite"
                 >
                     <AlertTriangle size={16} className={`${styles.errorAlertIcon} shrink-0 text-red-400 inline mr-1`} />
-                    <span>{validation.error}</span>
+                    <span>{translateKnown(intl, validation.error)}</span>
                 </div>
             )}
         </div>

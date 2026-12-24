@@ -22,6 +22,9 @@ const labels = {
     copy: ['Copy command', 'Скопировать команду', 'Скопіювати команду'],
     copied: ['Copied', 'Скопировано', 'Скопійовано'],
     manual: ['Select and copy the command manually.', 'Выделите и скопируйте команду вручную.', 'Виділіть і скопіюйте команду вручну.'],
+    loadFailed: ['Unable to fetch user data. Please try again later.', 'Не удалось загрузить данные аккаунта. Попробуйте позже.', 'Не вдалося завантажити дані акаунта. Спробуйте пізніше.'],
+    loading: ['Loading...', 'Загрузка…', 'Завантаження…'],
+    noUser: ['User data not available.', 'Данные аккаунта недоступны.', 'Дані акаунта недоступні.'],
     stop: ['To stop, send', 'Для отключения отправьте', 'Щоб вимкнути, надішліть'],
 };
 
@@ -50,7 +53,7 @@ const TelegramBotPage: React.FC = () => {
 
     const [user, setUser] = useState<UserDto | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         const fetchUserData = async () => {
@@ -59,7 +62,7 @@ const TelegramBotPage: React.FC = () => {
                 setUser(response.data);
             } catch (err) {
                 console.error('Error fetching user data:', err);
-                setError('Unable to fetch user data. Please try again later.');
+                setError(true);
             } finally {
                 setLoading(false);
             }
@@ -72,7 +75,7 @@ const TelegramBotPage: React.FC = () => {
         return (
             <div className={styles.pageWrapper}>
                 <div className="pixzenGrain" aria-hidden="true" />
-                <div className={styles.loading}>Loading...</div>
+                <div className={styles.loading}>{t('loading')}</div>
             </div>
         );
     }
@@ -81,7 +84,7 @@ const TelegramBotPage: React.FC = () => {
         return (
             <div className={styles.pageWrapper}>
                 <div className="pixzenGrain" aria-hidden="true" />
-                <div className={styles.error}>{error}</div>
+                <div className={styles.error}>{t('loadFailed')}</div>
             </div>
         );
     }
@@ -90,7 +93,7 @@ const TelegramBotPage: React.FC = () => {
         return (
             <div className={styles.pageWrapper}>
                 <div className="pixzenGrain" aria-hidden="true" />
-                <div className={styles.error}>User data not available.</div>
+                <div className={styles.error}>{t('noUser')}</div>
             </div>
         );
     }

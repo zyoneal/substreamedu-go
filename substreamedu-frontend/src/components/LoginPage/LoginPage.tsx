@@ -2,6 +2,7 @@ import React, { useContext, useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 
+import { translateKnown } from '../../locales/knownMessages';
 import { axiosService } from "../../services/AxiosService";
 import { urls } from "../../constants/urls";
 import { debugLog, debugError } from "../../utils/debug";
@@ -59,7 +60,7 @@ const CustomGoogleButton: React.FC = () => {
     const handleGoogleLoginSuccess = async (response: CredentialResponse) => {
         if (!response.credential) {
             debugError("No credential received");
-            setLoginError("Google login failed. No credential received.");
+            setLoginError(intl.formatMessage({ id: 'login.googleNoCredential', defaultMessage: 'Google login failed. No credential received.' }));
             return;
         }
 
@@ -94,7 +95,7 @@ const CustomGoogleButton: React.FC = () => {
             navigate(destination, { replace: true });
         } catch (error) {
             debugError("Google login failed:", error);
-            setLoginError("Google login failed. Please try again.");
+            setLoginError(intl.formatMessage({ id: 'login.googleFailed', defaultMessage: 'Google login failed. Please try again.' }));
         }
     };
 
@@ -110,7 +111,7 @@ const CustomGoogleButton: React.FC = () => {
             <div ref={googleButtonRef} className={styles.hiddenGoogleButton}>
                 <GoogleLogin
                     onSuccess={handleGoogleLoginSuccess}
-                    onError={() => setLoginError("Google login failed")}
+                    onError={() => setLoginError(intl.formatMessage({ id: 'login.googleFailed', defaultMessage: 'Google login failed. Please try again.' }))}
                     theme="outline"
                     size="large"
                     text="signin_with"
@@ -333,7 +334,7 @@ const LoginPage: React.FC = () => {
                         type="button"
                         onClick={handleClose}
                         className={styles.closeButton}
-                        aria-label="Close login"
+                        aria-label={intl.formatMessage({ id: 'login.close', defaultMessage: 'Close login' })}
                     >
                         <X size={18} strokeWidth={1.5} />
                     </button>
@@ -341,7 +342,7 @@ const LoginPage: React.FC = () => {
                 <div className={styles.content}>
                     {!otpSent && (
                         <div className={styles.brandHeader}>
-                            <span className={styles.brandEyebrow}>Authentication</span>
+                            <span className={styles.brandEyebrow}>{intl.formatMessage({ id: 'login.eyebrow', defaultMessage: 'Authentication' })}</span>
                             <h2 id="login-title" className={styles.brandTitle}>SubStreamEdu</h2>
                             <p className={styles.brandSubtitle}>
                                 {intl.formatMessage({
@@ -427,8 +428,8 @@ const LoginPage: React.FC = () => {
                                                     type="button"
                                                     onClick={handleBackToEmail}
                                                     className={styles.changeEmailButton}
-                                                    aria-label="Change email"
-                                                    title="Change email"
+                                                    aria-label={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
+                                                    title={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
                                                 >
                                                     <Edit2 size={12} />
                                                 </button>
@@ -450,7 +451,7 @@ const LoginPage: React.FC = () => {
                                                     id: "otpVerified",
                                                     defaultMessage: "Verified"
                                                 })}
-                                                ariaLabel="Confirmation code"
+                                                ariaLabel={intl.formatMessage({ id: 'login.codeLabel', defaultMessage: 'Confirmation code' })}
                                                 ariaDescribedBy="otp-helper"
                                             />
 
@@ -499,7 +500,7 @@ const LoginPage: React.FC = () => {
 
                     {loginError && (
                         <div className={styles.error} role="alert" aria-live="polite">
-                            {loginError}
+                            {translateKnown(intl, loginError)}
                         </div>
                     )}
                 </div>

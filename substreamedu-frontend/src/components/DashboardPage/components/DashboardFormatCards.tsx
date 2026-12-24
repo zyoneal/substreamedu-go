@@ -30,7 +30,7 @@ export const DashboardFormatCards: React.FC<DashboardFormatCardsProps> = ({
 }) => {
     return (
         <>
-            <h2 className={styles.sectionHeading}>Learn from content</h2>
+            <h2 className={styles.sectionHeading}><FormattedMessage id="dashboard.learnFromContent" defaultMessage="Learn from content" /></h2>
 
             {/* FEATURED MEDIA ACTION: RESUME OR EXPLORE VIDEO */}
             <MotionLink

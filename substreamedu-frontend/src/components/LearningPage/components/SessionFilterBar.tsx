@@ -109,8 +109,8 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
             role="region"
             aria-label={intl.formatMessage({ id: 'flashcards.filter.regionLabel', defaultMessage: 'Session filters' })}
         >
-            {failed && <span role="alert">Could not load filters. <button type="button"
-                className={styles.filterResetButton} onClick={() => setRetry(value => value + 1)}>Retry</button></span>}
+            {failed && <span role="alert">{intl.formatMessage({ id: 'flashcards.filter.loadFailed', defaultMessage: 'Could not load filters.' })} <button type="button"
+                className={styles.filterResetButton} onClick={() => setRetry(value => value + 1)}>{intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}</button></span>}
             <SegmentedControl
                 options={segmentedOptions}
                 value={activeKind}

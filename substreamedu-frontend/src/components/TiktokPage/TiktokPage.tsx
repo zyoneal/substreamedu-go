@@ -1,8 +1,10 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import styles from './css/TiktokPage.module.css';
 import { Link } from 'react-router-dom';
 
 const TiktokPage: React.FC = () => {
+    const intl = useIntl();
     return (
         <div className={styles.container}>
             <div className={styles.card}>
@@ -13,21 +15,21 @@ const TiktokPage: React.FC = () => {
                         <circle cx="12" cy="19" r="1"></circle>
                     </svg>
                 </div>
-                <h1 className={styles.title}>For a better experience</h1>
+                <h1 className={styles.title}>{intl.formatMessage({ id: 'tiktok.title', defaultMessage: 'For a better experience' })}</h1>
                 <p className={styles.instructions}>
-                    Please open this page in your browser.
+                    {intl.formatMessage({ id: 'tiktok.open', defaultMessage: 'Please open this page in your browser.' })}
                 </p>
                 <p className={styles.instructions}>
-                    Click on the three dots in the upper right corner of the screen and select "Open in browser" for a better service experience.
+                    {intl.formatMessage({ id: 'tiktok.how', defaultMessage: 'Click on the three dots in the upper right corner of the screen and select "Open in browser" for a better service experience.' })}
                 </p>
                 <p className={styles.instructions}>
-                    After you switch to the browser, click the button below.
+                    {intl.formatMessage({ id: 'tiktok.then', defaultMessage: 'After you switch to the browser, click the button below.' })}
                 </p>
                 <Link to="/" className={styles.continueButton}>
-                    Continue to site
+                    {intl.formatMessage({ id: 'tiktok.continue', defaultMessage: 'Continue to site' })}
                 </Link>
                 <p className={styles.ps}>
-                    P.S. For the best experience, use the site from a computer or laptop at <a href="https://substreamedu.com" target="_blank" rel="noopener noreferrer" className={styles.link}>substreamedu.com</a>.
+                    {intl.formatMessage({ id: 'tiktok.ps', defaultMessage: 'P.S. For the best experience, use the site from a computer or laptop at' })} <a href="https://substreamedu.com" target="_blank" rel="noopener noreferrer" className={styles.link}>substreamedu.com</a>.
                 </p>
             </div>
         </div>

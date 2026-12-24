@@ -1,5 +1,7 @@
+import { translateKnown } from '../../../locales/knownMessages';
 import { useSubtitleTouch } from '../hooks/useSubtitleTouch';
 import React, { useState, useRef, useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import { DetectedGrammarPoint } from '../../../utils/grammarDetector';
 import { AnalyticsService } from '../../../services/AnalyticsService';
@@ -58,6 +60,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
     isOnboardingMode = false,
     hasSelectedText = false,
 }) => {
+    const intl = useIntl();
     const touch = useSubtitleTouch(onPauseVideo, onTouchSelection);
     const [isTouchRevealed, setIsTouchRevealed] = useState<boolean>(false);
     const touchRevealTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -192,11 +195,11 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                 {isLoadingSubtitles || subtitleLoadStatus === 'loading' ? (
                     <div className={styles.youtubeLoadingPremium}>
                         <div className={styles.loadingPulse}></div>
-                        <span>Loading subtitles...</span>
+                        <span>{intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })}</span>
                     </div>
                 ) : subtitleLoadStatus === 'transient_error' ? (
                     <div className={styles.youtubeLoadingPremium} role="status">
-                        <span>{subtitleLoadMessage || 'Temporarily unable to load subtitles.'}</span>
+                        <span>{translateKnown(intl, subtitleLoadMessage || 'Temporarily unable to load subtitles.')}</span>
                         {onRetrySubtitles && (
                             <button
                                 type="button"
@@ -215,13 +218,13 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     fontSize: '0.8rem',
                                 }}
                             >
-                                Retry
+                                {intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}
                             </button>
                         )}
                     </div>
                 ) : subtitleLoadStatus === 'processing_error' ? (
                     <div className={styles.youtubeLoadingPremium} role="status">
-                        <span>{subtitleLoadMessage || 'Subtitles could not be processed for this video.'}</span>
+                        <span>{translateKnown(intl, subtitleLoadMessage || 'Subtitles could not be processed for this video.')}</span>
                         {onUploadSubtitles && (
                             <button
                                 type="button"
@@ -240,7 +243,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     fontSize: '0.8rem',
                                 }}
                             >
-                                Upload SRT/VTT
+                                {intl.formatMessage({ id: 'subs.upload', defaultMessage: 'Upload SRT/VTT' })}
                             </button>
                         )}
                         {onRetrySubtitles && (
@@ -261,13 +264,13 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     fontSize: '0.8rem',
                                 }}
                             >
-                                Retry
+                                {intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}
                             </button>
                         )}
                     </div>
                 ) : subtitleLoadStatus === 'no_track' || hasNoSubtitlesForVideo ? (
                     <div className={styles.youtubeLoading} role="status">
-                        <span>{subtitleLoadMessage || 'No subtitles found for this video.'}</span>
+                        <span>{translateKnown(intl, subtitleLoadMessage || 'No subtitles found for this video.')}</span>
                         {onUploadSubtitles && (
                             <button
                                 type="button"
@@ -286,7 +289,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     fontSize: '0.8rem',
                                 }}
                             >
-                                Upload SRT/VTT
+                                {intl.formatMessage({ id: 'subs.upload', defaultMessage: 'Upload SRT/VTT' })}
                             </button>
                         )}
                     </div>
@@ -302,8 +305,8 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                         onPauseVideo();
                                         onExploreGrammar(activeGrammarPoint, currentSubtitle || '');
                                     }}
-                                    title={`Explore grammar: ${activeGrammarPoint.name} (${activeGrammarPoint.cefrLevel})`}
-                                    aria-label={`Explore grammar: ${activeGrammarPoint.name} (${activeGrammarPoint.cefrLevel})`}
+                                    title={intl.formatMessage({ id: 'grammar.explore', defaultMessage: 'Explore grammar: {name} ({level})' }, { name: activeGrammarPoint.name, level: activeGrammarPoint.cefrLevel })}
+                                    aria-label={intl.formatMessage({ id: 'grammar.explore', defaultMessage: 'Explore grammar: {name} ({level})' }, { name: activeGrammarPoint.name, level: activeGrammarPoint.cefrLevel })}
                                 >
                                     <span className={styles.grammarBadgeIconWrapper}>
                                         <Lightbulb size={11} className={styles.grammarBadgeIcon} />

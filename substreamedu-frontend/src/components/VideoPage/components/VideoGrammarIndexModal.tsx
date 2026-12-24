@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { Lightbulb, X, Clock, Play, BookOpen } from 'lucide-react';
 import { VideoGrammarMatch } from '../../../utils/grammarDetector';
 import styles from './VideoGrammarIndexModal.module.css';
@@ -16,6 +17,7 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
   grammarMatches,
   onSelectGrammarCue
 }) => {
+  const intl = useIntl();
   const [selectedCefr, setSelectedCefr] = useState<string>('all');
 
   useEffect(() => {
@@ -84,14 +86,14 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
               <Lightbulb size={19} strokeWidth={2} />
             </div>
             <div className={styles.titleInfo}>
-              <span className={styles.eyebrow}>Grammar Discovery</span>
-              <h3 className={styles.title}>Grammar in this Video</h3>
+              <span className={styles.eyebrow}>{intl.formatMessage({ id: 'grammar.eyebrow', defaultMessage: 'Grammar Discovery' })}</span>
+              <h3 className={styles.title}>{intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}</h3>
               <div className={styles.subtitleCount}>
-                {grammarMatches.length} authentic {grammarMatches.length === 1 ? 'pattern' : 'patterns'} detected
+                {intl.formatMessage({ id: 'grammar.detected', defaultMessage: '{count, plural, one {# authentic pattern detected} other {# authentic patterns detected}}' }, { count: grammarMatches.length })}
               </div>
             </div>
           </div>
-          <button className={styles.closeButton} onClick={onClose} aria-label="Close modal">
+          <button className={styles.closeButton} onClick={onClose} aria-label={intl.formatMessage({ id: 'common.closeModal', defaultMessage: 'Close modal' })}>
             <X size={18} strokeWidth={2} />
           </button>
         </div>
@@ -103,7 +105,7 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
             className={`${styles.filterButton} ${selectedCefr === 'all' ? styles.active : ''}`}
             onClick={() => setSelectedCefr('all')}
           >
-            All <span className={styles.filterCount}>({grammarMatches.length})</span>
+            {intl.formatMessage({ id: 'grammar.all', defaultMessage: 'All' })} <span className={styles.filterCount}>({grammarMatches.length})</span>
           </button>
           <button
             type="button"
@@ -133,7 +135,7 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
           {filteredMatches.length === 0 ? (
             <div className={styles.emptyState}>
               <BookOpen size={32} strokeWidth={1.5} />
-              <p>No grammar patterns match the selected filter.</p>
+              <p>{intl.formatMessage({ id: 'grammar.empty', defaultMessage: 'No grammar patterns match the selected filter.' })}</p>
             </div>
           ) : (
             filteredMatches.map((item) => (
@@ -169,7 +171,7 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
                   </p>
                 </div>
 
-                <div className={styles.actionButton} title="Jump to timestamp and review">
+                <div className={styles.actionButton} title={intl.formatMessage({ id: 'grammar.jump', defaultMessage: 'Jump to timestamp and review' })}>
                   <Play size={13} style={{ fill: 'currentColor', marginLeft: 2 }} />
                 </div>
               </div>

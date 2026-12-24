@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react';
+import { useIntl } from 'react-intl';
 import { Lightbulb, X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { DetectedGrammarPoint, getNativeExplanation } from '../../../utils/grammarDetector';
 import { DictionaryService, AnalyzeGrammarResponse } from '../../../services/DictionaryService';
@@ -24,6 +25,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
   learningLanguage = 'en',
   fluentLanguage = 'ru'
 }) => {
+  const intl = useIntl();
   const { fluentLanguage: contextFluentLanguage } = useContext(LanguageContext);
   const activeFluentLanguage =
     contextFluentLanguage ||
@@ -144,7 +146,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
           <button
             className={styles.closeButton}
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={intl.formatMessage({ id: 'common.closeModal', defaultMessage: 'Close modal' })}
           >
             <X size={20} />
           </button>
@@ -154,13 +156,13 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
         <div className={styles.content}>
           {/* Subtitle Quote Box */}
           <div className={styles.quoteCard}>
-            <div className={styles.quoteLabel}>Spoken in Video</div>
+            <div className={styles.quoteLabel}>{intl.formatMessage({ id: 'grammar.spoken', defaultMessage: 'Spoken in Video' })}</div>
             <p className={styles.quoteText}>{renderHighlightedSentence()}</p>
           </div>
 
           {/* Formula */}
           <div className={styles.formulaSection}>
-            <div className={styles.formulaLabel}>Structure Formula</div>
+            <div className={styles.formulaLabel}>{intl.formatMessage({ id: 'grammar.formula', defaultMessage: 'Structure Formula' })}</div>
             <div className={styles.formulaPill}>{grammarPoint.formula}</div>
             {grammarPoint.formulaNote && (
               <div className={styles.formulaNote}>{grammarPoint.formulaNote}</div>
@@ -178,7 +180,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
           {/* 1-Question Interactive Check */}
           <div className={styles.quizSection}>
             <div className={styles.quizHeader}>
-              <span className={styles.quizTitle}>Quick Knowledge Check</span>
+              <span className={styles.quizTitle}>{intl.formatMessage({ id: 'grammar.quiz', defaultMessage: 'Quick Knowledge Check' })}</span>
             </div>
             <p className={styles.quizPrompt}>{grammarPoint.miniQuiz.question}</p>
             <div className={styles.optionsGrid}>
@@ -212,14 +214,14 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
                   <>
                     <Check size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                     <span>
-                      <strong>Spot on!</strong> {grammarPoint.miniQuiz.explanation}
+                      <strong>{intl.formatMessage({ id: 'grammar.right', defaultMessage: 'Spot on!' })}</strong> {grammarPoint.miniQuiz.explanation}
                     </span>
                   </>
                 ) : (
                   <>
                     <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                     <span>
-                      <strong>Not quite.</strong> {grammarPoint.miniQuiz.hint}
+                      <strong>{intl.formatMessage({ id: 'grammar.wrong', defaultMessage: 'Not quite.' })}</strong> {grammarPoint.miniQuiz.hint}
                     </span>
                   </>
                 )}
@@ -233,7 +235,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
               <div className={styles.aiDeepDiveCard}>
                 <div className={styles.aiDeepDiveTitle}>
                   <Lightbulb size={14} />
-                  <span>AI Linguistic Breakdown</span>
+                  <span>{intl.formatMessage({ id: 'grammar.aiTitle', defaultMessage: 'AI Linguistic Breakdown' })}</span>
                 </div>
                 <p className={styles.aiDeepDiveText}>{deepDiveData.explanation}</p>
                 {deepDiveData.nativeExplanation && (
@@ -251,17 +253,17 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
               className={styles.aiButton}
               onClick={handleDeepDive}
               disabled={isDeepDiving}
-              title="Request deep linguistic AI analysis for this sentence"
+              title={intl.formatMessage({ id: 'grammar.aiButtonHint', defaultMessage: 'Request deep linguistic AI analysis for this sentence' })}
             >
               {isDeepDiving ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
-                  <span>Analyzing...</span>
+                  <span>{intl.formatMessage({ id: 'grammar.analyzing', defaultMessage: 'Analyzing...' })}</span>
                 </>
               ) : (
                 <>
                   <Lightbulb size={16} />
-                  <span>AI Breakdown</span>
+                  <span>{intl.formatMessage({ id: 'grammar.aiButton', defaultMessage: 'AI Breakdown' })}</span>
                 </>
               )}
             </button>
@@ -270,7 +272,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
           )}
 
           <button className={styles.gotItButton} onClick={onClose}>
-            Got it
+            {intl.formatMessage({ id: 'grammar.gotIt', defaultMessage: 'Got it' })}
           </button>
         </div>
       </div>

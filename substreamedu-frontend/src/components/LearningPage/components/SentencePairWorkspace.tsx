@@ -252,7 +252,7 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
                                             className={styles.audioBtn}
                                             onClick={() => onPlayPronunciation(cleanWord, card.id)}
                                             disabled={playingItemId === card.id}
-                                            aria-label={`Listen to ${cleanWord}`}
+                                            aria-label={intl.formatMessage({ id: 'flashcards.pair.listen', defaultMessage: 'Listen to {word}' }, { word: cleanWord })}
                                         >
                                             <Volume2 size={16} aria-hidden="true" />
                                         </button>
@@ -323,7 +323,7 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
             </div>
 
             {/* Sentence Composer Panel */}
-            <section className={styles.composerCard} aria-label="Sentence composer">
+            <section className={styles.composerCard} aria-label={intl.formatMessage({ id: 'flashcards.pair.composer', defaultMessage: 'Sentence composer' })}>
                 <div className={styles.composerHeader}>
                     <label htmlFor="sentence-pair-input" className={styles.composerTitle}>
                         {cards.length > 1
@@ -484,14 +484,15 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
                                                 )
                                             }
                                             disabled={playingItemId === -1}
-                                            aria-label="Listen to corrected sentence"
+                                            aria-label={intl.formatMessage({ id: 'flashcards.pair.listenCorrected', defaultMessage: 'Listen to corrected sentence' })}
                                         >
                                             <Volume2 size={14} aria-hidden="true" />
                                         </button>
                                         <CopyButton
                                             text={evalResult.improved_version}
                                             size="sm"
-                                            ariaLabel="Copy corrected sentence"
+                                            ariaLabel={intl.formatMessage({ id: 'flashcards.pair.copyCorrected', defaultMessage: 'Copy corrected sentence' })}
+                                            copiedLabel={intl.formatMessage({ id: 'common.copied', defaultMessage: 'Copied' })}
                                         />
                                     </div>
                                 </div>

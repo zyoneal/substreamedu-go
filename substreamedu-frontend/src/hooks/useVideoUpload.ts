@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { validateYouTubeUrl, YouTubeValidationResult } from '../utils/youtubeValidation';
 import { RecentVideo } from './useRecentVideos';
 import { YouTubeService } from '../services/YouTubeService';
@@ -34,6 +35,7 @@ export const useVideoUpload = (
   onVideoLoad: (video: RecentVideo) => void,
   chooserKey?: string
 ): [VideoUploadState, VideoUploadActions] => {
+  const intl = useIntl();
   const [videoUrl, setVideoUrl] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const urlParams = new URLSearchParams(window.location.search);
@@ -85,7 +87,7 @@ export const useVideoUpload = (
     const trimmedUrl = url.trim();
 
     if (!trimmedUrl) {
-      setError('Please enter a YouTube URL');
+      setError(intl.formatMessage({ id: 'video.enterUrl', defaultMessage: 'Please enter a YouTube URL' }));
       return;
     }
 
@@ -144,7 +146,7 @@ export const useVideoUpload = (
         setIsYoutubeLoading(false);
       }
     }
-  }, [onVideoLoad]);
+  }, [onVideoLoad, intl]);
 
   const handleVideoUpload = useCallback((file: File) => {
     if (!file) return;
@@ -155,7 +157,7 @@ export const useVideoUpload = (
     if (!file.type.startsWith('video/') && !isMkv && mimeType === 'video/mp4') {
       
       
-      setError('Please select a valid video file');
+      setError(intl.formatMessage({ id: 'video.chooseFile', defaultMessage: 'Please select a valid video file' }));
       return;
     }
 
@@ -173,10 +175,10 @@ export const useVideoUpload = (
       sessionStorage.removeItem('availableSubtitleTracks'); 
       setShowInfoBlock(false);
       setError('');
-      setUploadStatus(`Video "${file.name}" uploaded successfully`);
+      setUploadStatus(intl.formatMessage({ id: 'video.uploaded', defaultMessage: 'Video "{name}" uploaded successfully' }, { name: file.name }));
 
       if (isMkv) {
-        setUploadStatus(`Extracting subtitles from "${file.name}"...`);
+        setUploadStatus(intl.formatMessage({ id: 'video.extractingFrom', defaultMessage: 'Extracting subtitles from "{name}"...' }, { name: file.name }));
         setIsExtractingSubtitles(true);
         import('../utils/mkvSubtitleExtractor').then(({ extractSubtitlesFromMkv }) => {
           extractSubtitlesFromMkv(file).then(result => {
@@ -193,7 +195,7 @@ export const useVideoUpload = (
               sessionStorage.setItem('availableSubtitleTracks', JSON.stringify(subtitles));
               
               window.dispatchEvent(new CustomEvent('localSubtitlesLoaded', { detail: subtitles }));
-              setUploadStatus(`Found ${subtitles.length} embedded subtitles.`);
+              setUploadStatus(intl.formatMessage({ id: 'video.embeddedFound', defaultMessage: '{count, plural, one {Found # embedded subtitle.} other {Found # embedded subtitles.}}' }, { count: subtitles.length }));
               debugLog('Extracted subtitles:', subtitles);
 
               
@@ -215,10 +217,10 @@ export const useVideoUpload = (
               
               const unsupported = warnings.some(w => w.includes('unsupported'));
               if (unsupported) {
-                setUploadStatus('Found unsupported subtitle tracks (PGS/VobSub).');
+                setUploadStatus(intl.formatMessage({ id: 'video.embeddedUnsupported', defaultMessage: 'Found unsupported subtitle tracks (PGS/VobSub).' }));
                 
               } else {
-                setUploadStatus('No supported embedded text subtitles found.');
+                setUploadStatus(intl.formatMessage({ id: 'video.embeddedNone', defaultMessage: 'No supported embedded text subtitles found.' }));
               }
             }
             
@@ -227,7 +229,7 @@ export const useVideoUpload = (
             setIsExtractingSubtitles(false);
           }).catch(err => {
             console.error('Subtitle extraction failed:', err);
-            setUploadStatus('Failed to extract subtitles.');
+            setUploadStatus(intl.formatMessage({ id: 'video.extractFailed', defaultMessage: 'Failed to extract subtitles.' }));
             setTimeout(() => setUploadStatus(null), 3000);
             setIsExtractingSubtitles(false);
           });
@@ -242,9 +244,9 @@ export const useVideoUpload = (
       
       debugLog('Local video uploaded (not added to recent videos):', file.name);
     } catch {
-      setError('Failed to upload video file');
+      setError(intl.formatMessage({ id: 'video.uploadFailed', defaultMessage: 'Failed to upload video file' }));
     }
-  }, []);
+  }, [intl]);
 
   const handleGoogleDriveLoad = useCallback((fileId: string, fileName: string) => {
     try {
@@ -260,7 +262,7 @@ export const useVideoUpload = (
       sessionStorage.setItem('videoMimeType', 'video/mp4');
       setShowInfoBlock(false);
       setError('');
-      setUploadStatus(`Video "${fileName}" loaded from Google Drive`);
+      setUploadStatus(intl.formatMessage({ id: 'video.driveLoaded', defaultMessage: 'Video "{name}" loaded from Google Drive' }, { name: fileName }));
 
       setTimeout(() => {
         setUploadStatus(null);
@@ -268,9 +270,9 @@ export const useVideoUpload = (
 
       debugLog('Google Drive video loaded:', fileName, fileId);
     } catch {
-      setError('Failed to load video from Google Drive');
+      setError(intl.formatMessage({ id: 'video.driveFailed', defaultMessage: 'Failed to load video from Google Drive' }));
     }
-  }, []);
+  }, [intl]);
 
   const handleSelectAnotherVideo = useCallback(() => {
     if (videoUrl && videoUrl.startsWith('blob:')) {

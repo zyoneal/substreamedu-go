@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { SubDLSearchResult } from '../../../services/SubtitleService';
 
 import X from 'lucide-react/dist/esm/icons/x';
@@ -28,6 +29,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
     searchQuery,
     onSearchAgain,
 }) => {
+    const intl = useIntl();
     const [inputQuery, setInputQuery] = useState(searchQuery || '');
 
     useEffect(() => {
@@ -41,7 +43,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
     };
 
     const getTypeLabel = (type: string) => {
-        return type === 'tv' ? 'TV Series' : 'Movie';
+        return type === 'tv' ? intl.formatMessage({ id: 'film.tv', defaultMessage: 'TV Series' }) : intl.formatMessage({ id: 'film.movie', defaultMessage: 'Movie' });
     };
 
     const handleSearchSubmit = (e: React.FormEvent) => {
@@ -59,21 +61,21 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            <div className={styles.modalContainer} role="dialog" aria-modal="true" aria-label="Select film title">
+            <div className={styles.modalContainer} role="dialog" aria-modal="true" aria-label={intl.formatMessage({ id: 'film.dialog', defaultMessage: 'Select film title' })}>
                 <div className={styles.modalHeader}>
                     <div>
                         <h2 className={styles.modalTitle}>
-                            {films.length > 0 ? 'Select Correct Title' : 'Search Subtitles'}
+                            {films.length > 0 ? intl.formatMessage({ id: 'film.select', defaultMessage: 'Select Correct Title' }) : intl.formatMessage({ id: 'film.search', defaultMessage: 'Search Subtitles' })}
                         </h2>
                         <p className={styles.searchInfo}>
                             {films.length > 0
-                                ? `Found ${films.length} matching titles for "${searchQuery || 'your search'}"`
+                                ? intl.formatMessage({ id: 'film.found', defaultMessage: '{count, plural, one {Found # matching title for "{query}"} other {Found # matching titles for "{query}"}}' }, { count: films.length, query: searchQuery || intl.formatMessage({ id: 'film.yourSearch', defaultMessage: 'your search' }) })
                                 : searchQuery
-                                    ? `No titles found for "${searchQuery}"`
-                                    : 'Search SubDL database by movie or series title'}
+                                    ? intl.formatMessage({ id: 'film.none', defaultMessage: 'No titles found for "{query}"' }, { query: searchQuery })
+                                    : intl.formatMessage({ id: 'film.hint', defaultMessage: 'Search SubDL database by movie or series title' })}
                         </p>
                     </div>
-                    <button onClick={onClose} className={styles.closeButton}>
+                    <button onClick={onClose} className={styles.closeButton} aria-label={intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' })}>
                         <X className={styles.closeIcon} />
                     </button>
                 </div>
@@ -84,10 +86,10 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                             <Search className={styles.searchIcon} />
                             <input
                                 type="text"
-                                aria-label="Search film or series title"
+                                aria-label={intl.formatMessage({ id: 'film.inputLabel', defaultMessage: 'Search film or series title' })}
                                 value={inputQuery}
                                 onChange={(e) => setInputQuery(e.target.value)}
-                                placeholder="Search film or series title (e.g. Inception, Friends S01E01)..."
+                                placeholder={intl.formatMessage({ id: 'film.placeholder', defaultMessage: 'Search film or series title (e.g. Inception, Friends S01E01)...' })}
                                 className={styles.searchInput}
                                 autoFocus={films.length === 0}
                             />
@@ -96,8 +98,8 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                                     type="button"
                                     onClick={() => setInputQuery('')}
                                     className={styles.clearSearchButton}
-                                    title="Clear search"
-                                    aria-label="Clear search input"
+                                    title={intl.formatMessage({ id: 'film.clear', defaultMessage: 'Clear search' })}
+                                    aria-label={intl.formatMessage({ id: 'film.clearLabel', defaultMessage: 'Clear search input' })}
                                 >
                                     <X size={14} />
                                 </button>
@@ -109,7 +111,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                             disabled={!inputQuery.trim() || isLoading}
                         >
                             <Search size={14} />
-                            <span>Search</span>
+                            <span>{intl.formatMessage({ id: 'film.searchButton', defaultMessage: 'Search' })}</span>
                         </button>
                     </form>
                 </div>
@@ -122,10 +124,10 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                     ) : films.length === 0 ? (
                         <div className={styles.emptyState}>
                             <p className={styles.emptyTitle}>
-                                {searchQuery ? `No results found for "${searchQuery}"` : 'Enter a title to search for subtitles'}
+                                {searchQuery ? intl.formatMessage({ id: 'film.noResults', defaultMessage: 'No results found for "{query}"' }, { query: searchQuery }) : intl.formatMessage({ id: 'film.enterTitle', defaultMessage: 'Enter a title to search for subtitles' })}
                             </p>
                             <p className={styles.emptyDescription}>
-                                Type the movie or series title in the search bar above and click Search.
+                                {intl.formatMessage({ id: 'film.enterHint', defaultMessage: 'Type the movie or series title in the search bar above and click Search.' })}
                             </p>
                         </div>
                     ) : (
@@ -188,7 +190,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                                                 }}
                                             >
                                                 <CheckCircle className={styles.selectIcon} />
-                                                <span className={styles.tooltip}>Select Title</span>
+                                                <span className={styles.tooltip}>{intl.formatMessage({ id: 'film.choose', defaultMessage: 'Select Title' })}</span>
                                             </button>
                                         </div>
                                     </div>

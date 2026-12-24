@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { render } from '../testUtils/intl';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import PremiumLimitModal from './PremiumLimitModal';
