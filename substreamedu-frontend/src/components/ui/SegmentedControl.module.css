@@ -4,7 +4,7 @@
   align-items: center;
   padding: 3px;
   border-radius: var(--rounded-md);
-  font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
+  font-family: var(--font-body);
   user-select: none;
   max-width: 100%;
   overflow-x: auto;

@@ -47,6 +47,9 @@ export const Modal: React.FC<ModalProps> & {
     useEffect(() => {
         if (!isOpen) return;
 
+        const previouslyFocused = document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
         const originalOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         window.addEventListener('keydown', handleKeyDown);
@@ -54,6 +57,9 @@ export const Modal: React.FC<ModalProps> & {
         return () => {
             document.body.style.overflow = originalOverflow;
             window.removeEventListener('keydown', handleKeyDown);
+            if (previouslyFocused && document.contains(previouslyFocused)) {
+                previouslyFocused.focus();
+            }
         };
     }, [isOpen, handleKeyDown]);
 
@@ -149,7 +155,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
                             aria-label="Close modal"
                             data-testid="modal-close-button"
                         >
-                            <X size={18} />
+                            <X size={18} aria-hidden="true" />
                         </button>
                     )}
                 </>

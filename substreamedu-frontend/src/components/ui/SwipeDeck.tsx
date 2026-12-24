@@ -60,6 +60,7 @@ export interface SwipeDeckProps {
     cardKey: string | number;
     upcomingCount: number;
     canSwipe: boolean;
+    pending?: boolean;
     rightLabel?: string;
     leftLabel?: string;
     swipeHint?: string;
@@ -95,6 +96,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
             cardKey,
             upcomingCount,
             canSwipe,
+            pending = false,
             rightLabel = 'Good',
             leftLabel = 'Again',
             swipeHint,
@@ -113,6 +115,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
 
         const [isDragging, setIsDragging] = useState(false);
         const [flyingDir, setFlyingDir] = useState<-1 | 1 | null>(null);
+        const [flungCardKey, setFlungCardKey] = useState<string | number | null>(null);
 
         const dragRef = useRef<DragSession | null>(null);
         const grabSignRef = useRef<number>(1);
@@ -277,6 +280,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                 grabSign: grabSignRef.current,
             };
             setFlyingDir(dir);
+            setFlungCardKey(cardKey);
 
             if (flingTimerRef.current !== null) {
                 window.clearTimeout(flingTimerRef.current);
@@ -303,6 +307,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                 prevCardKeyRef.current = cardKey;
                 dragRef.current = null;
                 setIsDragging(false);
+                setFlungCardKey(null);
                 const s = springsRef.current;
                 s.x.x = 0;
                 s.x.t = 0;
@@ -468,6 +473,8 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
             }
         };
 
+        const hideOldCardWhileSaving = pending && flungCardKey === cardKey;
+
         return (
             <div className={styles.deck}>
                 {upcomingCount >= 2 && (
@@ -504,7 +511,7 @@ export const SwipeDeck = React.forwardRef<SwipeDeckHandle, SwipeDeckProps>(
                     ref={topCardRef}
                     className={`${styles.topCard} ${canSwipe ? styles.swipeable : ''} ${
                         isDragging ? styles.dragging : ''
-                    }`.trim()}
+                    } ${hideOldCardWhileSaving ? styles.topCardPending : ''}`.trim()}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={finishDrag}

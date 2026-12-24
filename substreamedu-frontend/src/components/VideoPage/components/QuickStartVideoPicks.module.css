@@ -139,7 +139,7 @@
     background-color: rgba(0, 0, 0, 0.72);
     color: var(--color-on-primary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
 }

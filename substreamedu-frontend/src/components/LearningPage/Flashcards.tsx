@@ -262,7 +262,10 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         window.open(youglishURL, '_blank');
     };
 
-    if (loading || sync.status !== 'idle') {
+    const isSyncingAnswer = sync.status === 'sending';
+    const isBlockingSyncState = sync.status !== 'idle' && !isSyncingAnswer;
+
+    if (loading || isBlockingSyncState) {
         const messages = {
             idle: 'Loading...',
             sending: 'Saving your answer…',
@@ -304,7 +307,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     const progressPercent = sessionTotal > 0 ? Math.min(100, (goodIds.size / sessionTotal) * 100) : 0;
     const upcomingCount = Math.min(2, Math.max(0, reviewWords.length - currentIndex - 1));
-    const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1);
+    const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1 && !isSyncingAnswer);
     const currentPair = selectCardPair(reviewWords, currentIndex);
 
     const studyModeOptions: { value: StudyMode; label: string }[] = [
@@ -347,13 +350,13 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                     roleMode="group"
                                     variant="light"
                                     size="sm"
-                                    disabled={loading}
+                                    disabled={loading || isSyncingAnswer}
                                 />
                             </div>
                             <SessionFilterBar
                                 filters={filters}
                                 hasActiveFilters={hasActiveFilters}
-                                disabled={loading}
+                                disabled={loading || isSyncingAnswer}
                                 onApplyFilters={applyFilters}
                                 onResetFilters={resetFilters}
                             />
@@ -444,6 +447,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                             cardKey={currentWord.id}
                                             upcomingCount={upcomingCount}
                                             canSwipe={canSwipeCurrent}
+                                            pending={isSyncingAnswer}
                                             rightLabel={intl.formatMessage({ id: 'flashcards.good', defaultMessage: 'Good' })}
                                             leftLabel={intl.formatMessage({ id: 'flashcards.again', defaultMessage: 'Again' })}
                                             onSwipeRight={() => handleRating('good')}

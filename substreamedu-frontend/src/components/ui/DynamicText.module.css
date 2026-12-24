@@ -46,7 +46,7 @@
 }
 
 .decodeHost {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
 }
 
 .decodeCell {

@@ -66,9 +66,9 @@ display: flex;
 
 .title {
   margin: 0;
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
+  font-family: var(--font-display);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-canvas);
   letter-spacing: -0.02em;
 }
@@ -78,9 +78,9 @@ display: flex;
   align-items: center;
   padding: 2px 9px;
   border-radius: var(--rounded-md);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   background: var(--color-canvas);
   color: var(--color-canvas);
   border: 1px solid var(--color-canvas);
@@ -141,7 +141,7 @@ display: flex;
 }
 
 .quoteLabel {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
 letter-spacing: 0.12em;
   color: var(--color-mute);
@@ -151,7 +151,7 @@ letter-spacing: 0.12em;
 
 .quoteText {
   margin: 0;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 1.05rem;
   line-height: 1.6;
   color: var(--color-canvas);
@@ -164,7 +164,7 @@ letter-spacing: 0.12em;
   border-bottom: 2px solid var(--color-canvas);
   padding: 1px 6px;
   border-radius: 3px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Formula Section */
@@ -175,7 +175,7 @@ letter-spacing: 0.12em;
 }
 
 .formulaLabel {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.72rem;
 letter-spacing: 0.1em;
   color: var(--color-mute);
@@ -188,7 +188,7 @@ letter-spacing: 0.1em;
   background: var(--color-surface-elevated);
   border: 1px solid rgba(10, 10, 10, 0.14);
   border-radius: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--color-canvas);
@@ -196,7 +196,7 @@ letter-spacing: 0.1em;
 }
 
 .formulaNote {
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.78rem;
   color: var(--color-mute);
   margin-top: 4px;
@@ -212,7 +212,7 @@ letter-spacing: 0.1em;
 
 .explanationMain {
   margin: 0;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.95rem;
   line-height: 1.6;
   color: var(--color-canvas);
@@ -220,7 +220,7 @@ letter-spacing: 0.1em;
 
 .explanationNative {
   margin: 0;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--color-body);
@@ -246,16 +246,16 @@ letter-spacing: 0.1em;
 }
 
 .quizTitle {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.76rem;
 letter-spacing: 0.1em;
   color: var(--color-canvas);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .quizPrompt {
   margin: 0;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.98rem;
   line-height: 1.5;
   color: var(--color-canvas);
@@ -274,7 +274,7 @@ letter-spacing: 0.1em;
   border-radius: 10px;
   padding: 11px 16px;
   text-align: left;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.92rem;
   color: var(--color-canvas);
   cursor: pointer;
@@ -305,7 +305,7 @@ letter-spacing: 0.1em;
   margin-top: 4px;
   padding: 12px 14px;
   border-radius: 10px;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
   display: flex;
@@ -345,9 +345,9 @@ letter-spacing: 0.1em;
 }
 
 .aiDeepDiveTitle {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-canvas);
   display: flex;
   align-items: center;
@@ -357,7 +357,7 @@ letter-spacing: 0.1em;
 
 .aiDeepDiveText {
   margin: 0;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.92rem;
   line-height: 1.55;
   color: var(--color-canvas);
@@ -381,9 +381,9 @@ letter-spacing: 0.1em;
   color: var(--color-canvas);
   border-radius: var(--rounded-md);
   padding: 8px 18px;
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
+  font-family: var(--font-display);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -408,9 +408,9 @@ letter-spacing: 0.1em;
   border: 1px solid var(--color-canvas);
   border-radius: var(--rounded-md);
   padding: 8px 24px;
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
+  font-family: var(--font-display);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
 cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
