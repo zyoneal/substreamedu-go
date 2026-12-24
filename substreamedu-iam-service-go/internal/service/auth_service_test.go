@@ -36,7 +36,7 @@ func TestVerifyOTPDoesNotLogTheProvidedCode(t *testing.T) {
 		t.Fatalf("expected ErrInvalidOTP, got %v", err)
 	}
 
-	if !strings.Contains(logs.String(), "Verifying OTP request") {
+	if !strings.Contains(logs.String(), `"msg":"Verifying OTP request","email":"learner@example.com"`) {
 		t.Fatalf("the attempt itself must stay traceable, got: %s", logs.String())
 	}
 	if strings.Contains(logs.String(), code) {
