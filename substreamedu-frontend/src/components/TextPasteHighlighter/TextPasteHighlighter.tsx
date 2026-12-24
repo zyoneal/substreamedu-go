@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusNotification } from '../VideoPage/components/StatusNotification';
 import { SubtitleService } from '../../services/SubtitleService';
 import { Trash2, Clipboard, Lightbulb } from 'lucide-react';
+import { readWordSelection } from '../../utils/wordSelection';
 import styles from './TextPasteHighlighter.module.css';
 import { DictionaryService } from '../../services/DictionaryService';
 import { AuthService } from '../../services/AuthService';
@@ -171,7 +172,7 @@ const TextPasteHighlighter: React.FC = () => {
     }, [isMobile]);
 
     const handleTextSelection = () => {
-        const selection = window.getSelection();
+        const selection = readWordSelection();
         if (!selection || selection.toString().trim().length < 2) {
             if (!isMobile) {
                 setActiveSelection(null);

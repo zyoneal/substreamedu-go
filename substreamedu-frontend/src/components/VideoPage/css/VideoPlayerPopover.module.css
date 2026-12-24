@@ -5023,6 +5023,8 @@ color: var(--color-mute);
 
 .optionPill {
     display: inline-flex;
+    max-width: 100%;
+    text-align: left;
     align-items: center;
     gap: 5px;
     padding: 4px 10px;
@@ -5064,7 +5066,8 @@ color: var(--color-mute);
 }
 
 .optionPillText {
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .optionRegisterTag {

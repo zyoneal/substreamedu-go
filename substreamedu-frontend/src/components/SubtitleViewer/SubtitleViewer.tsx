@@ -6,6 +6,7 @@ import { cleanSubtitleText, cleanSubtitleSelection } from '../../utils/subtitleC
 import { buildDictionaryMatchIndex, findAllDictionaryMatches } from '../../utils/englishMorphology';
 import { useEnglishLexicon } from '../../utils/englishLexicon';
 
+import { readWordSelection } from '../../utils/wordSelection';
 import styles from './css/SubtitleViewer.module.css';
 import { LanguageContext } from "../LanguageContext";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
@@ -503,7 +504,7 @@ const SubtitleViewer: React.FC = () => {
     }, [isPopoverOpen, isMobile]);
 
     const handleTextSelection = () => {
-        const selection = window.getSelection();
+        const selection = readWordSelection();
         if (!selection || selection.toString().trim().length < 2) {
             setActiveSelection(null);
             setIsPopoverOpen(false);

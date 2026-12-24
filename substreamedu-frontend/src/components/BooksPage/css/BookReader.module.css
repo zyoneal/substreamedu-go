@@ -532,6 +532,9 @@
 }
 
 .readingDeskMat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     width: 100%;
     padding: var(--spacing-xl);
     border-radius: var(--rounded-lg);
@@ -882,6 +885,10 @@
         padding: 0 var(--spacing-md);
     }
 
+    .fontSizeLabel {
+        display: none;
+    }
+
     .backLink,
     .fontControlBtn,
     .headerPillBtn,
@@ -908,5 +915,24 @@
 
     .bookPageSheet {
         padding: 6% 7% 5%;
+    }
+}
+
+@media (max-width: 520px) {
+    /* The controls need a row of their own, or the title shrinks to one letter. */
+    .readerHeader {
+        height: auto;
+        flex-wrap: wrap;
+        gap: var(--spacing-xs);
+        padding-block: var(--spacing-xs);
+    }
+
+    .headerLeft {
+        flex-basis: 100%;
+    }
+
+    .headerRight {
+        width: 100%;
+        justify-content: flex-end;
     }
 }

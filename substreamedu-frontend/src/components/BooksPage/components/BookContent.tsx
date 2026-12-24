@@ -18,6 +18,7 @@ import { SelectionPosition, TranslationData, INITIAL_TRANSLATION_DATA } from '..
 import { PageFlip, PageFlipHandle } from '../../ui/PageFlip';
 import { Book } from '../types/book.types';
 import { BookChapterPageItem, paginateBook } from '../utils/paginateBook';
+import { readWordSelection } from '../../../utils/wordSelection';
 import styles from '../css/BookReader.module.css';
 
 export interface BookContentHandle {
@@ -28,12 +29,13 @@ export interface BookContentHandle {
 interface BookContentProps {
     book: Book;
     initialChapterIndex: number;
+    initialChapterPage?: number;
     startOnCover: boolean;
     fontSize: number;
     learningLanguage: string;
     fluentLanguage: string;
     isKeyboardNavDisabled?: boolean;
-    onActiveChapterChange?: (chapterIndex: number) => void;
+    onActiveChapterChange?: (chapterIndex: number, page: number) => void;
     onFinishBook?: () => void;
     onWordSaved?: (word: string) => void;
 }
@@ -51,6 +53,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         {
             book,
             initialChapterIndex,
+            initialChapterPage = 1,
             startOnCover,
             fontSize,
             learningLanguage,
@@ -95,7 +98,10 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
 
         const initialPage = useMemo(() => {
             if (startOnCover) return 0;
-            return paginated.chapterStartPageIndices[initialChapterIndex] ?? 1;
+            const start = paginated.chapterStartPageIndices[initialChapterIndex] ?? 1;
+            const saved = paginated.pages[start + initialChapterPage - 1];
+            return saved?.kind === 'chapter-page' && saved.chapterIndex === initialChapterIndex
+                ? saved.pageIndex : start;
             // Only computed on initial mount of this book
             // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [book.id]);
@@ -291,7 +297,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         // Text drag/selection lookup
         const handleTextSelection = useCallback(
             (chapterContent: string) => {
-                const selection = window.getSelection();
+                const selection = readWordSelection();
                 if (!selection || selection.isCollapsed) return;
 
                 const rawSelected = selection.toString().trim();
@@ -436,31 +442,16 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 const firstItem = paginated.pages[firstPageIndex];
                 const lastItem = paginated.pages[lastPageIndex];
 
-                const firstChapter =
-                    firstItem?.kind === 'chapter-page' ? firstItem.chapterIndex : undefined;
-                const lastChapter =
-                    lastItem?.kind === 'chapter-page' ? lastItem.chapterIndex : undefined;
-
-                if (firstChapter === undefined && lastChapter === undefined) {
-                    onCoverOrBackRef.current = true;
-                    return;
-                }
-
-                onCoverOrBackRef.current = false;
-
-                // Keep active chapter when it is already visible on either side of the spread
-                if (
-                    activeChapterRef.current === firstChapter ||
-                    activeChapterRef.current === lastChapter
-                ) {
-                    return;
-                }
-
-                const nextChapter = firstChapter !== undefined ? firstChapter : lastChapter;
-                if (nextChapter !== undefined && nextChapter !== activeChapterRef.current) {
-                    activeChapterRef.current = nextChapter;
-                    onActiveChapterChange?.(nextChapter);
-                }
+                // A spread can straddle two chapters. Prefer the chapter selected in the drawer.
+                const visible = [firstItem, lastItem].filter(
+                    (item): item is BookChapterPageItem => item?.kind === 'chapter-page'
+                );
+                const page = visible.find(item => item.chapterIndex === activeChapterRef.current)
+                    ?? visible[0];
+                onCoverOrBackRef.current = !page;
+                if (!page) return;
+                activeChapterRef.current = page.chapterIndex;
+                onActiveChapterChange?.(page.chapterIndex, page.chapterPageNumber);
             },
             [onActiveChapterChange, paginated.pages]
         );

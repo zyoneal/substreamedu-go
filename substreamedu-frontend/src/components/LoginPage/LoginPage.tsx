@@ -150,6 +150,7 @@ const LoginPage: React.FC = () => {
     const [otpLoading, setOtpLoading] = useState<boolean>(false);
     const [otpVerified, setOtpVerified] = useState<boolean>(false);
     const [otpShake, setOtpShake] = useState<boolean>(false);
+    const [codeResent, setCodeResent] = useState<boolean>(false);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -195,8 +196,9 @@ const LoginPage: React.FC = () => {
         }
     }, []);
 
-    const handleLogin = async (email: string) => {
+    const handleLogin = async (email: string, isResend = false) => {
         setLoginError("");
+        setCodeResent(false);
         setEmail(email);
         setIsLoading(true);
 
@@ -208,6 +210,7 @@ const LoginPage: React.FC = () => {
             localStorage.setItem('emailForOtp', email);
             localStorage.setItem('waitingForOtp', 'true');
             setOtpSent(true);
+            setCodeResent(isResend);
         } catch (error: unknown) {
             debugError("Login error:", error);
             const errMessage = error instanceof Error ? error.message : "";
@@ -232,6 +235,7 @@ const LoginPage: React.FC = () => {
 
         setOtpLoading(true);
         setLoginError("");
+        setCodeResent(false);
 
         try {
             const verifyResult = await AuthService.verify(email, otp);
@@ -262,10 +266,13 @@ const LoginPage: React.FC = () => {
             }
         } catch (error) {
             debugError("OTP verification error:", error);
-            setLoginError(intl.formatMessage({
-                id: "otpVerificationFailed",
-                defaultMessage: "Verification failed. Please try again."
-            }));
+            const status = (error as { response?: { status?: number } })?.response?.status;
+            setOtp("");
+            setLoginError(status === 401
+                ? intl.formatMessage({ id: "invalidOtp", defaultMessage: "Invalid code. Please check and try again." })
+                : status === 400
+                    ? intl.formatMessage({ id: "otpBlocked", defaultMessage: "Too many attempts. Request a new code." })
+                    : intl.formatMessage({ id: "otpVerificationFailed", defaultMessage: "Verification failed. Please try again." }));
         } finally {
             setOtpLoading(false);
         }
@@ -278,11 +285,12 @@ const LoginPage: React.FC = () => {
         setOtp("");
         setOtpVerified(false);
         setOtpShake(false);
+        setCodeResent(false);
         setLoginError("");
     };
 
     const handleResendCode = async () => {
-        await handleLogin(email);
+        await handleLogin(email, true);
     };
 
     const handleClose = (e?: React.MouseEvent) => {
@@ -482,6 +490,12 @@ const LoginPage: React.FC = () => {
                             )}
                         </AnimatePresence>
                     </div>
+
+                    {codeResent && (
+                        <p className={styles.notice} role="status">
+                            {intl.formatMessage({ id: "codeResent", defaultMessage: "A new code is on its way." })}
+                        </p>
+                    )}
 
                     {loginError && (
                         <div className={styles.error} role="alert" aria-live="polite">

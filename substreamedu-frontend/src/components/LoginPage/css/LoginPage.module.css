@@ -544,6 +544,15 @@ color: var(--color-mute);
 }
 
 /* --- Error Alert --- */
+.notice {
+    margin: 16px 0 0;
+    color: var(--color-body);
+    font-family: var(--font-body);
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.5;
+}
+
 .error {
     margin-top: 16px;
     padding: 10px 14px;

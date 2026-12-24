@@ -273,6 +273,7 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
         /** Narrow frames show one page at a time; the spine sits off to the left. */
         const [single, setSingle] = useState(false);
         const singleRef = useRef(false);
+        const openingPage = useRef(initialPage);
         // The spread on two pages, or the page on one.
         const [spread, setSpread] = useState(() =>
             pageIndexToSpread(initialPage, pages.length, false)
@@ -328,6 +329,7 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
             if (!(book && frame)) {
                 return undefined;
             }
+            let firstMeasurement = true;
             const measure = () => {
                 const frameWidth = frame.clientWidth;
                 // Ignore 0-width measurement (e.g., detached/jsdom) for narrow switching
@@ -337,10 +339,13 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                     singleRef.current = narrow;
                     setSingle(narrow);
                     // Keep the same page in view when the layout changes.
-                    setSpread((s) =>
-                        narrow ? Math.max(0, 2 * s - 1) : Math.ceil(s / 2)
-                    );
+                    if (firstMeasurement && narrow) {
+                        setSpread(pageIndexToSpread(openingPage.current, pagesLenRef.current, true));
+                    } else {
+                        setSpread(s => narrow ? Math.max(0, 2 * s - 1) : Math.ceil(s / 2));
+                    }
                 }
+                if (frameWidth > 0) firstMeasurement = false;
                 setSize({ w: book.clientWidth / 2, h: book.clientHeight });
             };
             measure();
@@ -751,11 +756,7 @@ function Paper({
             )}
             style={style}
         >
-            {/* The back of a page reads the right way round once it's folded over. */}
-            <div className={cn(styles.paperInner, back && styles.paperInnerFlipped)}>
-                <div className={styles.paperContent}>{children}</div>
-            </div>
-            {/* The gutter: paper curving into the spine. */}
+            {/* The gutter: paper curving into the spine, underneath the text. */}
             <span
                 aria-hidden="true"
                 className={cn(
@@ -763,6 +764,10 @@ function Paper({
                     side === 'left' ? styles.gutterLeft : styles.gutterRight
                 )}
             />
+            {/* The back of a page reads the right way round once it's folded over. */}
+            <div className={cn(styles.paperInner, back && styles.paperInnerFlipped)}>
+                <div className={styles.paperContent}>{children}</div>
+            </div>
         </div>
     );
 }

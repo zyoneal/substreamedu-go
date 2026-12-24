@@ -56,6 +56,10 @@ describe('ProfilePage', () => {
         jest.clearAllMocks();
     });
 
+    afterEach(() => {
+        delete process.env.REACT_APP_ENFORCE_USAGE_LIMITS;
+    });
+
     const renderPage = (fluentLanguage = 'uk') =>
         render(
             <AuthContext.Provider
@@ -85,7 +89,21 @@ describe('ProfilePage', () => {
             </AuthContext.Provider>
         );
 
+    it('promises no limits and sells nothing during the open beta', async () => {
+        (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
+            data: { id: 'user-1', email: 'learner@example.com', isPremium: false, translationCount: 142, savedWordsCount: 68 },
+        });
+
+        renderPage();
+
+        expect(await screen.findByText('Open beta')).toBeInTheDocument();
+        expect(screen.getByText('142 · Unlimited')).toBeInTheDocument();
+        expect(screen.queryByText(/\/ 100|\/ 50|100 translations/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /upgrade to premium/i })).not.toBeInTheDocument();
+    });
+
     it('renders free user account info, usage limits, promo form, and Telegram bot link', async () => {
+        process.env.REACT_APP_ENFORCE_USAGE_LIMITS = 'true';
         (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
             data: {
                 id: 'user-1',
@@ -177,7 +195,7 @@ describe('ProfilePage', () => {
         expect(await screen.findByText(/could not load account/i)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /try again/i }));
 
-        expect(await screen.findByText('Free plan')).toBeInTheDocument();
+        expect(await screen.findByText('Open beta')).toBeInTheDocument();
         expect(userService.getCabinetInfo).toHaveBeenCalledTimes(2);
     });
 
@@ -194,7 +212,7 @@ describe('ProfilePage', () => {
         });
 
         renderPage();
-        await screen.findByText('Free plan');
+        await screen.findByText('Open beta');
 
         fireEvent.click(screen.getByRole('button', { name: /log out/i }));
 

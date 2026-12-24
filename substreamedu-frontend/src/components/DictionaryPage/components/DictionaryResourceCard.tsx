@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import { YouTubeService, extractRawYouTubeId } from '../../../services/YouTubeService';
+import { useSourceTitle } from '../../../hooks/useSourceTitle';
 import {
     DictionaryResource,
     getSourceType,
@@ -25,23 +25,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({
     const sourceType = getSourceType(resource.groupName || '');
     const SourceIcon = getSourceIcon(sourceType);
     const rawName = resource.groupName || '';
-    const [displayTitle, setDisplayTitle] = useState<string>(rawName || 'Untitled Group');
-
-    useEffect(() => {
-        setDisplayTitle(rawName || 'Untitled Group');
-        if (!extractRawYouTubeId(rawName)) {
-            return;
-        }
-        let cancelled = false;
-        YouTubeService.resolveTitleIfYouTubeId(rawName).then((resolved) => {
-            if (!cancelled && resolved) {
-                setDisplayTitle(resolved);
-            }
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [rawName]);
+    const displayTitle = useSourceTitle(rawName) || 'Untitled Group';
 
     if (layout === 'list') {
         return (

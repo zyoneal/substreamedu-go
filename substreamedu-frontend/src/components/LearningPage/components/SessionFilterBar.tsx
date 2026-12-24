@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 import { DictionaryService, SRSItemKind, SRSSessionFilters } from '../../../services/DictionaryService';
+import { YouTubeService } from '../../../services/YouTubeService';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import styles from '../Flashcards.module.css';
 
@@ -15,6 +16,7 @@ interface ResourceOption {
 
 interface NormalizedResourceOption {
     name: string;
+    title?: string;
     numberOfWords?: number;
 }
 
@@ -76,7 +78,12 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
                         return acc;
                     }, [])
                     : [];
-                if (normalizedResources.length > 0) setResources(normalizedResources);
+                if (normalizedResources.length > 0) {
+                    setResources(normalizedResources);
+                    Promise.all(normalizedResources.map(async r => ({
+                        ...r, title: await YouTubeService.resolveTitleIfYouTubeId(r.name),
+                    }))).then(titled => { if (mounted) setResources(titled); });
+                }
                 const validCats = Array.isArray(catList) ? catList.filter((c) => c.categoryName) : [];
                 if (validCats.length > 0) setCategories(validCats);
             } catch {
@@ -128,7 +135,7 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
                     </option>
                     {resources.map((res) => (
                         <option key={res.name} value={res.name}>
-                            {res.numberOfWords !== undefined ? `${res.name} (${res.numberOfWords})` : res.name}
+                            {res.numberOfWords !== undefined ? `${res.title || res.name} (${res.numberOfWords})` : res.title || res.name}
                         </option>
                     ))}
                 </select>

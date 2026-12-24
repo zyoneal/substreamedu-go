@@ -67,4 +67,15 @@ describe('PageFlip', () => {
         expect(pageIndexToSpread(5, 6, false)).toBe(3);
         expect(pageIndexToSpread(3, 6, true)).toBe(3);
     });
+
+    it('opens the exact saved right-hand page on a narrow screen', () => {
+        const width = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
+        try {
+            render(<PageFlip pages={samplePages} initialPage={2} />);
+            expect(screen.getByText('Page Two Content')).toBeInTheDocument();
+            expect(screen.queryByText('Page One Content')).not.toBeInTheDocument();
+        } finally {
+            width.mockRestore();
+        }
+    });
 });

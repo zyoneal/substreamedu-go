@@ -109,6 +109,11 @@ export const OtpCodeInput: React.FC<OtpCodeInputProps> = ({
         }
     }, [value]);
 
+    // Ready to type at once, and again after a rejected code.
+    useEffect(() => {
+        if (!isVerifying && !isVerified) inputRef.current?.focus();
+    }, [isVerifying, isVerified]);
+
     useEffect(() => {
         stateRef.current.focused = isFocused;
     }, [isFocused]);

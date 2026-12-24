@@ -44,6 +44,8 @@ jest.mock('../../hooks/useDictionary', () => ({
 describe('BookReaderPage', () => {
     let queryClient: QueryClient;
 
+    afterEach(() => { jest.restoreAllMocks(); });
+
     beforeEach(async () => {
         queryClient = new QueryClient({
             defaultOptions: {
@@ -219,5 +221,27 @@ describe('BookReaderPage', () => {
                 screen.getByRole('heading', { level: 2, name: /The Tortoise and the Hare/i })
             ).toBeInTheDocument();
         });
+    });
+
+    it('restores the last spread inside a long chapter', async () => {
+        const id = 'long-book';
+        await BookStorage.saveCustomBook({
+            id, title: 'Trail', author: 'Author', level: 'A1', description: '',
+            coverGradient: '', accentColor: '', totalWords: 3000, estimatedMinutes: 15,
+            chapters: [{ id: 'trail', title: 'Trail', wordCount: 3000,
+                content: 'The river crosses the forest.\n\n'.repeat(600) }]
+        });
+        const reader = renderReader(id);
+        const next = await screen.findByRole('button', { name: 'Next page' });
+        fireEvent.click(next);
+        await screen.findByText(/Section 1 · 2\//);
+        fireEvent.click(next);
+        await screen.findByText(/Section 1 · 4\//);
+        await waitFor(async () => {
+            expect(await BookStorage.getProgress(id)).toMatchObject({ chapterPage: 3 });
+        });
+        reader.unmount();
+        renderReader(id);
+        await screen.findByText(/Section 1 · 4\//);
     });
 });

@@ -65,8 +65,8 @@ substreamedu.com, www.substreamedu.com {
         }
         header @publicAssets Cache-Control "public, max-age=604800"
 
-        # SPA Routing: Try file, then directory, then fallback to index.html
-        try_files {path} {path}/ /index.html
+        # SPA Routing: Try file, then fallback to index.html
+        try_files {path} /index.html
 
         file_server
     }
