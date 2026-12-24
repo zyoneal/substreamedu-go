@@ -11,7 +11,7 @@
 ## Ограничения
 - Схема базы и маршруты не меняются. Меняется только максимальная длина входных полей.
 - Живые проверки запускаются вручную (`EVAL_LIVE=true`), в CI они пропускаются.
-- Изменения отделены от спеки 161, у веток нет общих изменённых файлов.
+- Изменения отделены от спеки 161. Общая с ней только правка нестабильного теста `TeacherWorkspace.test.tsx`, в обеих ветках она одинаковая.
 
 ## Allowed files
 - `substreamedu-dictionary-service-go/internal/dto/dto.go`
@@ -80,3 +80,4 @@
 - `substreamedu-frontend/src/components/ui/ToggleSwitch.module.css`
 - `substreamedu-frontend/src/components/ui/modal.tsx`
 - `substreamedu-frontend/src/index.css`
+- `substreamedu-frontend/src/components/LessonPage/TeacherWorkspace.test.tsx`
