@@ -1,4 +1,6 @@
 import enMessages from './en.json';
+import ruMessages from './ru.json';
+import ukMessages from './uk.json';
 
 export type HomeLocale = 'en' | 'uk' | 'ru' | 'pl' | 'es' | 'de' | 'pt' | 'tr';
 
@@ -1595,6 +1597,12 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
   },
 };
 
+/** Interface strings outside the home page. Other locales fall back to English. */
+const APP_TRANSLATIONS: Partial<Record<HomeLocale, Record<string, string>>> = {
+  ru: ruMessages,
+  uk: ukMessages,
+};
+
 export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
   if (locale === 'en') {
     return { ...enMessages, ...HOME_TRANSLATIONS.en };
@@ -1602,6 +1610,7 @@ export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
   return {
     ...enMessages,
     ...HOME_TRANSLATIONS.en,
+    ...APP_TRANSLATIONS[locale],
     ...HOME_TRANSLATIONS[locale],
   };
 }
