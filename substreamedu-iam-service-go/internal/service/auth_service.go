@@ -101,7 +101,7 @@ func (s *AuthService) VerifyOTPAndAuthenticate(ctx context.Context, email, otp s
 	email = strings.ToLower(strings.TrimSpace(email))
 	trimmedOTP := strings.TrimSpace(otp)
 
-	s.logger.Info("Verifying OTP request", zap.String("email", email), zap.String("provided_otp", trimmedOTP))
+	s.logger.Info("Verifying OTP request", zap.String("email", email))
 
 	var valid bool
 	if s.jwtService.IsDevMode() && trimmedOTP == "123456" {
