@@ -136,7 +136,7 @@ it('keeps a copy unpublished when the server rejects a previously verified key',
     expect(LessonService.saveLesson).not.toHaveBeenCalled();
     fireEvent.change(await screen.findByLabelText('Source for answer checks'), {target:{value:'Jack called.'}});
     await click('Save lesson');
-    expect(await screen.findByText(/Insufficient evidence/)).toBeVisible();
+    await waitFor(() => expect(screen.getByText(/Insufficient evidence/)).toBeVisible());
     expect(screen.getByDisplayValue('Who?')).toBeVisible();
     expect(LessonService.updateLesson).not.toHaveBeenCalled();
 });
