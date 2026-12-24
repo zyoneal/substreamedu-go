@@ -15,6 +15,7 @@ type RevokedTokens struct {
 	rc *redis.Client
 }
 
+// NewRevokedTokens returns a store backed by the given Redis client.
 func NewRevokedTokens(redisClient *redis.Client) *RevokedTokens {
 	return &RevokedTokens{rc: redisClient}
 }

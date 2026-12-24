@@ -13,6 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
+// Setup registers the middleware and routes of the dictionary service on r.
 func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh *handler.GroupHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, guestQuota gin.HandlerFunc, idempotencyStore ...middleware.IdempotencyStore) {
 
 	const voiceRoute = "/practice/voice-evaluate"

@@ -61,7 +61,7 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 			"/dictionary/grammar/analyze", "/dictionary/lessons/generate", "/dictionary/lessons/questions", "/dictionary/lessons",
 		} {
 			w := httptest.NewRecorder()
-			r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api"+path, nil))
+			r.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api"+path, nil))
 			assert.Equal(t, http.StatusTooManyRequests, w.Code, path)
 		}
 	})

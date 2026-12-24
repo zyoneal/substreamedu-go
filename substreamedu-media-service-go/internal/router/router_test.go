@@ -17,6 +17,6 @@ func TestClipExtractionRequiresSignIn(t *testing.T) {
 	Setup(r, "/media-service", &handler.MediaHandler{}, &handler.AdminHandler{}, &handler.HealthHandler{}, "test-secret")
 
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/media-service/youtube/clip/dQw4w9WgXcQ?start=0&end=10", nil))
+	r.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/media-service/youtube/clip/dQw4w9WgXcQ?start=0&end=10", nil))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }

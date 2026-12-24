@@ -1,3 +1,4 @@
+// Package middleware holds the HTTP middleware of the dictionary service.
 package middleware
 
 import (
@@ -21,10 +22,12 @@ type RedisQuotaCounter struct {
 	rdb *redis.Client
 }
 
+// NewRedisQuotaCounter returns a counter backed by the given Redis client.
 func NewRedisQuotaCounter(rdb *redis.Client) *RedisQuotaCounter {
 	return &RedisQuotaCounter{rdb: rdb}
 }
 
+// Increment adds one to key, restarts its ttl and returns the new count.
 func (q *RedisQuotaCounter) Increment(ctx context.Context, key string, ttl time.Duration) (int64, error) {
 	pipe := q.rdb.TxPipeline()
 	count := pipe.Incr(ctx, key)

@@ -23,10 +23,10 @@ type TokenRevoker interface {
 const maxTokenLifetime = 30 * 24 * time.Hour
 
 type AuthHandler struct {
-	revoker			TokenRevoker
-	authService		*service.AuthService
-	googleAuthService	*service.GoogleAuthService
-	logger			*zap.Logger
+	revoker           TokenRevoker
+	authService       *service.AuthService
+	googleAuthService *service.GoogleAuthService
+	logger            *zap.Logger
 }
 
 func NewAuthHandler(
@@ -36,10 +36,10 @@ func NewAuthHandler(
 	logger *zap.Logger,
 ) *AuthHandler {
 	return &AuthHandler{
-		authService:		authService,
-		googleAuthService:	googleAuthService,
-		revoker:		revoker,
-		logger:			logger,
+		authService:       authService,
+		googleAuthService: googleAuthService,
+		revoker:           revoker,
+		logger:            logger,
 	}
 }
 

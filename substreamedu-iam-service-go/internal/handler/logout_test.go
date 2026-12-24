@@ -35,19 +35,19 @@ func TestLogoutRevokesPresentedToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name, header string
 		err          error
+		name, header string
 		want         int
 	}{
-		{"signed in", "Bearer " + token, nil, http.StatusOK},
-		{"anonymous", "", nil, http.StatusUnauthorized},
-		{"storage failure", "Bearer " + token, errors.New("redis down"), http.StatusServiceUnavailable},
+		{nil, "signed in", "Bearer " + token, http.StatusOK},
+		{nil, "anonymous", "", http.StatusUnauthorized},
+		{errors.New("redis down"), "storage failure", "Bearer " + token, http.StatusServiceUnavailable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			revoker := &fakeRevoker{err: tc.err}
 			r := gin.New()
 			r.POST("/logout", middleware.AuthMiddleware(jwtService), NewAuthHandler(nil, nil, revoker, zap.NewNop()).Logout)
-			req := httptest.NewRequest(http.MethodPost, "/logout", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/logout", nil)
 			req.Header.Set("Authorization", tc.header)
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, req)

@@ -27,7 +27,7 @@ func TestPruneClips(t *testing.T) {
 
 	entries, err := os.ReadDir(dir)
 	assert.NoError(t, err)
-	var names []string
+	names := make([]string, 0, len(entries))
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}

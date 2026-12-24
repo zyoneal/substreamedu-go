@@ -27,7 +27,7 @@ func callFrom(h gin.HandlerFunc, ip, user string) int {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/", nil)
+	c.Request = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", nil)
 	c.Request.RemoteAddr = ip + ":1234"
 	if user != "" {
 		c.Set("userID", user)

@@ -22,7 +22,7 @@ func TestRateLimitSeparatesClientsBehindProxy(t *testing.T) {
 		{"public peer uses its own address", "198.51.100.7:4004", "203.0.113.3", http.StatusOK},
 		{"public peer cannot rotate the header", "198.51.100.7:4005", "203.0.113.4", http.StatusTooManyRequests},
 	} {
-		req := httptest.NewRequest(http.MethodGet, "/api/test", nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/test", nil)
 		req.RemoteAddr = tc.remote
 		req.Header.Set("X-Forwarded-For", tc.forwarded)
 		w := httptest.NewRecorder()
