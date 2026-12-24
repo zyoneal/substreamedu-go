@@ -29,6 +29,9 @@ func main() {
 	defer logger.Sync()
 
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		logger.Fatal("Invalid configuration", zap.Error(err))
+	}
 
 	shutdown := telemetry.InitTracing("media-service", cfg.OTLPEndpoint)
 	defer shutdown(context.Background())

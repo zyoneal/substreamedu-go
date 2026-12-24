@@ -10,6 +10,7 @@ services:
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_PASSWORD_APP=${POSTGRES_PASSWORD_APP:-substream_pass}
     volumes:
       - wordstream_pg_v3:/var/lib/postgresql/data
       - ./init-db:/docker-entrypoint-initdb.d

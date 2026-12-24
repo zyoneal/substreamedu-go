@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 )
@@ -85,6 +86,14 @@ func Load() *Config {
 			Password:	getEnv("POSTGRES_PASSWORD_APP", getEnv("POSTGRES_PASSWORD", "substream_pass")),
 		},
 	}
+}
+
+// Validate rejects a key that other services would refuse.
+func (c *Config) Validate() error {
+	if len(c.Services.InternalServiceKey) < 32 {
+		return errors.New("INTERNAL_SERVICE_KEY must be at least 32 characters")
+	}
+	return nil
 }
 
 func getEnv(key, defaultValue string) string {

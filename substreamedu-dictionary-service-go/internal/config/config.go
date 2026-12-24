@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -153,6 +154,18 @@ func getEnvInt(key string, defaultValue int64) int64 {
 		return value
 	}
 	return defaultValue
+}
+
+// Validate rejects secrets that would let anyone sign a token or call the
+// service as an internal caller.
+func (c *Config) Validate() error {
+	if len(c.JWT.SecretKey) < 32 {
+		return errors.New("SECRET_KEY must be at least 32 characters")
+	}
+	if len(c.InternalServiceKey) < 32 {
+		return errors.New("INTERNAL_SERVICE_KEY must be at least 32 characters")
+	}
+	return nil
 }
 
 func getEnv(key, defaultValue string) string {

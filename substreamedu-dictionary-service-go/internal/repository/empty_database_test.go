@@ -58,8 +58,11 @@ func TestMigrationsOnEmptyDatabase(t *testing.T) {
 	}
 }
 
+// appPassword differs from the init script default, as it does on a server.
+const appPassword = "app-password-from-env"
+
 func appDSN(address, database string) string {
-	return "postgres://substream_app:substream_pass@" + address + "/" + database + "?sslmode=disable"
+	return "postgres://substream_app:" + appPassword + "@" + address + "/" + database + "?sslmode=disable"
 }
 
 // startPostgres runs the production database image with the given init script
@@ -79,7 +82,7 @@ func startPostgres(t *testing.T, initScript string) string {
 	if exec.CommandContext(t.Context(), "docker", "image", "inspect", image).Run() != nil {
 		docker("pull", "--quiet", image)
 	}
-	id := docker("create", "-e", "POSTGRES_PASSWORD=postgres", "-p", "127.0.0.1::5432", image)
+	id := docker("create", "-e", "POSTGRES_PASSWORD=it's-quoted", "-e", "POSTGRES_PASSWORD_APP="+appPassword, "-p", "127.0.0.1::5432", image)
 	t.Cleanup(func() {
 		// The test context is already cancelled here.
 		_ = exec.CommandContext(context.Background(), "docker", "rm", "--force", "--volumes", id).Run()
