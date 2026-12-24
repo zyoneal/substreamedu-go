@@ -4,7 +4,7 @@
 
 ## 1. Подготовить сервер
 
-Нужны Linux, Docker с плагином Compose, `git`, `curl`, `flock` (util-linux) и `fuser` (psmisc). Лимиты памяти контейнеров в сумме около 3 ГБ, сборка идёт на этом же сервере, поэтому берите не меньше 4 ГБ RAM и добавьте swap.
+Нужны Linux, Docker с плагином Compose, `git`, `curl`, `flock` (util-linux) и `fuser` (psmisc). Лимиты памяти контейнеров в сумме около 3 ГБ, сборка идёт на этом же сервере, поэтому берите не меньше 4 ГБ RAM, добавьте swap и оставьте хотя бы 20 ГБ свободного диска. С 5 ГБ сборка с нуля не прошла.
 
 ```bash
 docker compose version && git --version && flock --version && fuser -V
