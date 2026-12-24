@@ -37,5 +37,27 @@ describe('storyHighlightUtils', () => {
             expect(html).not.toContain('<span class="dicWord"');
             expect(html).toBe('pineapple is tasty and bookstore is open');
         });
+
+        it('escapes HTML/XSS payloads in LLM-generated story text even when sessionWords is empty', () => {
+            const payload = 'Hello <img src=x onerror=alert(1)> <script>evil()</script> apple';
+            const htmlEmpty = highlightStoryText(payload, [], 'dicWord');
+            expect(htmlEmpty).not.toContain('<img');
+            expect(htmlEmpty).not.toContain('<script>');
+            expect(htmlEmpty).toContain('&lt;img src=x onerror=alert(1)&gt;');
+
+            const htmlWithWords = highlightStoryText(payload, sessionWords, 'dicWord');
+            expect(htmlWithWords).not.toContain('<img');
+            expect(htmlWithWords).not.toContain('<script>');
+            expect(htmlWithWords).toContain('<span class="dicWord" data-translation="яблоко">apple</span>');
+        });
+
+        it('escapes HTML attributes in data-translation tooltip', () => {
+            const xssWords: SessionWord[] = [
+                { word: 'apple', translation: '"><img src=x onerror=alert(1)>', definition: '', context: '' },
+            ];
+            const html = highlightStoryText('Eat an apple.', xssWords, 'dicWord');
+            expect(html).not.toContain('<img');
+            expect(html).toContain('data-translation="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"');
+        });
     });
 });

@@ -243,23 +243,23 @@ type TranslationProdResponse struct {
 }
 
 type GenerateTextRequest struct {
-	Language	string	`json:"language" binding:"required"`
-	CefrLevel	string	`json:"cefrLevel" binding:"required"`
-	Topic		string	`json:"topic"`
+	Language  string `json:"language" binding:"required,max=64"`
+	CefrLevel string `json:"cefrLevel" binding:"required,max=16"`
+	Topic     string `json:"topic" binding:"max=200"`
 }
 
 type WordWithMeaning struct {
-	Word	string	`json:"word"`
-	Meaning	string	`json:"meaning"`
-	Context	string	`json:"context,omitempty"`
+	Word    string `json:"word" binding:"max=120"`
+	Meaning string `json:"meaning" binding:"max=300"`
+	Context string `json:"context,omitempty" binding:"max=1000"`
 }
 
 type GenerateCohesiveTextRequest struct {
-	Words		[]string		`json:"words"`
-	Items		[]WordWithMeaning	`json:"items"`
-	Language	string			`json:"language" binding:"required"`
-	MixedMode	bool			`json:"mixedMode"`
-	BaseText	string			`json:"baseText"`
+	Words     []string          `json:"words" binding:"max=30"`
+	Items     []WordWithMeaning `json:"items" binding:"max=30"`
+	Language  string            `json:"language" binding:"required,max=64"`
+	MixedMode bool              `json:"mixedMode"`
+	BaseText  string            `json:"baseText" binding:"max=8000"`
 }
 
 type DeepSeekRequest struct {
@@ -292,9 +292,9 @@ type DeepSeekChoice struct {
 }
 
 type SessionSummaryRequest struct {
-	Items			[]WordWithMeaning	`json:"items" binding:"required"`
-	LearningLanguage	string			`json:"learningLanguage" binding:"required"`
-	FluentLanguage		string			`json:"fluentLanguage" binding:"required"`
+	Items            []WordWithMeaning `json:"items" binding:"required,min=1,max=30"`
+	LearningLanguage string            `json:"learningLanguage" binding:"required,max=64"`
+	FluentLanguage   string            `json:"fluentLanguage" binding:"required,max=64"`
 }
 
 type SessionSummaryResponse struct {
@@ -304,10 +304,10 @@ type SessionSummaryResponse struct {
 }
 
 type PracticeExercisesRequest struct {
-	Items            []WordWithMeaning `json:"items" binding:"required,min=1"`
-	LearningLanguage string            `json:"learningLanguage"`
-	FluentLanguage   string            `json:"fluentLanguage"`
-	ExerciseTypes    []string          `json:"exerciseTypes"`
+	Items            []WordWithMeaning `json:"items" binding:"required,min=1,max=20"`
+	LearningLanguage string            `json:"learningLanguage" binding:"max=64"`
+	FluentLanguage   string            `json:"fluentLanguage" binding:"max=64"`
+	ExerciseTypes    []string          `json:"exerciseTypes" binding:"max=10"`
 }
 
 type PracticeExercise struct {
@@ -337,12 +337,12 @@ type EvaluateSentenceTargetWord struct {
 type EvaluateSentenceRequest struct {
 	PracticeStep     string                       `json:"practiceStep,omitempty" binding:"omitempty,oneof=dialogue independent"`
 	PartnerLine      string                       `json:"partnerLine,omitempty" binding:"max=500"`
-	Word             string                       `json:"word"`
-	Meaning          string                       `json:"meaning"`
+	Word             string                       `json:"word" binding:"max=120"`
+	Meaning          string                       `json:"meaning" binding:"max=300"`
 	Words            []EvaluateSentenceTargetWord `json:"words,omitempty"`
-	Sentence         string                       `json:"sentence" binding:"required"`
-	LearningLanguage string                       `json:"learningLanguage"`
-	FluentLanguage   string                       `json:"fluentLanguage,omitempty"`
+	Sentence         string                       `json:"sentence" binding:"required,max=1000"`
+	LearningLanguage string                       `json:"learningLanguage" binding:"max=64"`
+	FluentLanguage   string                       `json:"fluentLanguage,omitempty" binding:"max=64"`
 }
 
 // EvaluateSentenceWordCheck captures per-word presence and accuracy feedback from AI evaluation.
@@ -375,11 +375,11 @@ type VoiceEvaluateResponse struct {
 }
 
 type AnalyzeGrammarRequest struct {
-	Sentence         string `json:"sentence" binding:"required"`
-	ExtendedContext  string `json:"extendedContext,omitempty"`
-	RuleHint         string `json:"ruleHint"`
-	LearningLanguage string `json:"learningLanguage"`
-	FluentLanguage   string `json:"fluentLanguage"`
+	Sentence         string `json:"sentence" binding:"required,max=1000"`
+	ExtendedContext  string `json:"extendedContext,omitempty" binding:"max=2000"`
+	RuleHint         string `json:"ruleHint" binding:"max=200"`
+	LearningLanguage string `json:"learningLanguage" binding:"max=64"`
+	FluentLanguage   string `json:"fluentLanguage" binding:"max=64"`
 }
 
 type AnalyzeGrammarResponse struct {

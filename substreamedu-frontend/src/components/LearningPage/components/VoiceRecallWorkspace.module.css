@@ -136,7 +136,6 @@
 
 .transcriptLabel {
     font-size: 0.75rem;
-    text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--color-text-secondary);
     margin: 0 0 var(--spacing-xs) 0;

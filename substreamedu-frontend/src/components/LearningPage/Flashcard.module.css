@@ -30,10 +30,10 @@
 }
 
 .word {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: clamp(32px, 4.5vw, 44px);
     line-height: 1.15;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.032em;
     color: var(--color-ink);
     margin: 0;
@@ -46,8 +46,8 @@
 }
 
 .transcription {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 13.5px;
+    font-family: var(--font-mono);
+    font-size: 14px;
     line-height: 18px;
     font-weight: 500;
     color: var(--color-mute);
@@ -55,7 +55,7 @@
 }
 
 .definition {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: 26px;
     line-height: 1.25;
     font-weight: 600;
@@ -167,7 +167,7 @@
     color: var(--color-mute);
     font-size: 12px;
     line-height: 18px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.12em;
 transition: color 0.2s ease;
 }

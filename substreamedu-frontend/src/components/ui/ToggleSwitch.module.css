@@ -17,7 +17,7 @@
     cursor: pointer;
     user-select: none;
     color: rgba(237, 232, 224, 0.78);
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     font-size: 13px;
     font-weight: 500;
     line-height: 1.2;
@@ -54,14 +54,14 @@
 }
 
 .labelText {
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     font-weight: 600;
     text-shadow: 0 1px 3px rgba(13, 12, 11, 0.7);
 }
 
 .descriptionText {
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
-    font-size: 11px;
+    font-family: var(--font-body);
+    font-size: 12px;
     font-weight: 400;
     color: var(--color-body);
     margin-top: 2px;

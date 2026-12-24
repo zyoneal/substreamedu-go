@@ -38,7 +38,7 @@ border: 1px solid rgba(255, 255, 255, 0.08);
 .title {
     font-family: var(--font-body), sans-serif;
     font-size: 1.8em;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-surface);
     margin-bottom: 0;
     letter-spacing: -0.02em;
@@ -92,7 +92,7 @@ border: 1px solid rgba(255, 255, 255, 0.08);
 .link {
     color: var(--color-surface);
     text-decoration: underline;
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .link:hover {
