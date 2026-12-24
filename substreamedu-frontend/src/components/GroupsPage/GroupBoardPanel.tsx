@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIntl } from 'react-intl';
 import {
     AlertCircle,
     BookOpen,
@@ -13,6 +14,7 @@ import {
     GroupService,
     WordSet,
 } from '../../services/GroupService';
+import { translateKnown } from '../../locales/knownMessages';
 import { Button, EmptyState, Skeleton } from '../ui';
 import {
     buildLessonCardElements,
@@ -48,6 +50,7 @@ interface GroupBoardPanelProps {
     wordSets: WordSet[];
 }
 
+const EXCALIDRAW_LANGUAGES: Record<string, string> = { ru: 'ru-RU', uk: 'uk-UA' };
 const AUTOSAVE_DEBOUNCE_MS = 800;
 const STUDENT_POLL_INTERVAL_MS = 3000;
 
@@ -64,11 +67,12 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
     assignments,
     wordSets,
 }) => {
+    const intl = useIntl();
     const [board, setBoard] = useState<GroupBoard | null>(null);
     const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState(false);
 
-    const [saveError, setSaveError] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
 
     const [selectedWordSetId, setSelectedWordSetId] = useState('');
@@ -98,7 +102,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
 
     const loadBoard = useCallback(async () => {
         setLoading(true);
-        setLoadError(null);
+        setLoadError(false);
         try {
             const data = await GroupService.getGroupBoard(groupId);
             const normalized = serializeBoardScene(
@@ -109,9 +113,8 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
             lastSavedFingerprintRef.current = sceneFingerprint(normalized);
             versionRef.current = data.version;
             setBoard({ ...data, scene: normalized });
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'Failed to load group whiteboard.';
-            setLoadError(message);
+        } catch {
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
@@ -154,7 +157,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
             }
 
             isSavingRef.current = true;
-            setSaveError(null);
+            setSaveError(false);
             try {
                 const updated = await GroupService.saveGroupBoard(groupId, targetScene);
                 lastSavedFingerprintRef.current = fp;
@@ -169,9 +172,8 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                           }
                         : updated
                 );
-            } catch (err: unknown) {
-                const message = err instanceof Error ? err.message : 'Failed to save whiteboard';
-                setSaveError(message);
+            } catch {
+                setSaveError(true);
             } finally {
                 isSavingRef.current = false;
             }
@@ -192,7 +194,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                 return;
             }
             pendingSceneRef.current = serialized;
-            setSaveError(null);
+            setSaveError(false);
 
             if (autosaveTimerRef.current) {
                 clearTimeout(autosaveTimerRef.current);
@@ -277,18 +279,23 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
         const ws = wordSets.find((item) => item.id === selectedWordSetId);
         if (!api || !ws || ws.items.length === 0) return;
         const origin = computeNextInsertOrigin(api.getSceneElements());
-        const elements = buildWordSetElements(ws, origin.x, origin.y);
+        const elements = buildWordSetElements(ws, origin.x, origin.y, intl.formatMessage({ id: 'board.wordSetHeader', defaultMessage: 'Word Set: {title} ({count, plural, one {# word} other {# words}})' }, { title: translateKnown(intl, ws.title), count: ws.items.length }));
         appendElementsToBoard(elements);
-    }, [wordSets, selectedWordSetId, appendElementsToBoard]);
+    }, [wordSets, selectedWordSetId, appendElementsToBoard, intl]);
 
     const handleInsertLesson = useCallback(() => {
         const api = apiRef.current;
         const assignment = assignments.find((item) => item.id === selectedAssignmentId);
         if (!api || !assignment) return;
         const origin = computeNextInsertOrigin(api.getSceneElements());
-        const elements = buildLessonCardElements(assignment, origin.x, origin.y);
+        const elements = buildLessonCardElements(assignment, origin.x, origin.y, {
+            badge: intl.formatMessage({ id: 'board.lessonBadge', defaultMessage: 'LESSON' }),
+            untitled: intl.formatMessage({ id: 'board.untitledLesson', defaultMessage: 'Untitled Lesson' }),
+            due: (date) => intl.formatMessage({ id: 'group.due', defaultMessage: 'Due {date}' }, { date: intl.formatDate(date, { month: 'short', day: 'numeric' }) }),
+            source: (source) => intl.formatMessage({ id: 'board.source', defaultMessage: 'Source: {source}' }, { source }),
+        });
         appendElementsToBoard(elements);
-    }, [assignments, selectedAssignmentId, appendElementsToBoard]);
+    }, [assignments, selectedAssignmentId, appendElementsToBoard, intl]);
 
     const initialData = useMemo(() => {
         if (!board) return undefined;
@@ -304,7 +311,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
 
     if (loading) {
         return (
-            <div className={styles.wrapper} aria-busy="true" aria-label="Loading group whiteboard">
+            <div className={styles.wrapper} aria-busy="true" aria-label={intl.formatMessage({ id: 'board.loading', defaultMessage: 'Loading group whiteboard' })}>
                 <div className={styles.canvasHost}>
                     <div className={styles.loadingHost}>
                         <Skeleton variant="card" />
@@ -320,11 +327,11 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                 <div className={styles.errorBox}>
                     <EmptyState
                         icon={<AlertCircle size={20} strokeWidth={1.75} />}
-                        title="Whiteboard unavailable"
-                        description={loadError || 'Could not load the whiteboard for this group.'}
+                        title={intl.formatMessage({ id: 'board.unavailable', defaultMessage: 'Whiteboard unavailable' })}
+                        description={intl.formatMessage({ id: 'board.loadFailed', defaultMessage: 'Could not load the whiteboard for this group.' })}
                         action={
                             <Button variant="secondary" size="sm" onClick={loadBoard}>
-                                Try again
+                                {intl.formatMessage({ id: 'common.tryAgain', defaultMessage: 'Try again' })}
                             </Button>
                         }
                     />
@@ -337,13 +344,13 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
         <div
             className={`${styles.wrapper} ${fullscreen ? styles.wrapperFullscreen : ''}`}
             role="region"
-            aria-label={`${groupName} whiteboard`}
+            aria-label={intl.formatMessage({ id: 'board.label', defaultMessage: '{name} whiteboard' }, { name: groupName })}
         >
             <div className={styles.toolbar}>
                 <div className={styles.toolbarGroup}>
                     {saveError && (
                         <span className={`${styles.statusText} ${styles.statusError}`} role="alert">
-                            {saveError}
+                            {intl.formatMessage({ id: 'board.saveFailed', defaultMessage: 'Failed to save whiteboard' })}
                         </span>
                     )}
                 </div>
@@ -355,17 +362,17 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                                 className={styles.select}
                                 value={selectedWordSetId}
                                 onChange={(e) => setSelectedWordSetId(e.target.value)}
-                                aria-label="Select word set to insert onto board"
+                                aria-label={intl.formatMessage({ id: 'board.pickWords', defaultMessage: 'Select word set to insert onto board' })}
                             >
                                 {wordSets.map((ws) => (
                                     <option key={ws.id} value={ws.id}>
-                                        {ws.title} ({ws.items.length})
+                                        {translateKnown(intl, ws.title)} ({ws.items.length})
                                     </option>
                                 ))}
                             </select>
                             <Button variant="secondary" size="sm" onClick={handleInsertWordSet}>
                                 <Layers size={14} strokeWidth={1.75} aria-hidden="true" />
-                                Insert words
+                                {intl.formatMessage({ id: 'board.insertWords', defaultMessage: 'Insert words' })}
                             </Button>
                         </div>
                     )}
@@ -376,7 +383,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                                 className={styles.select}
                                 value={selectedAssignmentId}
                                 onChange={(e) => setSelectedAssignmentId(e.target.value)}
-                                aria-label="Select lesson to insert onto board"
+                                aria-label={intl.formatMessage({ id: 'board.pickLesson', defaultMessage: 'Select lesson to insert onto board' })}
                             >
                                 {assignments.map((a) => (
                                     <option key={a.id} value={a.id}>
@@ -386,7 +393,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                             </select>
                             <Button variant="secondary" size="sm" onClick={handleInsertLesson}>
                                 <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-                                Insert lesson
+                                {intl.formatMessage({ id: 'board.insertLesson', defaultMessage: 'Insert lesson' })}
                             </Button>
                         </div>
                     )}
@@ -395,14 +402,14 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={() => setFullscreen((prev) => !prev)}
-                        aria-label={fullscreen ? 'Exit fullscreen whiteboard' : 'Open fullscreen whiteboard'}
+                        aria-label={fullscreen ? intl.formatMessage({ id: 'board.exitFullscreenLabel', defaultMessage: 'Exit fullscreen whiteboard' }) : intl.formatMessage({ id: 'board.fullscreenLabel', defaultMessage: 'Open fullscreen whiteboard' })}
                     >
                         {fullscreen ? (
                             <Minimize2 size={15} strokeWidth={1.75} aria-hidden="true" />
                         ) : (
                             <Maximize2 size={15} strokeWidth={1.75} aria-hidden="true" />
                         )}
-                        {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                        {fullscreen ? intl.formatMessage({ id: 'board.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'board.fullscreen', defaultMessage: 'Fullscreen' })}
                     </Button>
                 </div>
             </div>
@@ -411,11 +418,12 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                 <Suspense
                     fallback={
                         <div className={styles.loadingHost}>
-                            <span>Loading whiteboard canvas...</span>
+                            <span>{intl.formatMessage({ id: 'board.canvasLoading', defaultMessage: 'Loading whiteboard canvas...' })}</span>
                         </div>
                     }
                 >
                     <LazyExcalidraw
+                        langCode={EXCALIDRAW_LANGUAGES[intl.locale.split('-')[0]] || 'en'}
                         excalidrawAPI={(api: unknown) => {
                             apiRef.current = api as ExcalidrawImperativeHandle;
                         }}

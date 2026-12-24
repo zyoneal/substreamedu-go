@@ -30,6 +30,8 @@ import {
     WordSetItem,
     WordSetItemInput,
 } from '../../services/GroupService';
+import { useIntl, type IntlShape } from 'react-intl';
+import { translateKnown } from '../../locales/knownMessages';
 import { DictionaryService } from '../../services/DictionaryService';
 import { LessonResponse, LessonService } from '../../services/LessonService';
 import { YouTubeService, extractRawYouTubeId } from '../../services/YouTubeService';
@@ -58,11 +60,11 @@ import { GroupBoardPanel } from './GroupBoardPanel';
 import { getProfileInitial } from '../ProfilePage/avatarUtils';
 import styles from './GroupDetailPage.module.css';
 
-const formatShortDate = (iso?: string): string => {
-    if (!iso) return 'No activity yet';
+const formatShortDate = (intl: IntlShape, iso?: string): string => {
+    if (!iso) return intl.formatMessage({ id: 'group.noActivity', defaultMessage: 'No activity yet' });
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return 'No activity yet';
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (Number.isNaN(d.getTime())) return intl.formatMessage({ id: 'group.noActivity', defaultMessage: 'No activity yet' });
+    return intl.formatDate(d, { month: 'short', day: 'numeric' });
 };
 
 const isOverdue = (dueAt?: string, status?: string): boolean => {
@@ -96,25 +98,26 @@ const parseManualWordLines = (raw: string): WordSetItemInput[] => {
         .filter((it) => it.text.length > 0);
 };
 
-const renderAttemptBadge = (attempt?: AssignmentAttemptSummary, dueAt?: string) => {
+const renderAttemptBadge = (intl: IntlShape, attempt?: AssignmentAttemptSummary, dueAt?: string) => {
     const status = attempt?.status || 'not_started';
     if (status === 'completed') {
         const scoreLabel =
             typeof attempt?.score === 'number' && typeof attempt?.maxScore === 'number' && attempt.maxScore > 0
-                ? `Completed · ${attempt.score}/${attempt.maxScore}`
-                : 'Completed';
+                ? intl.formatMessage({ id: 'group.attemptScore', defaultMessage: 'Completed · {score}/{max}' }, { score: attempt.score, max: attempt.maxScore })
+                : intl.formatMessage({ id: 'group.attemptDone', defaultMessage: 'Completed' });
         return <Badge variant="success">{scoreLabel}</Badge>;
     }
     if (isOverdue(dueAt, status)) {
-        return <Badge variant="danger">Overdue</Badge>;
+        return <Badge variant="danger">{intl.formatMessage({ id: 'group.attemptOverdue', defaultMessage: 'Overdue' })}</Badge>;
     }
     if (status === 'opened') {
-        return <Badge variant="warning">In progress</Badge>;
+        return <Badge variant="warning">{intl.formatMessage({ id: 'group.attemptOpened', defaultMessage: 'In progress' })}</Badge>;
     }
-    return <Badge variant="default">Not started</Badge>;
+    return <Badge variant="default">{intl.formatMessage({ id: 'group.attemptNew', defaultMessage: 'Not started' })}</Badge>;
 };
 
 const GroupDetailPage: React.FC = () => {
+    const intl = useIntl();
     const copy = useStudioCopy();
     usePixzenTheme();
     const { groupId } = useParams<{ groupId: string }>();
@@ -125,7 +128,7 @@ const GroupDetailPage: React.FC = () => {
     const [wordSets, setWordSets] = useState<WordSet[]>([]);
     const [activeTab, setActiveTab] = useState<'overview' | 'board'>('overview');
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState(false);
 
     // Actions state
     const [regenerating, setRegenerating] = useState(false);
@@ -181,7 +184,7 @@ const GroupDetailPage: React.FC = () => {
     const loadDetail = useCallback(async () => {
         if (!groupId) return;
         setLoading(true);
-        setError(null);
+        setError(false);
         try {
             const [groupData, assignmentList, setList, myDictItems] = await Promise.all([
                 GroupService.getGroupDetail(groupId),
@@ -214,7 +217,7 @@ const GroupDetailPage: React.FC = () => {
                     .catch(() => {});
             }
         } catch {
-            setError('Could not load this group. You may not have access to it.');
+            setError(true);
         } finally {
             setLoading(false);
         }
@@ -358,7 +361,7 @@ const GroupDetailPage: React.FC = () => {
         try {
             if (wordSetMode === 'lesson') {
                 if (!wordSetLessonId) {
-                    setWordSetError('Select a saved lesson.');
+                    setWordSetError(intl.formatMessage({ id: 'group.wordSetNoLesson', defaultMessage: 'Select a saved lesson.' }));
                     return;
                 }
                 await GroupService.createWordSet(groupId, {
@@ -368,7 +371,7 @@ const GroupDetailPage: React.FC = () => {
             } else {
                 const parsed = parseManualWordLines(wordSetManualText);
                 if (parsed.length === 0) {
-                    setWordSetError('Enter at least one word (e.g. resilient - стійкий).');
+                    setWordSetError(intl.formatMessage({ id: 'group.wordSetNoWords', defaultMessage: 'Enter at least one word (e.g. {example}).' }, { example: 'resilient - стійкий' }));
                     return;
                 }
                 await GroupService.createWordSet(groupId, {
@@ -382,7 +385,7 @@ const GroupDetailPage: React.FC = () => {
             await loadDetail();
         } catch (err: unknown) {
             const apiErr = err as { response?: { data?: { message?: string } } };
-            setWordSetError(apiErr?.response?.data?.message || 'Could not create word set.');
+            setWordSetError(translateKnown(intl, apiErr?.response?.data?.message || intl.formatMessage({ id: 'group.wordSetFailed', defaultMessage: 'Could not create word set.' })));
         } finally {
             setCreatingWordSet(false);
         }
@@ -400,8 +403,8 @@ const GroupDetailPage: React.FC = () => {
             const res = await GroupService.adoptWordSet(wordSetId);
             const msg =
                 res.adoptedCount > 0
-                    ? `Added ${res.adoptedCount} ${res.adoptedCount === 1 ? 'word' : 'words'} to your FSRS deck`
-                    : 'All words are already in your deck';
+                    ? intl.formatMessage({ id: 'group.adopted', defaultMessage: '{count, plural, one {Added # word to your FSRS deck} other {Added # words to your FSRS deck}}' }, { count: res.adoptedCount })
+                    : intl.formatMessage({ id: 'group.adoptedNone', defaultMessage: 'All words are already in your deck' });
             setAdoptedFeedback((prev) => ({ ...prev, [wordSetId]: msg }));
             await refreshPersonalWords();
         } finally {
@@ -447,31 +450,31 @@ const GroupDetailPage: React.FC = () => {
     const handleExportCsv = () => {
         if (!detail) return;
         const header = [
-            'Email',
-            'Role',
-            'Total Words',
-            'Learning Words',
-            'Mastered Words',
-            'Reviews (7d)',
-            'Overdue Assignments',
-            'At Risk',
-            'Last Active',
+            intl.formatMessage({ id: 'group.csvEmail', defaultMessage: 'Email' }),
+            intl.formatMessage({ id: 'group.csvRole', defaultMessage: 'Role' }),
+            intl.formatMessage({ id: 'group.csvTotal', defaultMessage: 'Total Words' }),
+            intl.formatMessage({ id: 'group.csvLearning', defaultMessage: 'Learning Words' }),
+            intl.formatMessage({ id: 'group.csvMastered', defaultMessage: 'Mastered Words' }),
+            intl.formatMessage({ id: 'group.csvReviews', defaultMessage: 'Reviews (7d)' }),
+            intl.formatMessage({ id: 'group.csvOverdue', defaultMessage: 'Overdue Assignments' }),
+            intl.formatMessage({ id: 'group.csvAtRisk', defaultMessage: 'At Risk' }),
+            intl.formatMessage({ id: 'group.csvLastActive', defaultMessage: 'Last Active' }),
         ];
         const rows = detail.members
             .filter((m) => m.role !== 'teacher')
             .map((m) => [
             m.email,
-            m.role,
+            intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' }),
             m.totalWords,
             m.learningWords,
             m.masteredWords,
             m.reviewsLast7Days,
             m.overdueCount ?? 0,
-            m.isAtRisk ? 'yes' : 'no',
+            m.isAtRisk ? intl.formatMessage({ id: 'common.yes', defaultMessage: 'yes' }) : intl.formatMessage({ id: 'common.no', defaultMessage: 'no' }),
             m.lastActiveAt || '',
         ]);
         const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -495,11 +498,11 @@ const GroupDetailPage: React.FC = () => {
             <div className={`${styles.container} ${activeTab === 'board' ? styles.containerWide : ''}`}>
                 <Link to="/groups" className={styles.backLink}>
                     <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-                    All groups
+                    {intl.formatMessage({ id: 'group.all', defaultMessage: 'All groups' })}
                 </Link>
 
                 {loading ? (
-                    <div className={styles.stack} aria-busy="true" aria-label="Loading group">
+                    <div className={styles.stack} aria-busy="true" aria-label={intl.formatMessage({ id: 'group.loading', defaultMessage: 'Loading group' })}>
                         <Skeleton variant="card" />
                         <Skeleton variant="card" />
                     </div>
@@ -508,11 +511,11 @@ const GroupDetailPage: React.FC = () => {
                         <CardContent className={styles.emptyWrap}>
                             <EmptyState
                                 icon={<AlertCircle size={20} strokeWidth={1.75} />}
-                                title="Group unavailable"
-                                description={error || 'This group could not be found.'}
+                                title={intl.formatMessage({ id: 'group.unavailable', defaultMessage: 'Group unavailable' })}
+                                description={error ? intl.formatMessage({ id: 'group.loadFailed', defaultMessage: 'Could not load this group. You may not have access to it.' }) : intl.formatMessage({ id: 'group.notFound', defaultMessage: 'This group could not be found.' })}
                                 action={
                                     <Button variant="primary" asChild>
-                                        <Link to="/groups">Back to groups</Link>
+                                        <Link to="/groups">{intl.formatMessage({ id: 'group.back', defaultMessage: 'Back to groups' })}</Link>
                                     </Button>
                                 }
                             />
@@ -526,13 +529,13 @@ const GroupDetailPage: React.FC = () => {
                                     <span>{detail.group.name}</span>
                                     <Badge variant="cefr">{detail.group.targetLevel || 'B1'}</Badge>
                                     <Badge variant={isTeacher ? 'accent' : 'default'}>
-                                        {isTeacher ? 'Teacher' : 'Student'}
+                                        {isTeacher ? intl.formatMessage({ id: 'groups.roleTeacher', defaultMessage: 'Teacher' }) : intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' })}
                                     </Badge>
                                 </span>
                             }
                             subtitle={
                                 detail.group.description ||
-                                `${detail.members.length} ${detail.members.length === 1 ? 'member' : 'members'} · ${assignments.length} ${assignments.length === 1 ? 'assignment' : 'assignments'}`
+                                intl.formatMessage({ id: 'group.summary', defaultMessage: '{members, plural, one {# member} other {# members}} · {tasks, plural, one {# assignment} other {# assignments}}' }, { members: detail.members.length, tasks: assignments.length })
                             }
                             actions={
                                 <div className={styles.rowActions}>
@@ -541,7 +544,7 @@ const GroupDetailPage: React.FC = () => {
                                         onClick={() => setActiveTab(activeTab === 'board' ? 'overview' : 'board')}
                                     >
                                         <PenTool size={16} strokeWidth={1.75} aria-hidden="true" />
-                                        {activeTab === 'board' ? 'Back to overview' : 'Whiteboard'}
+                                        {activeTab === 'board' ? intl.formatMessage({ id: 'group.toOverview', defaultMessage: 'Back to overview' }) : intl.formatMessage({ id: 'group.board', defaultMessage: 'Whiteboard' })}
                                     </Button>
                                     {isTeacher ? (
                                         <Button variant="secondary" onClick={() => setDeleteTarget('group')}>
@@ -551,7 +554,7 @@ const GroupDetailPage: React.FC = () => {
                                     ) : (
                                         <Button variant="secondary" onClick={() => setConfirmLeaveOpen(true)}>
                                             <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Leave group
+                                            {intl.formatMessage({ id: 'group.leave', defaultMessage: 'Leave group' })}
                                         </Button>
                                     )}
                                 </div>
@@ -560,12 +563,12 @@ const GroupDetailPage: React.FC = () => {
 
                         <div className={styles.tabBar}>
                             <SegmentedControl
-                                ariaLabel="Group workspace section"
+                                ariaLabel={intl.formatMessage({ id: 'group.sections', defaultMessage: 'Group workspace section' })}
                                 value={activeTab}
                                 onChange={(val) => setActiveTab(val as 'overview' | 'board')}
                                 options={[
-                                    { value: 'overview', label: 'Lessons, Words & Students' },
-                                    { value: 'board', label: 'Whiteboard' },
+                                    { value: 'overview', label: intl.formatMessage({ id: 'group.overview', defaultMessage: 'Lessons, Words & Students' }) },
+                                    { value: 'board', label: intl.formatMessage({ id: 'group.board', defaultMessage: 'Whiteboard' }) },
                                 ]}
                             />
                         </div>
@@ -586,19 +589,19 @@ const GroupDetailPage: React.FC = () => {
                                     <CardHeader>
                                         <CardTitle className={styles.titleWithIcon}>
                                             <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Student invite code
+                                            {intl.formatMessage({ id: 'group.inviteTitle', defaultMessage: 'Student invite code' })}
                                         </CardTitle>
                                         <CardDescription>
-                                            Share this code or invite link with your students so they can connect to this class.
+                                            {intl.formatMessage({ id: 'group.inviteHint', defaultMessage: 'Share this code or invite link with your students so they can connect to this class.' })}
                                         </CardDescription>
                                     </CardHeader>
                                     <CardContent>
                                         <div className={styles.invitePanel}>
                                             <code className={styles.bigCode}>{inviteCode}</code>
                                             <div className={styles.inviteActions}>
-                                                <CopyButton text={inviteCode} label="Copy code" />
+                                                <CopyButton text={inviteCode} label={intl.formatMessage({ id: 'group.copyCode', defaultMessage: 'Copy code' })} copiedLabel={intl.formatMessage({ id: 'common.copied', defaultMessage: 'Copied' })} />
                                                 {inviteLink && (
-                                                    <CopyButton text={inviteLink} label="Copy invite link" />
+                                                    <CopyButton text={inviteLink} label={intl.formatMessage({ id: 'group.copyLink', defaultMessage: 'Copy invite link' })} copiedLabel={intl.formatMessage({ id: 'common.copied', defaultMessage: 'Copied' })} />
                                                 )}
                                                 <Button
                                                     variant="ghost"
@@ -607,7 +610,7 @@ const GroupDetailPage: React.FC = () => {
                                                     disabled={regenerating}
                                                 >
                                                     <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />
-                                                    {regenerating ? 'Updating...' : 'Regenerate'}
+                                                    {regenerating ? intl.formatMessage({ id: 'group.updating', defaultMessage: 'Updating...' }) : intl.formatMessage({ id: 'group.regenerate', defaultMessage: 'Regenerate' })}
                                                 </Button>
                                             </div>
                                         </div>
@@ -622,10 +625,10 @@ const GroupDetailPage: React.FC = () => {
                                         <div>
                                             <CardTitle className={styles.titleWithIcon}>
                                                 <Play size={16} strokeWidth={1.75} aria-hidden="true" />
-                                                Video lesson
+                                                {intl.formatMessage({ id: 'group.video', defaultMessage: 'Video lesson' })}
                                             </CardTitle>
                                             <CardDescription>
-                                                Open any YouTube video or local file with subtitles. Words and phrases you highlight and save during the lesson are added straight to this group instead of your personal dictionary.
+                                                {intl.formatMessage({ id: 'group.videoHint', defaultMessage: 'Open any YouTube video or local file with subtitles. Words and phrases you highlight and save during the lesson are added straight to this group instead of your personal dictionary.' })}
                                             </CardDescription>
                                         </div>
                                         <Button variant="primary" size="sm" asChild>
@@ -633,7 +636,7 @@ const GroupDetailPage: React.FC = () => {
                                                 to={`/videos?groupId=${encodeURIComponent(groupId)}&groupName=${encodeURIComponent(detail.group.name)}`}
                                             >
                                                 <Play size={14} strokeWidth={1.75} aria-hidden="true" />
-                                                Open video lesson
+                                                {intl.formatMessage({ id: 'group.videoOpen', defaultMessage: 'Open video lesson' })}
                                             </Link>
                                         </Button>
                                     </CardHeader>
@@ -647,18 +650,18 @@ const GroupDetailPage: React.FC = () => {
                                     <div>
                                         <CardTitle className={styles.titleWithIcon}>
                                             <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Assignments
+                                            {intl.formatMessage({ id: 'group.assignments', defaultMessage: 'Assignments' })}
                                         </CardTitle>
                                         <CardDescription>
                                             {isTeacher
-                                                ? 'Assign lessons with optional deadlines and track student completion and scores.'
-                                                : 'Complete your assigned lessons and submit your answers.'}
+                                                ? intl.formatMessage({ id: 'group.assignmentsTeacher', defaultMessage: 'Assign lessons with optional deadlines and track student completion and scores.' })
+                                                : intl.formatMessage({ id: 'group.assignmentsStudent', defaultMessage: 'Complete your assigned lessons and submit your answers.' })}
                                         </CardDescription>
                                     </div>
                                     {isTeacher && (
                                         <Button variant="secondary" size="sm" onClick={openAssignModal}>
                                             <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Assign homework
+                                            {intl.formatMessage({ id: 'group.assign', defaultMessage: 'Assign homework' })}
                                         </Button>
                                     )}
                                 </CardHeader>
@@ -679,6 +682,7 @@ const GroupDetailPage: React.FC = () => {
                                                                 </span>
                                                                 {!isTeacher &&
                                                                     renderAttemptBadge(
+                                                                        intl,
                                                                         assignment.myAttempt,
                                                                         assignment.dueAt
                                                                     )}
@@ -692,12 +696,12 @@ const GroupDetailPage: React.FC = () => {
                                                                 {assignment.dueAt && (
                                                                     <span className={styles.metaChip}>
                                                                         <Calendar size={13} strokeWidth={1.75} aria-hidden="true" />
-                                                                        Due {formatShortDate(assignment.dueAt)}
+                                                                        {intl.formatMessage({ id: 'group.due', defaultMessage: 'Due {date}' }, { date: formatShortDate(intl, assignment.dueAt) })}
                                                                     </span>
                                                                 )}
                                                                 {isTeacher && (
                                                                     <span className={styles.metaChip}>
-                                                                        {assignment.completedCount ?? 0} / {assignment.totalStudents ?? 0} completed
+                                                                        {intl.formatMessage({ id: 'group.completedOf', defaultMessage: '{done} / {total} completed' }, { done: assignment.completedCount ?? 0, total: assignment.totalStudents ?? 0 })}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -710,7 +714,7 @@ const GroupDetailPage: React.FC = () => {
                                                                 asChild
                                                             >
                                                                 <Link to={lessonUrl}>
-                                                                    {isTeacher ? 'Preview' : assignment.myAttempt?.status === 'completed' ? copy.viewResult : copy.openTask}
+                                                                    {isTeacher ? intl.formatMessage({ id: 'group.preview', defaultMessage: 'Preview' }) : assignment.myAttempt?.status === 'completed' ? copy.viewResult : copy.openTask}
                                                                     <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                                                 </Link>
                                                             </Button>
@@ -733,9 +737,9 @@ const GroupDetailPage: React.FC = () => {
                                                             {assignment.attempts.map((att) => (
                                                                 <div key={att.userId} className={styles.attemptRow}>
                                                                     <span className={styles.attemptEmail}>
-                                                                        {att.email || 'Student'}
+                                                                        {att.email || intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' })}
                                                                     </span>
-                                                                    {renderAttemptBadge(att, assignment.dueAt)}
+                                                                    {renderAttemptBadge(intl, att, assignment.dueAt)}
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -754,18 +758,18 @@ const GroupDetailPage: React.FC = () => {
                                     <div>
                                         <CardTitle className={styles.titleWithIcon}>
                                             <Layers size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Shared word sets
+                                            {intl.formatMessage({ id: 'group.wordSets', defaultMessage: 'Shared word sets' })}
                                         </CardTitle>
                                         <CardDescription>
                                             {isTeacher
-                                                ? 'Publish vocabulary packs for students to add to their FSRS deck in one click and spot hard words.'
-                                                : 'Add class vocabulary sets directly to your spaced-repetition deck.'}
+                                                ? intl.formatMessage({ id: 'group.wordSetsTeacher', defaultMessage: 'Publish vocabulary packs for students to add to their FSRS deck in one click and spot hard words.' })
+                                                : intl.formatMessage({ id: 'group.wordSetsStudent', defaultMessage: 'Add class vocabulary sets directly to your spaced-repetition deck.' })}
                                         </CardDescription>
                                     </div>
                                     {isTeacher && (
                                         <Button variant="secondary" size="sm" onClick={openWordSetModal}>
                                             <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Add word set
+                                            {intl.formatMessage({ id: 'group.addWordSet', defaultMessage: 'Add word set' })}
                                         </Button>
                                     )}
                                 </CardHeader>
@@ -773,16 +777,16 @@ const GroupDetailPage: React.FC = () => {
                                     {wordSets.length === 0 ? (
                                         <EmptyState
                                             icon={<Layers size={20} strokeWidth={1.75} />}
-                                            title="No word sets yet"
+                                            title={intl.formatMessage({ id: 'group.noWordSets', defaultMessage: 'No word sets yet' })}
                                             description={
                                                 isTeacher
-                                                    ? 'Extract vocabulary from any saved lesson or paste a list of words for your class.'
-                                                    : 'Your teacher has not published any vocabulary sets yet.'
+                                                    ? intl.formatMessage({ id: 'group.noWordSetsTeacher', defaultMessage: 'Extract vocabulary from any saved lesson or paste a list of words for your class.' })
+                                                    : intl.formatMessage({ id: 'group.noWordSetsStudent', defaultMessage: 'Your teacher has not published any vocabulary sets yet.' })
                                             }
                                             action={
                                                 isTeacher ? (
                                                     <Button variant="secondary" size="sm" onClick={openWordSetModal}>
-                                                        Add word set
+                                                        {intl.formatMessage({ id: 'group.addWordSet', defaultMessage: 'Add word set' })}
                                                     </Button>
                                                 ) : undefined
                                             }
@@ -794,9 +798,9 @@ const GroupDetailPage: React.FC = () => {
                                                     <div className={styles.assignmentTop}>
                                                         <div className={styles.assignmentInfo}>
                                                             <div className={styles.assignmentTitleRow}>
-                                                                <span className={styles.assignmentTitle}>{ws.title}</span>
+                                                                <span className={styles.assignmentTitle}>{translateKnown(intl, ws.title)}</span>
                                                                 <Badge variant="default">
-                                                                    {ws.items.length} {ws.items.length === 1 ? 'word' : 'words'}
+                                                                    {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: ws.items.length })}
                                                                 </Badge>
                                                             </div>
                                                             {adoptedFeedback[ws.id] && (
@@ -814,14 +818,14 @@ const GroupDetailPage: React.FC = () => {
                                                                     onClick={() => handleAdoptWordSet(ws.id)}
                                                                     disabled={adoptingSetId === ws.id}
                                                                 >
-                                                                    {adoptingSetId === ws.id ? 'Adding...' : 'Add to my FSRS deck'}
+                                                                    {adoptingSetId === ws.id ? intl.formatMessage({ id: 'group.adding', defaultMessage: 'Adding...' }) : intl.formatMessage({ id: 'group.adopt', defaultMessage: intl.formatMessage({ id: 'group.adopt', defaultMessage: 'Add to my FSRS deck' }) })}
                                                                 </Button>
                                                             )}
                                                             {isTeacher && (
                                                                 <Button
                                                                     variant="ghost"
                                                                     size="icon"
-                                                                    aria-label={`Delete ${ws.title}`}
+                                                                    aria-label={intl.formatMessage({ id: 'group.deleteNamed', defaultMessage: 'Delete {title}' }, { title: translateKnown(intl, ws.title) })}
                                                                     onClick={() => handleDeleteWordSet(ws.id)}
                                                                 >
                                                                     <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -848,12 +852,12 @@ const GroupDetailPage: React.FC = () => {
                                                                 <div className={styles.wordStats}>
                                                                     {isTeacher && (item.strugglingCount ?? 0) > 0 && (
                                                                         <Badge variant="danger">
-                                                                            Hard ({item.strugglingCount})
+                                                                            {intl.formatMessage({ id: 'group.hard', defaultMessage: 'Hard ({count})' }, { count: item.strugglingCount })}
                                                                         </Badge>
                                                                     )}
                                                                     {isTeacher && (
                                                                         <span className={styles.metaChip}>
-                                                                            {item.adoptedCount ?? 0} saved · {item.masteredCount ?? 0} mastered
+                                                                            {intl.formatMessage({ id: 'group.wordStats', defaultMessage: '{saved} saved · {mastered} mastered' }, { saved: item.adoptedCount ?? 0, mastered: item.masteredCount ?? 0 })}
                                                                         </span>
                                                                     )}
                                                                     <Button
@@ -861,13 +865,13 @@ const GroupDetailPage: React.FC = () => {
                                                                         size="icon"
                                                                         aria-label={
                                                                             inMyDict
-                                                                                ? `Remove ${item.text} from your dictionary`
-                                                                                : `Add ${item.text} to your FSRS deck`
+                                                                                ? intl.formatMessage({ id: 'group.removeWord', defaultMessage: 'Remove {word} from your dictionary' }, { word: item.text })
+                                                                                : intl.formatMessage({ id: 'group.addWord', defaultMessage: 'Add {word} to your FSRS deck' }, { word: item.text })
                                                                         }
                                                                         title={
                                                                             inMyDict
-                                                                                ? 'In your dictionary — click to remove'
-                                                                                : 'Add to my FSRS deck'
+                                                                                ? intl.formatMessage({ id: 'group.removeWordHint', defaultMessage: 'In your dictionary — click to remove' })
+                                                                                : intl.formatMessage({ id: 'group.adopt', defaultMessage: 'Add to my FSRS deck' })
                                                                         }
                                                                         onClick={() => handleToggleSingleWord(ws.title, item)}
                                                                         disabled={isSavingItem}
@@ -896,18 +900,18 @@ const GroupDetailPage: React.FC = () => {
                                     <div>
                                         <CardTitle className={styles.titleWithIcon}>
                                             <Users size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            {isTeacher ? 'Students and progress' : 'Class members'}
+                                            {isTeacher ? intl.formatMessage({ id: 'group.studentsTitle', defaultMessage: 'Students and progress' }) : intl.formatMessage({ id: 'group.membersTitle', defaultMessage: 'Class members' })}
                                         </CardTitle>
                                         <CardDescription>
                                             {isTeacher
-                                                ? 'Live vocabulary and review progress from each student’s dictionary.'
-                                                : 'Teacher and classmates connected to this group.'}
+                                                ? intl.formatMessage({ id: 'group.studentsHint', defaultMessage: 'Live vocabulary and review progress from each student’s dictionary.' })
+                                                : intl.formatMessage({ id: 'group.membersHint', defaultMessage: 'Teacher and classmates connected to this group.' })}
                                         </CardDescription>
                                     </div>
                                     {isTeacher && studentMembers.length > 0 && (
                                         <Button variant="secondary" size="sm" onClick={handleExportCsv}>
                                             <Download size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Export CSV
+                                            {intl.formatMessage({ id: 'group.exportCsv', defaultMessage: 'Export CSV' })}
                                         </Button>
                                     )}
                                 </CardHeader>
@@ -915,18 +919,18 @@ const GroupDetailPage: React.FC = () => {
                                     {studentMembers.length === 0 ? (
                                         <EmptyState
                                             icon={<Users size={20} strokeWidth={1.75} />}
-                                            title="No students yet"
+                                            title={intl.formatMessage({ id: 'group.noStudents', defaultMessage: 'No students yet' })}
                                             description={
                                                 isTeacher
-                                                    ? 'Share the invite code above so students can join this group.'
-                                                    : 'No other students have joined this group yet.'
+                                                    ? intl.formatMessage({ id: 'group.noStudentsTeacher', defaultMessage: 'Share the invite code above so students can join this group.' })
+                                                    : intl.formatMessage({ id: 'group.noStudentsStudent', defaultMessage: 'No other students have joined this group yet.' })
                                             }
                                         />
                                     ) : (
                                     <RowList>
                                         {studentMembers.map((member) => {
                                             const showStats = isTeacher || member.totalWords > 0 || member.reviewsLast7Days > 0;
-                                            const primaryLabel = member.displayName?.trim() || member.email || 'Student';
+                                            const primaryLabel = member.displayName?.trim() || member.email || intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' });
                                             return (
                                                 <Row
                                                     key={member.userId}
@@ -947,21 +951,21 @@ const GroupDetailPage: React.FC = () => {
                                                         <span className={styles.memberTitle}>
                                                             <span>{primaryLabel}</span>
                                                             {isTeacher && member.isAtRisk && (
-                                                                <Badge variant="danger">At risk</Badge>
+                                                                <Badge variant="danger">{intl.formatMessage({ id: 'group.atRisk', defaultMessage: 'At risk' })}</Badge>
                                                             )}
                                                         </span>
                                                     }
                                                     subtitle={
                                                         showStats
-                                                            ? `${member.totalWords.toLocaleString()} words · ${member.learningWords.toLocaleString()} learning · ${member.masteredWords.toLocaleString()} mastered · ${member.reviewsLast7Days} reviews (7d) · ${formatShortDate(member.lastActiveAt)}`
-                                                            : `Joined ${formatShortDate(member.joinedAt)}`
+                                                            ? intl.formatMessage({ id: 'group.memberStats', defaultMessage: '{total, plural, one {# word} other {# words}} · {learning, number} learning · {mastered, number} mastered · {reviews, plural, one {# review} other {# reviews}} (7d) · {date}' }, { total: member.totalWords, learning: member.learningWords, mastered: member.masteredWords, reviews: member.reviewsLast7Days, date: formatShortDate(intl, member.lastActiveAt) })
+                                                            : intl.formatMessage({ id: 'group.joined', defaultMessage: 'Joined {date}' }, { date: formatShortDate(intl, member.joinedAt) })
                                                     }
                                                     trailing={
                                                         isTeacher ? (
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                aria-label={`Remove ${primaryLabel}`}
+                                                                aria-label={intl.formatMessage({ id: 'group.removeNamed', defaultMessage: 'Remove {name}' }, { name: primaryLabel })}
                                                                 onClick={() => setMemberToRemove(member)}
                                                             >
                                                                 <UserMinus size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -985,10 +989,10 @@ const GroupDetailPage: React.FC = () => {
             <Modal
                 isOpen={assignModalOpen}
                 onClose={() => setAssignModalOpen(false)}
-                ariaLabel="Assign homework"
+                ariaLabel={intl.formatMessage({ id: 'group.assign', defaultMessage: 'Assign homework' })}
                 size="md"
             >
-                <Modal.Header title="Assign homework" onClose={() => setAssignModalOpen(false)} />
+                <Modal.Header title={intl.formatMessage({ id: 'group.assign', defaultMessage: 'Assign homework' })} onClose={() => setAssignModalOpen(false)} />
                 <Modal.Body>
                     {lessonsLoading ? (
                         <div className={styles.stack}>
@@ -998,11 +1002,11 @@ const GroupDetailPage: React.FC = () => {
                     ) : myLessons.length === 0 ? (
                         <EmptyState
                             icon={<BookOpen size={20} strokeWidth={1.75} />}
-                            title="No saved lessons yet"
-                            description="Generate and save a lesson in Video Player Lesson Studio first, then assign it here."
+                            title={intl.formatMessage({ id: 'group.noLessons', defaultMessage: 'No saved lessons yet' })}
+                            description={intl.formatMessage({ id: 'group.noLessonsHint', defaultMessage: 'Generate and save a lesson in Video Player Lesson Studio first, then assign it here.' })}
                             action={
                                 <Button variant="primary" asChild>
-                                    <Link to="/videos">Open Video Player</Link>
+                                    <Link to="/videos">{intl.formatMessage({ id: 'group.openPlayer', defaultMessage: 'Open Video Player' })}</Link>
                                 </Button>
                             }
                         />
@@ -1010,7 +1014,7 @@ const GroupDetailPage: React.FC = () => {
                         <form id="create-assignment-form" className={styles.modalForm} onSubmit={handleCreateAssignment}>
                             <div className={styles.field}>
                                 <label htmlFor="assign-lesson" className={styles.fieldLabel}>
-                                    Lesson
+                                    {intl.formatMessage({ id: 'group.lesson', defaultMessage: 'Lesson' })}
                                 </label>
                                 <select
                                     id="assign-lesson"
@@ -1029,19 +1033,19 @@ const GroupDetailPage: React.FC = () => {
 
                             <div className={styles.field}>
                                 <label htmlFor="assign-title" className={styles.fieldLabel}>
-                                    Custom title (optional)
+                                    {intl.formatMessage({ id: 'group.customTitle', defaultMessage: 'Custom title (optional)' })}
                                 </label>
                                 <Input
                                     id="assign-title"
                                     value={assignmentTitle}
                                     onChange={(e) => setAssignmentTitle(e.target.value)}
-                                    placeholder="Leave blank to use lesson title"
+                                    placeholder={intl.formatMessage({ id: 'group.customTitleHint', defaultMessage: 'Leave blank to use lesson title' })}
                                 />
                             </div>
 
                             <div className={styles.field}>
                                 <label htmlFor="assign-due" className={styles.fieldLabel}>
-                                    Due date (optional)
+                                    {intl.formatMessage({ id: 'group.dueDate', defaultMessage: 'Due date (optional)' })}
                                 </label>
                                 <Input
                                     id="assign-due"
@@ -1053,13 +1057,13 @@ const GroupDetailPage: React.FC = () => {
 
                             <div className={styles.field}>
                                 <label htmlFor="assign-instructions" className={styles.fieldLabel}>
-                                    Instructions for students (optional)
+                                    {intl.formatMessage({ id: 'group.instructions', defaultMessage: 'Instructions for students (optional)' })}
                                 </label>
                                 <Textarea
                                     id="assign-instructions"
                                     value={assignmentInstructions}
                                     onChange={(e) => setAssignmentInstructions(e.target.value)}
-                                    placeholder="Watch the clip, complete comprehension & grammar exercises, and save 5 new phrases."
+                                    placeholder={intl.formatMessage({ id: 'group.instructionsHint', defaultMessage: 'Watch the clip, complete comprehension & grammar exercises, and save 5 new phrases.' })}
                                 />
                             </div>
                         </form>
@@ -1067,7 +1071,7 @@ const GroupDetailPage: React.FC = () => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" type="button" onClick={() => setAssignModalOpen(false)}>
-                        Cancel
+                        {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                     </Button>
                     {myLessons.length > 0 && (
                         <Button
@@ -1076,7 +1080,7 @@ const GroupDetailPage: React.FC = () => {
                             form="create-assignment-form"
                             disabled={creatingAssignment || !selectedLessonId}
                         >
-                            {creatingAssignment ? 'Assigning...' : 'Assign homework'}
+                            {creatingAssignment ? intl.formatMessage({ id: 'group.assigning', defaultMessage: 'Assigning...' }) : intl.formatMessage({ id: 'group.assign', defaultMessage: 'Assign homework' })}
                         </Button>
                     )}
                 </Modal.Footer>
@@ -1086,42 +1090,42 @@ const GroupDetailPage: React.FC = () => {
             <Modal
                 isOpen={wordSetModalOpen}
                 onClose={() => setWordSetModalOpen(false)}
-                ariaLabel="Add word set"
+                ariaLabel={intl.formatMessage({ id: 'group.addWordSet', defaultMessage: 'Add word set' })}
                 size="md"
             >
-                <Modal.Header title="Add word set" onClose={() => setWordSetModalOpen(false)} />
+                <Modal.Header title={intl.formatMessage({ id: 'group.addWordSet', defaultMessage: 'Add word set' })} onClose={() => setWordSetModalOpen(false)} />
                 <Modal.Body>
                     <form id="create-wordset-form" className={styles.modalForm} onSubmit={handleCreateWordSet}>
                         <SegmentedControl
-                            ariaLabel="Word set source"
+                            ariaLabel={intl.formatMessage({ id: 'group.wordSetSource', defaultMessage: 'Word set source' })}
                             value={wordSetMode}
                             onChange={(v) => setWordSetMode(v as 'lesson' | 'manual')}
                             options={[
-                                { value: 'manual', label: 'Manual list' },
-                                { value: 'lesson', label: 'From saved lesson' },
+                                { value: 'manual', label: intl.formatMessage({ id: 'group.sourceManual', defaultMessage: 'Manual list' }) },
+                                { value: 'lesson', label: intl.formatMessage({ id: 'group.sourceLesson', defaultMessage: 'From saved lesson' }) },
                             ]}
                         />
 
                         <div className={styles.field}>
                             <label htmlFor="ws-title" className={styles.fieldLabel}>
-                                Set title
+                                {intl.formatMessage({ id: 'group.wordSetTitle', defaultMessage: 'Set title' })}
                             </label>
                             <Input
                                 id="ws-title"
                                 value={wordSetTitle}
                                 onChange={(e) => setWordSetTitle(e.target.value)}
-                                placeholder={wordSetMode === 'lesson' ? 'Optional (defaults to lesson title)' : 'e.g. Unit 3 — Phrasal Verbs'}
+                                placeholder={wordSetMode === 'lesson' ? intl.formatMessage({ id: 'group.wordSetTitleLesson', defaultMessage: 'Optional (defaults to lesson title)' }) : intl.formatMessage({ id: 'group.wordSetTitleManual', defaultMessage: 'e.g. Unit 3 — Phrasal Verbs' })}
                             />
                         </div>
 
                         {wordSetMode === 'lesson' ? (
                             <div className={styles.field}>
                                 <label htmlFor="ws-lesson" className={styles.fieldLabel}>
-                                    Source lesson
+                                    {intl.formatMessage({ id: 'group.sourceLessonLabel', defaultMessage: 'Source lesson' })}
                                 </label>
                                 {myLessons.length === 0 ? (
                                     <p className={styles.assignmentInstructions}>
-                                        No saved lessons found. Save a lesson in Video Player first or use Manual list.
+                                        {intl.formatMessage({ id: 'group.noLessonsManual', defaultMessage: 'No saved lessons found. Save a lesson in Video Player first or use Manual list.' })}
                                     </p>
                                 ) : (
                                     <select
@@ -1141,7 +1145,7 @@ const GroupDetailPage: React.FC = () => {
                         ) : (
                             <div className={styles.field}>
                                 <label htmlFor="ws-lines" className={styles.fieldLabel}>
-                                    Words (one per line: word - translation)
+                                    {intl.formatMessage({ id: 'group.wordLines', defaultMessage: 'Words (one per line: word - translation)' })}
                                 </label>
                                 <Textarea
                                     id="ws-lines"
@@ -1162,10 +1166,10 @@ const GroupDetailPage: React.FC = () => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" type="button" onClick={() => setWordSetModalOpen(false)}>
-                        Cancel
+                        {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                     </Button>
                     <Button variant="accent" type="submit" form="create-wordset-form" disabled={creatingWordSet}>
-                        {creatingWordSet ? 'Publishing...' : 'Publish word set'}
+                        {creatingWordSet ? intl.formatMessage({ id: 'group.publishing', defaultMessage: 'Publishing...' }) : intl.formatMessage({ id: 'group.publish', defaultMessage: 'Publish word set' })}
                     </Button>
                 </Modal.Footer>
             </Modal>
@@ -1198,9 +1202,9 @@ const GroupDetailPage: React.FC = () => {
                 isOpen={confirmLeaveOpen}
                 onClose={() => setConfirmLeaveOpen(false)}
                 onConfirm={handleLeaveGroup}
-                title="Leave group?"
-                message="You will no longer see assignments in this group. You can rejoin later with an invite code."
-                confirmText="Leave group"
+                title={intl.formatMessage({ id: 'group.leaveTitle', defaultMessage: 'Leave group?' })}
+                message={intl.formatMessage({ id: 'group.leaveText', defaultMessage: 'You will no longer see assignments in this group. You can rejoin later with an invite code.' })}
+                confirmText={intl.formatMessage({ id: 'group.leave', defaultMessage: 'Leave group' })} cancelText={intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                 variant="danger"
                 isLoading={busyAction}
             />
@@ -1209,9 +1213,9 @@ const GroupDetailPage: React.FC = () => {
                 isOpen={Boolean(memberToRemove)}
                 onClose={() => setMemberToRemove(null)}
                 onConfirm={handleRemoveMember}
-                title="Remove student?"
-                message={`Remove ${memberToRemove?.email || 'this student'} from the group?`}
-                confirmText="Remove"
+                title={intl.formatMessage({ id: 'group.removeTitle', defaultMessage: 'Remove student?' })}
+                message={memberToRemove?.email ? intl.formatMessage({ id: 'group.removeText', defaultMessage: 'Remove {name} from the group?' }, { name: memberToRemove.email }) : intl.formatMessage({ id: 'group.removeTextUnknown', defaultMessage: 'Remove this student from the group?' })}
+                confirmText={intl.formatMessage({ id: 'group.remove', defaultMessage: 'Remove' })} cancelText={intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                 variant="danger"
                 isLoading={busyAction}
             />

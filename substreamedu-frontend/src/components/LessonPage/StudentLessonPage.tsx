@@ -203,7 +203,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
 
   const [lesson, setLesson] = useState<LessonResponse | null>(preview || null);
   const [isLoading, setIsLoading] = useState(!preview);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [activeTab, setActiveTab] = useState<SectionTab>('all');
 
   const {teacherFeedback} = useTeacherCopy();
@@ -327,9 +327,9 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
           setIsLoading(false);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (isMounted) {
-          setErrorMessage(err.message || 'Unable to load lesson');
+          setMissing(true);
           setIsLoading(false);
         }
       });
@@ -347,14 +347,14 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
   const tabOptions = useMemo(() => {
     const content = lesson?.content;
     return [
-      { value: 'all' as const, label: 'All Worksheet' },
+      { value: 'all' as const, label: t.sheetAll },
       { value: 'vocab' as const, label: `${t.vocabulary} (${content?.vocabulary?.length || 0})` },
       ...(listening.length ? [{value:'listening' as const,label:`${t.listening} (${listening.length})`}] : []),
-      { value: 'quiz' as const, label: `Comprehension (${content?.comprehension_questions?.length || 0})` },
+      { value: 'quiz' as const, label: `${t.sheetQuiz} (${content?.comprehension_questions?.length || 0})` },
       ...(grammar.length ? [{ value: 'grammar' as const, label: `${t.grammar_focus} (${grammar.length})` }] : []),
-      { value: 'speaking' as const, label: `Discussion (${content?.speaking_prompts?.length || 0})` },
+      { value: 'speaking' as const, label: `${t.sheetTalk} (${content?.speaking_prompts?.length || 0})` },
     ];
-  }, [lesson, listening, grammar, t.listening, t.grammar_focus, t.vocabulary]);
+  }, [lesson, listening, grammar, t.listening, t.grammar_focus, t.vocabulary, t.sheetAll, t.sheetQuiz, t.sheetTalk]);
 
   const playPronunciation = (word: string) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -421,31 +421,29 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
         <div className={styles.centerBox}>
           <EmptyState
             icon={<Loader2 size={24} className={styles.spinner} />}
-            eyebrow="LESSON STUDIO"
-            title="Loading Lesson Worksheet..."
-            description="Preparing interactive vocabulary, comprehension questions, and grammar exercises."
+            eyebrow={t.sheetStudio}
+            title={t.sheetLoading}
+            description={t.sheetLoadingHint}
           />
         </div>
       </main>
     );
   }
 
-  if (errorMessage || !lesson) {
+  if (missing || !lesson) {
     return (
       <main className={styles.pageContainer}>
         <div className={styles.centerBox}>
           <EmptyState
             icon={<AlertCircle size={24} />}
-            eyebrow="SHARED LESSON"
-            title="Lesson Not Found"
-            description={
-              errorMessage || 'This lesson link may have expired or the lesson was deleted.'
-            }
+            eyebrow={t.sheetShared}
+            title={t.sheetMissing}
+            description={t.sheetMissingHint}
             action={
               <Button asChild variant="primary">
                 <Link to="/videos">
                   <ArrowLeft size={16} />
-                  <span>Explore Video Lessons</span>
+                  <span>{t.sheetExplore}</span>
                 </Link>
               </Button>
             }
@@ -475,7 +473,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
               <Badge variant="cefr">{lesson.target_level || content.level || 'B1'}</Badge>
               <span className={styles.timeBadge}>
                 <Clock size={14} aria-hidden="true" />
-                <span>{content.estimated_time_min || 45} mins</span>
+                <span>{content.estimated_time_min || 45} {t.sheetMinutes}</span>
               </span>
             </div>
             <div className={styles.actionButtons}>
@@ -484,10 +482,10 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
                 variant="secondary"
                 size="sm"
                 onClick={() => window.print()}
-                title="Print or export as PDF worksheet"
+                title={t.sheetPrintHint}
               >
                 <Printer size={15} />
-                <span>Print Worksheet</span>
+                <span>{t.sheetPrint}</span>
               </Button>
             </div>
           </div>
@@ -527,7 +525,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
         {/* Section Filter Segmented Control */}
         <div className={styles.navWrap}>
           <SegmentedControl
-            ariaLabel="Lesson worksheet sections"
+            ariaLabel={t.sheetSections}
             variant="light"
             size="sm"
             value={activeTab}
@@ -558,10 +556,10 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
             <section className={styles.sectionBlock}>
               <h2 className={styles.sectionTitle}>
                 <HelpCircle size={20} className={styles.sectionIcon} aria-hidden="true" />
-                <span>2. Comprehension Check</span>
+                <span>{t.sheetQuizTitle}</span>
               </h2>
               <p className={styles.sectionSubtitle}>
-                {complete ? t.readOnlyHomework : assignmentId ? t.editAnswers : 'Test your understanding of the dialogue and details. Select an option to check your answer immediately.'}
+                {complete ? t.readOnlyHomework : assignmentId ? t.editAnswers : t.sheetQuizHint}
               </p>
 
               {content.comprehension_questions.map((q, idx) => {
@@ -617,7 +615,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
 
                     {isAnswered && q.explanation && (
                       <div className={styles.explanationBox}>
-                        <strong>Explanation: </strong>
+                        <strong>{t.sheetExplanation}: </strong>
                         {q.explanation}
                       </div>
                     )}
@@ -628,11 +626,11 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
               {showResults && answeredQuestionsCount > 0 && (
                 <div className={styles.scoreBanner}>
                   <span className={styles.scoreText}>
-                    Your Score: {correctCount} / {totalQuestions} (
+                    {t.sheetScore}: {correctCount} / {totalQuestions} (
                     {Math.round((correctCount / totalQuestions) * 100)}%)
                   </span>
                   {answeredQuestionsCount === totalQuestions && (
-                    <Badge variant="success">Quiz Completed</Badge>
+                    <Badge variant="success">{t.sheetQuizDone}</Badge>
                   )}
                 </div>
               )}
@@ -667,12 +665,12 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
             <section className={styles.sectionBlock}>
               <h2 className={styles.sectionTitle}>
                 <MessageSquare size={20} className={styles.sectionIcon} aria-hidden="true" />
-                <span>4. After watching · Speaking & Reflection</span>
+                <span>{t.sheetTalkTitle}</span>
               </h2>
               <p className={styles.sectionSubtitle}>
                 {complete ? t.readOnlyHomework : !assignmentId
-                  ? 'Practice speaking out loud or write down your thoughts for your next lesson.'
-                  : 'These notes are private. Your teacher won’t receive them. Submitting clears the draft on this device. Copy any notes you want to keep before you submit.'}
+                  ? t.sheetTalkHint
+                  : t.sheetTalkPrivate}
               </p>
 
               {content.speaking_prompts.map((prompt, idx) => (
@@ -681,7 +679,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
                     {idx + 1}. {prompt}
                   </h3>
                   {complete ? <p>{speakingNotes[idx]}</p> : <Textarea
-                    placeholder="Draft your thoughts or notes here for classroom conversation..."
+                    placeholder={t.sheetTalkDraft}
                     value={speakingNotes[idx] || ''}
                     onChange={(e) =>
                       edit({notes:{...speakingNotes,[idx]:e.target.value}})
@@ -697,7 +695,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
           <section className={`${styles.sectionBlock} ${styles.sectionBlockDashed}`}>
             <h2 className={`${styles.sectionTitle} ${styles.sectionTitleCompact}`}>
               <GraduationCap size={18} className={styles.sectionIconMuted} aria-hidden="true" />
-              <span>Self-Study & Practice Mission</span>
+              <span>{t.sheetMission}</span>
             </h2>
             <p className={styles.homeworkCopy}>{content.homework_idea}</p>
           </section>
@@ -726,7 +724,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
                 title={t.turnIn} message={<>{progress}{t.oneAttempt}</>}
                 confirmText={t.confirmSubmission} cancelText={t.keepEditing} onConfirm={handleSubmitAssignment}/>}
               <Button variant="ghost" asChild>
-                <Link to="/groups">Back to groups</Link>
+                <Link to="/groups">{t.sheetToGroups}</Link>
               </Button>
             </div>
           </section>

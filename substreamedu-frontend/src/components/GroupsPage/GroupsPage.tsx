@@ -1,5 +1,6 @@
 import { useTeacherCopy } from '../../locales/teacher';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     AlertCircle,
@@ -9,6 +10,7 @@ import {
     Plus,
     Users,
 } from 'lucide-react';
+import { translateKnown } from '../../locales/knownMessages';
 import { GroupService, LearningGroup } from '../../services/GroupService';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import {
@@ -43,6 +45,7 @@ const getErrorMessage = (err: unknown, fallback: string): string => {
 };
 
 const GroupsPage: React.FC = () => {
+    const intl = useIntl();
     const teacher = useTeacherCopy();
     usePixzenTheme();
     const navigate = useNavigate();
@@ -50,7 +53,7 @@ const GroupsPage: React.FC = () => {
 
     const [groups, setGroups] = useState<LearningGroup[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState(false);
     const [filter, setFilter] = useState<FilterTab>('all');
 
     // Join by code state
@@ -68,12 +71,12 @@ const GroupsPage: React.FC = () => {
 
     const loadGroups = useCallback(async () => {
         setLoading(true);
-        setError(null);
+        setError(false);
         try {
             const list = await GroupService.listGroups();
             setGroups(list);
         } catch {
-            setError('Unable to load your groups. Please try again.');
+            setError(true);
         } finally {
             setLoading(false);
         }
@@ -95,7 +98,7 @@ const GroupsPage: React.FC = () => {
         e.preventDefault();
         const trimmed = joinCode.trim();
         if (!trimmed) {
-            setJoinError('Enter an invite code from your teacher.');
+            setJoinError(intl.formatMessage({ id: 'groups.noCode', defaultMessage: 'Enter an invite code from your teacher.' }));
             return;
         }
         setJoinLoading(true);
@@ -105,7 +108,7 @@ const GroupsPage: React.FC = () => {
             setJoinCode('');
             navigate(`/groups/${result.group.id}`);
         } catch (err) {
-            setJoinError(getErrorMessage(err, 'Invalid invite code. Please check with your teacher.'));
+            setJoinError(translateKnown(intl, getErrorMessage(err, intl.formatMessage({ id: 'groups.badCode', defaultMessage: 'Invalid invite code. Please check with your teacher.' }))));
         } finally {
             setJoinLoading(false);
         }
@@ -115,7 +118,7 @@ const GroupsPage: React.FC = () => {
         e.preventDefault();
         const trimmed = newName.trim();
         if (!trimmed) {
-            setCreateError('Group name is required.');
+            setCreateError(translateKnown(intl, 'Group name is required'));
             return;
         }
         setCreateLoading(true);
@@ -132,7 +135,7 @@ const GroupsPage: React.FC = () => {
             setNewLevel('B1');
             navigate(`/groups/${created.id}`);
         } catch (err) {
-            setCreateError(getErrorMessage(err, 'Could not create group. Please try again.'));
+            setCreateError(translateKnown(intl, getErrorMessage(err, intl.formatMessage({ id: 'groups.createFailed', defaultMessage: 'Could not create group. Please try again.' }))));
         } finally {
             setCreateLoading(false);
         }
@@ -158,8 +161,8 @@ const GroupsPage: React.FC = () => {
         <div className={styles.page}>
             <div className={styles.container}>
                 <PageHeader
-                    title="Groups"
-                    subtitle="Create a class, share a join code with students, assign lessons, and follow vocabulary progress."
+                    title={intl.formatMessage({ id: 'groups.title', defaultMessage: 'Groups' })}
+                    subtitle={intl.formatMessage({ id: 'groups.subtitle', defaultMessage: 'Create a class, share a join code with students, assign lessons, and follow vocabulary progress.' })}
                     actions={
                         <div className={styles.headerActions}>
                             <Button variant="secondary" asChild>
@@ -170,7 +173,7 @@ const GroupsPage: React.FC = () => {
                             </Button>
                             <Button variant="accent" onClick={() => setIsCreateOpen(true)}>
                                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                                Create group
+                                {intl.formatMessage({ id: 'groups.create', defaultMessage: 'Create group' })}
                             </Button>
                         </div>
                     }
@@ -182,10 +185,10 @@ const GroupsPage: React.FC = () => {
                         <CardHeader>
                             <CardTitle className={styles.titleWithIcon}>
                                 <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-                                Join a group with a code
+                                {intl.formatMessage({ id: 'groups.joinTitle', defaultMessage: 'Join a group with a code' })}
                             </CardTitle>
                             <CardDescription>
-                                Enter the 8-character class code shared by your teacher to connect immediately.
+                                {intl.formatMessage({ id: 'groups.joinHint', defaultMessage: 'Enter the 8-character class code shared by your teacher to connect immediately.' })}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -197,14 +200,14 @@ const GroupsPage: React.FC = () => {
                                             setJoinCode(e.target.value);
                                             if (joinError) setJoinError(null);
                                         }}
-                                        placeholder="e.g. AB23-CD45"
-                                        aria-label="Class invite code"
+                                        placeholder={intl.formatMessage({ id: 'groups.codePlaceholder', defaultMessage: 'e.g. AB23-CD45' })}
+                                        aria-label={intl.formatMessage({ id: 'groups.codeLabel', defaultMessage: 'Class invite code' })}
                                         className={styles.codeInput}
                                         invalid={Boolean(joinError)}
                                         disabled={joinLoading}
                                     />
                                     <Button type="submit" variant="primary" disabled={joinLoading}>
-                                        {joinLoading ? 'Joining...' : 'Join group'}
+                                        {joinLoading ? intl.formatMessage({ id: 'groups.joining', defaultMessage: 'Joining...' }) : intl.formatMessage({ id: 'groups.join', defaultMessage: 'Join group' })}
                                     </Button>
                                 </div>
                                 {joinError && (
@@ -214,7 +217,7 @@ const GroupsPage: React.FC = () => {
                                 )}
                                 {!isTeacherAnywhere && (
                                     <p className={styles.privacyHint}>
-                                        By joining a group, your teacher will see your vocabulary count, review activity, and lesson progress. You can leave at any time.
+                                        {intl.formatMessage({ id: 'groups.privacy', defaultMessage: 'By joining a group, your teacher will see your vocabulary count, review activity, and lesson progress. You can leave at any time.' })}
                                     </p>
                                 )}
                             </form>
@@ -225,20 +228,20 @@ const GroupsPage: React.FC = () => {
                     {hasBothRoles && (
                         <div className={styles.filterBar}>
                             <SegmentedControl
-                                ariaLabel="Filter groups"
+                                ariaLabel={intl.formatMessage({ id: 'groups.filter', defaultMessage: 'Filter groups' })}
                                 value={filter}
                                 onChange={(val) => setFilter(val as FilterTab)}
                                 options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'teacher', label: 'Teaching' },
-                                    { value: 'student', label: 'Enrolled' },
+                                    { value: 'all', label: intl.formatMessage({ id: 'groups.filterAll', defaultMessage: 'All' }) },
+                                    { value: 'teacher', label: intl.formatMessage({ id: 'groups.filterTeaching', defaultMessage: 'Teaching' }) },
+                                    { value: 'student', label: intl.formatMessage({ id: 'groups.filterEnrolled', defaultMessage: 'Enrolled' }) },
                                 ]}
                             />
                         </div>
                     )}
 
                     {loading ? (
-                        <div className={styles.grid} aria-busy="true" aria-label="Loading groups">
+                        <div className={styles.grid} aria-busy="true" aria-label={intl.formatMessage({ id: 'groups.loading', defaultMessage: 'Loading groups' })}>
                             <Skeleton variant="card" />
                             <Skeleton variant="card" />
                         </div>
@@ -247,11 +250,11 @@ const GroupsPage: React.FC = () => {
                             <CardContent className={styles.emptyWrap}>
                                 <EmptyState
                                     icon={<AlertCircle size={20} strokeWidth={1.75} />}
-                                    title="Could not load groups"
-                                    description={error}
+                                    title={intl.formatMessage({ id: 'groups.loadFailedTitle', defaultMessage: 'Could not load groups' })}
+                                    description={intl.formatMessage({ id: 'groups.loadFailed', defaultMessage: 'Unable to load your groups. Please try again.' })}
                                     action={
                                         <Button variant="primary" onClick={loadGroups}>
-                                            Try again
+                                            {intl.formatMessage({ id: 'common.tryAgain', defaultMessage: 'Try again' })}
                                         </Button>
                                     }
                                 />
@@ -262,12 +265,12 @@ const GroupsPage: React.FC = () => {
                             <CardContent className={styles.emptyWrap}>
                                 <EmptyState
                                     icon={<Users size={20} strokeWidth={1.75} />}
-                                    title="No groups yet"
-                                    description="Create your first class to get a student invite code, or join an existing group using a code above."
+                                    title={intl.formatMessage({ id: 'groups.empty', defaultMessage: 'No groups yet' })}
+                                    description={intl.formatMessage({ id: 'groups.emptyHint', defaultMessage: 'Create your first class to get a student invite code, or join an existing group using a code above.' })}
                                     action={
                                         <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
                                             <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                                            Create group
+                                            {intl.formatMessage({ id: 'groups.create', defaultMessage: 'Create group' })}
                                         </Button>
                                     }
                                 />
@@ -281,7 +284,7 @@ const GroupsPage: React.FC = () => {
                                         <div className={styles.badgeRow}>
                                             <Badge variant="cefr">{group.targetLevel || 'B1'}</Badge>
                                             <Badge variant={group.myRole === 'teacher' ? 'accent' : 'default'}>
-                                                {group.myRole === 'teacher' ? 'Teacher' : 'Student'}
+                                                {group.myRole === 'teacher' ? intl.formatMessage({ id: 'groups.roleTeacher', defaultMessage: 'Teacher' }) : intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' })}
                                             </Badge>
                                         </div>
                                         <CardTitle className={styles.groupName}>
@@ -300,18 +303,18 @@ const GroupsPage: React.FC = () => {
                                         <div className={styles.metaStats}>
                                             <span className={styles.metaStat}>
                                                 <Users size={14} strokeWidth={1.75} aria-hidden="true" />
-                                                {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
+                                                {intl.formatMessage({ id: 'groups.members', defaultMessage: '{count, plural, one {# member} other {# members}}' }, { count: group.memberCount })}
                                             </span>
                                             <span className={styles.metaStat}>
                                                 <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-                                                {group.lessonCount} {group.lessonCount === 1 ? 'assignment' : 'assignments'}
+                                                {intl.formatMessage({ id: 'groups.assignmentCount', defaultMessage: '{count, plural, one {# assignment} other {# assignments}}' }, { count: group.lessonCount })}
                                             </span>
                                         </div>
 
                                         <div className={styles.cardFooter}>
                                             <Button variant="secondary" size="sm" asChild>
                                                 <Link to={`/groups/${group.id}`}>
-                                                    Open group
+                                                    {intl.formatMessage({ id: 'groups.open', defaultMessage: 'Open group' })}
                                                     <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                                 </Link>
                                             </Button>
@@ -327,15 +330,15 @@ const GroupsPage: React.FC = () => {
             <Modal
                 isOpen={isCreateOpen}
                 onClose={() => setIsCreateOpen(false)}
-                ariaLabel="Create a new group"
+                ariaLabel={intl.formatMessage({ id: 'groups.createTitle', defaultMessage: 'Create a new group' })}
                 size="sm"
             >
-                <Modal.Header title="Create a new group" onClose={() => setIsCreateOpen(false)} />
+                <Modal.Header title={intl.formatMessage({ id: 'groups.createTitle', defaultMessage: 'Create a new group' })} onClose={() => setIsCreateOpen(false)} />
                 <Modal.Body>
                     <form id="create-group-form" className={styles.modalForm} onSubmit={handleCreateSubmit}>
                         <div className={styles.field}>
                             <label htmlFor="group-name" className={styles.fieldLabel}>
-                                Group name
+                                {intl.formatMessage({ id: 'groups.name', defaultMessage: 'Group name' })}
                             </label>
                             <Input
                                 id="group-name"
@@ -344,7 +347,7 @@ const GroupsPage: React.FC = () => {
                                     setNewName(e.target.value);
                                     if (createError) setCreateError(null);
                                 }}
-                                placeholder="e.g. Intermediate B1 — Tuesday"
+                                placeholder={intl.formatMessage({ id: 'groups.namePlaceholder', defaultMessage: 'e.g. Intermediate B1 — Tuesday' })}
                                 maxLength={120}
                                 invalid={Boolean(createError)}
                                 autoFocus
@@ -353,7 +356,7 @@ const GroupsPage: React.FC = () => {
 
                         <div className={styles.field}>
                             <label htmlFor="group-level" className={styles.fieldLabel}>
-                                Target CEFR level
+                                {intl.formatMessage({ id: 'groups.level', defaultMessage: 'Target CEFR level' })}
                             </label>
                             <select
                                 id="group-level"
@@ -371,13 +374,13 @@ const GroupsPage: React.FC = () => {
 
                         <div className={styles.field}>
                             <label htmlFor="group-desc" className={styles.fieldLabel}>
-                                Description (optional)
+                                {intl.formatMessage({ id: 'groups.description', defaultMessage: 'Description (optional)' })}
                             </label>
                             <Textarea
                                 id="group-desc"
                                 value={newDescription}
                                 onChange={(e) => setNewDescription(e.target.value)}
-                                placeholder="Course notes, schedule, or focus topics..."
+                                placeholder={intl.formatMessage({ id: 'groups.descriptionPlaceholder', defaultMessage: 'Course notes, schedule, or focus topics...' })}
                                 maxLength={500}
                             />
                         </div>
@@ -391,7 +394,7 @@ const GroupsPage: React.FC = () => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" type="button" onClick={() => setIsCreateOpen(false)}>
-                        Cancel
+                        {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                     </Button>
                     <Button
                         variant="accent"
@@ -399,7 +402,7 @@ const GroupsPage: React.FC = () => {
                         form="create-group-form"
                         disabled={createLoading}
                     >
-                        {createLoading ? 'Creating...' : 'Create group'}
+                        {createLoading ? intl.formatMessage({ id: 'groups.creating', defaultMessage: 'Creating...' }) : intl.formatMessage({ id: 'groups.create', defaultMessage: 'Create group' })}
                     </Button>
                 </Modal.Footer>
             </Modal>

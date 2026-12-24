@@ -1,14 +1,16 @@
 import React from 'react';
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { GroupService } from '../../services/GroupService';
+import { getLocaleMessages } from '../../locales/homeTranslations';
+import { GroupService, WordSet } from '../../services/GroupService';
 import GroupDetailPage from './GroupDetailPage';
 
 jest.mock('../../services/DictionaryService', () => ({
     DictionaryService: { fetchDictionaryItemsByUser: async () => [] },
 }));
 
-function openClass(completedCount = 0, openedCount = 0) {
+function openClass(completedCount = 0, openedCount = 0, locale: 'en' | 'ru' | 'uk' = 'en', wordSets: WordSet[] = []) {
     jest.spyOn(GroupService, 'getGroupDetail').mockResolvedValue({
         group: {
             id: 'g', name: 'English B2', ownerId: 't', ownerEmail: '', description: '',
@@ -17,7 +19,7 @@ function openClass(completedCount = 0, openedCount = 0) {
         },
         members: [], lessons: [], myRole: 'teacher',
     });
-    jest.spyOn(GroupService, 'listGroupWordSets').mockResolvedValue([]);
+    jest.spyOn(GroupService, 'listGroupWordSets').mockResolvedValue(wordSets);
     jest.spyOn(GroupService, 'listGroupAssignments').mockResolvedValue([
         {
             id: 'a', title: 'Walking', lessonId: 'l', completedCount, openedCount,
@@ -27,9 +29,9 @@ function openClass(completedCount = 0, openedCount = 0) {
     ]);
     jest.spyOn(GroupService, 'deleteAssignment').mockResolvedValue(undefined);
     jest.spyOn(GroupService, 'deleteGroup').mockResolvedValue(undefined);
-    render(<MemoryRouter initialEntries={['/groups/g']}><Routes>
+    render(<IntlProvider locale={locale} messages={getLocaleMessages(locale)}><MemoryRouter initialEntries={['/groups/g']}><Routes>
         <Route path="/groups/:groupId" element={<GroupDetailPage />} />
-    </Routes></MemoryRouter>);
+    </Routes></MemoryRouter></IntlProvider>);
 }
 
 afterEach(() => { jest.restoreAllMocks(); });
@@ -92,4 +94,20 @@ it('keeps the class on screen after a group deletion error', async () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not verify deletion');
     expect(GroupService.deleteGroup).toHaveBeenCalledWith('g');
     expect(screen.getByText('Walking')).toBeInTheDocument();
+});
+
+const wordSet = (id: string, title: string): WordSet => ({
+    id, groupId: 'g', title, ownerId: 't', createdAt: '',
+    items: [{ id: 'w' + id, wordSetId: id, text: 'resilient', translation: '', context: '', definition: '', cefr: '', position: 0 }],
+});
+
+it.each([
+    ['ru', 'Сдали 2 из 0', 'Слова класса', '1 слово'],
+    ['uk', 'Здали 2 з 0', 'Слова класу', '1 слово'],
+] as const)('shows the class in %s and keeps user titles', async (locale, submitted, defaultSet, words) => {
+    openClass(2, 0, locale, [wordSet('1', 'Class vocabulary'), wordSet('2', 'My own set')]);
+    expect(await screen.findByText(submitted)).toBeInTheDocument();
+    expect(screen.getByText(defaultSet)).toBeInTheDocument();
+    expect(screen.getByText('My own set')).toBeInTheDocument();
+    expect(screen.getAllByText(words)).toHaveLength(2);
 });

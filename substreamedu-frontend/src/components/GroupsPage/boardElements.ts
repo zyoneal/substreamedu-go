@@ -240,6 +240,21 @@ export const buildWordCardElements = (
     return { elements: result, height: totalHeight };
 };
 
+/** Interface texts of a lesson card; English when the caller gives none. */
+export interface LessonCardText {
+    badge: string;
+    untitled: string;
+    due: (date: Date) => string;
+    source: (source: string) => string;
+}
+
+const ENGLISH_LESSON_CARD: LessonCardText = {
+    badge: 'LESSON',
+    untitled: 'Untitled Lesson',
+    due: (date) => `Due ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+    source: (source) => `Source: ${source}`,
+};
+
 /**
  * Builds a 2-column vocabulary board block for a group word set (up to 20 words).
  */
@@ -247,10 +262,10 @@ export const buildWordSetElements = (
     wordSet: WordSet,
     originX: number,
     originY: number,
+    headerText = `Word Set: ${wordSet.title} (${wordSet.items.length} words)`,
     maxItems = 20
 ): BoardElementLike[] => {
     const headerGroupId = makeId('ws_hdr');
-    const headerText = `Word Set: ${wordSet.title} (${wordSet.items.length} words)`;
     const headerEl = createTextElement(
         originX,
         originY,
@@ -286,7 +301,8 @@ export const buildWordSetElements = (
 export const buildLessonCardElements = (
     assignment: AssignmentItem,
     originX: number,
-    originY: number
+    originY: number,
+    text: LessonCardText = ENGLISH_LESSON_CARD
 ): BoardElementLike[] => {
     const groupId = makeId('lcard');
     const cardWidth = 420;
@@ -294,12 +310,12 @@ export const buildLessonCardElements = (
     const padY = 18;
     const innerWidth = cardWidth - padX * 2;
 
-    const metaParts: string[] = ['LESSON'];
+    const metaParts: string[] = [text.badge];
     if (assignment.targetLevel) metaParts.push(assignment.targetLevel);
     if (assignment.dueAt) {
         const parsed = new Date(assignment.dueAt);
         if (!Number.isNaN(parsed.getTime())) {
-            metaParts.push(`Due ${parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
+            metaParts.push(text.due(parsed));
         }
     }
 
@@ -317,7 +333,7 @@ export const buildLessonCardElements = (
     const titleEl = createTextElement(
         originX + padX,
         originY + padY + badgeEl.height + 6,
-        titleLines || 'Untitled Lesson',
+        titleLines || text.untitled,
         20,
         groupId,
         '#111827',
@@ -329,7 +345,7 @@ export const buildLessonCardElements = (
         bodyLines.push(...wrapLines(assignment.instructions, 46).slice(0, 4));
     }
     if (assignment.mediaSource) {
-        bodyLines.push(`Source: ${assignment.mediaSource}`);
+        bodyLines.push(text.source(assignment.mediaSource));
     }
 
     const bodyText = bodyLines.join('\n');
