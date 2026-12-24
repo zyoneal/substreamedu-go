@@ -4,7 +4,7 @@
   justify-content: center;
   gap: 8px;
   border-radius: var(--rounded-md);
-  font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
+  font-family: var(--font-body);
   font-weight: 600;
   cursor: pointer;
   user-select: none;

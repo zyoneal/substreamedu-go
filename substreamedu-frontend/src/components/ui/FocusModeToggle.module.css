@@ -8,7 +8,7 @@
   border: 1px solid rgba(10, 10, 10, 0.14);
   background: var(--color-surface-elevated);
   color: var(--color-ink);
-  font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

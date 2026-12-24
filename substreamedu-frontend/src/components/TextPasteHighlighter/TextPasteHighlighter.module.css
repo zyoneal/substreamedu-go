@@ -13,7 +13,7 @@
     display: flex;
     flex-direction: column;
     background: var(--color-canvas);
-    font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-body);
     color: var(--color-ink);
     box-sizing: border-box;
     -webkit-font-smoothing: antialiased;
@@ -41,8 +41,8 @@
 }
 
 .pageTitle {
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-weight: 600;
     font-size: clamp(28px, 2.6vw, 38px);
     line-height: 1.1;
     color: var(--color-ink);
@@ -59,10 +59,10 @@
     background: var(--color-surface-elevated);
     border: 1px solid rgba(10, 10, 10, 0.12);
     color: var(--color-ink);
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
 letter-spacing: 0.14em;
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-display);
     white-space: nowrap;
 }
 
@@ -75,7 +75,7 @@ letter-spacing: 0.14em;
 }
 
 .counterText {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--color-ink);
 }
 
@@ -124,7 +124,7 @@ letter-spacing: 0.14em;
     background: transparent;
     border: none;
     color: var(--color-ink);
-    font-size: 13.5px;
+    font-size: 14px;
     font-family: var(--font-sans);
     box-shadow: none;
     padding: 0;
@@ -151,9 +151,9 @@ letter-spacing: 0.14em;
 }
 
 .levelGroupLabel {
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
-    font-size: 11px;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
 letter-spacing: 0.16em;
     color: var(--color-mute);
     white-space: nowrap;
@@ -178,7 +178,7 @@ letter-spacing: 0.16em;
     padding: 6px 13px;
     border-radius: var(--rounded-md);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.08em;
     transition:
         background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
@@ -188,7 +188,7 @@ letter-spacing: 0.16em;
     border: 1px solid transparent;
     background: transparent;
     cursor: pointer;
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-display);
     text-align: center;
     white-space: nowrap;
 }
@@ -230,14 +230,14 @@ letter-spacing: 0.16em;
     gap: 7px;
     padding: 9px 18px;
     border-radius: var(--rounded-md);
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
 letter-spacing: 0.14em;
     background: var(--color-ink);
     color: var(--color-canvas);
     border: none;
     cursor: pointer;
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-display);
     transition:
         transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
         background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
@@ -267,14 +267,14 @@ letter-spacing: 0.14em;
     gap: 6px;
     padding: 9px 16px;
     border-radius: var(--rounded-md);
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
 letter-spacing: 0.14em;
     background: var(--color-canvas);
     color: var(--color-body);
     border: 1px solid rgba(10, 10, 10, 0.12);
     cursor: pointer;
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-display);
     transition:
         background-color 0.2s ease,
         color 0.2s ease,
@@ -299,7 +299,7 @@ letter-spacing: 0.14em;
 }
 
 .buttonLabel {
-    font-size: 11.5px;
+    font-size: 12px;
 }
 
 /* === STUDIO READING CANVAS CARD === */
@@ -341,7 +341,7 @@ letter-spacing: 0.14em;
     font-size: 18px;
     font-weight: 400;
     line-height: 1.95;
-    font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-body);
     letter-spacing: 0.002em;
     resize: none;
     cursor: text;
@@ -374,9 +374,9 @@ letter-spacing: 0.14em;
     padding-top: 20px;
     border-top: 1px solid rgba(10, 10, 10, 0.1);
     color: var(--color-mute);
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
-    font-size: 11px;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
 letter-spacing: 0.14em;
 }
 
@@ -384,7 +384,7 @@ letter-spacing: 0.14em;
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-mute);
 }
 
@@ -393,7 +393,7 @@ letter-spacing: 0.14em;
 }
 
 .editorHint {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-mute);
 }
 
@@ -427,7 +427,7 @@ letter-spacing: 0.14em;
     color: var(--color-canvas);
     padding: 7px 14px;
     border-radius: var(--rounded-md);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     z-index: var(--z-popover);
     transform: translateX(-50%);
@@ -435,7 +435,7 @@ letter-spacing: 0.14em;
     white-space: nowrap;
     border: 1px solid rgba(10, 10, 10, 0.2);
     box-shadow: 0 10px 24px rgba(10, 10, 10, 0.18);
-    font-family: var(--font-body, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-body);
 }
 
 /* === GENERATING OVERLAY === */
@@ -459,9 +459,9 @@ display: flex;
 .generatingSpinner p {
     color: var(--color-ink);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
 letter-spacing: 0.16em;
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-display);
     margin: 0;
 }
 
@@ -485,10 +485,10 @@ letter-spacing: 0.16em;
     padding: 9px 18px;
     border-radius: var(--rounded-md);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
 letter-spacing: 0.12em;
     cursor: pointer;
-    font-family: var(--font-display, 'e-Ukraine', system-ui, -apple-system, sans-serif);
+    font-family: var(--font-display);
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     border: none;
 }

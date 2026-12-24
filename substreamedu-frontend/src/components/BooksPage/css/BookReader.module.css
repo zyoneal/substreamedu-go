@@ -570,7 +570,7 @@
 
 .coverEditionPill {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     padding: var(--spacing-xs) var(--spacing-sm);
     border-radius: var(--rounded-sm);
@@ -581,7 +581,7 @@
 
 .coverBrandTag {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.65;
 }
 
@@ -650,14 +650,14 @@
     align-items: center;
     gap: var(--spacing-xs);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.78;
     font-variant-numeric: tabular-nums;
 }
 
 .coverTurnPrompt {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-accent);
 }
 
@@ -687,7 +687,7 @@
 
 .pageRunningTitle {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-mute);
     white-space: nowrap;
     overflow: hidden;
@@ -696,7 +696,7 @@
 
 .pageRunningMeta {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--color-mute);
     flex-shrink: 0;
@@ -752,7 +752,7 @@
 
 .pageFolioNumber {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--color-mute);
 }

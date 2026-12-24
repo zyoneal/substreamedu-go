@@ -60,9 +60,9 @@ animation: fadeIn 0.3s ease-out;
 }
 
 .modalTitle {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: 1.65rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--color-ink);
     margin: 0;
     letter-spacing: -0.03em;
@@ -76,7 +76,7 @@ animation: fadeIn 0.3s ease-out;
     margin-top: 8px;
     font-size: 0.92rem;
     color: var(--color-body);
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     font-weight: 500;
 }
 
@@ -101,9 +101,9 @@ animation: fadeIn 0.3s ease-out;
     border: 1px solid rgba(10, 10, 10, 0.14);
     border-radius: var(--rounded-md);
     color: var(--color-ink);
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.08em;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -173,15 +173,15 @@ animation: fadeIn 0.3s ease-out;
 }
 
 .emptyTitle {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-ink);
     margin: 0 0 12px 0;
 }
 
 .emptyDescription {
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     font-size: 1rem;
     color: var(--color-mute);
     margin: 0;
@@ -236,9 +236,9 @@ animation: fadeIn 0.3s ease-out;
 }
 
 .subtitleName {
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: 1.15rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-ink);
     margin: 0;
     letter-spacing: -0.02em;
@@ -281,7 +281,7 @@ animation: fadeIn 0.3s ease-out;
 }
 
 .syncReason {
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     font-size: 0.78rem;
     color: var(--color-body);
     margin: 0 0 12px 0;
@@ -301,9 +301,9 @@ animation: fadeIn 0.3s ease-out;
     gap: 6px;
     padding: 5px 12px;
     border-radius: var(--rounded-md);
-    font-size: 11px;
-    font-weight: 700;
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-display);
 letter-spacing: 0.08em;
     -webkit-font-smoothing: antialiased;
 }
@@ -336,7 +336,7 @@ letter-spacing: 0.08em;
     align-items: center;
     gap: 20px;
     flex-wrap: wrap;
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     font-size: 0.88rem;
     color: var(--color-body);
     font-weight: 500;
@@ -407,7 +407,7 @@ letter-spacing: 0.08em;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease;
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
 }
 
 .actionButton:hover .tooltip {
@@ -635,9 +635,9 @@ letter-spacing: 0.08em;
     border-radius: var(--rounded-md);
     background: var(--color-ink);
     color: var(--color-canvas);
-    font-family: var(--font-display, 'e-Ukraine', sans-serif);
+    font-family: var(--font-display);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.08em;
     border: 1px solid var(--color-ink);
     cursor: pointer;
@@ -688,7 +688,7 @@ letter-spacing: 0.08em;
     align-items: center;
     gap: 8px;
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-ink);
     letter-spacing: 0.08em;
 }

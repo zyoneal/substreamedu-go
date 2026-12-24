@@ -54,8 +54,8 @@ display: flex;
 
 .mobileHintTitle {
     margin: 0 0 24px 0;
-    font-family: 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 700;
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: 1.5rem;
     line-height: 1.25;
     color: var(--color-ink);
@@ -73,7 +73,7 @@ display: flex;
     position: relative;
     margin-bottom: 16px;
     padding-left: 20px;
-    font-family: 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.55;
     color: var(--color-body);
@@ -90,11 +90,11 @@ display: flex;
     top: 0;
     font-size: 1.25rem;
     color: var(--color-ink);
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .mobileHintHighlight {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-ink);
 }
 
@@ -104,8 +104,8 @@ display: flex;
     border-radius: var(--rounded-md);
     padding: 14px 24px;
     width: 100%;
-    font-family: 'e-Ukraine', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 700;
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: 12px;
 letter-spacing: 0.14em;
     color: var(--color-canvas);

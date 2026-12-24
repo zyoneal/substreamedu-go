@@ -57,17 +57,17 @@ letter-spacing: 0.05em;
 .id {
     font-size: 0.8rem;
     color: var(--color-mute);
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
 }
 
 .wordCount {
     color: var(--color-ink);
     font-weight: 500;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
 }
 
 .metricValue {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
 }
 
 .select {
@@ -131,7 +131,7 @@ letter-spacing: 0.05em;
 }
 
 .date {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 0.85rem;
     color: var(--color-mute);
 }

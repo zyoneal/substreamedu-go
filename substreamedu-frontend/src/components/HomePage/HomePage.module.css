@@ -19,7 +19,7 @@
   --accent: var(--color-ink);
   --accent-hover: var(--color-ink);
 
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--black);
   color: var(--cream);
   font-family: var(--font-sans);
@@ -199,11 +199,12 @@ text-decoration: none;
   will-change: transform;
 }
 
-.pricingBtnPrimary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 0 24px rgba(10, 10, 10, 0.25);
-  color: var(--black);
+@media (hover: hover) {
+  .pricingBtnPrimary:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+    color: var(--black);
+  }
 }
 
 .pricingBtnPrimary:active {
@@ -237,10 +238,12 @@ text-decoration: none;
   will-change: transform;
 }
 
-.pricingBtnSecondary:hover {
-  background: rgba(10, 10, 10, 0.08);
-  border-color: var(--gray-400);
-  color: var(--white);
+@media (hover: hover) {
+  .pricingBtnSecondary:hover {
+    background: rgba(10, 10, 10, 0.08);
+    border-color: var(--gray-400);
+    color: var(--white);
+  }
 }
 
 .pricingBtnSecondary:active {
@@ -274,10 +277,11 @@ text-align: center;
   will-change: transform;
 }
 
-.pricingBtnLifetime:hover {
-  background: rgba(10, 10, 10, 0.1);
-  border-color: var(--accent);
-  box-shadow: 0 0 20px rgba(10, 10, 10, 0.15);
+@media (hover: hover) {
+  .pricingBtnLifetime:hover {
+    background: rgba(10, 10, 10, 0.08);
+    border-color: var(--accent);
+  }
 }
 
 .pricingBtnLifetime:active {
@@ -321,8 +325,10 @@ text-align: center;
   transition: opacity 0.3s ease;
 }
 
-.teacherPromoLink:hover {
-  opacity: 0.7;
+@media (hover: hover) {
+  .teacherPromoLink:hover {
+    opacity: 0.7;
+  }
 }
 
 /* ================================================
@@ -376,8 +382,10 @@ text-align: center;
   transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.faqQuestion:hover {
-  color: var(--white);
+@media (hover: hover) {
+  .faqQuestion:hover {
+    color: var(--white);
+  }
 }
 
 .faqQuestion:active {
@@ -398,8 +406,10 @@ text-align: center;
   transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.faqQuestion:hover .faqToggle {
-  color: var(--accent);
+@media (hover: hover) {
+  .faqQuestion:hover .faqToggle {
+    color: var(--accent);
+  }
 }
 
 .faqToggleOpen {
@@ -428,8 +438,10 @@ text-align: center;
   transition: text-decoration-color 0.3s ease;
 }
 
-.faqAnswerText a:hover {
-  text-decoration-color: var(--cream);
+@media (hover: hover) {
+  .faqAnswerText a:hover {
+    text-decoration-color: var(--cream);
+  }
 }
 
 .faqListWrapper {

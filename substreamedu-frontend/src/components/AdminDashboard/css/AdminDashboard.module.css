@@ -296,7 +296,7 @@ letter-spacing: 0.05em;
     color: var(--color-ink);
     line-height: 1;
     letter-spacing: -0.04em;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
 }
 
 .funnelCardRate {
