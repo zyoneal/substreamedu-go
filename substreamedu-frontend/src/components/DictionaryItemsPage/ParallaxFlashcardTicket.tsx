@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useIntl } from 'react-intl';
 import {
     DictionaryItem,
     CardAnimationState,
@@ -233,8 +234,9 @@ export const ParallaxFlashcardTicket: React.FC<ParallaxFlashcardTicketProps> = (
         };
     }, []);
 
-    const ticketNumber = `No. ${String(currentIndex + 1).padStart(4, '0')}`;
-    const displayCollection = (resourceName || card.resourceName || 'Dictionary').replace(/_/g, ' ');
+    const intl = useIntl();
+    const ticketNumber = intl.formatMessage({ id: 'wordSet.ticketNumber', defaultMessage: 'No. {number}' }, { number: String(currentIndex + 1).padStart(4, '0') });
+    const displayCollection = (resourceName || card.resourceName || intl.formatMessage({ id: 'wordSet.fallbackName', defaultMessage: 'Dictionary' })).replace(/_/g, ' ');
     const transcription = cleanTranscription(card.transcription);
 
     return (
@@ -252,7 +254,9 @@ export const ParallaxFlashcardTicket: React.FC<ParallaxFlashcardTicketProps> = (
                 role="button"
                 tabIndex={0}
                 aria-pressed={flipped}
-                aria-label={`Flashcard for ${card.highlightedText}. Side: ${flipped ? 'Definition' : 'Term'}. Click or press space to flip.`}
+                aria-label={flipped
+                    ? intl.formatMessage({ id: 'wordSet.cardLabelBack', defaultMessage: 'Flashcard for {word}. Side: Definition. Click or press space to flip.' }, { word: card.highlightedText })
+                    : intl.formatMessage({ id: 'wordSet.cardLabelFront', defaultMessage: 'Flashcard for {word}. Side: Term. Click or press space to flip.' }, { word: card.highlightedText })}
                 onKeyDown={(e) => {
                     if (e.key === ' ' || e.key === 'Enter') {
                         e.preventDefault();
@@ -280,7 +284,7 @@ export const ParallaxFlashcardTicket: React.FC<ParallaxFlashcardTicketProps> = (
                                     e.stopPropagation();
                                     onYouGlishClick(card.highlightedText);
                                 }}
-                                title="Click to go to YouGlish"
+                                title={intl.formatMessage({ id: 'wordSet.openYouGlish', defaultMessage: 'Click to go to YouGlish' })}
                                 style={{
                                     all: 'inherit',
                                     background: 'transparent',
@@ -307,10 +311,10 @@ export const ParallaxFlashcardTicket: React.FC<ParallaxFlashcardTicketProps> = (
                     </div>
 
                     <div className={`${styles.flipHint} ${styles.desktopHint}`} data-depth="0.4">
-                        Click to flip
+                        {intl.formatMessage({ id: 'wordSet.clickToFlip', defaultMessage: 'Click to flip' })}
                     </div>
                     <div className={`${styles.flipHint} ${styles.mobileHint}`} data-depth="0.4">
-                        Tap to flip · Swipe to change
+                        {intl.formatMessage({ id: 'wordSet.tapToFlip', defaultMessage: 'Tap to flip · Swipe to change' })}
                     </div>
 
                     <div ref={glareFrontRef} className={styles.ticketGlare} aria-hidden="true" />
@@ -350,7 +354,7 @@ export const ParallaxFlashcardTicket: React.FC<ParallaxFlashcardTicketProps> = (
                     </div>
 
                     <div className={styles.flipHint} data-depth="0.4">
-                        Tap to flip back
+                        {intl.formatMessage({ id: 'wordSet.tapToFlipBack', defaultMessage: 'Tap to flip back' })}
                     </div>
 
                     <div ref={glareBackRef} className={styles.ticketGlare} aria-hidden="true" />

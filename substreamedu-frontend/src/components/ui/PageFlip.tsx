@@ -54,6 +54,10 @@ export interface PageFlipProps {
     onPageRangeChange?: (firstPageIndex: number, lastPageIndex: number) => void;
     /** Custom accessible label for the book container. */
     ariaLabel?: string;
+    previousLabel?: string;
+    nextLabel?: string;
+    /** Text between the buttons, e.g. "2–3 of 10". */
+    formatPosition?: (pages: string, total: number) => string;
     /** Hide built-in Previous / Next controls below the book. */
     hideNav?: boolean;
     className?: string;
@@ -261,6 +265,9 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
             onSpreadChange,
             onPageRangeChange,
             ariaLabel = 'Interactive book',
+            previousLabel = 'Previous page',
+            nextLabel = 'Next page',
+            formatPosition = (visible, total) => `${visible} of ${total}`,
             hideNav = false,
             className,
         },
@@ -710,18 +717,18 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                     <div className={styles.navBar}>
                         <NavButton
                             disabled={spread === 0}
-                            label="Previous page"
+                            label={previousLabel}
                             onClick={() => go(-1)}
                             onKeyDown={onKeyDown}
                         >
                             <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
                         </NavButton>
                         <span aria-live="polite" className={styles.navCounter}>
-                            {first === last ? `${first}` : `${first}–${last}`} of {pages.length}
+                            {formatPosition(first === last ? `${first}` : `${first}–${last}`, pages.length)}
                         </span>
                         <NavButton
                             disabled={spread >= spreads - 1}
-                            label="Next page"
+                            label={nextLabel}
                             onClick={() => go(1)}
                             onKeyDown={onKeyDown}
                         >

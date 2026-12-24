@@ -1,10 +1,12 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { Volume2, Folder, Edit, Trash2, Clock } from 'lucide-react';
 import { Badge } from '../../ui';
 import { DictionaryItem, getHighlightedParts } from '../utils/dictionaryUtils';
 import { buildVideoJumpUrl, formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import { useSourceTitle } from '../../../hooks/useSourceTitle';
+import { translateKnown } from '../../../locales/knownMessages';
 import styles from '../DictionaryPage.module.css';
 
 export interface DictionaryWordCardProps {
@@ -24,21 +26,22 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
     onDelete,
     onListen,
 }) => {
+    const intl = useIntl();
     const getMasteryStatus = () => {
         const reviews = word.totalReviews ?? word.reviewCount ?? 0;
         if (word.mastered || word.status === 'mastered') {
-            return { label: 'Mastered', variant: 'srs-mastered' as const };
+            return { label: intl.formatMessage({ id: 'dictionary.levelMastered', defaultMessage: 'Mastered' }), variant: 'srs-mastered' as const };
         }
         if (reviews > 5) {
-            return { label: 'Advanced', variant: 'srs-learning' as const };
+            return { label: intl.formatMessage({ id: 'dictionary.levelAdvanced', defaultMessage: 'Advanced' }), variant: 'srs-learning' as const };
         }
         if (reviews > 2) {
-            return { label: 'Reviewing', variant: 'srs-learning' as const };
+            return { label: intl.formatMessage({ id: 'dictionary.levelReviewing', defaultMessage: 'Reviewing' }), variant: 'srs-learning' as const };
         }
         if (reviews > 0 || word.status === 'learning' || word.status === 'review') {
-            return { label: 'Learning', variant: 'srs-learning' as const };
+            return { label: intl.formatMessage({ id: 'dictionary.levelLearning', defaultMessage: 'Learning' }), variant: 'srs-learning' as const };
         }
-        return { label: 'New', variant: 'srs-new' as const };
+        return { label: intl.formatMessage({ id: 'dictionary.levelNew', defaultMessage: 'New' }), variant: 'srs-new' as const };
     };
 
     const mastery = getMasteryStatus();
@@ -52,7 +55,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
         word.context &&
         word.context.trim().toLowerCase() !== (word.highlightedText || '').trim().toLowerCase()
     );
-    const sourceLabel = useSourceTitle(word.resourceName || 'vault');
+    const sourceLabel = translateKnown(intl, useSourceTitle(word.resourceName || 'vault'));
 
     return (
         <article
@@ -67,10 +70,10 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         type="button"
                         onClick={() => onListen(word.highlightedText || '')}
                         className={styles.wordClickableTitle}
-                        title="Listen to pronunciation on YouGlish"
-                        aria-label="Listen to pronunciation on YouGlish"
+                        title={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
+                        aria-label={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
                     >
-                        <span>{word.highlightedText || 'Untitled Word'}</span>
+                        <span>{word.highlightedText || intl.formatMessage({ id: 'dictionary.untitledWord', defaultMessage: 'Untitled Word' })}</span>
                         <Volume2 className={styles.soundWaveIcon} aria-hidden="true" />
                     </button>
                     {cleanTranscription && (
@@ -124,8 +127,8 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                                 <Link
                                     to={jumpUrl}
                                     className={styles.timestampJumpLink}
-                                    title={`Jump to ${formatted} in video`}
-                                    aria-label={`Jump to ${formatted} in video`}
+                                    title={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
+                                    aria-label={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
                                 >
                                     <Clock size={11} aria-hidden="true" />
                                     <span>{formatted}</span>
@@ -160,8 +163,8 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         type="button"
                         className={styles.actionIconBtn}
                         onClick={() => onEdit(word)}
-                        title="Edit word"
-                        aria-label="Edit word"
+                        title={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
+                        aria-label={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
                     >
                         <Edit size={14} aria-hidden="true" />
                     </button>
@@ -169,8 +172,8 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         type="button"
                         className={`${styles.actionIconBtn} ${styles.actionIconBtnDelete}`}
                         onClick={() => onDelete(word.resourceName, word.id)}
-                        title="Delete word"
-                        aria-label="Delete word"
+                        title={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
+                        aria-label={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
                     >
                         <Trash2 size={14} aria-hidden="true" />
                     </button>

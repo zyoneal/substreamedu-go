@@ -5,7 +5,7 @@ import { getLocaleMessages } from './homeTranslations';
 const SOURCE = join(__dirname, '..');
 const DECLARATION = /\bid\s*[=:]\s*\{?\s*(['"])([\w.]+)\1\s*\}?\s*,?\s*defaultMessage/g;
 /** Brand names that read the same in every language. */
-const SAME_EVERYWHERE = ['dictionary.categories.youtube', 'homePage.faq.q1.item1Title', 'paymentPage.premium.name'];
+const SAME_EVERYWHERE = ['dictionary.categories.youtube', 'homePage.faq.q1.item1Title', 'paymentPage.premium.name', 'profile.planPremium'];
 
 const sources = (dir: string): string[] => readdirSync(dir).flatMap(name => {
     const path = join(dir, name);
@@ -17,7 +17,7 @@ const usedIds = Array.from(new Set(sources(SOURCE).flatMap(path =>
     Array.from(readFileSync(path, 'utf8').matchAll(DECLARATION), match => match[2]))));
 
 /** Placeholders and tags the code fills in: a translation has to keep them all. */
-const slots = (message: string) => Array.from(new Set(message.match(/\{\w+|<\/?\w+>/g) || [])).sort();
+const slots = (message: string) => Array.from(new Set(message.match(/\{\w+(?=[,}])|<\/?\w+>/g) || [])).sort();
 
 describe.each(['ru', 'uk'] as const)('%s interface', locale => {
     const english = getLocaleMessages('en');

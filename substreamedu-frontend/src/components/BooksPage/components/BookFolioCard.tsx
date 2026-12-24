@@ -4,6 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Trash2, ArrowUpRight } from 'lucide-react';
 import { Book, CEFRLevel, ReadingProgress } from '../types/book.types';
 import { Badge } from '../../ui';
+import { translateKnown } from '../../../locales/knownMessages';
 import styles from '../css/BooksCatalog.module.css';
 
 interface BookFolioCardProps {
@@ -40,17 +41,17 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                     <span className={styles.coverEditionStamp}>
                         {book.isCustom ? 'EPUB' : book.level}
                     </span>
-                    <span className={styles.coverMiniAuthor}>{book.author}</span>
+                    <span className={styles.coverMiniAuthor}>{translateKnown(intl, book.author)}</span>
                 </Link>
 
                 <div className={styles.bookDossier}>
                     <div className={styles.dossierMetaTop}>
                         <Badge variant="cefr">
-                            {book.isCustom ? 'Custom' : book.level}
+                            {book.isCustom ? intl.formatMessage({ id: 'books.custom', defaultMessage: 'Custom' }) : book.level}
                         </Badge>
                         <span className={styles.cardMeta}>
                             {!book.isCustom && `${levelSubtitle(book.level)} · `}
-                            {book.estimatedMinutes} min · {book.chapters.length} ch
+                            {intl.formatMessage({ id: 'books.minutes', defaultMessage: '{count} min' }, { count: book.estimatedMinutes })} · {intl.formatMessage({ id: 'books.chapterCount', defaultMessage: '{count, plural, one {# chapter} other {# chapters}}' }, { count: book.chapters.length })}
                         </span>
                     </div>
 
@@ -59,7 +60,7 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                             {book.title}
                         </Link>
                     </h2>
-                    <p className={styles.bookAuthor}>{book.author}</p>
+                    <p className={styles.bookAuthor}>{translateKnown(intl, book.author)}</p>
                     <p className={styles.bookDescription}>{book.description}</p>
                 </div>
             </div>
@@ -68,7 +69,7 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                 {isStarted ? (
                     <div className={styles.progressContainer}>
                         <span className={styles.progressLabel}>
-                            {percentage}% completed
+                            {intl.formatMessage({ id: 'books.percentDone', defaultMessage: '{percent}% completed' }, { percent: percentage })}
                         </span>
                         <div className={styles.progressBarBg}>
                             <div
@@ -79,7 +80,7 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                     </div>
                 ) : (
                     <span className={styles.wordCountMeta}>
-                        {book.totalWords.toLocaleString()} words
+                        {intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: book.totalWords })}
                     </span>
                 )}
 
@@ -93,7 +94,7 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                                 id: 'books.deleteTitle',
                                 defaultMessage: 'Delete book',
                             })}
-                            aria-label="Delete book"
+                            aria-label={intl.formatMessage({ id: 'books.deleteTitle', defaultMessage: 'Delete book' })}
                         >
                             <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
                         </button>

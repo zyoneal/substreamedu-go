@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { IntlShape } from 'react-intl';
+import { translateKnown } from '../../../locales/knownMessages';
 import { Play, Film, Music, Type, Users } from 'lucide-react';
 import {
     DictionaryItem,
@@ -250,8 +251,8 @@ export const useDictionarySearchPagination = ({
         if (!Array.isArray(categories)) return [];
         if (!search.debouncedQuery.trim()) return categories;
         const q = search.debouncedQuery.toLowerCase();
-        return categories.filter(c => c.categoryName.toLowerCase().includes(q));
-    }, [categories, search.debouncedQuery]);
+        return categories.filter(c => translateKnown(intl, c.categoryName).toLowerCase().includes(q));
+    }, [categories, intl, search.debouncedQuery]);
 
     const filteredCategoryWords = useMemo(() => {
         if (!Array.isArray(categoryWords)) return [];

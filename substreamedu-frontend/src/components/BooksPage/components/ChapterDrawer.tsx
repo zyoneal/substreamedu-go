@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { X, Check } from 'lucide-react';
 import { Chapter } from '../types/book.types';
 import styles from '../css/BookReader.module.css';
@@ -18,6 +19,8 @@ export const ChapterDrawer: React.FC<ChapterDrawerProps> = ({
     currentChapterIndex,
     onSelectChapter
 }) => {
+    const intl = useIntl();
+
     if (!isOpen) return null;
 
     return (
@@ -29,8 +32,8 @@ export const ChapterDrawer: React.FC<ChapterDrawerProps> = ({
         >
             <aside className={styles.drawerContent}>
                 <div className={styles.drawerHeader}>
-                    <h2 className={styles.drawerTitle}>Table of Contents</h2>
-                    <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close chapter list">
+                    <h2 className={styles.drawerTitle}>{intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}</h2>
+                    <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={intl.formatMessage({ id: 'books.closeContents', defaultMessage: 'Close chapter list' })}>
                         <X size={16} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                 </div>
@@ -54,7 +57,7 @@ export const ChapterDrawer: React.FC<ChapterDrawerProps> = ({
                                         <h3 className={styles.chapterItemTitle}>{ch.title}</h3>
                                         {isPast && <Check size={14} strokeWidth={1.75} className="text-success flex-shrink-0" aria-hidden="true" />}
                                     </div>
-                                    <p className={styles.chapterItemWords}>{ch.wordCount.toLocaleString()} words</p>
+                                    <p className={styles.chapterItemWords}>{intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: ch.wordCount })}</p>
                                 </button>
                             </li>
                         );

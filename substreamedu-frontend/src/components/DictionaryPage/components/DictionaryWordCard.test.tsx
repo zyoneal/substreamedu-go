@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import { DictionaryWordCard } from './DictionaryWordCard';
 import { DictionaryItem } from '../utils/dictionaryUtils';
@@ -25,7 +26,7 @@ describe('DictionaryWordCard', () => {
         const onListen = jest.fn();
 
         render(
-            <MemoryRouter>
+            <IntlProvider locale="en"><MemoryRouter>
                 <DictionaryWordCard
                     word={baseWord}
                     index={0}
@@ -33,7 +34,7 @@ describe('DictionaryWordCard', () => {
                     onDelete={onDelete}
                     onListen={onListen}
                 />
-            </MemoryRouter>
+            </MemoryRouter></IntlProvider>
         );
 
         expect(screen.getByRole('article')).toBeInTheDocument();
@@ -66,7 +67,7 @@ describe('DictionaryWordCard', () => {
         };
 
         render(
-            <MemoryRouter>
+            <IntlProvider locale="en"><MemoryRouter>
                 <DictionaryWordCard
                     word={enrichedWord}
                     index={1}
@@ -74,7 +75,7 @@ describe('DictionaryWordCard', () => {
                     onDelete={jest.fn()}
                     onListen={jest.fn()}
                 />
-            </MemoryRouter>
+            </MemoryRouter></IntlProvider>
         );
 
         expect(screen.getByText('Mastered')).toBeInTheDocument();
@@ -86,7 +87,7 @@ describe('DictionaryWordCard', () => {
 });
 
 it('shows Learning after a first review from the dictionary API', () => {
-    render(<MemoryRouter><DictionaryWordCard word={{...baseWord, totalReviews: 1}}
-        index={0} onEdit={jest.fn()} onDelete={jest.fn()} onListen={jest.fn()}/></MemoryRouter>);
+    render(<IntlProvider locale="en"><MemoryRouter><DictionaryWordCard word={{...baseWord, totalReviews: 1}}
+        index={0} onEdit={jest.fn()} onDelete={jest.fn()} onListen={jest.fn()}/></MemoryRouter></IntlProvider>);
     expect(screen.getByText('Learning')).toBeInTheDocument();
 });

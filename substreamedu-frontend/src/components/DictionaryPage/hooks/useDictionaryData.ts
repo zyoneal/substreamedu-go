@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useIntl } from 'react-intl';
 import { DictionaryService } from '../../../services/DictionaryService';
 import { AuthService } from '../../../services/AuthService';
 import { debugError } from '../../../utils/debug';
+import { translateKnown } from '../../../locales/knownMessages';
 import { DictionaryItem, DictionaryResource } from '../utils/dictionaryUtils';
 
 export interface DictionarySrsStats {
@@ -42,6 +44,7 @@ export interface UseDictionaryDataReturn {
 }
 
 export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDictionaryDataReturn => {
+    const intl = useIntl();
     const [resources, setResources] = useState<DictionaryResource[]>([]);
     const [allWords, setAllWords] = useState<DictionaryItem[]>([]);
     const [categories, setCategories] = useState<{ categoryName: string; numberOfWords: number }[]>([]);
@@ -120,7 +123,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     }, [fetchData]);
 
     const handleDelete = useCallback(async (groupName: string) => {
-        if (!window.confirm(`Delete “${groupName}” and all its words? This cannot be undone.`)) return;
+        if (!window.confirm(intl.formatMessage({ id: 'dictionary.confirmDeleteCollection', defaultMessage: 'Delete “{name}” and all its words? This cannot be undone.' }, { name: translateKnown(intl, groupName) }))) return;
         try {
             await DictionaryService.deleteDictionaryResource(groupName);
             setResources(prev => prev.filter(r => (r.groupName || '') !== groupName));
@@ -128,10 +131,10 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         } catch (error) {
             debugError('Failed to delete resource', error);
         }
-    }, [loadSrsStats]);
+    }, [loadSrsStats, intl]);
 
     const handleDeleteWord = useCallback(async (resourceName: string, itemId: number) => {
-        if (!window.confirm('Delete this word and its learning progress?')) return;
+        if (!window.confirm(intl.formatMessage({ id: 'dictionary.confirmDeleteWord', defaultMessage: 'Delete this word and its learning progress?' }))) return;
         try {
             await DictionaryService.deleteDictionaryItem(resourceName, itemId);
             setAllWords(prev => prev.filter(word => word.id !== itemId));
@@ -140,7 +143,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         } catch (error) {
             debugError('Failed to delete word', error);
         }
-    }, [loadSrsStats]);
+    }, [loadSrsStats, intl]);
 
     const handleSaveWord = useCallback(async (updatedWord: DictionaryItem) => {
         try {
@@ -191,7 +194,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
             const normalizedItems: DictionaryItem[] = rawItems.map((item) => ({
                 id: item.id ?? 0,
                 resourceName: item.resourceName || item.source || 'vault',
-                highlightedText: item.highlightedText || item.word || 'Untitled Word',
+                highlightedText: item.highlightedText || item.word || '',
                 translatedText: item.translatedText || item.translation || null,
                 context: item.context || null,
                 note: item.note || null,
@@ -220,7 +223,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     const handleRunCategorize = useCallback(async () => {
         if (isCategorizing) return;
         setIsCategorizing(true);
-        setCategorizeMessage('Categorizing vocabulary into semantic themes...');
+        setCategorizeMessage(intl.formatMessage({ id: 'dictionary.categorizeRunning', defaultMessage: 'Categorizing vocabulary into semantic themes...' }));
         try {
             let remaining = 1;
             let totalProcessed = 0;
@@ -240,16 +243,16 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
                     await new Promise(r => setTimeout(r, 200));
                 }
             }
-            setCategorizeMessage(`Successfully categorized ${totalProcessed} words!`);
+            setCategorizeMessage(intl.formatMessage({ id: 'dictionary.categorizeSuccess', defaultMessage: '{count, plural, one {Successfully categorized # word!} other {Successfully categorized # words!}}' }, { count: totalProcessed }));
             const updatedCats = await DictionaryService.fetchDictionaryCategories();
             setCategories(Array.isArray(updatedCats) ? updatedCats : []);
         } catch (err) {
             debugError('Failed to categorize dictionary', err);
-            setCategorizeMessage('Categorization failed. Please try again.');
+            setCategorizeMessage(intl.formatMessage({ id: 'dictionary.categorizeFailed', defaultMessage: 'Categorization failed. Please try again.' }));
         } finally {
             setIsCategorizing(false);
         }
-    }, [isCategorizing]);
+    }, [isCategorizing, intl]);
 
     const handleQuickEdit = useCallback((word: DictionaryItem) => {
         setEditingWord(word);

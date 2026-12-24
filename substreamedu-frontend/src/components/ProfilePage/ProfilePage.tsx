@@ -50,6 +50,7 @@ import {
 import type { LoadingButtonState } from '../ui/LoadingToSuccessButton';
 import EditProfileModal from './EditProfileModal';
 import { getProfileInitial } from './avatarUtils';
+import { translateKnown } from '../../locales/knownMessages';
 import styles from './ProfilePage.module.css';
 
 const TELEGRAM_SUPPORT_URL = 'https://t.me/substreamEdu';
@@ -188,18 +189,20 @@ const ProfilePage: React.FC = () => {
         <div className={styles.page}>
             <div className={styles.container}>
                 <PageHeader
-                    title="Account"
-                    subtitle={loading ? 'Loading account details...' : user?.email || 'Manage your plan, limits, and learning preferences.'}
+                    title={intl.formatMessage({ id: 'profile.title', defaultMessage: 'Account' })}
+                    subtitle={loading
+                        ? intl.formatMessage({ id: 'profile.loading', defaultMessage: 'Loading account details...' })
+                        : user?.email || intl.formatMessage({ id: 'profile.subtitle', defaultMessage: 'Manage your plan, limits, and learning preferences.' })}
                     actions={
                         <Button variant="secondary" onClick={handleLogout}>
                             <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
-                            Log out
+                            {intl.formatMessage({ id: 'profile.logOut', defaultMessage: 'Log out' })}
                         </Button>
                     }
                 />
 
                 {loading ? (
-                    <div className={styles.stack} aria-busy="true" aria-label="Loading profile">
+                    <div className={styles.stack} aria-busy="true" aria-label={intl.formatMessage({ id: 'profile.loadingLabel', defaultMessage: 'Loading profile' })}>
                         <Skeleton variant="card" />
                         <Skeleton variant="card" />
                         <Skeleton variant="card" />
@@ -209,11 +212,11 @@ const ProfilePage: React.FC = () => {
                         <CardContent className={styles.emptyCardContent}>
                             <EmptyState
                                 icon={<AlertCircle size={20} strokeWidth={1.75} />}
-                                title="Could not load account"
-                                description={error || 'Account data is currently unavailable.'}
+                                title={intl.formatMessage({ id: 'profile.loadFailedTitle', defaultMessage: 'Could not load account' })}
+                                description={error ? translateKnown(intl, error) : intl.formatMessage({ id: 'profile.unavailable', defaultMessage: 'Account data is currently unavailable.' })}
                                 action={
                                     <Button variant="primary" onClick={loadProfile}>
-                                        Try again
+                                        {intl.formatMessage({ id: 'profile.tryAgain', defaultMessage: 'Try again' })}
                                     </Button>
                                 }
                             />
@@ -229,7 +232,7 @@ const ProfilePage: React.FC = () => {
                                         type="button"
                                         className={styles.avatarButton}
                                         onClick={() => setIsEditProfileOpen(true)}
-                                        aria-label="Edit profile photo and name"
+                                        aria-label={intl.formatMessage({ id: 'profile.editLabel', defaultMessage: 'Edit profile photo and name' })}
                                     >
                                         {user.avatarUrl && !avatarBroken ? (
                                             <img
@@ -253,13 +256,22 @@ const ProfilePage: React.FC = () => {
                                                 {user.displayName || user.email}
                                             </span>
                                             <Badge variant={isPremium ? 'accent' : 'default'}>
-                                                {isPremium ? 'Premium' : isUnlimited ? 'Open beta' : 'Free plan'}
+                                                {isPremium
+                                                    ? intl.formatMessage({ id: 'profile.planPremium', defaultMessage: 'Premium' })
+                                                    : isUnlimited
+                                                        ? intl.formatMessage({ id: 'profile.planBeta', defaultMessage: 'Open beta' })
+                                                        : intl.formatMessage({ id: 'profile.planFree', defaultMessage: 'Free plan' })}
                                             </Badge>
                                         </div>
                                         <p className={styles.planCaption}>
                                             {isPremium
-                                                ? 'Unlimited translations, saved words, and contextual AI.'
-                                                : isUnlimited ? 'Everything is free during the open beta.' : `Includes ${FREE_TRANSLATION_LIMIT} translations and ${FREE_SAVED_WORDS_LIMIT} saved words.`}
+                                                ? intl.formatMessage({ id: 'profile.planPremiumHint', defaultMessage: 'Unlimited translations, saved words, and contextual AI.' })
+                                                : isUnlimited
+                                                    ? intl.formatMessage({ id: 'profile.planBetaHint', defaultMessage: 'Everything is free during the open beta.' })
+                                                    : intl.formatMessage({ id: 'profile.planFreeHint', defaultMessage: 'Includes {translations} translations and {words} saved words.' }, {
+                                                        translations: FREE_TRANSLATION_LIMIT,
+                                                        words: FREE_SAVED_WORDS_LIMIT,
+                                                    })}
                                         </p>
                                     </div>
                                 </div>
@@ -271,17 +283,17 @@ const ProfilePage: React.FC = () => {
                                         onClick={() => setIsEditProfileOpen(true)}
                                     >
                                         <Pencil size={15} strokeWidth={1.75} aria-hidden="true" />
-                                        Edit profile
+                                        {intl.formatMessage({ id: 'profile.edit', defaultMessage: 'Edit profile' })}
                                     </Button>
                                     {isPremium ? (
                                         <Button variant="secondary" asChild>
-                                            <Link to="/subscribe">View plans</Link>
+                                            <Link to="/subscribe">{intl.formatMessage({ id: 'profile.viewPlans', defaultMessage: 'View plans' })}</Link>
                                         </Button>
                                     ) : !isUnlimited && (
                                         <Button variant="accent" asChild>
                                             <Link to="/subscribe">
                                                 <Lightbulb size={16} strokeWidth={1.75} aria-hidden="true" />
-                                                Upgrade to Premium
+                                                {intl.formatMessage({ id: 'profile.upgrade', defaultMessage: 'Upgrade to Premium' })}
                                             </Link>
                                         </Button>
                                     )}
@@ -292,22 +304,22 @@ const ProfilePage: React.FC = () => {
                         {/* 2. Usage & Limits */}
                         <Card>
                             <CardHeader>
-                                <CardTitle>{isUnlimited && !isPremium ? 'Usage' : 'Usage and limits'}</CardTitle>
+                                <CardTitle>{isUnlimited && !isPremium ? intl.formatMessage({ id: 'profile.usage', defaultMessage: 'Usage' }) : intl.formatMessage({ id: 'profile.usageLimits', defaultMessage: 'Usage and limits' })}</CardTitle>
                                 <CardDescription>
                                     {isPremium
-                                        ? 'Your account has unlimited quota on all learning tools.'
-                                        : isUnlimited ? 'There are no limits during the open beta.'
-                                        : 'Track your current free-tier usage across subtitles, books, and songs.'}
+                                        ? intl.formatMessage({ id: 'profile.usagePremiumHint', defaultMessage: 'Your account has unlimited quota on all learning tools.' })
+                                        : isUnlimited ? intl.formatMessage({ id: 'profile.usageBetaHint', defaultMessage: 'There are no limits during the open beta.' })
+                                        : intl.formatMessage({ id: 'profile.usageFreeHint', defaultMessage: 'Track your current free-tier usage across subtitles, books, and songs.' })}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <div className={styles.limitsGrid}>
                                     <div className={styles.limitItem}>
                                         <div className={styles.limitHeader}>
-                                            <span className={styles.limitLabel}>Translations</span>
+                                            <span className={styles.limitLabel}>{intl.formatMessage({ id: 'profile.translations', defaultMessage: 'Translations' })}</span>
                                             <span className={styles.limitValue}>
                                                 {isUnlimited
-                                                    ? `${translationCount.toLocaleString()} · Unlimited`
+                                                    ? intl.formatMessage({ id: 'profile.unlimited', defaultMessage: '{count, number} · Unlimited' }, { count: translationCount })
                                                     : `${translationCount.toLocaleString()} / ${FREE_TRANSLATION_LIMIT}`}
                                             </span>
                                         </div>
@@ -316,17 +328,17 @@ const ProfilePage: React.FC = () => {
                                                 className={`${styles.meter} ${getMeterToneClass(translationCount, FREE_TRANSLATION_LIMIT)}`}
                                                 value={Math.min(translationCount, FREE_TRANSLATION_LIMIT)}
                                                 max={FREE_TRANSLATION_LIMIT}
-                                                aria-label="Translations usage"
+                                                aria-label={intl.formatMessage({ id: 'profile.translationsUsage', defaultMessage: 'Translations usage' })}
                                             />
                                         )}
                                     </div>
 
                                     <div className={styles.limitItem}>
                                         <div className={styles.limitHeader}>
-                                            <span className={styles.limitLabel}>Saved words</span>
+                                            <span className={styles.limitLabel}>{intl.formatMessage({ id: 'profile.savedWords', defaultMessage: 'Saved words' })}</span>
                                             <span className={styles.limitValue}>
                                                 {isUnlimited
-                                                    ? `${displayedSavedWordsCount.toLocaleString()} · Unlimited`
+                                                    ? intl.formatMessage({ id: 'profile.unlimited', defaultMessage: '{count, number} · Unlimited' }, { count: displayedSavedWordsCount })
                                                     : `${savedWordsCount.toLocaleString()} / ${FREE_SAVED_WORDS_LIMIT}`}
                                             </span>
                                         </div>
@@ -335,7 +347,7 @@ const ProfilePage: React.FC = () => {
                                                 className={`${styles.meter} ${getMeterToneClass(savedWordsCount, FREE_SAVED_WORDS_LIMIT)}`}
                                                 value={Math.min(savedWordsCount, FREE_SAVED_WORDS_LIMIT)}
                                                 max={FREE_SAVED_WORDS_LIMIT}
-                                                aria-label="Saved words usage"
+                                                aria-label={intl.formatMessage({ id: 'profile.savedWordsUsage', defaultMessage: 'Saved words usage' })}
                                             />
                                         )}
                                     </div>
@@ -348,19 +360,19 @@ const ProfilePage: React.FC = () => {
                             <CardHeader>
                                 <CardTitle className={styles.titleWithIcon}>
                                     <Tag size={16} strokeWidth={1.75} aria-hidden="true" />
-                                    Promo code
+                                    {intl.formatMessage({ id: 'profile.promo', defaultMessage: 'Promo code' })}
                                 </CardTitle>
                                 <CardDescription>
                                     {isPremium
-                                        ? 'Premium is already active on your account.'
-                                        : 'Have an invite or promo code? Activate Premium access immediately.'}
+                                        ? intl.formatMessage({ id: 'profile.promoActiveHint', defaultMessage: 'Premium is already active on your account.' })
+                                        : intl.formatMessage({ id: 'profile.promoHint', defaultMessage: 'Have an invite or promo code? Activate Premium access immediately.' })}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 {isPremium ? (
                                     <div className={styles.premiumActiveNote}>
                                         <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                                        <span>All Premium features are unlocked.</span>
+                                        <span>{intl.formatMessage({ id: 'profile.promoUnlocked', defaultMessage: 'All Premium features are unlocked.' })}</span>
                                     </div>
                                 ) : (
                                     <form className={styles.promoForm} onSubmit={handlePromoSubmit} noValidate>
@@ -376,7 +388,7 @@ const ProfilePage: React.FC = () => {
                                                         id: 'paymentPage.promo.placeholder',
                                                         defaultMessage: 'Enter promo code',
                                                     })}
-                                                    aria-label="Promo code"
+                                                    aria-label={intl.formatMessage({ id: 'profile.promo', defaultMessage: 'Promo code' })}
                                                     invalid={promoStatus === 'error'}
                                                     disabled={promoStatus === 'loading'}
                                                 />
@@ -388,7 +400,7 @@ const ProfilePage: React.FC = () => {
                                                             setPromoCode('');
                                                             resetStatus();
                                                         }}
-                                                        aria-label="Clear promo code"
+                                                        aria-label={intl.formatMessage({ id: 'profile.promoClear', defaultMessage: 'Clear promo code' })}
                                                     >
                                                         <X size={16} strokeWidth={1.75} aria-hidden="true" />
                                                     </button>
@@ -438,10 +450,10 @@ const ProfilePage: React.FC = () => {
                             <CardHeader>
                                 <CardTitle className={styles.titleWithIcon}>
                                     <Users size={16} strokeWidth={1.75} aria-hidden="true" />
-                                    Groups and classes
+                                    {intl.formatMessage({ id: 'profile.classes', defaultMessage: 'Groups and classes' })}
                                 </CardTitle>
                                 <CardDescription>
-                                    Join a teacher’s group with a class code or manage your own classes.
+                                    {intl.formatMessage({ id: 'profile.classesHint', defaultMessage: 'Join a teacher’s group with a class code or manage your own classes.' })}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -454,24 +466,24 @@ const ProfilePage: React.FC = () => {
                                                     setGroupJoinCode(e.target.value);
                                                     if (groupJoinError) setGroupJoinError(null);
                                                 }}
-                                                placeholder="Enter class code (e.g. AB23-CD45)"
-                                                aria-label="Class invite code"
+                                                placeholder={intl.formatMessage({ id: 'profile.classCodeHint', defaultMessage: 'Enter class code (e.g. AB23-CD45)' })}
+                                                aria-label={intl.formatMessage({ id: 'profile.classCode', defaultMessage: 'Class invite code' })}
                                                 invalid={Boolean(groupJoinError)}
                                                 disabled={groupJoinLoading}
                                             />
                                         </div>
                                         <Button type="submit" variant="primary" disabled={groupJoinLoading}>
-                                            {groupJoinLoading ? 'Joining...' : 'Join'}
+                                            {groupJoinLoading ? intl.formatMessage({ id: 'profile.joining', defaultMessage: 'Joining...' }) : intl.formatMessage({ id: 'profile.join', defaultMessage: 'Join' })}
                                         </Button>
                                     </div>
                                     {groupJoinError && (
                                         <p role="alert" className={styles.feedbackError}>
-                                            {groupJoinError}
+                                            {translateKnown(intl, groupJoinError)}
                                         </p>
                                     )}
                                     {!isTeacherAnywhere && (
                                         <p className={styles.planCaption}>
-                                            By joining a group, your teacher will see your vocabulary count and review activity.
+                                            {intl.formatMessage({ id: 'profile.classPrivacy', defaultMessage: 'By joining a group, your teacher will see your vocabulary count and review activity.' })}
                                         </p>
                                     )}
                                 </form>
@@ -487,15 +499,15 @@ const ProfilePage: React.FC = () => {
                                                         <span className={styles.emailRow}>
                                                             <span>{grp.name}</span>
                                                             <Badge variant={grp.myRole === 'teacher' ? 'accent' : 'default'}>
-                                                                {grp.myRole === 'teacher' ? 'Teacher' : 'Student'}
+                                                                {grp.myRole === 'teacher' ? intl.formatMessage({ id: 'profile.teacher', defaultMessage: 'Teacher' }) : intl.formatMessage({ id: 'profile.student', defaultMessage: 'Student' })}
                                                             </Badge>
                                                         </span>
                                                     }
-                                                    subtitle={`${grp.memberCount} ${grp.memberCount === 1 ? 'member' : 'members'}`}
+                                                    subtitle={intl.formatMessage({ id: 'profile.memberCount', defaultMessage: '{count, plural, one {# member} other {# members}}' }, { count: grp.memberCount })}
                                                     trailing={
                                                         <Button variant="ghost" size="sm" asChild>
                                                             <Link to={`/groups/${grp.id}`}>
-                                                                Open
+                                                                {intl.formatMessage({ id: 'profile.open', defaultMessage: 'Open' })}
                                                                 <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
                                                             </Link>
                                                         </Button>
@@ -511,17 +523,17 @@ const ProfilePage: React.FC = () => {
                         {/* 5. Settings & Integrations */}
                         <Card>
                             <CardHeader>
-                                <CardTitle>Preferences and integrations</CardTitle>
+                                <CardTitle>{intl.formatMessage({ id: 'profile.preferences', defaultMessage: 'Preferences and integrations' })}</CardTitle>
                                 <CardDescription>
-                                    Configure your translation language and connected tools.
+                                    {intl.formatMessage({ id: 'profile.preferencesHint', defaultMessage: 'Configure your translation language and connected tools.' })}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <RowList>
                                     <Row
                                         leading={<Globe size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                        title="Translation language"
-                                        subtitle="Target language for word and subtitle translations"
+                                        title={intl.formatMessage({ id: 'profile.language', defaultMessage: 'Translation language' })}
+                                        subtitle={intl.formatMessage({ id: 'profile.languageHint', defaultMessage: 'Target language for word and subtitle translations' })}
                                         trailing={
                                             <LanguageSelector
                                                 currentLanguage={fluentLanguage}
@@ -533,8 +545,8 @@ const ProfilePage: React.FC = () => {
                                     />
                                     <Row
                                         leading={<Send size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                        title="Telegram Bot"
-                                        subtitle="Daily FSRS spaced-repetition lessons in Telegram"
+                                        title={intl.formatMessage({ id: 'profile.telegramBot', defaultMessage: 'Telegram Bot' })}
+                                        subtitle={intl.formatMessage({ id: 'profile.telegramBotHint', defaultMessage: 'Daily FSRS spaced-repetition lessons in Telegram' })}
                                         trailing={
                                             user.telegramToken ? (
                                                 <Button variant="secondary" size="sm" asChild>
@@ -543,21 +555,21 @@ const ProfilePage: React.FC = () => {
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                     >
-                                                        Connect bot
+                                                        {intl.formatMessage({ id: 'profile.connectBot', defaultMessage: 'Connect bot' })}
                                                         <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                                     </a>
                                                 </Button>
                                             ) : (
                                                 <Button variant="secondary" size="sm" asChild>
-                                                    <Link to="/telegramBot">Open setup</Link>
+                                                    <Link to="/telegramBot">{intl.formatMessage({ id: 'profile.openSetup', defaultMessage: 'Open setup' })}</Link>
                                                 </Button>
                                             )
                                         }
                                     />
                                     <Row
                                         leading={<MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                        title="Telegram support"
-                                        subtitle="Questions, bug reports, or free teacher access"
+                                        title={intl.formatMessage({ id: 'profile.support', defaultMessage: 'Telegram support' })}
+                                        subtitle={intl.formatMessage({ id: 'profile.supportHint', defaultMessage: 'Questions, bug reports, or free teacher access' })}
                                         trailing={
                                             <Button variant="ghost" size="sm" asChild>
                                                 <a
@@ -565,7 +577,7 @@ const ProfilePage: React.FC = () => {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    Open chat
+                                                    {intl.formatMessage({ id: 'profile.openChat', defaultMessage: 'Open chat' })}
                                                     <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                                 </a>
                                             </Button>
