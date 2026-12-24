@@ -20,6 +20,12 @@ const (
 // safe when the cache falls back to the shared temp directory.
 var clipFileRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{11}_[0-9]+\.[0-9]_[0-9]+\.[0-9]\.`)
 
+// isFreshClip reports whether path holds a usable clip that has not expired.
+func isFreshClip(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Size() > 1024 && time.Since(info.ModTime()) < clipMaxAge
+}
+
 // pruneClips deletes expired clips, then the oldest ones until the cache fits maxBytes.
 func pruneClips(dir string, now time.Time, maxBytes int64) error {
 	entries, err := os.ReadDir(dir)

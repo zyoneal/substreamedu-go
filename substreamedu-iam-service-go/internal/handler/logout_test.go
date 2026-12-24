@@ -41,7 +41,7 @@ func TestLogoutRevokesPresentedToken(t *testing.T) {
 	}{
 		{nil, "signed in", "Bearer " + token, http.StatusOK},
 		{nil, "anonymous", "", http.StatusUnauthorized},
-		{errors.New("redis down"), "storage failure", "Bearer " + token, http.StatusServiceUnavailable},
+		{errors.New("redis down"), "storage failure", "Bearer " + token, http.StatusFailedDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			revoker := &fakeRevoker{err: tc.err}

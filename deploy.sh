@@ -71,8 +71,13 @@ STATE_FILE=".last_deployed_commit"
 CHANGED_FILES=""
 NEW_COMMIT=""
 
-if [ -z "$PREV_COMMIT" ] && [ -f "$STATE_FILE" ]; then
-    PREV_COMMIT=$(cat "$STATE_FILE" 2>/dev/null || true)
+# Compare against the last successful deploy, not the caller's checkout: after an
+# aborted deploy the checkout has moved on while the old containers still run.
+if [ -f "$STATE_FILE" ]; then
+    STATE_COMMIT=$(cat "$STATE_FILE" 2>/dev/null || true)
+    if [ -n "$STATE_COMMIT" ] && git cat-file -e "${STATE_COMMIT}^{commit}" 2>/dev/null; then
+        PREV_COMMIT="$STATE_COMMIT"
+    fi
 fi
 
 if [ -d ".git" ]; then
@@ -90,11 +95,6 @@ if [ -d ".git" ]; then
 
     if [ -n "$PREV_COMMIT" ] && [ -n "$NEW_COMMIT" ] && [ "$PREV_COMMIT" != "$NEW_COMMIT" ]; then
         CHANGED_FILES=$(git diff --name-only "$PREV_COMMIT" "$NEW_COMMIT" 2>/dev/null || true)
-    elif [ -f "$STATE_FILE" ]; then
-        STATE_COMMIT=$(cat "$STATE_FILE" 2>/dev/null || true)
-        if [ -n "$STATE_COMMIT" ] && [ "$STATE_COMMIT" != "$NEW_COMMIT" ]; then
-            CHANGED_FILES=$(git diff --name-only "$STATE_COMMIT" "$NEW_COMMIT" 2>/dev/null || true)
-        fi
     fi
 
     if [ -n "$CHANGED_FILES" ]; then

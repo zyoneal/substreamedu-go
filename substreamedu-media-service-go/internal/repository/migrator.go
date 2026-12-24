@@ -29,12 +29,18 @@ func RunMigrations(dsn string, logger *zap.Logger) error {
 	}
 	defer m.Close()
 
+	return applyMigrations(m, d, logger)
+}
+
+// applyMigrations upgrades the schema, or leaves it alone when it is already
+// newer than this build. A dirty schema is an error.
+func applyMigrations(m *migrate.Migrate, src source.Driver, logger *zap.Logger) error {
 	version, dirty, err := m.Version()
 	if err != nil && !errors.Is(err, migrate.ErrNilVersion) {
 		return fmt.Errorf("could not read schema version: %w", err)
 	}
 	if err == nil && !dirty {
-		ahead, err := schemaAhead(d, version)
+		ahead, err := schemaAhead(src, version)
 		if err != nil {
 			return fmt.Errorf("could not compare schema versions: %w", err)
 		}

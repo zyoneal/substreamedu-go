@@ -86,8 +86,8 @@ paths:
           description: Token revoked
         '401':
           $ref: '#/components/responses/UnauthorizedError'
-        '503':
-          description: Revocation could not be stored
+        '424':
+          description: Revocation could not be stored. Not a 5xx, so the gateway circuit breaker keeps sign-in open.
 
   /auth/promo:
     post:

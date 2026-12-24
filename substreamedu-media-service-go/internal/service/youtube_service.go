@@ -15,16 +15,16 @@ import (
 )
 
 type YouTubeService struct {
-	client	*client.YouTubeClient
-	logger	*zap.Logger
-	clipSem	chan struct{}
+	client  *client.YouTubeClient
+	logger  *zap.Logger
+	clipSem chan struct{}
 }
 
 func NewYouTubeService(client *client.YouTubeClient, logger *zap.Logger) *YouTubeService {
 	return &YouTubeService{
-		client:		client,
-		logger:		logger,
-		clipSem:	make(chan struct{}, 2),
+		client:  client,
+		logger:  logger,
+		clipSem: make(chan struct{}, 2),
 	}
 }
 
@@ -63,7 +63,7 @@ func (s *YouTubeService) GetClip(ctx context.Context, videoID string, startSec, 
 	}
 
 	cachePath := filepath.Join(cacheDir, fmt.Sprintf("%s_%.1f_%.1f.mp4", videoID, startSec, endSec))
-	if info, err := os.Stat(cachePath); err == nil && info.Size() > 1024 && time.Since(info.ModTime()) < clipMaxAge {
+	if isFreshClip(cachePath) {
 		s.logger.Info("Clip cache hit", zap.String("videoId", videoID), zap.String("path", cachePath))
 		return cachePath, nil
 	}
@@ -76,7 +76,7 @@ func (s *YouTubeService) GetClip(ctx context.Context, videoID string, startSec, 
 	}
 
 	// Double check cache after acquiring semaphore
-	if info, err := os.Stat(cachePath); err == nil && info.Size() > 1024 && time.Since(info.ModTime()) < clipMaxAge {
+	if isFreshClip(cachePath) {
 		return cachePath, nil
 	}
 
@@ -99,6 +99,8 @@ func (s *YouTubeService) GetClip(ctx context.Context, videoID string, startSec, 
 		"--merge-output-format", "mp4",
 		"--force-overwrites",
 		"--force-ipv4",
+		// The file time must be the extraction time: clip expiry relies on it.
+		"--no-mtime",
 		"-o", cachePath,
 		"https://www.youtube.com/watch?v="+videoID,
 	)
@@ -112,8 +114,8 @@ func (s *YouTubeService) GetClip(ctx context.Context, videoID string, startSec, 
 		)
 	}
 
-	if info, statErr := os.Stat(cachePath); statErr == nil && info.Size() > 1024 {
-		s.logger.Info("YouTube video clip extracted successfully", zap.String("path", cachePath), zap.Int64("bytes", info.Size()))
+	if isFreshClip(cachePath) {
+		s.logger.Info("YouTube video clip extracted successfully", zap.String("path", cachePath))
 		return cachePath, nil
 	}
 

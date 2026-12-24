@@ -12,14 +12,16 @@ import (
 )
 
 type GoogleAuthService struct {
-	cfg	*config.GoogleConfig
-	logger	*zap.Logger
+	cfg      *config.GoogleConfig
+	logger   *zap.Logger
+	validate func(ctx context.Context, token, audience string) (*idtoken.Payload, error)
 }
 
 func NewGoogleAuthService(cfg *config.GoogleConfig, logger *zap.Logger) *GoogleAuthService {
 	return &GoogleAuthService{
-		cfg:	cfg,
-		logger:	logger,
+		cfg:      cfg,
+		logger:   logger,
+		validate: idtoken.Validate,
 	}
 }
 
@@ -33,7 +35,7 @@ func (s *GoogleAuthService) VerifyToken(ctx context.Context, token string) (*dto
 		return nil, fmt.Errorf("server configuration error")
 	}
 
-	payload, err := idtoken.Validate(ctx, token, s.cfg.ClientID)
+	payload, err := s.validate(ctx, token, s.cfg.ClientID)
 	if err != nil {
 		s.logger.Warn("Failed to validate Google ID token", zap.Error(err))
 		return nil, apperror.Wrap(err, 401, "Invalid Google token")
@@ -54,11 +56,11 @@ func (s *GoogleAuthService) VerifyToken(ctx context.Context, token string) (*dto
 	picture, _ := payload.Claims["picture"].(string)
 
 	userInfo := &dto.GoogleUserInfo{
-		Email:		email,
-		EmailVerified:	emailVerified,
-		Sub:		payload.Subject,
-		Name:		name,
-		Picture:	picture,
+		Email:         email,
+		EmailVerified: emailVerified,
+		Sub:           payload.Subject,
+		Name:          name,
+		Picture:       picture,
 	}
 
 	s.logger.Info("Google token verified successfully",

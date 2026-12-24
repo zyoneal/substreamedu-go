@@ -70,6 +70,7 @@
 - `substreamedu-iam-service-go/internal/repository/migrator.go`
 - `substreamedu-iam-service-go/internal/repository/schema_ahead_test.go`
 - `substreamedu-iam-service-go/internal/router/router.go`
+- `substreamedu-iam-service-go/internal/router/router_test.go`
 - `substreamedu-iam-service-go/internal/service/google_auth_service.go`
 - `substreamedu-iam-service-go/internal/service/google_auth_service_test.go`
 - `substreamedu-media-service-go/cmd/server/main.go`
