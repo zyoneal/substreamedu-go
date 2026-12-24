@@ -4,7 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import X from 'lucide-react/dist/esm/icons/x';
 import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 import { useIntl } from 'react-intl';
-import { translateKnown } from '../../locales/knownMessages';
+import { translateKnown, translateWordLabel } from '../../locales/knownMessages';
 import styles from '../VideoPage/css/VideoPlayerPopover.module.css';
 import { TranslationData, SelectionPosition, TranslationOption } from '../VideoPage/types';
 import { TranslationOptionsGrid } from '../VideoPage/components/TranslationOptionsGrid';
@@ -97,6 +97,8 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
     onRemoveImage,
 }) => {
     const intl = useIntl();
+    // Next to a word at the edge the popover would leave a narrow window, so it is centered there.
+    const isNarrow = isMobile || window.innerWidth <= 768;
     const prefersReducedMotion = useReducedMotion();
 
     const activeTranslation = translationData?.translation ?? translation ?? null;
@@ -179,7 +181,7 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                         scale: prefersReducedMotion ? 1 : 0.94,
                         x: '-50%',
                         y: selectionPosition.showBelow ? 0 : '-100%',
-                        left: `${isMobile ? window.innerWidth / 2 : selectionPosition.x}px`,
+                        left: `${isNarrow ? window.innerWidth / 2 : selectionPosition.x}px`,
                         top: `${selectionPosition.y}px`,
                     }}
                     animate={{
@@ -187,7 +189,7 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                         scale: 1,
                         x: '-50%',
                         y: selectionPosition.showBelow ? 0 : '-100%',
-                        left: `${isMobile ? window.innerWidth / 2 : selectionPosition.x}px`,
+                        left: `${isNarrow ? window.innerWidth / 2 : selectionPosition.x}px`,
                         top: `${selectionPosition.y}px`,
                     }}
                     exit={{
@@ -255,11 +257,11 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                                 {(activePartOfSpeech || activeRegister) && (
                                     <div className={styles.inlineBadges}>
                                         {activePartOfSpeech && (
-                                            <span className={styles.posTagSm}>{activePartOfSpeech}</span>
+                                            <span className={styles.posTagSm}>{translateWordLabel(intl, activePartOfSpeech)}</span>
                                         )}
                                         {activeRegister && (
                                             <span className={`${styles.registerBadgeSm} ${styles[`register_${activeRegister}`] || ''}`}>
-                                                {activeRegister}
+                                                {translateWordLabel(intl, activeRegister)}
                                             </span>
                                         )}
                                     </div>

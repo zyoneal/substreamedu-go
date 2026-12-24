@@ -279,6 +279,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         setShowSubtitleSearchModal,
         showFilmSelection,
         setShowFilmSelection,
+        openTitleSearch,
         availableSubtitles,
         availableFilms,
         searchQueryForFilms,
@@ -562,7 +563,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return (
         <div className={styles.container} style={{ position: 'relative' }}>
             {isTemporarySubtitles && temporarySubtitleInfo && (
-                <div className={styles.syncCheckBanner}>
+                <div data-surface="espresso" className={styles.syncCheckBanner}>
                     <div className={styles.syncCheckBannerContent}>
                         <div className={styles.syncCheckBannerIconWrapper}>
                             <Zap className="w-4 h-4" style={{ color: '#EAB308', flexShrink: 0 }} />
@@ -940,6 +941,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         startSec,
                         endSec,
                     });
+                    setIsPopoverOpen(false);
                 }}
                 onClose={() => {
                     setIsPopoverOpen(false);
@@ -1001,10 +1003,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 onCloseSubtitleSearch={() => setShowSubtitleSearchModal(false)}
                 onSelectSubtitleFromSearch={handleSelectSubtitleFromSearch}
                 onQuickTest={handleQuickTest}
-                onSearchDifferentTitle={() => {
-                    setShowSubtitleSearchModal(false);
-                    setShowFilmSelection(true);
-                }}
+                onSearchDifferentTitle={openTitleSearch}
                 showFilmSelection={showFilmSelection}
                 availableFilms={availableFilms}
                 searchQueryForFilms={searchQueryForFilms}

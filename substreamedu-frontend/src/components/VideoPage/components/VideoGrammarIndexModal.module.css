@@ -57,9 +57,9 @@ display: flex;
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-canvas);
-  color: var(--color-canvas);
+  background: var(--color-primary);
+  border: 1px solid var(--color-ink);
+  color: var(--color-on-primary);
   flex-shrink: 0;
 }
 
@@ -83,7 +83,7 @@ color: var(--color-mute);
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--color-canvas);
+  color: var(--color-ink);
   letter-spacing: -0.02em;
 }
 
@@ -111,13 +111,14 @@ color: var(--color-mute);
 .closeButton:hover {
   background: transparent;
   border-color: transparent;
-  color: var(--color-canvas);
+  color: var(--color-ink);
   transform: rotate(90deg);
 }
 
 /* Filter Bar */
 .filterBar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
   padding: 12px 28px;
@@ -152,14 +153,14 @@ color: var(--color-mute);
 }
 
 .filterButton:hover {
-  border-color: var(--color-canvas);
-  color: var(--color-canvas);
+  border-color: var(--color-ink);
+  color: var(--color-ink);
 }
 
 .filterButton.active {
-  background: var(--color-canvas);
-  color: var(--color-canvas);
-  border-color: var(--color-canvas);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-ink);
   font-weight: 600;
 }
 
@@ -170,7 +171,7 @@ color: var(--color-mute);
 
 .filterButton.active .filterCount {
   opacity: 0.85;
-  color: var(--color-canvas);
+  color: var(--color-on-primary);
 }
 
 /* List Container */
@@ -214,7 +215,7 @@ color: var(--color-mute);
 }
 
 .itemCard:hover {
-  border-color: var(--color-canvas);
+  border-color: var(--color-ink);
   background: var(--color-surface);
   transform: translateY(0);
   box-shadow: 0 12px 24px -6px rgba(10, 10, 10, 0.08);
@@ -246,14 +247,14 @@ color: var(--color-mute);
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 .ruleName {
   font-family: var(--font-display);
   font-size: 0.94rem;
   font-weight: 600;
-  color: var(--color-canvas);
+  color: var(--color-ink);
   letter-spacing: -0.01em;
 }
 
@@ -274,8 +275,8 @@ color: var(--color-mute);
 .cefrC1,
 .cefrDefault {
   background: var(--color-canvas);
-  color: var(--color-canvas);
-  border: 1px solid var(--color-canvas);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
 }
 
 /* Dialogue Subtitle Text & Keyword Highlight */
@@ -293,8 +294,8 @@ color: var(--color-mute);
 .highlight {
   background-color: var(--color-word-highlight-bg);
     border-bottom: 1px solid var(--color-word-highlight-border);
-  color: var(--color-canvas);
-  border-bottom: 2px solid var(--color-canvas);
+  color: var(--color-ink);
+  border-bottom: 2px solid var(--color-ink);
   padding: 1px 6px;
   border-radius: 3px;
   font-weight: 600;
@@ -310,15 +311,15 @@ color: var(--color-mute);
   border-radius: 50%;
   background: var(--color-canvas);
   border: 1px solid rgba(10, 10, 10, 0.14);
-  color: var(--color-canvas);
+  color: var(--color-ink);
   flex-shrink: 0;
   transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .itemCard:hover .actionButton {
-  background: var(--color-canvas);
-  border-color: var(--color-canvas);
-  color: var(--color-canvas);
+  background: var(--color-primary);
+  border-color: var(--color-ink);
+  color: var(--color-on-primary);
   transform: scale(1.08);
 }
 

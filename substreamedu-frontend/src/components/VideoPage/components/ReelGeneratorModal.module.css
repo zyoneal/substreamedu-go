@@ -63,7 +63,7 @@ display: flex;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-surface);
+    color: var(--color-ink);
 }
 
 .headerTitle {
@@ -71,7 +71,7 @@ display: flex;
     font-weight: 600;
     margin: 0;
     letter-spacing: -0.2px;
-    color: var(--color-surface);
+    color: var(--color-ink);
 }
 
 .headerSubtitle {
@@ -97,7 +97,7 @@ display: flex;
 
 .closeButton:hover {
     background: rgba(255, 255, 255, 0.12);
-    color: var(--color-surface);
+    color: var(--color-ink);
     opacity: 0.92;
 }
 
@@ -230,7 +230,7 @@ letter-spacing: 0.8px;
 .heroWordText {
     font-size: 24px;
     font-weight: 600;
-    color: var(--color-surface);
+    color: var(--color-ink);
     letter-spacing: -0.3px;
 }
 
@@ -245,7 +245,7 @@ letter-spacing: 0.8px;
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 20px;
-    color: var(--color-surface);
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 600;
 }
@@ -289,7 +289,7 @@ letter-spacing: 0.8px;
 
 .durationValue {
     font-size: 14px;
-    color: var(--color-surface);
+    color: var(--color-ink);
     font-weight: 600;
     margin-left: auto;
     font-variant-numeric: tabular-nums;
@@ -326,12 +326,12 @@ letter-spacing: 0.8px;
 }
 
 .themeOptionBtn:hover {
-    color: var(--color-surface);
+    color: var(--color-ink);
 }
 
 .themeOptionBtn.activeTheme {
     background: var(--color-canvas);
-    color: var(--color-surface);
+    color: var(--color-ink);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
@@ -376,7 +376,7 @@ letter-spacing: 0.8px;
     border-radius: 24px;
     border: none;
     background: var(--color-surface-elevated);
-    color: var(--color-surface);
+    color: var(--color-ink);
     font-size: 14px;
     font-weight: 600;
     letter-spacing: -0.1px;

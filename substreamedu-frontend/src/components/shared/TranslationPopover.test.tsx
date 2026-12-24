@@ -51,6 +51,17 @@ describe('TranslationPopover Component', () => {
         expect(screen.queryByText('New York')).toBeNull();
     });
 
+    it('is centered in a narrow window instead of leaving it at the edge', () => {
+        const width = window.innerWidth;
+        window.innerWidth = 390;
+        try {
+            renderPopover({ selectionPosition: { x: 380, y: 150 } });
+            expect(document.getElementById('popover-id')).toHaveStyle({ left: '195px' });
+        } finally {
+            window.innerWidth = width;
+        }
+    });
+
     it('returns null if isPopoverOpen is false or selectionPosition is null', () => {
         const { container: closedContainer } = render(
             <IntlProvider locale="en" messages={{}}>

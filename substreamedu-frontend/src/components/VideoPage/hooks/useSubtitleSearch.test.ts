@@ -82,6 +82,11 @@ describe('useSubtitleSearch hook', () => {
         expect(result.current.isSearchingSubtitles).toBe(false);
         expect(result.current.showSubtitleSearchModal).toBe(true);
         expect(result.current.availableSubtitles.length).toBe(1);
+
+        act(() => result.current.openTitleSearch());
+        expect(result.current.showSubtitleSearchModal).toBe(false);
+        expect(result.current.showFilmSelection).toBe(true);
+        expect(result.current.searchQueryForFilms).toBe('');
     });
 
     it('discards temporary subtitles cleanly', () => {

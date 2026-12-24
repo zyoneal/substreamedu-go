@@ -85,3 +85,29 @@ export const translateKnown = (intl: IntlShape, text: string): string => {
     const message = KNOWN_MESSAGES.find(known => known.defaultMessage === text);
     return message ? intl.formatMessage(message) : text;
 };
+
+/** Dictionary marks the AI returns with a translation: style of speech and part of speech. */
+const WORD_LABELS = [
+    { id: 'known.label.formal', defaultMessage: 'formal' },
+    { id: 'known.label.informal', defaultMessage: 'informal' },
+    { id: 'known.label.slang', defaultMessage: 'slang' },
+    { id: 'known.label.neutral', defaultMessage: 'neutral' },
+    { id: 'known.label.academic', defaultMessage: 'academic' },
+    { id: 'known.label.literary', defaultMessage: 'literary' },
+    { id: 'known.label.noun', defaultMessage: 'noun' },
+    { id: 'known.label.verb', defaultMessage: 'verb' },
+    { id: 'known.label.adjective', defaultMessage: 'adjective' },
+    { id: 'known.label.adverb', defaultMessage: 'adverb' },
+    { id: 'known.label.preposition', defaultMessage: 'preposition' },
+    { id: 'known.label.conjunction', defaultMessage: 'conjunction' },
+    { id: 'known.label.pronoun', defaultMessage: 'pronoun' },
+    { id: 'known.label.interjection', defaultMessage: 'interjection' },
+    { id: 'known.label.phrase', defaultMessage: 'phrase' },
+    { id: 'known.label.idiom', defaultMessage: 'idiom' },
+];
+
+/** Translates a dictionary mark; an unexpected value stays as is. */
+export const translateWordLabel = (intl: IntlShape, label: string): string => {
+    const message = WORD_LABELS.find(known => known.defaultMessage === label.trim().toLowerCase());
+    return message ? intl.formatMessage(message) : label;
+};
