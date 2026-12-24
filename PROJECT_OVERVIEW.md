@@ -106,7 +106,7 @@ graph LR
 - **`SubtitleViewer` (`/subtitles/:fileId`)**: чтение всех реплик субтитров с выделением слов и фраз (`window.getSelection()`), контекстным переводом и сохранением в словарь.
 
 ### 3.5 Песни и тексты песен (`SongsPage`, `/songs`)
-- **`SongSearchPlayer` (`SongSearchBar`, `SongSearchResults`)**: поиск треков (Spotify / YouTube Music / FreeLyrics через `EnhancedSongSearchService`), встроенное воспроизведение трека, загрузка текста песни, выделение слов и фраз в тексте песни (`window.getSelection()`), перевод и сохранение в словарь.
+- **`SongSearchPlayer` (`SongSearchBar`, `SongSearchResults`)**: поиск треков (YouTube Music / FreeLyrics через `EnhancedSongSearchService`), встроенное воспроизведение трека, загрузка текста песни, выделение слов и фраз в тексте песни (`window.getSelection()`), перевод и сохранение в словарь.
 
 ### 3.6 Произвольные тексты (`TextPasteHighlighter`, `/text-paste`)
 - вставка любого своего текста;
@@ -223,7 +223,7 @@ graph LR
 | `GET` | `/media-service/subtitles/public/media/:slug` | Статичные публичные субтитры (`embed.FS`) |
 | `GET` | `/media-service/subtitles/external/search`, `/external/download/:id` | Поиск и скачивание субтитров с SubDL |
 | `POST` / `DELETE` | `/media-service/subtitles/upload`, `/subtitles/:name` | Загрузка (парсер SRT/VTT) и удаление субтитров (JWT) |
-| `GET` | `/media-service/music/search`, `/lyrics` | Поиск треков (Spotify) и текстов песен |
+| `GET` | `/media-service/lyrics` | Поиск текстов песен |
 | `POST` | `/media-service/ai/generate` | Генерация текста через DeepSeek (JWT) |
 | `GET` | `/media-service/subtitles/admin/users/:userId/media-stats` | Админ: медиа-статистика пользователя |
 

@@ -16,7 +16,8 @@ func Setup(r *gin.Engine, contextPath string, mediaHandler *handler.MediaHandler
 			youtube.GET("/search", mediaHandler.SearchYoutube)
 			youtube.GET("/video/:videoId", mediaHandler.GetYoutubeVideo)
 			youtube.GET("/info", mediaHandler.GetYoutubeVideoInfo)
-			youtube.GET("/clip/:videoId", mediaHandler.GetYoutubeClip)
+			// Clip extraction runs yt-dlp, so it is limited to signed-in users.
+			youtube.GET("/clip/:videoId", middleware.AuthMiddleware(jwtSecret), mediaHandler.GetYoutubeClip)
 		}
 
 		subtitles := root.Group("/subtitles")
@@ -46,8 +47,6 @@ func Setup(r *gin.Engine, contextPath string, mediaHandler *handler.MediaHandler
 				admin.GET("/users/:userId/media-stats", adminHandler.GetUserMediaStats)
 			}
 		}
-
-		root.GET("/music/search", mediaHandler.SearchMusic)
 
 		root.GET("/lyrics", mediaHandler.GetLyrics)
 

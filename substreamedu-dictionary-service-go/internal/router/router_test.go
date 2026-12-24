@@ -47,7 +47,24 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 	logger := zap.NewNop()
 	rateLimiter := middleware.NewRateLimiter(100, time.Minute)
 
-	router.Setup(r, "/api", dh, gh, ah, hh, logger, "test-secret", "test-internal-key", rateLimiter)
+	router.Setup(r, "/api", dh, gh, ah, hh, logger, "test-secret", "test-internal-key", rateLimiter, func(c *gin.Context) {
+		if c.GetString("userID") == "" {
+			c.AbortWithStatus(http.StatusTooManyRequests)
+		}
+	})
+
+	t.Run("every AI route applies the guest quota", func(t *testing.T) {
+		for _, path := range []string{
+			"/subtitles/generate-text", "/dictionary/translation/prod", "/dictionary/generate-text",
+			"/dictionary/generate-cohesive", "/dictionary/generate-questions", "/dictionary/session-summary",
+			"/dictionary/practice/generate-exercises", "/dictionary/practice/evaluate-sentence",
+			"/dictionary/grammar/analyze", "/dictionary/lessons/generate", "/dictionary/lessons/questions", "/dictionary/lessons",
+		} {
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api"+path, nil))
+			assert.Equal(t, http.StatusTooManyRequests, w.Code, path)
+		}
+	})
 
 	t.Run("personal homework requires user JWT even for internal callers", func(t *testing.T) {
 		base := "/api/dictionary/assignments/" + uuid.NewString()
@@ -148,4 +165,50 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/dictionary/resources/items/encounters?term=put", nil))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestRouter_AIMinuteLimits(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	const passed = http.StatusTeapot
+	router.Setup(r, "/api", &handler.DictionaryHandler{}, &handler.GroupHandler{}, &handler.AdminHandler{}, &handler.HealthHandler{},
+		zap.NewNop(), "test-secret", "test-internal-key", middleware.NewRateLimiter(10000, time.Minute),
+		func(c *gin.Context) { c.AbortWithStatus(passed) })
+
+	newToken := func() string {
+		token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, middleware.Claims{ID: uuid.NewString()}).SignedString([]byte("test-secret"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+	send := func(token, method, path string) int {
+		req := httptest.NewRequestWithContext(t.Context(), method, "/api"+path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	busy, other := newToken(), newToken()
+	for i := range 20 {
+		assert.Equal(t, passed, send(busy, http.MethodPost, "/dictionary/generate-text"), "AI request %d", i+1)
+	}
+	for _, route := range []struct{ method, path string }{
+		{"POST", "/subtitles/generate-text"}, {"POST", "/dictionary/generate-text"},
+		{"POST", "/dictionary/generate-cohesive"}, {"POST", "/dictionary/generate-questions"},
+		{"POST", "/dictionary/session-summary"}, {"POST", "/dictionary/practice/generate-exercises"},
+		{"POST", "/dictionary/practice/evaluate-sentence"}, {"POST", "/dictionary/grammar/analyze"},
+		{"POST", "/dictionary/lessons/generate"}, {"POST", "/dictionary/lessons/questions"},
+		{"POST", "/dictionary/lessons"}, {"POST", "/dictionary/categorize"},
+		{"PATCH", "/dictionary/lessons/" + uuid.NewString()},
+	} {
+		assert.Equal(t, http.StatusTooManyRequests, send(busy, route.method, route.path), route.path)
+	}
+	assert.Equal(t, passed, send(other, http.MethodPost, "/dictionary/generate-text"), "accounts have separate budgets")
+
+	for i := range 60 {
+		assert.Equal(t, passed, send(busy, http.MethodPost, "/dictionary/translation/prod"), "translation %d", i+1)
+	}
+	assert.Equal(t, http.StatusTooManyRequests, send(busy, http.MethodPost, "/dictionary/translation/prod"))
 }

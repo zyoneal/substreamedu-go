@@ -52,9 +52,8 @@ func TestMaxIntervalCappedAt365Days(t *testing.T) {
 func TestInferGrade_Thresholds(t *testing.T) {
 	engine := NewEngine(NewStubClock(refTime))
 
-	assert.Equal(t, EASY, engine.inferGrade(1000), "< 3000ms → EASY")
-	assert.Equal(t, EASY, engine.inferGrade(2999), "< 3000ms → EASY")
-	assert.Equal(t, GOOD, engine.inferGrade(3000), "3000ms → GOOD")
+	assert.Equal(t, GOOD, engine.inferGrade(1), "speed alone is never EASY")
+	assert.Equal(t, GOOD, engine.inferGrade(1000), "1000ms → GOOD")
 	assert.Equal(t, GOOD, engine.inferGrade(5000), "5000ms → GOOD")
 	assert.Equal(t, GOOD, engine.inferGrade(8000), "8000ms → GOOD")
 	assert.Equal(t, HARD, engine.inferGrade(8001), "> 8000ms → HARD")
@@ -351,4 +350,23 @@ func TestRollingRetention_ConvergesToOneAfterManyRemember(t *testing.T) {
 
 	assert.True(t, state.RollingRetention > 0.85,
 		"Rolling retention should stay high after many remembers, got %.4f", state.RollingRetention)
+}
+
+func TestFastAnswersDoNotStretchIntervals(t *testing.T) {
+	intervals := func(responseMs int) []int {
+		clock := NewStubClock(refTime)
+		engine := NewEngine(clock)
+		state := &CardState{Status: "new", EaseFactor: 2.5}
+		var days []int
+		for i := 0; i < 4; i++ {
+			result := engine.Review(state, Remember, responseMs, nil)
+			days = append(days, result.NextIntervalDays)
+			clock.Advance(time.Duration(result.NextIntervalDays) * 24 * time.Hour)
+		}
+		return days
+	}
+
+	fast := intervals(1000)
+	assert.Equal(t, intervals(5000), fast, "a quick answer schedules like any other correct one")
+	assert.LessOrEqual(t, fast[2], 21, "the third interval stays within three weeks")
 }

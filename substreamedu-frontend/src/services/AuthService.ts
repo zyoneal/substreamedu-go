@@ -1,5 +1,5 @@
 import { axiosService } from "./AxiosService";
-import { urls } from "../constants/urls";
+import { baseURL, urls } from "../constants/urls";
 import { constants } from "../constants/constants";
 
 
@@ -86,10 +86,17 @@ const AuthService = {
     },
 
     async logout(): Promise<void> {
+        const token = this.getToken();
+        this.clearUser();
+        if (!token) return;
         try {
-            this.clearUser();
+            // The local session is already gone, so the token is passed explicitly.
+            await axiosService.post(`${baseURL}${urls.auth.logout}`, {}, {
+                headers: { Authorization: `Bearer ${token}` },
+                validateStatus: () => true,
+            });
         } catch (error) {
-            console.error("Error during logout:", error);
+            console.error("Could not revoke the session on the server:", error);
         }
     },
 

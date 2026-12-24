@@ -1,8 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { StatusNotification } from '../VideoPage/components/StatusNotification';
-import axios, { AxiosError } from 'axios';
-import { SpotifyService } from '../../services/SpotifyService';
+import { AxiosError } from 'axios';
 import { SubtitleService } from '../../services/SubtitleService';
 import { LanguageContext } from "../LanguageContext";
 import { useIntl } from 'react-intl';
@@ -29,7 +28,6 @@ type Track = {
     id: string;
     name: string;
     artist: string;
-    spotifyUrl: string;
     embedUrl: string;
 };
 
@@ -115,7 +113,6 @@ export default function SongSearchPlayer() {
         debugLog('Language context values:', { learningLanguage, fluentLanguage });
     }, [learningLanguage, fluentLanguage]);
 
-    const [query, setQuery] = useState('');
     const [track, setTrack] = useState<Track | null>(null);
     const [lyrics, setLyrics] = useState('');
 
@@ -317,69 +314,6 @@ export default function SongSearchPlayer() {
         );
     }
 
-    const handleSearch = async (searchQuery?: string) => {
-        const queryToUse = searchQuery || query;
-        if (!queryToUse.trim()) return;
-        setLoading(true);
-        setLyrics('');
-        setTrack(null);
-
-        try {
-            debugLog('Searching track via SpotifyService...');
-            const item = await SpotifyService.searchTrack(queryToUse);
-
-            if (!item) {
-                debugLog('Track not found');
-                setLoading(false);
-                setLyrics('Song not found');
-                return;
-            }
-
-            debugLog('Track found:', item.name, 'artist:', item.artists[0]?.name);
-
-            const selectedTrack: Track = {
-                id: item.id,
-                name: item.name,
-                artist: item.artists[0]?.name || 'Unknown Artist',
-                spotifyUrl: item.external_urls?.spotify || '',
-                embedUrl: `https://open.spotify.com/embed/track/${item.id}`,
-            };
-
-            setTrack(selectedTrack);
-            if (!searchQuery) {
-                setQuery(queryToUse);
-            }
-
-            // Fetch lyrics from backend API
-            debugLog('Fetching lyrics from backend...');
-            const lyricsResult = await EnhancedSongSearchService.getLyrics(selectedTrack.artist, selectedTrack.name);
-            if (lyricsResult?.text) {
-                setLyrics(lyricsResult.text);
-                debugLog(`Found lyrics from ${lyricsResult.source}`);
-            } else {
-                setLyrics('Song lyrics not found');
-            }
-
-            setTimeout(() => {
-                playerContainerRef.current?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
-            }, 100);
-
-        } catch (error) {
-            debugError('Error during search:', error);
-            if (axios.isAxiosError(error)) {
-                debugError('Error status:', error.response?.status);
-                debugError('Error data:', error.response?.data);
-            }
-            setLyrics('Could not search for this song. Check your connection and try again.');
-            setTrack(null);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const handleEnhancedSearch = async (searchQuery: string) => {
         debugLog('handleEnhancedSearch called with:', searchQuery);
         setSearchLoading(true);
@@ -442,7 +376,6 @@ export default function SongSearchPlayer() {
 
         try {
             // Set track info first for faster UI update
-            // Priority: YouTube > Spotify
             if (song.audio?.youtubeUrl) {
                 // Extract video ID and create YouTube embed
                 const videoId = song.audio.youtubeUrl.split('v=')[1]?.split('&')[0] ||
@@ -453,22 +386,9 @@ export default function SongSearchPlayer() {
                         id: videoId,
                         name: song.title,
                         artist: song.artist,
-                        spotifyUrl: '',
                         embedUrl: `https://www.youtube.com/embed/${videoId}`
                     });
                 }
-            } else if (song.audio?.spotifyEmbedUrl) {
-                const trackId = song.audio.spotifyEmbedUrl.split('/').pop() || song.id;
-                setTrack({
-                    id: trackId,
-                    name: song.title,
-                    artist: song.artist,
-                    spotifyUrl: song.audio.spotifyUrl || '',
-                    embedUrl: song.audio.spotifyEmbedUrl
-                });
-            } else {
-                // Try searching Spotify for this song
-                await handleSearch(`${song.title} ${song.artist}`);
             }
 
             // Then fetch lyrics
@@ -1038,44 +958,22 @@ export default function SongSearchPlayer() {
                                     </div>
                                 </div>
 
-                                {track.embedUrl?.includes('youtube.com') ? (
-                                    <>
-                                        <iframe
-                                            src={track.embedUrl}
-                                            width="100%"
-                                            height="260"
-                                            frameBorder="0"
-                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                            allowFullScreen
-                                            className={styles.spotifyPlayer}
-                                            title={`YouTube player for ${track.name}`}
-                                        />
-                                        <div className={styles.playerNotice}>
-                                            <p className={styles.playerNoticeText}>
-                                                <Lightbulb size={14} className={styles.noticeIcon} />
-                                                <span><strong className={styles.playerNoticeStrong}>YouTube Player:</strong> Full songs available for free.</span>
-                                            </p>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <>
-                                        <iframe
-                                            src={track.embedUrl}
-                                            width="100%"
-                                            height="152"
-                                            frameBorder="0"
-                                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                                            className={styles.spotifyPlayer}
-                                            title={`Spotify player for ${track.name}`}
-                                        />
-                                        <div className={styles.playerNotice}>
-                                            <p className={styles.playerNoticeText}>
-                                                <Lightbulb size={14} className={styles.noticeIcon} />
-                                                <span><strong className={styles.playerNoticeStrong}>Tip:</strong> Log in to Spotify in your browser to listen to full tracks.</span>
-                                            </p>
-                                        </div>
-                                    </>
-                                )}
+                                <iframe
+                                    src={track.embedUrl}
+                                    width="100%"
+                                    height="260"
+                                    frameBorder="0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                    className={styles.songPlayer}
+                                    title={`YouTube player for ${track.name}`}
+                                />
+                                <div className={styles.playerNotice}>
+                                    <p className={styles.playerNoticeText}>
+                                        <Lightbulb size={14} className={styles.noticeIcon} />
+                                        <span><strong className={styles.playerNoticeStrong}>YouTube Player:</strong> Full songs available for free.</span>
+                                    </p>
+                                </div>
                             </div>
                         )}
 

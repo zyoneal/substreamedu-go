@@ -13,8 +13,6 @@ export interface EnhancedSong {
     };
 
     audio?: {
-        spotifyUrl?: string;
-        spotifyEmbedUrl?: string;
         youtubeUrl?: string;
         previewUrl?: string;
     };
