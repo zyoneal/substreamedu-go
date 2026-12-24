@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { render } from '../../../testUtils/intl';
 import { SubtitleSearchModal } from './SubtitleSearchModal';
 import { SubtitleWithScore } from '../../../services/SubtitleService';
 

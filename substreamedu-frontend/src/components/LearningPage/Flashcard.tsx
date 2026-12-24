@@ -150,7 +150,7 @@ const Flashcard: React.FC<FlashcardProps> = ({
             onClick={handlePlayClick}
             className={`${styles.phoneticPill} ${!cleanTranscription ? styles.phoneticPillIconOnly : ''} ${isPlaying ? styles.playing : ''}`}
             disabled={isPlaying}
-            aria-label="Listen to pronunciation"
+            aria-label={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
           >
             <Volume2 className={styles.audioIcon} aria-hidden="true" />
             {cleanTranscription && (

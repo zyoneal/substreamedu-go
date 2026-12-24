@@ -46,8 +46,8 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
                 )}
                 <p className={styles.subtitleSectionDescription}>
                     {hasSubtitles
-                        ? "If you haven't selected subtitles for this video yet, you can search for suitable ones or upload your own."
-                        : "Automatic subtitle search available! Click 'Search Subtitles' or upload your own .srt file."
+                        ? intl.formatMessage({ id: 'subs.barHint', defaultMessage: 'If you haven\'t selected subtitles for this video yet, you can search for suitable ones or upload your own.' })
+                        : intl.formatMessage({ id: 'subs.barAuto', defaultMessage: 'Automatic subtitle search available! Click \'Search Subtitles\' or upload your own .srt file.' })
                     }
                 </p>
                 <div className={styles.subtitleTrackActions}>
@@ -56,14 +56,14 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
                         onClick={onSearchSubtitles}
                         className={styles.minimalistButton}
                         disabled={isSearchingSubtitles}
-                        aria-label={isSearchingSubtitles ? 'Searching subtitles' : 'Search Subtitles'}
+                        aria-label={isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searchingLabel', defaultMessage: 'Searching subtitles' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}
                     >
                         <Search size={14} aria-hidden="true" />
-                        <span>{isSearchingSubtitles ? 'Searching...' : 'Search Subtitles'}</span>
+                        <span>{isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searching', defaultMessage: 'Searching...' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}</span>
                     </button>
                     <label htmlFor="subtitle-upload-player" className={styles.minimalistSecondaryButton}>
                         <Upload size={14} aria-hidden="true" />
-                        <span>Upload Subtitles</span>
+                        <span>{intl.formatMessage({ id: 'subs.uploadOwn', defaultMessage: 'Upload Subtitles' })}</span>
                     </label>
                 </div>
                 <input

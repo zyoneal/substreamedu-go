@@ -97,9 +97,9 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({
           disabled={disabled || isLoading}
           className={styles.openVideoButton}
         >
-          <img src={videoIcon} alt="Video Icon" className={styles.videoIcon} />
+          <img src={videoIcon} alt="" className={styles.videoIcon} />
           <span className={styles.buttonText}>
-            {isLoading ? 'Loading...' : intl.formatMessage({
+            {isLoading ? intl.formatMessage({ id: 'common.loading', defaultMessage: 'Loading…' }) : intl.formatMessage({
               id: 'upload.video',
               defaultMessage: 'Open video'
             })}

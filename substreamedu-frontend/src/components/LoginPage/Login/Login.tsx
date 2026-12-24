@@ -70,7 +70,7 @@ const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }
 			const validation = validateEmail(value);
 			setEmailValid(validation.isValid);
 			if (!validation.isValid) {
-				setEmailError(validation.error || "Invalid email");
+				setEmailError(validation.error || "");
 			} else {
 				setEmailError("");
 			}

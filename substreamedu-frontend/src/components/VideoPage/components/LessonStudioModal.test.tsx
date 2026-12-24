@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { render } from '../../../testUtils/intl';
 import { LessonStudioModal } from './LessonStudioModal';
 import { LessonService } from '../../../services/LessonService';
 

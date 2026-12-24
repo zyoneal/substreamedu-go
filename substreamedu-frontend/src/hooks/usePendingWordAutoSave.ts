@@ -9,7 +9,7 @@ import { debugLog, debugError } from '../utils/debug';
 
 export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
     const queryClient = useQueryClient();
-    const [savedNotification, setSavedNotification] = useState<string | null>(null);
+    const [savedNotification, setSavedNotification] = useState<{ word: string; alreadyExists: boolean } | null>(null);
     const isProcessingRef = useRef(false);
 
     useEffect(() => {
@@ -51,10 +51,7 @@ export const usePendingWordAutoSave = (isLoggedIn: boolean) => {
                 queryClient.invalidateQueries({ queryKey: ['dictionaryItems'] });
                 queryClient.invalidateQueries({ queryKey: ['dictionaryResources'] });
 
-                const successMsg = saved.alreadyExists
-                    ? `"${pending.highlightedText}" is already in your dictionary.`
-                    : `Saved "${pending.highlightedText}" to your dictionary!`;
-                setSavedNotification(successMsg);
+                setSavedNotification({ word: pending.highlightedText, alreadyExists: Boolean(saved.alreadyExists) });
                 GuestLimitService.clearPendingSaveWord();
                 // Automatically clear notification after 5s
                 setTimeout(() => {

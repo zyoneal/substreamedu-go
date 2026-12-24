@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { SubtitleWithScore } from '../../../services/SubtitleService';
 
 import X from 'lucide-react/dist/esm/icons/x';
@@ -27,6 +28,7 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
     isLoading = false,
     onSearchDifferentTitle,
 }) => {
+    const intl = useIntl();
     useEffect(() => {
         if (!isOpen) return;
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -43,14 +45,14 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
     const getLanguageName = (code: string) => {
         const languages: { [key: string]: string } = {
             'EN': 'English',
-            'RU': 'Russian',
+            'RU': 'Русский',
             'ES': 'Español',
             'FR': 'Français',
             'DE': 'Deutsch',
             'IT': 'Italiano',
             'PT': 'Português',
             'PL': 'Polski',
-            'UK': 'Ukrainian',
+            'UK': 'Українська',
             'AR': 'العربية',
             'TR': 'Türkçe',
         };
@@ -68,13 +70,13 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                 className={styles.modalContainer}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Select Subtitles"
+                aria-label={intl.formatMessage({ id: 'subs.selectDialog', defaultMessage: 'Select Subtitles' })}
             >
                 <div className={styles.modalHeader}>
                     <div>
-                        <h2 className={styles.modalTitle}>Available Subtitles</h2>
+                        <h2 className={styles.modalTitle}>{intl.formatMessage({ id: 'subs.available', defaultMessage: 'Available Subtitles' })}</h2>
                         <p className={styles.warningMessage}>
-                            Sorted by ratings and popularity. Use Quick Test or Download.
+                            {intl.formatMessage({ id: 'subs.sorted', defaultMessage: 'Sorted by ratings and popularity. Use Quick Test or Download.' })}
                         </p>
                     </div>
                     <div className={styles.headerActions}>
@@ -83,13 +85,13 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                 type="button"
                                 onClick={onSearchDifferentTitle}
                                 className={styles.searchDifferentButton}
-                                title="Search for a different title"
+                                title={intl.formatMessage({ id: 'subs.changeTitleHint', defaultMessage: 'Search for a different title' })}
                             >
                                 <Search size={14} />
-                                <span>Change title</span>
+                                <span>{intl.formatMessage({ id: 'subs.changeTitle', defaultMessage: 'Change title' })}</span>
                             </button>
                         )}
-                        <button onClick={onClose} className={styles.closeButton} aria-label="Close">
+                        <button onClick={onClose} className={styles.closeButton} aria-label={intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' })}>
                             <X className={styles.closeIcon} />
                         </button>
                     </div>
@@ -102,8 +104,8 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                         </div>
                     ) : subtitles.length === 0 ? (
                         <div className={styles.emptyState}>
-                            <p className={styles.emptyTitle}>No subtitles found</p>
-                            <p className={styles.emptyDescription}>Try uploading subtitles manually</p>
+                            <p className={styles.emptyTitle}>{intl.formatMessage({ id: 'noSubtitlesFound', defaultMessage: 'No subtitles found' })}</p>
+                            <p className={styles.emptyDescription}>{intl.formatMessage({ id: 'subs.uploadManually', defaultMessage: 'Try uploading subtitles manually' })}</p>
                         </div>
                     ) : (
                         <div className={styles.subtitlesList}>
@@ -137,23 +139,23 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                                 {subtitle.fromTrusted && (
                                                     <span className={`${styles.badge} ${styles.trustedBadge}`}>
                                                         <Star className={styles.badgeIcon} />
-                                                        Trusted
+                                                        {intl.formatMessage({ id: 'subs.trusted', defaultMessage: 'Trusted' })}
                                                     </span>
                                                 )}
 
                                                 {subtitle.hi && (
                                                     <span className={`${styles.badge} ${styles.hiBadge}`}>
-                                                        HI
+                                                        {intl.formatMessage({ id: 'subs.hearingImpaired', defaultMessage: 'HI' })}
                                                     </span>
                                                 )}
                                             </div>
 
                                             <div className={styles.subtitleMeta}>
                                                 {subtitle.author && (
-                                                    <span className={styles.metaItem}>by {subtitle.author}</span>
+                                                    <span className={styles.metaItem}>{intl.formatMessage({ id: 'subs.author', defaultMessage: 'by {author}' }, { author: subtitle.author })}</span>
                                                 )}
                                                 {subtitle.frameRate > 0 && (
-                                                    <span className={styles.metaItem}>{subtitle.frameRate} FPS</span>
+                                                    <span className={styles.metaItem}>{intl.formatMessage({ id: 'subs.fps', defaultMessage: '{count} FPS' }, { count: subtitle.frameRate })}</span>
                                                 )}
                                                 {subtitle.ratings > 0 && (
                                                     <span className={styles.metaItem}>
@@ -172,11 +174,11 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                                         e.stopPropagation();
                                                         onQuickTest(subtitle);
                                                     }}
-                                                    title="Quick Test - Try without saving"
-                                                    aria-label="Test subtitle sync"
+                                                    title={intl.formatMessage({ id: 'subs.testHint', defaultMessage: 'Quick Test - Try without saving' })}
+                                                    aria-label={intl.formatMessage({ id: 'subs.testLabel', defaultMessage: 'Test subtitle sync' })}
                                                 >
                                                     <Zap className={styles.buttonIcon} />
-                                                    <span className={styles.tooltip}>Quick Test</span>
+                                                    <span className={styles.tooltip}>{intl.formatMessage({ id: 'subs.test', defaultMessage: 'Quick Test' })}</span>
                                                 </button>
                                             )}
                                             <button
@@ -185,11 +187,11 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                                     e.stopPropagation();
                                                     onSelectSubtitle(subtitle);
                                                 }}
-                                                title="Download and Save"
-                                                aria-label="Download and apply subtitle"
+                                                title={intl.formatMessage({ id: 'subs.saveHint', defaultMessage: 'Download and Save' })}
+                                                aria-label={intl.formatMessage({ id: 'subs.saveLabel', defaultMessage: 'Download and apply subtitle' })}
                                             >
                                                 <Download className={styles.buttonIcon} />
-                                                <span className={styles.tooltip}>Save</span>
+                                                <span className={styles.tooltip}>{intl.formatMessage({ id: 'subs.save', defaultMessage: 'Save' })}</span>
                                             </button>
                                         </div>
                                     </div>

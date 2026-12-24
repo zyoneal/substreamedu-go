@@ -116,7 +116,7 @@ const SubtitleViewer: React.FC = () => {
 
     const fetchSubtitles = useCallback(async () => {
         if (!fileId) {
-            setError('Invalid file ID.');
+            setError(intl.formatMessage({ id: 'subs.invalidFile', defaultMessage: 'Invalid file ID.' }));
             return;
         }
 
@@ -128,12 +128,12 @@ const SubtitleViewer: React.FC = () => {
                 ? data.map(s => typeof s === 'string' ? cleanSubtitleText(s) : cleanSubtitleText(s?.text || ''))
                 : [];
             setSubtitles(sanitized);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not load subtitles. Reload the page to try again.');
+        } catch {
+            setError(intl.formatMessage({ id: 'subs.openFailed', defaultMessage: 'Could not load subtitles. Reload the page to try again.' }));
         } finally {
             setIsLoadingSubtitles(false);
         }
-    }, [fileId]);
+    }, [fileId, intl]);
 
     const showNotification = (message: string) => {
         setNotification(message);
@@ -627,7 +627,7 @@ const SubtitleViewer: React.FC = () => {
             setHighlightedWords(prev => [...prev, optimisticItem.normalizedText!]);
 
             // Close UI immediately
-            showNotification('The word has been added to the dictionary');
+            showNotification(intl.formatMessage({ id: 'common.wordAdded', defaultMessage: 'The word has been added to the dictionary' }));
             setIsPopoverOpen(false);
             resetPopoverState();
 
@@ -647,7 +647,7 @@ const SubtitleViewer: React.FC = () => {
             if (status === 403 || message.includes('save limit') || message.includes('word save')) {
                 window.dispatchEvent(new CustomEvent('substreamedu:premium_limit_reached', { detail: { type: 'save' } }));
             } else {
-                showNotification('Failed to save word. Please try again.');
+                showNotification(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }));
             }
             debugError("Mutation failed", err);
         },
@@ -749,7 +749,7 @@ const SubtitleViewer: React.FC = () => {
                     let finalTranslation = translation || '';
 
                     if (!finalTranslation && word.length > 2) {
-                        finalTranslation = `Click to translate "${word}"`;
+                        finalTranslation = intl.formatMessage({ id: 'common.clickToTranslate', defaultMessage: 'Click to translate "{word}"' }, { word });
                     }
 
                     if (finalTranslation) {
@@ -783,7 +783,7 @@ const SubtitleViewer: React.FC = () => {
                     let finalTranslation = translation || '';
 
                     if (!finalTranslation && word.length > 2) {
-                        finalTranslation = `Click to translate "${word}"`;
+                        finalTranslation = intl.formatMessage({ id: 'common.clickToTranslate', defaultMessage: 'Click to translate "{word}"' }, { word });
                     }
 
                     if (finalTranslation) {
@@ -808,7 +808,7 @@ const SubtitleViewer: React.FC = () => {
             document.removeEventListener('mouseout', handleMouseOut);
             document.removeEventListener('mousemove', handleMouseMove);
         };
-    }, [dictionaryItems, highlightedWords, tooltipState]);
+    }, [dictionaryItems, highlightedWords, tooltipState, intl]);
 
     return (
         <div className={styles.container}>
@@ -833,14 +833,14 @@ const SubtitleViewer: React.FC = () => {
                     <div className={styles.titleRow}>
                         <Link to="/subtitles" className={styles.backLink}>
                             <ArrowLeft size={15} aria-hidden="true" />
-                            <span>Back to Subtitles</span>
+                            <span>{intl.formatMessage({ id: 'subs.back', defaultMessage: 'Back to Subtitles' })}</span>
                         </Link>
-                        <h1 className={styles.pageTitle}>{fileId ? decodeURIComponent(fileId) : 'Subtitles'}</h1>
+                        <h1 className={styles.pageTitle}>{fileId ? decodeURIComponent(fileId) : intl.formatMessage({ id: 'subs.title', defaultMessage: 'Subtitles' })}</h1>
                     </div>
                     {!isLoadingSubtitles && subtitles.length > 0 && (
                         <div className={styles.countBadge}>
                             <span className={styles.counterDot} aria-hidden="true" />
-                            <span>{subtitles.length} {subtitles.length === 1 ? 'line' : 'lines'}</span>
+                            <span>{intl.formatMessage({ id: 'subs.lineCount', defaultMessage: '{count, plural, one {# line} other {# lines}}' }, { count: subtitles.length })}</span>
                         </div>
                     )}
                 </div>
@@ -848,7 +848,7 @@ const SubtitleViewer: React.FC = () => {
                 {isLoadingSubtitles ? (
                     <div className={styles.loadingState}>
                         <div className={styles.spinner} aria-hidden="true" />
-                        <p className={styles.loadingText}>Loading transcript...</p>
+                        <p className={styles.loadingText}>{intl.formatMessage({ id: 'subs.loadingTranscript', defaultMessage: 'Loading transcript...' })}</p>
                     </div>
                 ) : error ? (
                     <div className={styles.error}>{error}</div>
@@ -876,7 +876,7 @@ const SubtitleViewer: React.FC = () => {
                     </>
                 ) : (
                     <div className={styles.emptyState}>
-                        <h3 className={styles.emptyTitle}>No subtitles found.</h3>
+                        <h3 className={styles.emptyTitle}>{intl.formatMessage({ id: 'subs.notFound', defaultMessage: 'No subtitles found.' })}</h3>
                     </div>
                 )}
             </div>
@@ -939,7 +939,7 @@ const SubtitleViewer: React.FC = () => {
                         onClick={() => setShowLanguageOverlay(false)}
                         className={styles.languageOverlayButton}
                     >
-                        OK
+                        {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
                     </button>
                 </Modal.Body>
             </Modal>

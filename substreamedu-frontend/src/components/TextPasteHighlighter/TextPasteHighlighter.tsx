@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { translateKnown } from '../../locales/knownMessages';
 import { StatusNotification } from '../VideoPage/components/StatusNotification';
 import { SubtitleService } from '../../services/SubtitleService';
 import { Trash2, Clipboard, Lightbulb } from 'lucide-react';
@@ -482,7 +483,7 @@ const TextPasteHighlighter: React.FC = () => {
                 setTranslation(errorResponse.message);
                 setShowSubmitButton(false);
             } else {
-                showNotification('Failed to save word. Please try again.');
+                showNotification(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }));
             }
             console.error("Mutation failed", err);
         }
@@ -770,7 +771,7 @@ const TextPasteHighlighter: React.FC = () => {
         } catch (error: unknown) {
             console.error('Error generating text:', error);
             const errMessage = error instanceof Error ? error.message : '';
-            setNotification(errMessage || intl.formatMessage({
+            setNotification(errMessage ? translateKnown(intl, errMessage) : intl.formatMessage({
                 id: 'textPasteHighlighter.generationFailed',
                 defaultMessage: 'Failed to generate text'
             }));
@@ -1085,7 +1086,7 @@ const TextPasteHighlighter: React.FC = () => {
                     <div className={styles.knownWordsBadge} title={intl.formatMessage({ id: 'textPasteHighlighter.knownWords', defaultMessage: 'known words in text' })}>
                         <span className={styles.counterDot} />
                         <span className={styles.counterText}>
-                            {foundWordsCount} {intl.formatMessage({ id: 'textPasteHighlighter.knownWords', defaultMessage: 'known words' })}
+                            {intl.formatMessage({ id: 'text.knownCount', defaultMessage: '{count, plural, one {# known word} other {# known words}}' }, { count: foundWordsCount })}
                         </span>
                     </div>
                 </div>
@@ -1098,7 +1099,7 @@ const TextPasteHighlighter: React.FC = () => {
                             type="text"
                             className={styles.topicInput}
                             placeholder={intl.formatMessage({ id: 'textPasteHighlighter.topicPlaceholder', defaultMessage: 'Topic or keywords (optional)...' })}
-                            aria-label="Topic (optional)"
+                            aria-label={intl.formatMessage({ id: 'text.topicLabel', defaultMessage: 'Topic (optional)' })}
                             value={topicInput}
                             onChange={(e) => setTopicInput(e.target.value)}
                             disabled={isGenerating}
@@ -1106,8 +1107,8 @@ const TextPasteHighlighter: React.FC = () => {
                     </div>
 
                     <div className={styles.levelButtonsGroup}>
-                        <span className={styles.levelGroupLabel}>AI Level:</span>
-                        <div className={styles.levelButtons} role="tablist" aria-label="Generate text by CEFR level">
+                        <span className={styles.levelGroupLabel}>{intl.formatMessage({ id: 'text.aiLevel', defaultMessage: 'AI Level:' })}</span>
+                        <div className={styles.levelButtons} role="tablist" aria-label={intl.formatMessage({ id: 'text.aiLevelLabel', defaultMessage: 'Generate text by CEFR level' })}>
                             {['A1', 'A2', 'B1', 'B2', 'C1'].map(level => (
                                 <button
                                     key={level}
@@ -1132,10 +1133,10 @@ const TextPasteHighlighter: React.FC = () => {
                             onClick={pasteFromClipboard}
                             disabled={isGenerating}
                             title={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
-                            aria-label="Paste from clipboard"
+                            aria-label={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
                         >
                             <Clipboard size={15} />
-                            <span className={styles.buttonLabel}>Paste</span>
+                            <span className={styles.buttonLabel}>{intl.formatMessage({ id: 'text.paste', defaultMessage: 'Paste' })}</span>
                         </button>
                         <button
                             type="button"
@@ -1143,10 +1144,10 @@ const TextPasteHighlighter: React.FC = () => {
                             onClick={clearText}
                             disabled={isGenerating || !inputText}
                             title={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
-                            aria-label="Clear text"
+                            aria-label={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
                         >
                             <Trash2 size={15} />
-                            <span className={styles.buttonLabel}>Clear</span>
+                            <span className={styles.buttonLabel}>{intl.formatMessage({ id: 'text.clear', defaultMessage: 'Clear' })}</span>
                         </button>
                     </div>
                 </div>
@@ -1160,7 +1161,7 @@ const TextPasteHighlighter: React.FC = () => {
                             suppressContentEditableWarning={true}
                             role="textbox"
                             aria-multiline="true"
-                            aria-label="Text to study"
+                            aria-label={intl.formatMessage({ id: 'text.editor', defaultMessage: 'Text to study' })}
                             ref={textDisplayRef}
                             onInput={handleInput}
                             onPaste={handlePaste}
@@ -1174,11 +1175,11 @@ const TextPasteHighlighter: React.FC = () => {
 
                     <div className={styles.editorFooter}>
                         <div className={styles.metricsRow}>
-                            <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
+                            <span>{intl.formatMessage({ id: 'text.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: wordCount })}</span>
                             <span className={styles.metricDot}>·</span>
-                            <span>{charCount} characters</span>
+                            <span>{intl.formatMessage({ id: 'text.charCount', defaultMessage: '{count, plural, one {# character} other {# characters}}' }, { count: charCount })}</span>
                         </div>
-                        <span className={styles.editorHint}>Select any word or phrase to translate</span>
+                        <span className={styles.editorHint}>{intl.formatMessage({ id: 'common.selectToTranslate', defaultMessage: 'Select any word or phrase to translate' })}</span>
                     </div>
                 </div>
 
@@ -1226,7 +1227,7 @@ const TextPasteHighlighter: React.FC = () => {
                             fontFamily: 'var(--font-sans)'
                         }}
                     >
-                        OK
+                        {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
                     </button>
                 </Modal.Body>
             </Modal>

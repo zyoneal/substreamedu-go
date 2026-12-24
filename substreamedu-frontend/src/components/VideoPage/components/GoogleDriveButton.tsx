@@ -98,7 +98,7 @@ export const GoogleDriveButton: React.FC<GoogleDriveButtonProps> = ({
 
                         <input
                             type="url"
-                            aria-label="Google Drive video link"
+                            aria-label={intl.formatMessage({ id: 'video.driveLabel', defaultMessage: 'Google Drive video link' })}
                             value={linkInput}
                             onChange={(e) => {
                                 setLinkInput(e.target.value);
@@ -123,8 +123,8 @@ export const GoogleDriveButton: React.FC<GoogleDriveButtonProps> = ({
                                     onClick={handleClearInput}
                                     disabled={disabled}
                                     className={styles.clearButton}
-                                    title="Clear input"
-                                    aria-label="Clear input"
+                                    title={intl.formatMessage({ id: 'common.clearInput', defaultMessage: 'Clear input' })}
+                                    aria-label={intl.formatMessage({ id: 'common.clearInput', defaultMessage: 'Clear input' })}
                                 >
                                     <Trash2 size={16} />
                                 </button>
@@ -134,8 +134,8 @@ export const GoogleDriveButton: React.FC<GoogleDriveButtonProps> = ({
                                     onClick={handlePasteFromClipboard}
                                     disabled={disabled}
                                     className={styles.pasteButton}
-                                    title="Paste from clipboard"
-                                    aria-label="Paste Google Drive link from clipboard"
+                                    title={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
+                                    aria-label={intl.formatMessage({ id: 'video.drivePaste', defaultMessage: 'Paste Google Drive link from clipboard' })}
                                 >
                                     <Clipboard size={16} />
                                 </button>
@@ -182,8 +182,8 @@ export const GoogleDriveButton: React.FC<GoogleDriveButtonProps> = ({
                                     onClick={() => setTitleInput('')}
                                     disabled={disabled}
                                     className={styles.clearButton}
-                                    title="Clear title"
-                                    aria-label="Clear title input"
+                                    title={intl.formatMessage({ id: 'video.clearTitle', defaultMessage: 'Clear title' })}
+                                    aria-label={intl.formatMessage({ id: 'video.clearTitleLabel', defaultMessage: 'Clear title input' })}
                                 >
                                     <Trash2 size={16} />
                                 </button>

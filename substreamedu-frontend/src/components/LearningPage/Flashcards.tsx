@@ -300,8 +300,8 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     if (loadFailed) {
         return <div role="alert">
-            <p>Could not load practice cards. Check your connection and retry.</p>
-            <button type="button" className={styles.primaryButton} onClick={() => applyFilters(filters)}>Retry</button>
+            <p>{intl.formatMessage({ id: 'flashcards.loadFailed', defaultMessage: 'Could not load practice cards. Check your connection and retry.' })}</p>
+            <button type="button" className={styles.primaryButton} onClick={() => applyFilters(filters)}>{intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}</button>
         </div>;
     }
 
@@ -555,7 +555,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                                 onClick={() => setActiveStoryTab('original')}
                                                 className={`${styles.storyTab} ${activeStoryTab === 'original' ? styles.storyTabActive : ''}`}
                                                 title={intl.formatMessage({ id: 'flashcards.originalStory' })}
-                                                aria-label="Native Integration"
+                                                aria-label={intl.formatMessage({ id: 'flashcards.originalStory', defaultMessage: 'Native Integration' })}
                                                 role="tab"
                                                 aria-selected={activeStoryTab === 'original'}
                                             >
@@ -565,7 +565,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                                 onClick={() => setActiveStoryTab('fluent')}
                                                 className={`${styles.storyTab} ${activeStoryTab === 'fluent' ? styles.storyTabActive : ''}`}
                                                 title={intl.formatMessage({ id: 'flashcards.fluentStory' })}
-                                                aria-label="Dual-Language Mastery"
+                                                aria-label={intl.formatMessage({ id: 'flashcards.fluentStory', defaultMessage: 'Dual-Language Mastery' })}
                                                 role="tab"
                                                 aria-selected={activeStoryTab === 'fluent'}
                                             >
@@ -575,7 +575,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                                 onClick={() => setActiveStoryTab('questions')}
                                                 className={`${styles.storyTab} ${activeStoryTab === 'questions' ? styles.storyTabActive : ''}`}
                                                 title={intl.formatMessage({ id: 'flashcards.sessionQuestions' })}
-                                                aria-label="Speaking Practice"
+                                                aria-label={intl.formatMessage({ id: 'flashcards.sessionQuestions', defaultMessage: 'Speaking Practice' })}
                                                 role="tab"
                                                 aria-selected={activeStoryTab === 'questions'}
                                             >
@@ -587,7 +587,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                                 onClick={handleRetryGeneration}
                                                 className={styles.storyActionBtn}
                                                 title={intl.formatMessage({ id: 'flashcards.regenerate', defaultMessage: 'Regenerate' })}
-                                                aria-label="Regenerate story"
+                                                aria-label={intl.formatMessage({ id: 'flashcards.regenerateStory', defaultMessage: 'Regenerate story' })}
                                             >
                                                 <RotateCcw size={16} />
                                             </button>

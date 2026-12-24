@@ -47,11 +47,11 @@ export const VectorFlameIcon: React.FC<{
     </svg>
 );
 
-const THEME_OPTIONS: { id: StreakTheme; label: string; swatchClass: string }[] = [
-    { id: 'solar', label: 'Light', swatchClass: styles.swatchSolar },
-    { id: 'onyx', label: 'Dark', swatchClass: styles.swatchOnyx },
-    { id: 'cosmic', label: 'Soft', swatchClass: styles.swatchCosmic },
-    { id: 'emerald', label: 'Ink', swatchClass: styles.swatchEmerald },
+const THEME_OPTIONS: { id: StreakTheme; swatchClass: string }[] = [
+    { id: 'solar', swatchClass: styles.swatchSolar },
+    { id: 'onyx', swatchClass: styles.swatchOnyx },
+    { id: 'cosmic', swatchClass: styles.swatchCosmic },
+    { id: 'emerald', swatchClass: styles.swatchEmerald },
 ];
 
 const readToken = (name: string, fallback: string): string => {
@@ -174,7 +174,13 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
     const label = hasStreak
         ? intl.formatMessage({ id: 'dashboard.stats.streak', defaultMessage: 'day streak' }, { count: streakDays })
         : wordLabel;
-    const milestone = hasStreak ? 'Daily practice' : dictionary;
+    const themeLabels: Record<StreakTheme, string> = {
+        solar: intl.formatMessage({ id: 'streakShare.theme.light', defaultMessage: 'Light' }),
+        onyx: intl.formatMessage({ id: 'streakShare.theme.dark', defaultMessage: 'Dark' }),
+        cosmic: intl.formatMessage({ id: 'streakShare.theme.soft', defaultMessage: 'Soft' }),
+        emerald: intl.formatMessage({ id: 'streakShare.theme.ink', defaultMessage: 'Ink' }),
+    };
+    const milestone = hasStreak ? intl.formatMessage({ id: 'streakShare.milestone', defaultMessage: 'Daily practice' }) : dictionary;
     const motto = hasStreak ? getMotto(streakDays) : '';
     const week = hasStreak || weekDays?.some(Boolean)
         ? Array.from({ length: 7 }, (_, index) => {
@@ -317,7 +323,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         link.download = hasStreak ? `substreamedu-streak-${streakDays}d.png` : 'substreamedu-vocabulary.png';
         link.href = canvas.toDataURL('image/png');
         link.click();
-        showToast('Image downloaded');
+        showToast(intl.formatMessage({ id: 'streakShare.downloaded', defaultMessage: 'Image downloaded' }));
     };
 
     const handleCopyImage = async () => {
@@ -332,7 +338,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                 const ClipboardItemCtor = window.ClipboardItem;
                 await navigator.clipboard.write([new ClipboardItemCtor({ 'image/png': blob })]);
                 setCopiedImageSuccess(true);
-                showToast('Image copied to clipboard');
+                showToast(intl.formatMessage({ id: 'streakShare.imageCopied', defaultMessage: 'Image copied to clipboard' }));
                 window.setTimeout(() => setCopiedImageSuccess(false), 2000);
             } else {
                 handleDownloadPng();
@@ -345,17 +351,17 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
     };
 
     const shareText = hasStreak
-        ? `Day ${streakDays} learning streak on SubStreamEdu — ${totalWords.toLocaleString()} words in my dictionary. https://substreamedu.com`
+        ? intl.formatMessage({ id: 'streakShare.shareText', defaultMessage: 'Day {days} learning streak on SubStreamEdu — {words} words in my dictionary. https://substreamedu.com' }, { days: streakDays, words: wordCount })
         : `${dictionary} · ${wordCount} ${wordLabel} · https://substreamedu.com`;
 
     const handleCopyText = async () => {
         try {
             await navigator.clipboard.writeText(shareText);
             setCopiedTextSuccess(true);
-            showToast('Share text copied');
+            showToast(intl.formatMessage({ id: 'streakShare.textCopied', defaultMessage: 'Share text copied' }));
             window.setTimeout(() => setCopiedTextSuccess(false), 2000);
         } catch {
-            showToast('Could not copy text');
+            showToast(intl.formatMessage({ id: 'streakShare.copyFailed', defaultMessage: 'Could not copy text' }));
         }
     };
 
@@ -411,7 +417,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                         type="button"
                         className={styles.closeButton}
                         onClick={onClose}
-                        aria-label="Close share modal"
+                        aria-label={intl.formatMessage({ id: 'streakShare.close', defaultMessage: 'Close share modal' })}
                     >
                         <X size={16} strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -477,7 +483,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                                 )}
 
                                 <div className={styles.cardFooter}>
-                                    {hasStreak && <span className={styles.footerTagline}>Active immersion</span>}
+                                    {hasStreak && <span className={styles.footerTagline}>{intl.formatMessage({ id: 'streakShare.tagline', defaultMessage: 'Active immersion' })}</span>}
                                     <span className={styles.footerDomain}>substreamedu.com</span>
                                 </div>
                             </div>
@@ -486,7 +492,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
 
                     <div className={styles.controlsSection}>
                         <div className={styles.sectionBlock}>
-                            <span className={styles.sectionLabel}>Surface</span>
+                            <span className={styles.sectionLabel}>{intl.formatMessage({ id: 'streakShare.surface', defaultMessage: 'Surface' })}</span>
                             <div className={styles.themeGrid}>
                                 {THEME_OPTIONS.map((opt) => (
                                     <button
@@ -496,14 +502,14 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                                         onClick={() => setTheme(opt.id)}
                                     >
                                         <span className={`${styles.themeSwatch} ${opt.swatchClass}`} />
-                                        <span>{opt.label}</span>
+                                        <span>{themeLabels[opt.id]}</span>
                                     </button>
                                 ))}
                             </div>
                         </div>
 
                         <div className={styles.sectionBlock}>
-                            <span className={styles.sectionLabel}>Export</span>
+                            <span className={styles.sectionLabel}>{intl.formatMessage({ id: 'streakShare.export', defaultMessage: 'Export' })}</span>
                             <div className={styles.actionButtonsGroup}>
                                 <button
                                     type="button"
@@ -517,7 +523,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                                         <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
                                     )}
                                     <span>
-                                        {copiedImageSuccess ? 'Copied image' : 'Copy image'}
+                                        {copiedImageSuccess ? intl.formatMessage({ id: 'streakShare.imageDone', defaultMessage: 'Copied image' }) : intl.formatMessage({ id: 'streakShare.copyImage', defaultMessage: 'Copy image' })}
                                     </span>
                                 </button>
 
@@ -528,7 +534,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                                         onClick={handleDownloadPng}
                                     >
                                         <Download size={16} strokeWidth={1.75} aria-hidden="true" />
-                                        <span>Save PNG</span>
+                                        <span>{intl.formatMessage({ id: 'streakShare.savePng', defaultMessage: 'Save PNG' })}</span>
                                     </button>
                                     <button
                                         type="button"
@@ -540,14 +546,14 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
                                         ) : (
                                             <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
                                         )}
-                                        <span>{copiedTextSuccess ? 'Copied text' : 'Copy text'}</span>
+                                        <span>{copiedTextSuccess ? intl.formatMessage({ id: 'streakShare.textDone', defaultMessage: 'Copied text' }) : intl.formatMessage({ id: 'streakShare.copyText', defaultMessage: 'Copy text' })}</span>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
                         <div className={styles.sectionBlock}>
-                            <span className={styles.sectionLabel}>Share</span>
+                            <span className={styles.sectionLabel}>{intl.formatMessage({ id: 'streakShare.share', defaultMessage: 'Share' })}</span>
                             <div className={styles.socialRow}>
                                 <button
                                     type="button"

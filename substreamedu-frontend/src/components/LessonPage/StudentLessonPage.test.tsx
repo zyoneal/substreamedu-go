@@ -102,7 +102,7 @@ describe('StudentLessonPage', () => {
   const Providers = ({children}: React.PropsWithChildren) => (
     <QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
       <LanguageContext.Provider value={{learningLanguage:'en',fluentLanguage:'uk',setLearningLanguage:jest.fn(),setFluentLanguage:jest.fn()}}>
-        {children}
+        <IntlProvider locale="en" onError={()=>{}}>{children}</IntlProvider>
       </LanguageContext.Provider>
     </QueryClientProvider>
   );

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useIntl } from 'react-intl';
 import X from 'lucide-react/dist/esm/icons/x';
 import Play from 'lucide-react/dist/esm/icons/play';
 import Pause from 'lucide-react/dist/esm/icons/pause';
@@ -106,6 +107,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
     movieTitle = 'Movie Clip',
     contextSubtitles,
 }) => {
+    const intl = useIntl();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const hiddenVideoRef = useRef<HTMLVideoElement>(null);
     const animFrameIdRef = useRef<number | null>(null);
@@ -298,7 +300,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
             if (!videoLoaded && activeYoutubeId) {
                 drawTextWithBox(
                     ctx,
-                    clipFailed ? 'Clip unavailable' : 'Preparing HD Clip...',
+                    clipFailed ? intl.formatMessage({ id: 'reel.unavailable', defaultMessage: 'Clip unavailable' }) : intl.formatMessage({ id: 'reel.preparing', defaultMessage: 'Preparing HD Clip...' }),
                     W / 2,
                     videoY + videoH / 2,
                     '600 13px "e-Ukraine", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -625,7 +627,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
     }, [
         cleanWord, transcription, translation, sentence, theme, framingMode,
         posterLoaded, videoLoaded, clipFailed, activeYoutubeId, clipStart, clipEnd,
-        contextSubtitles, effectiveStart, endSec, startSec
+        contextSubtitles, effectiveStart, endSec, startSec, intl
     ]);
 
     // Hidden Video Sync & Looping Loop
@@ -813,7 +815,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
             };
         } catch (err) {
             debugError('[ReelGenerator] Export failed:', err);
-            alert('Failed to generate vertical video.');
+            alert(intl.formatMessage({ id: 'reel.failed', defaultMessage: 'Failed to generate vertical video.' }));
             setIsExporting(false);
         }
     };
@@ -849,11 +851,11 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                             <Smartphone size={20} />
                         </div>
                         <div>
-                            <h2 className={styles.headerTitle}>Vertical Reel Generator</h2>
-                            <p className={styles.headerSubtitle}>9:16 Cinematic Social Video (TikTok, Reels & Shorts)</p>
+                            <h2 className={styles.headerTitle}>{intl.formatMessage({ id: 'reel.title', defaultMessage: 'Vertical Reel Generator' })}</h2>
+                            <p className={styles.headerSubtitle}>{intl.formatMessage({ id: 'reel.subtitle', defaultMessage: '9:16 Cinematic Social Video (TikTok, Reels & Shorts)' })}</p>
                         </div>
                     </div>
-                    <button className={styles.closeButton} onClick={onClose} aria-label="Close">
+                    <button className={styles.closeButton} onClick={onClose} aria-label={intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' })}>
                         <X size={18} />
                     </button>
                 </div>
@@ -876,21 +878,21 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                             <button
                                 className={styles.iconControlBtn}
                                 onClick={handleTogglePlay}
-                                title={isPlaying ? 'Pause' : 'Play'}
+                                title={isPlaying ? intl.formatMessage({ id: 'reel.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'reel.play', defaultMessage: 'Play' })}
                             >
                                 {isPlaying ? <Pause size={15} /> : <Play size={15} />}
                             </button>
                             <button
                                 className={styles.iconControlBtn}
                                 onClick={handleRestart}
-                                title="Replay from start"
+                                title={intl.formatMessage({ id: 'reel.replay', defaultMessage: 'Replay from start' })}
                             >
                                 <RotateCcw size={15} />
                             </button>
                             <button
                                 className={`${styles.iconControlBtn} ${showTikTokGuides ? styles.activeGuideBtn : ''}`}
                                 onClick={() => setShowTikTokGuides(!showTikTokGuides)}
-                                title={showTikTokGuides ? 'Hide TikTok Safe Area Guides' : 'Show TikTok Safe Area Guides'}
+                                title={showTikTokGuides ? intl.formatMessage({ id: 'reel.hideGuides', defaultMessage: 'Hide TikTok Safe Area Guides' }) : intl.formatMessage({ id: 'reel.showGuides', defaultMessage: 'Show TikTok Safe Area Guides' })}
                             >
                                 {showTikTokGuides ? <Eye size={15} /> : <EyeOff size={15} />}
                             </button>
@@ -901,7 +903,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                     <div className={styles.settingsSection}>
                         {/* Word Details */}
                         <div className={styles.configCard}>
-                            <span className={styles.configCardTitle}>Selected Word Card</span>
+                            <span className={styles.configCardTitle}>{intl.formatMessage({ id: 'reel.wordCard', defaultMessage: 'Selected Word Card' })}</span>
                             <div className={styles.wordPreviewHeader}>
                                 <span className={styles.heroWordText}>{cleanWord}</span>
                                 {transcription && (
@@ -916,61 +918,61 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
 
                         {/* Theme Picker */}
                         <div className={styles.configCard}>
-                            <span className={styles.configCardTitle}>Visual Palette</span>
+                            <span className={styles.configCardTitle}>{intl.formatMessage({ id: 'reel.palette', defaultMessage: 'Visual Palette' })}</span>
                             <div className={styles.themePicker}>
                                 <button
                                     className={`${styles.themeOptionBtn} ${theme === 'classic-cyan' ? styles.activeTheme : ''}`}
                                     onClick={() => setTheme('classic-cyan')}
                                 >
-                                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: '#38bdf8', marginRight: 6 }} /> Classic Cyan
+                                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: '#38bdf8', marginRight: 6 }} /> {intl.formatMessage({ id: 'reel.cyan', defaultMessage: 'Classic Cyan' })}
                                 </button>
                                 <button
                                     className={`${styles.themeOptionBtn} ${theme === 'cinematic-gold' ? styles.activeTheme : ''}`}
                                     onClick={() => setTheme('cinematic-gold')}
                                 >
-                                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: '#f59e0b', marginRight: 6 }} /> Cinematic Gold
+                                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: '#f59e0b', marginRight: 6 }} /> {intl.formatMessage({ id: 'reel.gold', defaultMessage: 'Cinematic Gold' })}
                                 </button>
                                 <button
                                     className={`${styles.themeOptionBtn} ${theme === 'minimal-dark' ? styles.activeTheme : ''}`}
                                     onClick={() => setTheme('minimal-dark')}
                                 >
-                                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: '#94a3b8', marginRight: 6 }} /> Minimal Slate
+                                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: '#94a3b8', marginRight: 6 }} /> {intl.formatMessage({ id: 'reel.slate', defaultMessage: 'Minimal Slate' })}
                                 </button>
                             </div>
                         </div>
 
                         {/* Video Framing Picker */}
                         <div className={styles.configCard}>
-                            <span className={styles.configCardTitle}>Video Framing</span>
+                            <span className={styles.configCardTitle}>{intl.formatMessage({ id: 'reel.framing', defaultMessage: 'Video Framing' })}</span>
                             <div className={styles.themePicker}>
                                 <button
                                     className={`${styles.themeOptionBtn} ${framingMode === 'cinema-focus' ? styles.activeTheme : ''}`}
                                     onClick={() => setFramingMode('cinema-focus')}
-                                    title="Dominant vertical cinema crop (53% of screen, recommended for TikTok & Reels)"
+                                    title={intl.formatMessage({ id: 'reel.focusHint', defaultMessage: 'Dominant vertical cinema crop (53% of screen, recommended for TikTok & Reels)' })}
                                 >
-                                    <Smartphone size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Focus (4:5)
+                                    <Smartphone size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> {intl.formatMessage({ id: 'reel.focus', defaultMessage: 'Focus (4:5)' })}
                                 </button>
                                 <button
                                     className={`${styles.themeOptionBtn} ${framingMode === 'wide-fit' ? styles.activeTheme : ''}`}
                                     onClick={() => setFramingMode('wide-fit')}
-                                    title="Classic 16:9 widescreen"
+                                    title={intl.formatMessage({ id: 'reel.classicHint', defaultMessage: 'Classic 16:9 widescreen' })}
                                 >
-                                    <Film size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Classic (16:9)
+                                    <Film size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> {intl.formatMessage({ id: 'reel.classic', defaultMessage: 'Classic (16:9)' })}
                                 </button>
                             </div>
                         </div>
 
                         {/* Auto Duration Info */}
                         <div className={styles.configCard}>
-                            <span className={styles.configCardTitle}>Scene Timing</span>
+                            <span className={styles.configCardTitle}>{intl.formatMessage({ id: 'reel.timing', defaultMessage: 'Scene Timing' })}</span>
                             <div className={styles.autoDurationBadge}>
                                 <div className={styles.durationRow}>
                                     <Lightbulb size={16} className={styles.durationIcon} />
-                                    <span className={styles.durationTitle}>Auto Scene Duration:</span>
-                                    <strong className={styles.durationValue}>{totalDurationSec}s</strong>
+                                    <span className={styles.durationTitle}>{intl.formatMessage({ id: 'reel.duration', defaultMessage: 'Auto Scene Duration:' })}</span>
+                                    <strong className={styles.durationValue}>{intl.formatMessage({ id: 'reel.seconds', defaultMessage: '{count}s' }, { count: totalDurationSec })}</strong>
                                 </div>
                                 <p className={styles.durationDesc}>
-                                    Automatically captures lead-in dialogue context and aftermath (minimum 10 seconds, optimized for TikTok & Reels retention).
+                                    {intl.formatMessage({ id: 'reel.durationHint', defaultMessage: 'Automatically captures lead-in dialogue context and aftermath (minimum 10 seconds, optimized for TikTok & Reels retention).' })}
                                 </p>
                             </div>
                         </div>
@@ -982,7 +984,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                     {isExporting && (
                         <div className={styles.exportProgressBox}>
                             <div className={styles.spinnerSmall} />
-                            <span>Rendering 9:16 Video ({exportProgress}%)...</span>
+                            <span>{intl.formatMessage({ id: 'reel.rendering', defaultMessage: 'Rendering 9:16 Video ({progress}%)...' }, { progress: exportProgress })}</span>
                         </div>
                     )}
 
@@ -992,7 +994,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                         disabled={isExporting || (!effectiveVideoSource && !posterLoaded)}
                     >
                         <Download size={17} />
-                        <span>{isExporting ? 'Exporting Clip...' : 'Export 9:16 Video (.mp4)'}</span>
+                        <span>{isExporting ? intl.formatMessage({ id: 'reel.exporting', defaultMessage: 'Exporting Clip...' }) : intl.formatMessage({ id: 'reel.export', defaultMessage: 'Export 9:16 Video (.mp4)' })}</span>
                     </button>
                 </div>
             </div>

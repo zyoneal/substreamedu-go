@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useIntl } from 'react-intl';
+import { translateKnown } from '../../locales/knownMessages';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2, SlidersHorizontal, Check, X, ArrowRight, Lightbulb, RotateCcw, PenTool, Layers, BookOpen, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DictionaryService, PracticeExercise, EvaluateSentenceResult } from '../../services/DictionaryService';
@@ -152,7 +153,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                 hint: item.translation || item.definition || 'Target word',
                 options: shuffledOptions,
                 accepted_answers: [target, target.toLowerCase()],
-                explanation: item.definition || `Contextual usage of "${target}"`
+                explanation: item.definition || ''
             };
         });
 
@@ -285,14 +286,14 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                 is_correct: hasWord,
                 status: hasWord ? 'natural' : 'minor_issues',
                 feedback: hasWord
-                    ? `Great job! Your sentence includes "${currentWordItem.word}".`
-                    : `Make sure your sentence clearly contains the target word "${currentWordItem.word}".`,
+                    ? intl.formatMessage({ id: 'practice.fallbackGood', defaultMessage: 'Great job! Your sentence includes "{word}".' }, { word: currentWordItem.word })
+                    : intl.formatMessage({ id: 'practice.fallbackMissing', defaultMessage: 'Make sure your sentence clearly contains the target word "{word}".' }, { word: currentWordItem.word }),
                 improved_version: userSentence
             });
         } finally {
             setIsEvaluating(false);
         }
-    }, [currentWordItem, userSentence, isEvaluating, learningLanguage]);
+    }, [currentWordItem, userSentence, isEvaluating, learningLanguage, intl]);
 
     const handleNext = useCallback(() => {
         if (currentIndex < exercises.length - 1) {
@@ -393,15 +394,15 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                     <div className={styles.statsGrid}>
                         <div className={styles.statCard}>
                             <div className={styles.statVal}>{exercises.length}</div>
-                            <div className={styles.statLabel}>Words Practiced</div>
+                            <div className={styles.statLabel}>{intl.formatMessage({ id: 'practice.wordsPracticed', defaultMessage: 'Words Practiced' })}</div>
                         </div>
                         <div className={styles.statCard}>
                             <div className={styles.statVal}>{accuracy}%</div>
-                            <div className={styles.statLabel}>Accuracy</div>
+                            <div className={styles.statLabel}>{intl.formatMessage({ id: 'practice.accuracy', defaultMessage: 'Accuracy' })}</div>
                         </div>
                         <div className={styles.statCard}>
                             <div className={styles.statVal}>{correctCount}</div>
-                            <div className={styles.statLabel}>Correct Responses</div>
+                            <div className={styles.statLabel}>{intl.formatMessage({ id: 'practice.correctCount', defaultMessage: 'Correct Responses' })}</div>
                         </div>
                     </div>
 
@@ -434,14 +435,14 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                     className={`${styles.modeTab} ${activeMode === 'gap_fill' ? styles.modeTabActive : ''}`}
                 >
                     <Layers size={15} />
-                    <span>Contextual Cloze</span>
+                    <span>{intl.formatMessage({ id: 'practice.modeCloze', defaultMessage: 'Contextual Cloze' })}</span>
                 </button>
                 <button
                     onClick={() => { setActiveMode('sentence_builder'); resetCardState(); }}
                     className={`${styles.modeTab} ${activeMode === 'sentence_builder' ? styles.modeTabActive : ''}`}
                 >
                     <PenTool size={15} />
-                    <span>AI Sentence Builder</span>
+                    <span>{intl.formatMessage({ id: 'practice.modeBuilder', defaultMessage: 'AI Sentence Builder' })}</span>
                 </button>
             </div>
 
@@ -452,7 +453,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                         onClick={handlePrev} 
                         disabled={currentIndex === 0}
                         className={styles.navArrow}
-                        title="Previous Word"
+                        title={intl.formatMessage({ id: 'practice.previousWord', defaultMessage: 'Previous Word' })}
+                            aria-label={intl.formatMessage({ id: 'practice.previousWord', defaultMessage: 'Previous Word' })}
                     >
                         <ChevronLeft size={16} />
                     </button>
@@ -463,7 +465,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                         onClick={handleNext} 
                         disabled={currentIndex === exercises.length - 1}
                         className={styles.navArrow}
-                        title="Next Word"
+                        title={intl.formatMessage({ id: 'practice.nextWord', defaultMessage: 'Next Word' })}
+                            aria-label={intl.formatMessage({ id: 'practice.nextWord', defaultMessage: 'Next Word' })}
                     >
                         <ChevronRight size={16} />
                     </button>
@@ -471,7 +474,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                 {streak > 1 && (
                     <div className={styles.streakBadge}>
                         <Flame size={15} />
-                        <span>{streak} Streak!</span>
+                        <span>{intl.formatMessage({ id: 'practice.streak', defaultMessage: '{count} Streak!' }, { count: streak })}</span>
                     </div>
                 )}
             </div>
@@ -493,7 +496,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                     {/* Header: Word & Audio */}
                     <div className={styles.exerciseHeader}>
                         <div className={styles.typeBadge}>
-                            {activeMode === 'gap_fill' ? 'Fill the Blank' : 'Produce a Sentence'}
+                            {activeMode === 'gap_fill' ? intl.formatMessage({ id: 'practice.fillBlank', defaultMessage: 'Fill the Blank' }) : intl.formatMessage({ id: 'practice.produceSentence', defaultMessage: 'Produce a Sentence' })}
                         </div>
 
                         {activeMode === 'sentence_builder' ? (
@@ -502,8 +505,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                 <button
                                     onClick={() => playTTS(currentExercise?.target_word || currentWordItem?.word, currentIndex, learningLanguage || 'en')}
                                     className={styles.ttsButton}
-                                    title="Listen to pronunciation"
-                                    aria-label="Listen to pronunciation"
+                                    title={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
+                                    aria-label={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
                                 >
                                     <Volume2 size={16} />
                                 </button>
@@ -514,8 +517,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                 <button
                                     onClick={() => playTTS(currentExercise?.target_word || currentWordItem?.word, currentIndex, learningLanguage || 'en')}
                                     className={styles.ttsButton}
-                                    title="Listen to pronunciation"
-                                    aria-label="Listen to pronunciation"
+                                    title={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
+                                    aria-label={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
                                 >
                                     <Volume2 size={16} />
                                 </button>
@@ -548,14 +551,14 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                     className={styles.hintButton}
                                 >
                                     <Lightbulb size={13} />
-                                    <span>{showHint ? 'Hide Hint' : 'Show Meaning Hint'}</span>
+                                    <span>{showHint ? intl.formatMessage({ id: 'practice.hideHint', defaultMessage: 'Hide Hint' }) : intl.formatMessage({ id: 'practice.showHint', defaultMessage: 'Show Meaning Hint' })}</span>
                                 </button>
                                 <button
                                     onClick={() => setInputMode(prev => prev === 'type' ? 'options' : 'type')}
                                     className={styles.hintButton}
                                     style={{ marginLeft: 'auto' }}
                                 >
-                                    <span>Switch to {inputMode === 'type' ? 'Options' : 'Typing'}</span>
+                                    <span>{inputMode === 'type' ? intl.formatMessage({ id: 'practice.switchToOptions', defaultMessage: 'Switch to Options' }) : intl.formatMessage({ id: 'practice.switchToTyping', defaultMessage: 'Switch to Typing' })}</span>
                                 </button>
                             </div>
 
@@ -563,13 +566,13 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                 <div className={styles.hintText}>
                                     <span>
                                         <Lightbulb size={16} aria-hidden="true" style={{ display: 'inline', marginRight: 6, verticalAlign: 'text-bottom' }} />
-                                        {currentExercise.hint}
+                                        {translateKnown(intl, currentExercise.hint)}
                                     </span>
                                     {inputMode === 'type' && currentExercise.target_word && (
                                         <span style={{ marginLeft: '6px', opacity: 0.75 }}>
                                             ({currentExercise.target_word.includes(' ')
-                                                ? `${currentExercise.target_word.trim().split(/\s+/).length} words`
-                                                : `${currentExercise.target_word.length} letters`})
+                                                ? intl.formatMessage({ id: 'practice.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: currentExercise.target_word.trim().split(/\s+/).length })
+                                                : intl.formatMessage({ id: 'practice.letterCount', defaultMessage: '{count, plural, one {# letter} other {# letters}}' }, { count: currentExercise.target_word.length })})
                                         </span>
                                     )}
                                 </div>
@@ -586,8 +589,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                                 value={userAnswer}
                                                 onChange={e => setUserAnswer(e.target.value)}
                                                 onKeyDown={handleKeyDown}
-                                                placeholder="Type the missing word..."
-                                                aria-label="Type the missing word or phrase"
+                                                placeholder={intl.formatMessage({ id: 'practice.typePlaceholder', defaultMessage: 'Type the missing word...' })}
+                                                aria-label={intl.formatMessage({ id: 'practice.typeLabel', defaultMessage: 'Type the missing word or phrase' })}
                                                 className={styles.textInput}
                                                 autoFocus
                                             />
@@ -596,7 +599,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                                 disabled={!userAnswer.trim()}
                                                 className={styles.submitButton}
                                             >
-                                                <span>Check</span>
+                                                <span>{intl.formatMessage({ id: 'practice.check', defaultMessage: 'Check' })}</span>
                                                 <Check size={16} />
                                             </button>
                                         </div>
@@ -618,7 +621,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                                     className={styles.submitButton}
                                                     style={{ width: '100%' }}
                                                 >
-                                                    <span>Confirm Selection</span>
+                                                    <span>{intl.formatMessage({ id: 'practice.confirmSelection', defaultMessage: 'Confirm Selection' })}</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -632,7 +635,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                     <div className={styles.feedbackHeader}>
                                         <div className={`${styles.feedbackTitle} ${isAnswerCorrect ? styles.feedbackTitleCorrect : styles.feedbackTitleIncorrect}`}>
                                             {isAnswerCorrect ? <Check size={18} /> : <X size={18} />}
-                                            <span>{isAnswerCorrect ? 'Excellent! Exact match.' : `Correct answer: "${currentExercise.target_word}"`}</span>
+                                            <span>{isAnswerCorrect ? intl.formatMessage({ id: 'practice.exactMatch', defaultMessage: 'Excellent! Exact match.' }) : intl.formatMessage({ id: 'practice.correctAnswer', defaultMessage: 'Correct answer: "{word}"' }, { word: currentExercise.target_word })}</span>
                                         </div>
                                     </div>
                                     {currentExercise.explanation && (
@@ -641,7 +644,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                         </div>
                                     )}
                                     <button onClick={handleNext} className={styles.nextButton} autoFocus>
-                                        <span>Continue</span>
+                                        <span>{intl.formatMessage({ id: 'practice.continue', defaultMessage: 'Continue' })}</span>
                                         <ArrowRight size={15} />
                                     </button>
                                 </div>
@@ -653,20 +656,20 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                     {activeMode === 'sentence_builder' && currentWordItem && (
                         <div className={styles.builderSection}>
                             <p style={{ fontSize: '15px', color: 'var(--color-ink)', lineHeight: '1.5' }}>
-                                Compose an original sentence using <strong>"{currentWordItem.word}"</strong>. Our AI teacher will check your grammar, naturalness, and vocabulary usage in real time.
+                                {intl.formatMessage({ id: 'practice.builderHint', defaultMessage: 'Compose an original sentence using "{word}". Our AI teacher will check your grammar, naturalness, and vocabulary usage in real time.' }, { word: currentWordItem.word })}
                             </p>
 
                             {currentWordItem.translation && (
                                 <div style={{ fontSize: '13px', color: 'var(--color-body)', fontStyle: 'italic' }}>
-                                    Meaning: {currentWordItem.translation} {currentWordItem.definition ? `• ${currentWordItem.definition}` : ''}
+                                    {intl.formatMessage({ id: 'practice.meaning', defaultMessage: 'Meaning: {meaning}' }, { meaning: [currentWordItem.translation, currentWordItem.definition].filter(Boolean).join(' • ') })}
                                 </div>
                             )}
 
                             <textarea
                                 value={userSentence}
                                 onChange={e => setUserSentence(e.target.value)}
-                                placeholder={`e.g. Write a sentence featuring "${currentWordItem.word}"...`}
-                                aria-label="Write a sentence"
+                                placeholder={intl.formatMessage({ id: 'practice.builderPlaceholder', defaultMessage: 'e.g. Write a sentence featuring "{word}"...' }, { word: currentWordItem.word })}
+                                aria-label={intl.formatMessage({ id: 'practice.builderLabel', defaultMessage: 'Write a sentence' })}
                                 className={styles.builderTextarea}
                                 disabled={isEvaluating}
                             />
@@ -680,12 +683,12 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                     {isEvaluating ? (
                                         <>
                                             <SlidersHorizontal className="animate-spin" size={16} />
-                                            <span>Evaluating...</span>
+                                            <span>{intl.formatMessage({ id: 'practice.evaluating', defaultMessage: 'Evaluating...' })}</span>
                                         </>
                                     ) : (
                                         <>
                                             <SlidersHorizontal size={16} />
-                                            <span>Check with AI</span>
+                                            <span>{intl.formatMessage({ id: 'practice.checkAI', defaultMessage: 'Check with AI' })}</span>
                                         </>
                                     )}
                                 </button>
@@ -709,12 +712,12 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                     </div>
                                     {evalResult.improved_version && evalResult.improved_version !== userSentence && (
                                         <div className={styles.improvedBox}>
-                                            <div className={styles.improvedLabel}>Native Polish</div>
+                                            <div className={styles.improvedLabel}>{intl.formatMessage({ id: 'practice.nativePolish', defaultMessage: 'Native Polish' })}</div>
                                             <div>"{evalResult.improved_version}"</div>
                                         </div>
                                     )}
                                     <button onClick={handleNext} className={styles.nextButton} style={{ marginTop: '10px' }}>
-                                        <span>Next Word</span>
+                                        <span>{intl.formatMessage({ id: 'practice.nextWord', defaultMessage: 'Next Word' })}</span>
                                         <ArrowRight size={15} />
                                     </button>
                                 </div>

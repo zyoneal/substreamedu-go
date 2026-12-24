@@ -5,6 +5,7 @@ import { AxiosError } from 'axios';
 import { SubtitleService } from '../../services/SubtitleService';
 import { LanguageContext } from "../LanguageContext";
 import { useIntl } from 'react-intl';
+import { translateKnown } from '../../locales/knownMessages';
 import { debugLog, debugError } from '../../utils/debug';
 import { Lightbulb, Music } from 'lucide-react';
 import { readWordSelection } from '../../utils/wordSelection';
@@ -330,7 +331,7 @@ export default function SongSearchPlayer() {
             setEnhancedSearchResults(results);
         } catch (error) {
             debugError('Enhanced search error:', error);
-            setNotification('Error searching for songs. Please try again.');
+            setNotification(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
         } finally {
             setSearchLoading(false);
         }
@@ -405,19 +406,11 @@ export default function SongSearchPlayer() {
                     setLyrics(lyricsResult.text);
                 } else {
                     debugLog('No lyrics found');
-                    setLyrics(
-                        `Lyrics not available right now\n\n` +
-                        `We couldn't find lyrics for "${song.title}" by ${song.artist}\n\n` +
-                        `This happens because:\n` +
-                        `• Free lyrics APIs have rate limits and CORS restrictions\n` +
-                        `• Some songs aren't in public databases\n` +
-                        `• APIs may be temporarily unavailable\n\n` +
-                        `What you can do:\n` +
-                        `• Try searching from the local song library (below the search bar)\n` +
-                        `• Wait a few minutes and try again\n` +
-                        `• Search for a different song\n` +
-                        `• The lyrics APIs work intermittently - refresh and try again!`
-                    );
+                    setLyrics([
+                        intl.formatMessage({ id: 'songs.noLyrics', defaultMessage: 'Lyrics not available right now' }),
+                        intl.formatMessage({ id: 'songs.noLyricsFor', defaultMessage: 'We couldn\'t find lyrics for "{title}" by {artist}.' }, { title: song.title, artist: translateKnown(intl, song.artist) }),
+                        intl.formatMessage({ id: 'songs.noLyricsHint', defaultMessage: 'Try another song, or come back to this one in a few minutes.' }),
+                    ].join('\n\n'));
                 }
             }
 
@@ -425,7 +418,7 @@ export default function SongSearchPlayer() {
             setLoading(false);
         } catch (error) {
             debugError('Error loading enhanced song:', error);
-            setLyrics('Error loading song. Please try again.');
+            setLyrics(intl.formatMessage({ id: 'songs.loadFailed', defaultMessage: 'Error loading song. Please try again.' }));
             setLoading(false);
         }
     };
@@ -673,7 +666,7 @@ export default function SongSearchPlayer() {
         }
 
         if (!fluentLanguage) {
-            setNotification('Select a language in the header to translate');
+            setNotification(intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' }));
             setIsLoading(false);
             return;
         }
@@ -793,7 +786,7 @@ export default function SongSearchPlayer() {
                 setTranslation(errorResponse.message);
                 setShowSubmitButton(false);
             } else {
-                showNotification('Failed to save word. Please try again.');
+                showNotification(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }));
             }
             debugError("Mutation failed", err);
         }
@@ -839,7 +832,7 @@ export default function SongSearchPlayer() {
             const word = target.textContent;
             if (!word) return;
 
-            const finalTranslation = translation || (word.length > 2 ? `Click to translate "${word}"` : '');
+            const finalTranslation = translation || (word.length > 2 ? intl.formatMessage({ id: 'common.clickToTranslate', defaultMessage: 'Click to translate "{word}"' }, { word }) : '');
             if (!finalTranslation) return;
 
             const rect = target.getBoundingClientRect();
@@ -867,7 +860,7 @@ export default function SongSearchPlayer() {
             document.removeEventListener('mouseover', handleMouseOver);
             document.removeEventListener('mouseout', handleMouseOut);
         };
-    }, []);
+    }, [intl]);
 
     // Re-apply highlighting when dictionaryItems or lyrics change.
     // React skips re-rendering dangerouslySetInnerHTML inside contentEditable containers,
@@ -955,7 +948,7 @@ export default function SongSearchPlayer() {
                                     </div>
                                     <div className={styles.trackMeta}>
                                         <h2 className={styles.trackTitle}>{track.name}</h2>
-                                        <div className={styles.trackArtist}>{track.artist}</div>
+                                        <div className={styles.trackArtist}>{translateKnown(intl, track.artist)}</div>
                                     </div>
                                 </div>
 
@@ -967,12 +960,12 @@ export default function SongSearchPlayer() {
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                     allowFullScreen
                                     className={styles.songPlayer}
-                                    title={`YouTube player for ${track.name}`}
+                                    title={intl.formatMessage({ id: 'songs.playerTitle', defaultMessage: 'YouTube player for {name}' }, { name: track.name })}
                                 />
                                 <div className={styles.playerNotice}>
                                     <p className={styles.playerNoticeText}>
                                         <Lightbulb size={14} className={styles.noticeIcon} />
-                                        <span><strong className={styles.playerNoticeStrong}>YouTube Player:</strong> Full songs available for free.</span>
+                                        <span><strong className={styles.playerNoticeStrong}>{intl.formatMessage({ id: 'songs.playerName', defaultMessage: 'YouTube Player:' })}</strong> {intl.formatMessage({ id: 'songs.playerNotice', defaultMessage: 'Full songs available for free.' })}</span>
                                     </p>
                                 </div>
                             </div>
@@ -980,11 +973,11 @@ export default function SongSearchPlayer() {
 
                         <div className={styles.lyricsCard}>
                             <div className={styles.lyricsHeader}>
-                                <h2 className={styles.lyricsTitle}>Lyrics</h2>
-                                <span className={styles.lyricsHint}>Select any word or phrase to translate</span>
+                                <h2 className={styles.lyricsTitle}>{intl.formatMessage({ id: 'songs.lyrics', defaultMessage: 'Lyrics' })}</h2>
+                                <span className={styles.lyricsHint}>{intl.formatMessage({ id: 'common.selectToTranslate', defaultMessage: 'Select any word or phrase to translate' })}</span>
                             </div>
                             {loading ? (
-                                <div className={styles.loading}>Loading lyrics...</div>
+                                <div className={styles.loading}>{intl.formatMessage({ id: 'songs.loadingLyrics', defaultMessage: 'Loading lyrics...' })}</div>
                             ) : lyrics ? (
                                 <div
                                     ref={lyricsContainerRef}
@@ -1039,7 +1032,7 @@ export default function SongSearchPlayer() {
                                 defaultMessage: 'Recommended Songs by Level'
                             })}
                         </h2>
-                        <div className={styles.levelSelectorRow} role="tablist" aria-label="CEFR difficulty level">
+                        <div className={styles.levelSelectorRow} role="tablist" aria-label={intl.formatMessage({ id: 'songs.levels', defaultMessage: 'CEFR difficulty level' })}>
                             {(['A1', 'A2', 'B1', 'B2', 'C1'] as const).map(lvl => (
                                 <button
                                     key={lvl}
@@ -1048,7 +1041,7 @@ export default function SongSearchPlayer() {
                                     aria-selected={selectedLevel === lvl}
                                     onClick={() => setSelectedLevel(lvl)}
                                     className={`${styles.levelSelectorButton} ${selectedLevel === lvl ? styles.levelSelectorButtonActive : ''}`}
-                                    aria-label={`Select recommended songs for level ${lvl}`}
+                                    aria-label={intl.formatMessage({ id: 'songs.selectLevel', defaultMessage: 'Select recommended songs for level {level}' }, { level: lvl })}
                                 >
                                     {lvl}
                                 </button>
@@ -1065,7 +1058,7 @@ export default function SongSearchPlayer() {
                                     className={`${styles.songItemCard} ${isSelected ? styles.songItemCardActive : ''}`}
                                     onClick={() => handleRecommendedSongClick(song.title, song.artist)}
                                     role="button"
-                                    aria-label={`Select recommended song: ${song.title} by ${song.artist}`}
+                                    aria-label={intl.formatMessage({ id: 'songs.selectSong', defaultMessage: 'Select recommended song: {title} by {artist}' }, { title: song.title, artist: song.artist })}
                                     tabIndex={0}
                                     onKeyDown={(e: React.KeyboardEvent) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -1138,15 +1131,15 @@ export default function SongSearchPlayer() {
                 >
                     <Modal.Body className={styles.languageOverlayBody}>
                         <p className={styles.languageOverlayText}>
-                            Select a language in the header to translate
+                            {intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' })}
                         </p>
                         <button
                             type="button"
                             onClick={() => setShowLanguageOverlay(false)}
                             className={styles.languageOverlayButton}
-                            aria-label="Dismiss language overlay"
+                            aria-label={intl.formatMessage({ id: 'songs.dismissOverlay', defaultMessage: 'Dismiss language overlay' })}
                         >
-                            OK
+                            {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
                         </button>
                     </Modal.Body>
                 </Modal>

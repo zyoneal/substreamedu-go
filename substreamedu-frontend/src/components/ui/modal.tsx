@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useIntl } from 'react-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import styles from './modal.module.css';
@@ -130,6 +131,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     style,
     children,
 }) => {
+    const intl = useIntl();
     return (
         <div className={`${styles.header} ${className}`.trim()} style={style} data-testid="modal-header">
             {children ? (
@@ -152,7 +154,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
                             type="button"
                             onClick={onClose}
                             className={styles.closeButton}
-                            aria-label="Close modal"
+                            aria-label={intl.formatMessage({ id: 'common.closeModal', defaultMessage: 'Close modal' })}
                             data-testid="modal-close-button"
                         >
                             <X size={18} aria-hidden="true" />
@@ -216,13 +218,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     onConfirm,
     title,
     message,
-    confirmText = 'Confirm',
-    cancelText = 'Cancel',
+    confirmText,
+    cancelText,
     variant = 'primary',
     icon,
     isLoading = false,
     hideConfirm = false,
 }) => {
+    const intl = useIntl();
     return (
         <Modal isOpen={isOpen} onClose={onClose} size="sm" ariaLabel={typeof title === 'string' ? title : undefined}>
             <Modal.Header title={title} icon={icon} onClose={onClose} />
@@ -237,7 +240,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                     className={styles.btnCancel}
                     disabled={isLoading}
                 >
-                    {cancelText}
+                    {cancelText ?? intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                 </button>
                 {!hideConfirm && <button
                     type="button"
@@ -245,7 +248,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                     className={variant === 'danger' ? styles.btnConfirmDanger : styles.btnConfirmPrimary}
                     disabled={isLoading}
                 >
-                    {isLoading ? '...' : confirmText}
+                    {isLoading ? '...' : confirmText ?? intl.formatMessage({ id: 'common.confirm', defaultMessage: 'Confirm' })}
                 </button>}
             </Modal.Footer>
         </Modal>

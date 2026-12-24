@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { render } from '../../../testUtils/intl';
 import { VideoControlsOverlay, VideoControlsOverlayProps } from './VideoControlsOverlay';
 
 jest.mock('lucide-react/dist/esm/icons/sparkles', () => () => <span data-testid="icon-sparkles" />);
@@ -43,6 +44,13 @@ describe('VideoControlsOverlay Component', () => {
         onTouchSeek: jest.fn(),
         onToggleFullscreen: jest.fn(),
     };
+
+    it('names the player controls in the interface language', () => {
+        render(<VideoControlsOverlay {...defaultProps} />, 'ru');
+        expect(screen.getByRole('button', { name: 'Включить' })).toHaveAttribute('title', 'Включить (пробел)');
+        expect(screen.getByRole('switch', { name: 'Размытие субтитров' })).toBeInTheDocument();
+        expect(screen.getByRole('slider', { name: 'Перемотка видео' })).toBeInTheDocument();
+    });
 
     it('renders time, icons, and progress correctly', () => {
         render(<VideoControlsOverlay {...defaultProps} />);

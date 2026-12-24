@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { Lightbulb, BookOpen } from 'lucide-react';
 import { Modal } from './ui/modal';
@@ -12,6 +13,7 @@ interface PremiumLimitModalProps {
 
 const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) => {
     const navigate = useNavigate();
+    const intl = useIntl();
 
     if (!type) return null;
 
@@ -21,9 +23,9 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
     const messages: Record<string, { title: string; description: string; icon: React.ReactNode; buttonText: string; action: () => void }> = {
         translation: {
             icon: <Lightbulb size={28} strokeWidth={1.75} />,
-            title: "You're learning fast!",
-            description: "You've translated 100 phrases. Upgrade to Premium to translate unlimited phrases and master this movie.",
-            buttonText: 'Upgrade to Premium',
+            title: intl.formatMessage({ id: 'limit.translation.title', defaultMessage: 'You\'re learning fast!' }),
+            description: intl.formatMessage({ id: 'limit.translation.description', defaultMessage: 'You\'ve translated 100 phrases. Upgrade to Premium to translate unlimited phrases and master this movie.' }),
+            buttonText: intl.formatMessage({ id: 'limit.upgrade', defaultMessage: 'Upgrade to Premium' }),
             action: () => {
                 onClose();
                 navigate('/subscribe');
@@ -31,9 +33,9 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
         },
         save: {
             icon: <BookOpen size={28} strokeWidth={1.75} />,
-            title: 'Your vocabulary is growing!',
-            description: "You've saved 50 words. If you stop now, you might forget them. Premium includes unlimited saves and spaced-repetition to lock them into your long-term memory.",
-            buttonText: 'Upgrade to Premium',
+            title: intl.formatMessage({ id: 'limit.save.title', defaultMessage: 'Your vocabulary is growing!' }),
+            description: intl.formatMessage({ id: 'limit.save.description', defaultMessage: 'You\'ve saved 50 words. If you stop now, you might forget them. Premium includes unlimited saves and spaced-repetition to lock them into your long-term memory.' }),
+            buttonText: intl.formatMessage({ id: 'limit.upgrade', defaultMessage: 'Upgrade to Premium' }),
             action: () => {
                 onClose();
                 navigate('/subscribe');
@@ -41,9 +43,9 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
         },
         guest_limit: {
             icon: <Lightbulb size={28} strokeWidth={1.75} />,
-            title: `Guest limit reached (${guestLimit}/${guestLimit})`,
-            description: `You’ve used all ${guestLimit} free guest highlights! Create a free account in 10 seconds to get full access to 100 translations, save words, and repeat them with our Telegram bot.`,
-            buttonText: 'Sign up for free',
+            title: intl.formatMessage({ id: 'limit.guest.title', defaultMessage: 'Guest limit reached ({limit}/{limit})' }, { limit: guestLimit }),
+            description: intl.formatMessage({ id: 'limit.guest.description', defaultMessage: 'You’ve used all {limit} free guest highlights! Create a free account in 10 seconds to get full access to 100 translations, save words, and repeat them with our Telegram bot.' }, { limit: guestLimit }),
+            buttonText: intl.formatMessage({ id: 'limit.guest.button', defaultMessage: 'Sign up for free' }),
             action: () => {
                 onClose();
                 navigate('/login', { state: { returnUrl: currentReturnUrl } });
@@ -51,9 +53,9 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
         },
         guest_save: {
             icon: <BookOpen size={28} strokeWidth={1.75} />,
-            title: 'Sign in to save words',
-            description: 'Save any phrase or idiom with context, audio, and spaced-repetition scheduling. Free account includes 50 word saves!',
-            buttonText: 'Sign up / Login',
+            title: intl.formatMessage({ id: 'limit.guestSave.title', defaultMessage: 'Sign in to save words' }),
+            description: intl.formatMessage({ id: 'limit.guestSave.description', defaultMessage: 'Save any phrase or idiom with context, audio, and spaced-repetition scheduling. Free account includes 50 word saves!' }),
+            buttonText: intl.formatMessage({ id: 'limit.guestSave.button', defaultMessage: 'Sign up / Login' }),
             action: () => {
                 onClose();
                 navigate('/login', { state: { returnUrl: currentReturnUrl } });
@@ -86,7 +88,7 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
                         </div>
                         <div>
                             <p className={styles.quote}>
-                                "Upgrading was the best decision. I learned more in 2 months than in 2 years of classes."
+                                {intl.formatMessage({ id: 'limit.quote', defaultMessage: '"Upgrading was the best decision. I learned more in 2 months than in 2 years of classes."' })}
                             </p>
                             <span className={styles.author}>— Maria K.</span>
                         </div>
@@ -106,7 +108,7 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
                         onClick={onClose}
                         className={styles.secondaryButton}
                     >
-                        Cancel
+                        {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                     </button>
                 </div>
             </Modal.Body>

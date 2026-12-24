@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import X from 'lucide-react/dist/esm/icons/x';
 import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 import { useIntl } from 'react-intl';
+import { translateKnown } from '../../locales/knownMessages';
 import styles from '../VideoPage/css/VideoPlayerPopover.module.css';
 import { TranslationData, SelectionPosition, TranslationOption } from '../VideoPage/types';
 import { TranslationOptionsGrid } from '../VideoPage/components/TranslationOptionsGrid';
@@ -249,7 +250,7 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                         {activeTranslation?.trim() && (
                             <div className={styles.mainTranslationRow}>
                                 <span className={`${styles.mainTranslationText} ${isErrorTranslation ? styles.errorText : ''}`}>
-                                    <StreamingText text={activeTranslation} />
+                                    <StreamingText text={translateKnown(intl, activeTranslation)} />
                                 </span>
                                 {(activePartOfSpeech || activeRegister) && (
                                     <div className={styles.inlineBadges}>
@@ -289,8 +290,8 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                                         e.stopPropagation();
                                         onRemoveImage();
                                     }}
-                                    title="Remove image"
-                                    aria-label="Remove image"
+                                    title={intl.formatMessage({ id: 'popover.removeImage', defaultMessage: 'Remove image' })}
+                                    aria-label={intl.formatMessage({ id: 'popover.removeImage', defaultMessage: 'Remove image' })}
                                 >
                                     ×
                                 </button>
@@ -338,7 +339,7 @@ export const TranslationPopover: React.FC<TranslationPopoverProps> = ({
                                 type="button"
                                 onClick={onOpenReelModal}
                                 className={styles.reelButton}
-                                title="Generate 9:16 Reel / TikTok"
+                                title={intl.formatMessage({ id: 'reel.open', defaultMessage: 'Generate 9:16 Reel / TikTok' })}
                             >
                                 <span className="flex items-center gap-1.5"><Smartphone size={14} /> REEL</span>
                             </button>

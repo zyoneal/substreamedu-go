@@ -17,7 +17,7 @@ jest.mock('../../../services/DictionaryService', () => ({ DictionaryService: {} 
 jest.mock('../../../services/SubtitleService', () => ({
     SubtitleService: { processHighlightedTextAfterTranslation: jest.fn(), getTranslationProd: jest.fn() },
 }));
-jest.mock('react-intl', () => ({ useIntl: () => ({}) }));
+jest.mock('react-intl', () => ({ useIntl: () => ({ formatMessage: (m: { defaultMessage: string }) => m.defaultMessage }) }));
 
 const post = jest.mocked(SubtitleService.processHighlightedTextAfterTranslation);
 const track = jest.mocked(AnalyticsService.trackSaveWord);

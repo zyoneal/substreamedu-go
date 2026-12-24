@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import YouTube, { YouTubePlayer } from 'react-youtube';
+import { translateKnown } from '../../locales/knownMessages';
 import { DictionaryService } from '../../services/DictionaryService';
 import { GroupService } from '../../services/GroupService';
 import { YouTubeService, extractRawYouTubeId } from '../../services/YouTubeService';
@@ -306,7 +307,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     const groupSaveWordMutation = useMemo(() => {
         if (!targetGroupId) return undefined;
-        const label = targetGroupName || 'group';
+        const label = targetGroupName || intl.formatMessage({ id: 'video.group', defaultMessage: 'Group' });
         return {
             isPending: isSavingToGroup,
             mutate: async (data: SaveWordData) => {
@@ -352,17 +353,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     setIsPopoverOpen(false);
                     showNotification(
                         result.alreadyExists
-                            ? `"${data.highlightedText}" is already saved in ${label}`
-                            : `Saved "${data.highlightedText}" to ${label}`
+                            ? intl.formatMessage({ id: 'video.groupExists', defaultMessage: '"{word}" is already saved in {group}' }, { word: data.highlightedText, group: label })
+                            : intl.formatMessage({ id: 'video.groupSaved', defaultMessage: 'Saved "{word}" to {group}' }, { word: data.highlightedText, group: label })
                     );
                 } catch {
-                    showNotification(`Failed to save word to ${label}. Please try again.`);
+                    showNotification(intl.formatMessage({ id: 'video.groupSaveFailed', defaultMessage: 'Failed to save word to {group}. Please try again.' }, { group: label }));
                 } finally {
                     setIsSavingToGroup(false);
                 }
             },
         };
-    }, [targetGroupId, targetGroupName, isSavingToGroup, showNotification]);
+    }, [targetGroupId, targetGroupName, isSavingToGroup, showNotification, intl]);
 
     // 9. Subtitle Translation & Dictionary hook
     const {
@@ -568,27 +569,27 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         </div>
                         <div>
                             <p className={styles.syncCheckBannerTitle}>
-                                Testing: {temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name}
+                                {intl.formatMessage({ id: 'video.testing', defaultMessage: 'Testing: {name}' }, { name: temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name })}
                             </p>
                             <p className={styles.syncCheckBannerSubtext}>
-                                Watch video to check sync. Keep if good or discard to try another.
+                                {intl.formatMessage({ id: 'video.testingHint', defaultMessage: 'Watch video to check sync. Keep if good or discard to try another.' })}
                             </p>
                         </div>
                     </div>
                     <div className={styles.syncCheckBannerActions}>
                         <button
                             onClick={handleKeepTemporarySubtitles}
-                            aria-label="Keep temporary subtitles"
+                            aria-label={intl.formatMessage({ id: 'video.keepLabel', defaultMessage: 'Keep temporary subtitles' })}
                             className={styles.syncCheckKeepButton}
                         >
-                            Keep
+                            {intl.formatMessage({ id: 'video.keep', defaultMessage: 'Keep' })}
                         </button>
                         <button
                             onClick={handleDiscardTemporarySubtitles}
-                            aria-label="Discard and try another subtitle"
+                            aria-label={intl.formatMessage({ id: 'video.discardLabel', defaultMessage: 'Discard and try another subtitle' })}
                             className={styles.syncCheckDiscardButton}
                         >
-                            Try Another
+                            {intl.formatMessage({ id: 'video.tryAnother', defaultMessage: 'Try Another' })}
                         </button>
                     </div>
                 </div>
@@ -744,7 +745,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                         objectFit: 'contain',
                                     } : undefined}
                                 >
-                                    Your browser does not support the video tag.
+                                    {intl.formatMessage({ id: 'video.noVideoTag', defaultMessage: 'Your browser does not support the video tag.' })}
                                 </video>
                             )}
 
@@ -756,26 +757,26 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                         </div>
                                         <h3>
                                             {playbackError === 'codec_unsupported'
-                                                ? 'Video Codec Unsupported'
+                                                ? intl.formatMessage({ id: 'video.codecTitle', defaultMessage: 'Video Codec Unsupported' })
                                                 : (sessionStorage.getItem('videoSource') === 'googledrive' || (videoUrl && videoUrl.includes('drive.google.com')))
-                                                    ? 'Google Drive Video Playback Error'
-                                                    : 'Playback Error'}
+                                                    ? intl.formatMessage({ id: 'video.driveErrorTitle', defaultMessage: 'Google Drive Video Playback Error' })
+                                                    : intl.formatMessage({ id: 'video.errorTitle', defaultMessage: 'Playback Error' })}
                                         </h3>
                                         <p>
                                             {playbackError === 'codec_unsupported'
-                                                ? 'Your device (likely Chromebook) cannot decode this specific MP4/MKV video track. Only audio is playing.'
+                                                ? intl.formatMessage({ id: 'video.codecText', defaultMessage: 'Your device (likely Chromebook) cannot decode this specific MP4/MKV video track. Only audio is playing.' })
                                                 : (sessionStorage.getItem('videoSource') === 'googledrive' || (videoUrl && videoUrl.includes('drive.google.com')))
-                                                    ? 'The video could not be streamed from Google Drive. Ensure the file sharing is set to "Anyone with the link can view", the file is an MP4/WebM video, and daily download limits are not exceeded.'
-                                                    : 'Could not play this video. Try reloading the page or using an MP4 (H.264) file.'}
+                                                    ? intl.formatMessage({ id: 'video.driveErrorText', defaultMessage: 'The video could not be streamed from Google Drive. Ensure the file sharing is set to "Anyone with the link can view", the file is an MP4/WebM video, and daily download limits are not exceeded.' })
+                                                    : intl.formatMessage({ id: 'video.errorText', defaultMessage: 'Could not play this video. Try reloading the page or using an MP4 (H.264) file.' })}
                                         </p>
                                         <div className={styles.playbackErrorAdvice}>
-                                            <strong>Tip:</strong>{' '}
+                                            <strong>{intl.formatMessage({ id: 'video.tip', defaultMessage: 'Tip:' })}</strong>{' '}
                                             {(sessionStorage.getItem('videoSource') === 'googledrive' || (videoUrl && videoUrl.includes('drive.google.com')))
-                                                ? 'Check Google Drive sharing settings (Right click file → Share → "Anyone with the link").'
-                                                : 'Try converting the file to MP4 (H.264) or WebM for better compatibility.'}
+                                                ? intl.formatMessage({ id: 'video.driveTip', defaultMessage: 'Check Google Drive sharing settings (Right click file → Share → "Anyone with the link").' })
+                                                : intl.formatMessage({ id: 'video.convertTip', defaultMessage: 'Try converting the file to MP4 (H.264) or WebM for better compatibility.' })}
                                         </div>
                                         <button className={styles.minimalistButton} onClick={() => window.location.reload()}>
-                                            Reload Page
+                                            {intl.formatMessage({ id: 'video.reload', defaultMessage: 'Reload Page' })}
                                         </button>
                                     </div>
                                 </div>
@@ -789,7 +790,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                         e.stopPropagation();
                                         playVideo();
                                     }}
-                                    aria-label="Play video"
+                                    aria-label={intl.formatMessage({ id: 'video.playVideo', defaultMessage: 'Play video' })}
                                     data-testid="center-big-play-button"
                                 >
                                     <Play size={40} fill="currentColor" />
@@ -877,7 +878,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 <div className={styles.innerSubtitlesContainer}>
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '16px' }}>
                                         <div className={styles.loadingPulse}></div>
-                                        <span style={{ color: '#ffffff', fontSize: '16px' }}>Extracting internal subtitles...</span>
+                                        <span style={{ color: '#ffffff', fontSize: '16px' }}>{intl.formatMessage({ id: 'video.extracting', defaultMessage: 'Extracting internal subtitles...' })}</span>
                                     </div>
                                 </div>
                             </div>
@@ -896,7 +897,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         )}
                     </div>
                 </div>
-                {notification && <div className={styles.notification}>{notification}</div>}
+                {notification && <div className={styles.notification}>{translateKnown(intl, notification)}</div>}
             </div>
 
             <VideoTranslationPopover
@@ -969,7 +970,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             cursor: 'pointer',
                         }}
                     >
-                        OK
+                        {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
                     </button>
                 </Modal.Body>
             </Modal>

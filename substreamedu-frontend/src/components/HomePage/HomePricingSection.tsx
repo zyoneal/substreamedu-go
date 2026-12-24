@@ -64,7 +64,7 @@ export const HomePricingSection: React.FC = () => {
               </h3>
               <div className={styles.pricingAmount}>
                 <span className={styles.pricingPriceNum}>$10</span>
-                <span className={styles.pricingPeriod}>/mo</span>
+                <span className={styles.pricingPeriod}><FormattedMessage id="homePage.pricing.perMonth" defaultMessage="/mo" /></span>
               </div>
             </div>
             <ul className={styles.pricingList}>

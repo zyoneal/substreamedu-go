@@ -291,8 +291,8 @@ export const useSubtitleTranslation = ({
             confirmWordSave();
             setOnboardingStep?.('completed');
             showNotification(saved.alreadyExists
-                ? 'This word is already in your dictionary.'
-                : 'The word has been added to the dictionary');
+                ? intl.formatMessage({ id: 'common.wordExists', defaultMessage: 'This word is already in your dictionary.' })
+                : intl.formatMessage({ id: 'common.wordAdded', defaultMessage: 'The word has been added to the dictionary' }));
             if (selectedText === word.highlightedText && selectedSentence === word.context) {
                 resetPopoverState();
             }
@@ -302,7 +302,7 @@ export const useSubtitleTranslation = ({
             // The shared hook already opens the login or limit prompt.
             if (err.message === 'GUEST_SAVE_REQUIRES_LOGIN') return;
             if (err.status === 403 || /save limit|word save/i.test(err.message || '')) return;
-            showNotification('Failed to save word. Please try again.');
+            showNotification(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }));
         },
         onSettled: () => { savingRef.current = false; },
     });

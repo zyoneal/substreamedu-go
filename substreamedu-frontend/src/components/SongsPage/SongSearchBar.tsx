@@ -52,7 +52,7 @@ export const SongSearchBar: React.FC<SongSearchBarProps> = ({ onSearch, loading 
                             onClick={() => setQuery('')}
                             className={styles.clearButton}
                             type="button"
-                            aria-label="Clear search query"
+                            aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}
                         >
                             <X size={16} />
                         </button>
