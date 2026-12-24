@@ -15,8 +15,10 @@ jobs:
   deploy-to-server:
     name: Zero-Downtime Production Deployment
     runs-on: ubuntu-latest
-    # Only deploy if CI succeeded on a push event (not PRs)
+    # Only deploy if CI succeeded on a push event (not PRs) and a server exists:
+    # the repository variable CD_ENABLED turns deploys on, see docs/CD_SETUP_GUIDE.md.
     if: >
+      vars.CD_ENABLED == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'
     steps:
