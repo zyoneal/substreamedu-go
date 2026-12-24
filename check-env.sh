@@ -1,8 +1,15 @@
 #!/bin/bash
 # Checks the production settings before a deploy. Prints variable names, never values.
 # Usage: ./check-env.sh [file]   (default: .env)
-# deploy.sh sets EXISTING_DATABASE=true when the database volume is already there.
 set -uo pipefail
+
+# init-db runs only on an empty volume, so an existing database keeps its role and passwords.
+if [ -z "${EXISTING_DATABASE:-}" ]; then
+    EXISTING_DATABASE=false
+    if [ -n "$(docker volume ls -q --filter "name=wordstream_pg_v3" 2>/dev/null)" ]; then
+        EXISTING_DATABASE=true
+    fi
+fi
 
 ENV_FILE="${1:-.env}"
 if [ ! -f "$ENV_FILE" ]; then
@@ -69,8 +76,12 @@ check_plain REDIS_PASSWORD
 if [ "$(value_of POSTGRES_USER_APP)" = "substream_app" ]; then
     check_secret POSTGRES_PASSWORD_APP 16
     check_plain POSTGRES_PASSWORD_APP
-elif [ "${EXISTING_DATABASE:-false}" = true ]; then
+elif [ "$EXISTING_DATABASE" = true ]; then
     # Tables of such a database belong to the old role: switching needs a migration.
+    # Without POSTGRES_PASSWORD_APP the services use POSTGRES_PASSWORD, checked above.
+    if [ -n "$(value_of POSTGRES_PASSWORD_APP)" ]; then
+        check_secret POSTGRES_PASSWORD_APP 16
+    fi
     echo "⚠️ POSTGRES_USER_APP is not substream_app: keeping the role this database already uses."
 else
     fail "POSTGRES_USER_APP must be substream_app, the role created by init-db."
@@ -87,6 +98,9 @@ done
 
 if [ "$FAILED" = true ]; then
     echo "Fix $ENV_FILE and run ./check-env.sh again. A new secret: openssl rand -hex 32"
+    if [ "$EXISTING_DATABASE" = true ]; then
+        echo "The database already exists: change a POSTGRES password in PostgreSQL first, see docs/CD_SETUP_GUIDE.md."
+    fi
     exit 1
 fi
 echo "✅ Required settings are in place."

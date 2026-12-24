@@ -55,7 +55,9 @@ func TestCheckEnv(t *testing.T) {
 			if err := os.WriteFile(file, []byte(env.String()), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			out, err := exec.CommandContext(t.Context(), "bash", script, file).CombinedOutput()
+			cmd := exec.CommandContext(t.Context(), "bash", script, file)
+			cmd.Env = append(os.Environ(), "EXISTING_DATABASE=false")
+			out, err := cmd.CombinedOutput()
 			if (err == nil) != tc.ok {
 				t.Fatalf("got error %v, output:\n%s", err, out)
 			}
@@ -76,13 +78,22 @@ func TestCheckEnv(t *testing.T) {
 		if err := os.WriteFile(file, []byte(env), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		for _, existing := range []bool{true, false} {
+		check := func(existing, ok bool) {
+			t.Helper()
 			cmd := exec.CommandContext(t.Context(), "bash", script, file)
 			cmd.Env = append(os.Environ(), "EXISTING_DATABASE="+strconv.FormatBool(existing))
-			if out, err := cmd.CombinedOutput(); (err == nil) != existing {
+			if out, err := cmd.CombinedOutput(); (err == nil) != ok {
 				t.Errorf("existing=%v: got error %v, output:\n%s", existing, err, out)
 			}
 		}
+		check(true, true)
+		check(false, false)
+
+		// The services would really use this published password.
+		if err := os.WriteFile(file, []byte(env+"POSTGRES_PASSWORD_APP=postgres\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		check(true, false)
 	})
 	t.Run("missing file", func(t *testing.T) {
 		if exec.CommandContext(t.Context(), "bash", script, filepath.Join(t.TempDir(), "none")).Run() == nil {
