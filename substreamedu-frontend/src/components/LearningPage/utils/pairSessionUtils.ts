@@ -40,55 +40,28 @@ export function selectCardPair(
     return [firstCard];
 }
 
+/** Whether the token is the word itself or its regular inflection (-s, -ed, -ing, -ies). */
+const isWordForm = (token: string, word: string): boolean => {
+    if (token === word) return true;
+    if (word.length < 3) return false;
+    const hasStem = (stem: string, from = stem) => token.startsWith(from) && token.length - stem.length <= 4;
+    return hasStem(word)
+        || (word.length >= 4 && word.endsWith('e') && hasStem(word.slice(0, -1)))
+        || (word.length >= 4 && word.endsWith('y') && hasStem(word.slice(0, -1), `${word.slice(0, -1)}i`));
+};
+
 /**
  * Fast client-side indicator for whether a target word/phrase appears in the user's draft.
- * Supports multi-word phrase containment and common regular inflections (plurals, -ed, -ing, -ies).
+ * Every word of a phrase may be inflected ("gives up" counts as "give up").
  * Note: This is purely a visual live indicator; AI remains authoritative for irregular inflections.
  */
 export function detectTargetWordInSentence(sentence: string, targetWord?: string | null): boolean {
-    const normSentence = normalizeText(sentence);
-    const normTarget = normalizeText(targetWord);
-    if (!normSentence || !normTarget) {
-        return false;
-    }
-
-    const targetParts = normTarget.split(/\s+/).filter(Boolean);
-    if (targetParts.length > 1) {
-        const collapsedSentence = normSentence.replace(/\s+/g, ' ');
-        return collapsedSentence.includes(targetParts.join(' '));
-    }
-
-    const cleanTarget = stripTokenPunctuation(normTarget);
-    if (!cleanTarget) {
-        return false;
-    }
-
-    const tokens = normSentence.split(/\s+/);
-    for (const rawTok of tokens) {
-        const tok = stripTokenPunctuation(rawTok);
-        if (!tok) continue;
-        if (tok === cleanTarget) return true;
-
-        if (cleanTarget.length >= 3) {
-            if (tok.startsWith(cleanTarget) && tok.length - cleanTarget.length <= 4) {
-                return true;
-            }
-            if (cleanTarget.endsWith('e') && cleanTarget.length >= 4) {
-                const stem = cleanTarget.slice(0, -1);
-                if (tok.startsWith(stem) && tok.length - stem.length <= 4) {
-                    return true;
-                }
-            }
-            if (cleanTarget.endsWith('y') && cleanTarget.length >= 4) {
-                const stem = cleanTarget.slice(0, -1);
-                if (tok.startsWith(`${stem}i`) && tok.length - stem.length <= 4) {
-                    return true;
-                }
-            }
-        }
-    }
-
-    return false;
+    const toWords = (value?: string | null) =>
+        normalizeText(value).split(/\s+/).map(stripTokenPunctuation).filter(Boolean);
+    const words = toWords(sentence);
+    const target = toWords(targetWord);
+    return target.length > 0
+        && words.some((_, start) => target.every((word, i) => isWordForm(words[start + i] || '', word)));
 }
 
 /**

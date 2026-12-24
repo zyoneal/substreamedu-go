@@ -475,14 +475,16 @@ const DictionaryService = {
     word: string,
     meaning: string,
     sentence: string,
-    learningLanguage: string
+    learningLanguage: string,
+    fluentLanguage?: string
   ): Promise<EvaluateSentenceResult> {
     try {
       const response = await axiosService.post(`/api/dictionary/practice/evaluate-sentence`, {
         word,
         meaning,
         sentence,
-        learningLanguage
+        learningLanguage,
+        fluentLanguage
       }, {
         timeout: 20000
       });

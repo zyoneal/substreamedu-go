@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useIntl } from 'react-intl';
 import { translateKnown } from '../../locales/knownMessages';
+import { detectTargetWordInSentence } from './utils/pairSessionUtils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2, SlidersHorizontal, Check, X, ArrowRight, Lightbulb, RotateCcw, PenTool, Layers, BookOpen, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DictionaryService, PracticeExercise, EvaluateSentenceResult } from '../../services/DictionaryService';
@@ -271,7 +272,8 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                 currentWordItem.word,
                 currentWordItem.translation || currentWordItem.definition || '',
                 userSentence.trim(),
-                learningLanguage || 'en'
+                learningLanguage || 'en',
+                fluentLanguage
             );
             setEvalResult(res);
             if (res && res.is_correct) {
@@ -281,7 +283,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
         } catch (err) {
             console.error("Sentence evaluation failed:", err);
             // Fallback client-side check
-            const hasWord = userSentence.toLowerCase().includes(currentWordItem.word.toLowerCase());
+            const hasWord = detectTargetWordInSentence(userSentence, currentWordItem.word);
             setEvalResult({
                 is_correct: hasWord,
                 status: hasWord ? 'natural' : 'minor_issues',
@@ -293,7 +295,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
         } finally {
             setIsEvaluating(false);
         }
-    }, [currentWordItem, userSentence, isEvaluating, learningLanguage, intl]);
+    }, [currentWordItem, userSentence, isEvaluating, learningLanguage, fluentLanguage, intl]);
 
     const handleNext = useCallback(() => {
         if (currentIndex < exercises.length - 1) {
@@ -704,7 +706,10 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                             evalResult.status === 'minor_issues' ? styles.statusMinorIssues :
                                             styles.statusIncorrect
                                         }`}>
-                                            {evalResult.status.replace('_', ' ')}
+                                            {evalResult.status === 'native' ? intl.formatMessage({ id: 'flashcards.pair.statusNative', defaultMessage: 'Native' })
+                                                : evalResult.status === 'natural' ? intl.formatMessage({ id: 'flashcards.pair.statusNatural', defaultMessage: 'Natural' })
+                                                : evalResult.status === 'minor_issues' ? intl.formatMessage({ id: 'flashcards.pair.statusMinorIssues', defaultMessage: 'Needs polish' })
+                                                : intl.formatMessage({ id: 'flashcards.pair.statusIncorrect', defaultMessage: 'Needs correction' })}
                                         </span>
                                     </div>
                                     <div className={styles.evalFeedback}>

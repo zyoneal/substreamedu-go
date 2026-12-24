@@ -14,7 +14,7 @@ import {
     GroupService,
     WordSet,
 } from '../../services/GroupService';
-import { translateKnown } from '../../locales/knownMessages';
+import { translateKnown, translateMediaSource } from '../../locales/knownMessages';
 import { Button, EmptyState, Skeleton } from '../ui';
 import {
     buildLessonCardElements,
@@ -292,7 +292,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
             badge: intl.formatMessage({ id: 'board.lessonBadge', defaultMessage: 'LESSON' }),
             untitled: intl.formatMessage({ id: 'board.untitledLesson', defaultMessage: 'Untitled Lesson' }),
             due: (date) => intl.formatMessage({ id: 'group.due', defaultMessage: 'Due {date}' }, { date: intl.formatDate(date, { month: 'short', day: 'numeric' }) }),
-            source: (source) => intl.formatMessage({ id: 'board.source', defaultMessage: 'Source: {source}' }, { source }),
+            source: (source) => intl.formatMessage({ id: 'board.source', defaultMessage: 'Source: {source}' }, { source: translateMediaSource(intl, source) }),
         });
         appendElementsToBoard(elements);
     }, [assignments, selectedAssignmentId, appendElementsToBoard, intl]);

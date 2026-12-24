@@ -100,6 +100,19 @@ describe('ActivePractice Component', () => {
     });
   });
 
+  it('asks for feedback in the interface language and shows a readable grade', async () => {
+    (DictionaryService.evaluateSentence as jest.Mock).mockResolvedValueOnce({
+      is_correct: false, status: 'minor_issues', feedback: 'Нужен артикль.', improved_version: '',
+    });
+    renderComponent();
+    fireEvent.click(screen.getByRole('button', { name: /ai sentence builder/i }));
+    fireEvent.change(await screen.findByLabelText('Write a sentence'), { target: { value: 'He brushed off idea.' } });
+    fireEvent.click(screen.getByRole('button', { name: /check with ai/i }));
+
+    expect(await screen.findByText('Needs polish')).toBeInTheDocument();
+    expect(DictionaryService.evaluateSentence).toHaveBeenCalledWith('brush off', 'отмахнуться', 'He brushed off idea.', 'en', 'ru');
+  });
+
   it('retains all practice words when AI returns a smaller batch of exercises', async () => {
     const fiveWords = [
       ...mockWords,

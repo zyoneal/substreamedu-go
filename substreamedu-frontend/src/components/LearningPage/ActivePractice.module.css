@@ -721,6 +721,24 @@ padding: 0 28px;
 }
 
 @media (max-width: 640px) {
+    .completionContainer {
+        padding-inline: 1rem;
+    }
+
+    .statsGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .statCard {
+        padding: 1rem 0.25rem;
+    }
+
+    .statLabel {
+        letter-spacing: 0;
+        overflow-wrap: break-word;
+    }
+
     .inputGroup {
         flex-direction: column;
         align-items: stretch;

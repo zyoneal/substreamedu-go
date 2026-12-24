@@ -6,7 +6,7 @@ import { Badge } from '../../ui';
 import { DictionaryItem, getHighlightedParts } from '../utils/dictionaryUtils';
 import { buildVideoJumpUrl, formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import { useSourceTitle } from '../../../hooks/useSourceTitle';
-import { translateKnown } from '../../../locales/knownMessages';
+import { translateSource } from '../../../locales/knownMessages';
 import styles from '../DictionaryPage.module.css';
 
 export interface DictionaryWordCardProps {
@@ -55,7 +55,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
         word.context &&
         word.context.trim().toLowerCase() !== (word.highlightedText || '').trim().toLowerCase()
     );
-    const sourceLabel = translateKnown(intl, useSourceTitle(word.resourceName || 'vault'));
+    const sourceLabel = translateSource(intl, useSourceTitle(word.resourceName || 'vault'));
 
     return (
         <article
