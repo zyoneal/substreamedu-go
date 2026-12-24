@@ -80,5 +80,6 @@ GitHub → Settings → Secrets and variables → Actions:
 ## Если нужно изменить настройки
 
 - Изменили `.env`: снова запустите `deploy.sh`, как в шаге 3. Без новых коммитов он пересобирает все сервисы, в том числе фронтенд, куда ключи Google попадают при сборке.
-- `POSTGRES_PASSWORD_APP` применяется при создании пустой базы. Позже сначала смените пароль командой `\password substream_app` в `docker compose exec postgres psql -U postgres`, затем значение в `.env`.
+- `POSTGRES_PASSWORD_APP` применяется при создании пустой базы. Позже сначала смените пароль командой `\password substream_app` в `docker compose exec postgres psql -U postgres`, затем значение в `.env` и запустите `deploy.sh`. Пока он не закончит, новые подключения к базе не работают.
+- Если база создана раньше и сервисы работают под `postgres`, не меняйте `POSTGRES_USER_APP`: таблицы принадлежат старой роли. `deploy.sh` в этом случае только предупреждает.
 - Состояние и журналы: `docker compose ps`, `docker compose logs --tail=100 <сервис>`.

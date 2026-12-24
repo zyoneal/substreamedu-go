@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -39,6 +40,7 @@ func TestCheckEnv(t *testing.T) {
 		{"published redis password", "REDIS_PASSWORD", "changeme_redis_pass_32_chars_min", false},
 		{"published database password", "POSTGRES_PASSWORD_APP", "substream_pass", false},
 		{"password that breaks the connection URL", "POSTGRES_PASSWORD_APP", secret + "@/", false},
+		{"value that compose would interpolate", "SECRET_KEY", secret + "$abc", false},
 		{"superuser as application role", "POSTGRES_USER_APP", "postgres", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -65,6 +67,23 @@ func TestCheckEnv(t *testing.T) {
 			}
 		})
 	}
+	t.Run("existing database keeps its role", func(t *testing.T) {
+		env := "POSTGRES_USER=postgres\n"
+		for _, key := range []string{"SECRET_KEY", "INTERNAL_SERVICE_KEY", "REDIS_PASSWORD", "POSTGRES_PASSWORD"} {
+			env += key + "=" + secret + "\n"
+		}
+		file := filepath.Join(t.TempDir(), "env")
+		if err := os.WriteFile(file, []byte(env), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, existing := range []bool{true, false} {
+			cmd := exec.CommandContext(t.Context(), "bash", script, file)
+			cmd.Env = append(os.Environ(), "EXISTING_DATABASE="+strconv.FormatBool(existing))
+			if out, err := cmd.CombinedOutput(); (err == nil) != existing {
+				t.Errorf("existing=%v: got error %v, output:\n%s", existing, err, out)
+			}
+		}
+	})
 	t.Run("missing file", func(t *testing.T) {
 		if exec.CommandContext(t.Context(), "bash", script, filepath.Join(t.TempDir(), "none")).Run() == nil {
 			t.Fatal("a missing file was accepted")

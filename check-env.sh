@@ -1,6 +1,7 @@
 #!/bin/bash
 # Checks the production settings before a deploy. Prints variable names, never values.
 # Usage: ./check-env.sh [file]   (default: .env)
+# deploy.sh sets EXISTING_DATABASE=true when the database volume is already there.
 set -uo pipefail
 
 ENV_FILE="${1:-.env}"
@@ -46,22 +47,32 @@ check_secret() {
     elif [ "${#value}" -lt "$min" ]; then
         fail "$key must have at least $min characters."
     fi
+    # docker compose would replace $name with a variable.
+    case "$value" in
+        *\$*) fail "$key must not contain a dollar sign." ;;
+    esac
 }
 
 check_secret SECRET_KEY 32
 check_secret INTERNAL_SERVICE_KEY 32
 check_secret REDIS_PASSWORD 16
 check_secret POSTGRES_PASSWORD 16
-check_secret POSTGRES_PASSWORD_APP 16
 
-# These end up in a connection URL and in a command line.
-for key in REDIS_PASSWORD POSTGRES_PASSWORD_APP; do
-    case "$(value_of "$key")" in
-        *[!A-Za-z0-9._~-]*) fail "$key may contain only letters, digits and . _ ~ -" ;;
+# These end up in a command line and in a connection URL.
+check_plain() {
+    case "$(value_of "$1")" in
+        *[!A-Za-z0-9._~-]*) fail "$1 may contain only letters, digits and . _ ~ -" ;;
     esac
-done
+}
+check_plain REDIS_PASSWORD
 
-if [ "$(value_of POSTGRES_USER_APP)" != "substream_app" ]; then
+if [ "$(value_of POSTGRES_USER_APP)" = "substream_app" ]; then
+    check_secret POSTGRES_PASSWORD_APP 16
+    check_plain POSTGRES_PASSWORD_APP
+elif [ "${EXISTING_DATABASE:-false}" = true ]; then
+    # Tables of such a database belong to the old role: switching needs a migration.
+    echo "⚠️ POSTGRES_USER_APP is not substream_app: keeping the role this database already uses."
+else
     fail "POSTGRES_USER_APP must be substream_app, the role created by init-db."
 fi
 

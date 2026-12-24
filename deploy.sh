@@ -105,7 +105,11 @@ fi
 
 # Stop before building anything if the settings cannot give a working release.
 echo "🔐 Checking .env..."
-./check-env.sh .env
+EXISTING_DATABASE=false
+if [ -n "$(docker volume ls -q --filter "name=wordstream_pg_v3")" ]; then
+    EXISTING_DATABASE=true
+fi
+EXISTING_DATABASE="$EXISTING_DATABASE" ./check-env.sh .env
 
 # Determine which application services will be updated
 SERVICES_TO_BUILD=()
