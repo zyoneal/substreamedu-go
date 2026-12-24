@@ -11,7 +11,7 @@
     border: 1px solid rgba(10, 10, 10, 0.12);
     box-shadow: 0 12px 32px rgba(10, 10, 10, 0.04);
     overflow: hidden;
-    font-family: var(--font-body, 'e-Ukraine', sans-serif);
+    font-family: var(--font-body);
     box-sizing: border-box;
     will-change: height;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;

@@ -70,9 +70,9 @@ display: flex;
 
 .eyebrow {
   display: inline-block;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.16em;
 color: var(--color-mute);
   margin-bottom: 2px;
@@ -80,15 +80,15 @@ color: var(--color-mute);
 
 .title {
   margin: 0;
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
+  font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-canvas);
   letter-spacing: -0.02em;
 }
 
 .subtitleCount {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--color-body);
   margin-top: 3px;
@@ -139,7 +139,7 @@ color: var(--color-mute);
   color: var(--color-body);
   border-radius: var(--rounded-md);
   padding: 5px 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -160,7 +160,7 @@ color: var(--color-mute);
   background: var(--color-canvas);
   color: var(--color-canvas);
   border-color: var(--color-canvas);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .filterCount {
@@ -243,16 +243,16 @@ color: var(--color-mute);
   border-radius: 6px;
   background: var(--color-canvas);
   border: 1px solid rgba(10, 10, 10, 0.14);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--color-canvas);
 }
 
 .ruleName {
-  font-family: var(--font-display, 'e-Ukraine', sans-serif);
+  font-family: var(--font-display);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-canvas);
   letter-spacing: -0.01em;
 }
@@ -263,9 +263,9 @@ color: var(--color-mute);
   align-items: center;
   padding: 1px 8px;
   border-radius: var(--rounded-md);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
 }
 
@@ -281,7 +281,7 @@ color: var(--color-mute);
 /* Dialogue Subtitle Text & Keyword Highlight */
 .itemText {
   margin: 0;
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.94rem;
   line-height: 1.5;
   color: var(--color-body);
@@ -297,7 +297,7 @@ color: var(--color-mute);
   border-bottom: 2px solid var(--color-canvas);
   padding: 1px 6px;
   border-radius: 3px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Play Action Button */
@@ -327,7 +327,7 @@ color: var(--color-mute);
   padding: 48px 24px;
   text-align: center;
   color: var(--color-mute);
-  font-family: var(--font-body, 'e-Ukraine', sans-serif);
+  font-family: var(--font-body);
   font-size: 0.94rem;
   display: flex;
   flex-direction: column;

@@ -580,7 +580,7 @@ const TextPasteHighlighter: React.FC = () => {
             }
         }
 
-        allMatches.sort((a, b) => b.start - a.start);
+        allMatches.sort((a, b) => a.start - b.start);
 
         const escapeHtmlAttribute = (str: string) => {
             if (!str) return '';
@@ -592,17 +592,17 @@ const TextPasteHighlighter: React.FC = () => {
                 .replace(/>/g, '&gt;');
         };
 
-        let result = text;
+        let result = '';
+        let cursor = 0;
         for (const match of allMatches) {
+            result += escapeHtmlAttribute(text.slice(cursor, match.start));
             const escapedTranslation = escapeHtmlAttribute(match.translation);
-            const escapedOriginalText = match.originalText
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
+            const escapedOriginalText = escapeHtmlAttribute(match.originalText);
 
-            const spanHtml = `<span class="${styles.dictionaryWord}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
-            result = result.slice(0, match.start) + spanHtml + result.slice(match.end);
+            result += `<span class="${styles.dictionaryWord}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
+            cursor = match.end;
         }
+        result += escapeHtmlAttribute(text.slice(cursor));
 
         return result;
     };

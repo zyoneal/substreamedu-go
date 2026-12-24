@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -445,11 +447,76 @@ func TestLLMEvalOffline(t *testing.T) {
 	}
 }
 
-func TestLLMEvalLive(t *testing.T) {
-	if os.Getenv("EVAL_LIVE") != "true" {
-		t.Skip("set EVAL_LIVE=true to run live LLM provider evaluations")
+// parseEvalRuns returns EVAL_RUNS (default 1, capped at 32) for reliability/pass-rate measurement
+// inspired by dabal/bllm's `bllm.tools.measure`.
+func parseEvalRuns(t *testing.T) int {
+	t.Helper()
+	raw := strings.TrimSpace(os.Getenv("EVAL_RUNS"))
+	if raw == "" {
+		return 1
 	}
+	n, err := strconv.Atoi(raw)
+	require.NoError(t, err, "EVAL_RUNS must be an integer")
+	require.GreaterOrEqual(t, n, 1, "EVAL_RUNS must be >= 1")
+	if n > 32 {
+		n = 32
+	}
+	return n
+}
 
+// newOllamaEvalAIService wraps an OpenAI-compatible Ollama endpoint, rewriting the model field
+// to OLLAMA_MODEL so live evals can run locally for free without modifying production code.
+func newOllamaEvalAIService(t *testing.T, upstreamURL, model string) (*AIService, func()) {
+	t.Helper()
+	if strings.TrimSpace(upstreamURL) == "" {
+		upstreamURL = "http://127.0.0.1:11434/v1/chat/completions"
+	}
+	if strings.TrimSpace(model) == "" {
+		model = "qwen2.5:7b-instruct"
+	}
+	client := &http.Client{Timeout: 90 * time.Second}
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(body, &payload); err == nil {
+			payload["model"] = model
+			if rewritten, err := json.Marshal(payload); err == nil {
+				body = rewritten
+			}
+		}
+		req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstreamURL, strings.NewReader(string(body)))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := client.Do(req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer func() { _ = resp.Body.Close() }()
+		for k, vals := range resp.Header {
+			for _, v := range vals {
+				w.Header().Add(k, v)
+			}
+		}
+		w.WriteHeader(resp.StatusCode)
+		_, _ = io.Copy(w, resp.Body)
+	}))
+
+	svc := NewAIService("ollama-local", "", "", nil, zap.NewNop())
+	svc.deepseekURL = proxy.URL
+	svc.httpClient = &http.Client{Timeout: 90 * time.Second}
+	return svc, proxy.Close
+}
+
+func newLiveEvalAIService(t *testing.T) (*AIService, string, func()) {
+	t.Helper()
 	deepseekKey := os.Getenv("DEEPSEEK_API_KEY")
 	groqKey := os.Getenv("GROQ_API_KEY")
 	geminiKey := os.Getenv("GEMINI_API_KEY")
@@ -458,6 +525,9 @@ func TestLLMEvalLive(t *testing.T) {
 	switch providerFilter {
 	case "":
 		// Use all configured providers in default fallback order.
+	case "ollama":
+		svc, cleanup := newOllamaEvalAIService(t, os.Getenv("OLLAMA_BASE_URL"), os.Getenv("OLLAMA_MODEL"))
+		return svc, "ollama", cleanup
 	case "deepseek":
 		groqKey, geminiKey = "", ""
 		require.NotEmpty(t, deepseekKey, "DEEPSEEK_API_KEY must be set for EVAL_PROVIDER=deepseek")
@@ -468,66 +538,79 @@ func TestLLMEvalLive(t *testing.T) {
 		deepseekKey, geminiKey = "", ""
 		require.NotEmpty(t, groqKey, "GROQ_API_KEY must be set for EVAL_PROVIDER=groq")
 	default:
-		t.Fatalf("unsupported EVAL_PROVIDER=%q (expected deepseek, gemini, or groq)", providerFilter)
+		t.Fatalf("unsupported EVAL_PROVIDER=%q (expected deepseek, gemini, groq, or ollama)", providerFilter)
 	}
 
 	require.True(t, deepseekKey != "" || groqKey != "" || geminiKey != "",
-		"at least one of DEEPSEEK_API_KEY, GROQ_API_KEY, GEMINI_API_KEY must be set for EVAL_LIVE=true")
+		"at least one of DEEPSEEK_API_KEY, GROQ_API_KEY, GEMINI_API_KEY must be set for EVAL_LIVE=true (or use EVAL_PROVIDER=ollama)")
 
 	svc := NewAIService(deepseekKey, groqKey, geminiKey, nil, zap.NewNop())
+	return svc, providerFilter, func() {}
+}
+
+func TestLLMEvalLive(t *testing.T) {
+	if os.Getenv("EVAL_LIVE") != "true" {
+		t.Skip("set EVAL_LIVE=true to run live LLM provider evaluations")
+	}
+
+	svc, providerFilter, cleanup := newLiveEvalAIService(t)
+	defer cleanup()
+	runs := parseEvalRuns(t)
 
 	trCases := loadEvalJSON[translationEvalCase](t, "translation_eval.json")
 	seCases := loadEvalJSON[sentenceEvalCase](t, "sentence_eval.json")
 	lgCases := loadEvalJSON[lessonGroundingEvalCase](t, "lesson_grounding_eval.json")
 
 	var results []evalCaseResult
-	for _, tc := range trCases {
-		ctx, sink := withLLMTelemetry(context.Background())
-		start := time.Now()
-		out, _, err := svc.TranslateWithContext(ctx, tc.Request)
-		meta := sink.Summary()
-		passed, schemaOK, tags, detail := evaluateTranslationOutput(tc, out, err)
-		results = append(results, evalCaseResult{
-			ID: tc.ID, Flow: "translation", Category: tc.Category,
-			ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
-			FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
-			CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
-			Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
-		})
-	}
-	for _, tc := range seCases {
-		if tc.SimulateHTTPError || tc.Category == "fallback_malformed_json" || tc.Category == "contradiction_guard" {
-			continue
+	for run := 0; run < runs; run++ {
+		for _, tc := range trCases {
+			ctx, sink := withLLMTelemetry(context.Background())
+			start := time.Now()
+			out, _, err := svc.TranslateWithContext(ctx, tc.Request)
+			meta := sink.Summary()
+			passed, schemaOK, tags, detail := evaluateTranslationOutput(tc, out, err)
+			results = append(results, evalCaseResult{
+				ID: tc.ID, Flow: "translation", Category: tc.Category,
+				ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+				FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+				CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
+				Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
+			})
 		}
-		ctx, sink := withLLMTelemetry(context.Background())
-		start := time.Now()
-		resp, err := svc.EvaluateSentence(ctx, tc.Request)
-		meta := sink.Summary()
-		passed, schemaOK, tags, detail := evaluateSentenceOutput(tc, resp, err)
-		results = append(results, evalCaseResult{
-			ID: tc.ID, Flow: "sentence_eval", Category: tc.Category,
-			ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
-			FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
-			CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
-			Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
-		})
-	}
-	for _, tc := range lgCases {
-		if tc.SimulateHTTPError || tc.Category == "fallback_malformed_json" || tc.Category == "hallucination_guard" || tc.Category == "timestamp_snap" || tc.Category == "source_separation" {
-			continue
+		for _, tc := range seCases {
+			if tc.SimulateHTTPError || tc.Category == "fallback_malformed_json" || tc.Category == "contradiction_guard" {
+				continue
+			}
+			ctx, sink := withLLMTelemetry(context.Background())
+			start := time.Now()
+			resp, err := svc.EvaluateSentence(ctx, tc.Request)
+			meta := sink.Summary()
+			passed, schemaOK, tags, detail := evaluateSentenceOutput(tc, resp, err)
+			results = append(results, evalCaseResult{
+				ID: tc.ID, Flow: "sentence_eval", Category: tc.Category,
+				ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+				FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+				CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
+				Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
+			})
 		}
-		ctx, sink := withLLMTelemetry(context.Background())
-		start := time.Now()
-		plan, err := svc.GenerateLessonPlan(ctx, tc.Request)
-		meta := sink.Summary()
-		passed, schemaOK, tags, detail := evaluateLessonOutput(tc, plan, err)
-		results = append(results, evalCaseResult{
-			ID: tc.ID, Flow: "lesson_grounding", Category: tc.Category,
-			ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
-			FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
-			CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
-			Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
-		})
+		for _, tc := range lgCases {
+			if tc.SimulateHTTPError || tc.Category == "fallback_malformed_json" || tc.Category == "hallucination_guard" || tc.Category == "timestamp_snap" || tc.Category == "source_separation" {
+				continue
+			}
+			ctx, sink := withLLMTelemetry(context.Background())
+			start := time.Now()
+			plan, err := svc.GenerateLessonPlan(ctx, tc.Request)
+			meta := sink.Summary()
+			passed, schemaOK, tags, detail := evaluateLessonOutput(tc, plan, err)
+			results = append(results, evalCaseResult{
+				ID: tc.ID, Flow: "lesson_grounding", Category: tc.Category,
+				ProviderUsed: meta.ProviderUsed, ModelUsed: meta.ModelUsed,
+				FallbackCount: meta.FallbackCount, PromptTokens: meta.PromptTokens,
+				CompletionTokens: meta.CompletionTokens, Attempts: meta.Attempts,
+				Passed: passed, SchemaValid: schemaOK, LatencyMs: time.Since(start).Milliseconds(), Tags: tags, Detail: detail,
+			})
+		}
 	}
 
 	reportPath := os.Getenv("EVAL_REPORT_PATH")
@@ -535,7 +618,7 @@ func TestLLMEvalLive(t *testing.T) {
 		reportPath = filepath.Join(t.TempDir(), "eval_report.json")
 	}
 	report := writeEvalReport(t, reportPath, "live", results)
-	t.Logf("Live LLM eval complete (provider=%s): %d/%d passed (report: %s)", providerFilter, report.PassedCases, report.TotalCases, reportPath)
+	t.Logf("Live LLM eval complete (provider=%s, runs=%d): %d/%d passed (report: %s)", providerFilter, runs, report.PassedCases, report.TotalCases, reportPath)
 }
 
 func writeEvalReport(t *testing.T, reportPath, mode string, results []evalCaseResult) evalSuiteReport {

@@ -896,4 +896,25 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       expect(await screen.findByText('Story text')).toBeInTheDocument();
     });
   });
+
+  it('keeps the swipe workspace mounted without a full-screen flash while saving a swiped answer', async () => {
+    let resolveReview!: (value: any) => void;
+    (DictionaryService.reviewCard2Button as jest.Mock).mockImplementationOnce(
+      () => new Promise(resolve => { resolveReview = resolve; })
+    );
+
+    renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+
+    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.keyDown(window, { key: '2' });
+
+    // While saving is in flight, progress bar and study mode switcher stay mounted (no full-screen unmount)
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Swipe cards/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Saving your answer/i)).not.toBeInTheDocument();
+
+    resolveReview({ success: true, repeatInSession: false });
+    expect(await screen.findByRole('heading', { level: 1, name: 'serendipity' })).toBeInTheDocument();
+  });
 });

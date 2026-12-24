@@ -95,10 +95,21 @@ a {
   text-decoration: underline;
   text-underline-offset: 3px;
   text-transform: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .max-w-heading {
   max-width: 45ch;
+}
+
+button,
+[role='button'],
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 button {
@@ -117,6 +128,11 @@ textarea {
   line-height: 1.5;
   letter-spacing: 0;
   text-rendering: optimizeLegibility;
+  touch-action: manipulation;
+}
+
+[id] {
+  scroll-margin-top: calc(var(--app-header-height) + var(--spacing-lg));
 }
 
 :focus-visible {

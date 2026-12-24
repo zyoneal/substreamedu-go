@@ -32,7 +32,9 @@
   min-height: 44px;
 }
 
-.row a:hover, .footer a:hover { color: var(--color-accent); }
+@media (hover: hover) {
+  .row a:hover, .footer a:hover { color: var(--color-accent); }
+}
 .formats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

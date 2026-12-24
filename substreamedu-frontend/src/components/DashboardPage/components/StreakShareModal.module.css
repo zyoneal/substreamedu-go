@@ -274,7 +274,7 @@
 
 .dayLabel {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.55;
 }
 
@@ -307,7 +307,7 @@
 }
 
 .statChipLabel {
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.68;
 }
 
@@ -318,7 +318,7 @@
     padding-top: var(--spacing-sm);
     border-top: 1px solid var(--color-hairline);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.65;
 }
 

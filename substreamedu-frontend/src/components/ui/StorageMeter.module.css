@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  font-family: var(--font-body, 'e-Ukraine', system-ui, sans-serif);
+  font-family: var(--font-body);
 }
 
 .compact {
@@ -73,7 +73,7 @@
 }
 
 .compact .legendItem {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .legendItemActive {
@@ -92,7 +92,7 @@
 }
 
 .legendValue {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--color-ink);

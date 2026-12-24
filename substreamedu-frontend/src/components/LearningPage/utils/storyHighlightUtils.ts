@@ -22,18 +22,27 @@ export const decodeHtmlEntities = (str: string): string => {
     return txt.value;
 };
 
+const escapeHtml = (str: string): string =>
+    str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;');
+
 /**
  * Highlights vocabulary words present in the story text by wrapping them
  * in span elements with data-translation attributes for interactive tooltips.
+ * Always HTML-escapes untrusted text and attribute values to prevent XSS (OWASP LLM05).
  */
 export const highlightStoryText = (
     text: string | null,
     sessionWords: SessionWord[],
     dictionaryWordClass: string
 ): string => {
-    if (!text || sessionWords.length === 0) return text || '';
+    if (!text) return '';
+    if (sessionWords.length === 0) return escapeHtml(text);
 
-    let result = text;
     const sortedWords = [...sessionWords].sort((a, b) => b.word.length - a.word.length);
 
     const allMatches: Array<{
@@ -77,14 +86,20 @@ export const highlightStoryText = (
         }
     }
 
-    allMatches.sort((a, b) => b.start - a.start);
+    allMatches.sort((a, b) => a.start - b.start);
+
+    const safeClass = escapeHtml(dictionaryWordClass);
+    let result = '';
+    let cursor = 0;
 
     for (const match of allMatches) {
+        result += escapeHtml(text.slice(cursor, match.start));
         const tooltipText = (match.translation && match.translation.trim()) ? match.translation : (match.definition || '');
-        const escapedTooltip = tooltipText.replace(/"/g, '&quot;');
-        const spanHtml = `<span class="${dictionaryWordClass}" data-translation="${escapedTooltip}">${match.originalText}</span>`;
-        result = result.slice(0, match.start) + spanHtml + result.slice(match.end);
+        const escapedTooltip = escapeHtml(tooltipText);
+        result += `<span class="${safeClass}" data-translation="${escapedTooltip}">${escapeHtml(match.originalText)}</span>`;
+        cursor = match.end;
     }
+    result += escapeHtml(text.slice(cursor));
 
     return result;
 };

@@ -25,6 +25,14 @@ export type CardAnimationState =
 export const cleanTranscription = (t: string | null | undefined): string =>
     t ? t.replace(/^[/\[\s]+|[/\]\s]+$/g, '').trim() : '';
 
+const escapeHtml = (str: string): string =>
+    str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;');
+
 export const highlightContext = (
     context: string,
     highlightedText: string,
@@ -39,8 +47,19 @@ export const highlightContext = (
         .replace(/&quot;/g, '"')
         .trim();
     const escapedWord = highlightedText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(${escapedWord})`, 'gi');
-    return cleanContext.replace(regex, `<strong class="${highlightClass}">$1</strong>`);
+    const regex = new RegExp(escapedWord, 'gi');
+    const safeClass = escapeHtml(highlightClass);
+    let result = '';
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(cleanContext)) !== null) {
+        if (match[0].length === 0) break;
+        result += escapeHtml(cleanContext.slice(lastIndex, match.index));
+        result += `<strong class="${safeClass}">${escapeHtml(match[0])}</strong>`;
+        lastIndex = match.index + match[0].length;
+    }
+    result += escapeHtml(cleanContext.slice(lastIndex));
+    return result;
 };
 
 export const useDictionaryItemsSession = (resourceName: string | undefined) => {
