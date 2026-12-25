@@ -114,6 +114,12 @@ const queryClient = new QueryClient({
     },
 });
 
+/** PageHold renders this again until the sign-in page is ready: a new state object each time would navigate forever. */
+const SignInFirst: React.FC<{ returnUrl: string }> = ({ returnUrl }) => {
+    const state = useMemo(() => ({ returnUrl }), [returnUrl]);
+    return <Navigate to={urls.login} replace state={state} />;
+};
+
 const App: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -232,7 +238,7 @@ const App: React.FC = () => {
     }
 
     if (!isLoggedIn && isMemberPath(location.pathname)) {
-        return <Navigate to={urls.login} replace state={{ returnUrl: location.pathname + location.search }} />;
+        return <SignInFirst returnUrl={location.pathname + location.search} />;
     }
 
     const isTiktokPage = location.pathname === '/tt';
