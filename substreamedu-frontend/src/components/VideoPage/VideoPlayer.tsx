@@ -686,6 +686,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 </div>
             )}
 
+            {/* Opened from the message that the video has no subtitles; a file has its own choice in SubtitleSelectionBar. */}
+            {videoId && (
+                <input
+                    ref={subtitleInputRef}
+                    type="file"
+                    accept=".srt,.vtt"
+                    onChange={handleSubtitleUploadEvent}
+                    hidden
+                />
+            )}
+
             <div className={isFullscreen ? styles.expandedVideo : room.view}>
                 <div
                     className={isFullscreen ? `${styles.videoWrapper} ${styles.expandedPlayer}` : room.wrapper}

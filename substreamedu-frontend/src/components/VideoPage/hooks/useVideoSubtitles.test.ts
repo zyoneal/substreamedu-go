@@ -59,6 +59,36 @@ describe('useVideoSubtitles', () => {
         expect(result.current.subtitlesForVideo).toEqual([]);
     });
 
+    const choose = (text: string) => ({ target: { files: [new File([text], 'my film.srt')] } }) as unknown as React.ChangeEvent<HTMLInputElement>;
+    const renderWithoutTrack = async () => {
+        (SubtitleService.fetchSubtitlesForYoutubeWithStatus as jest.Mock)
+            .mockResolvedValue({ status: 'no_track', source: 'youtube', subtitles: [], retryable: false });
+        const view = renderHook(() => useVideoSubtitles({ ...defaultProps, videoId: 'silent' }));
+        await waitFor(() => expect(view.result.current.youtubeSubsStatus).toBe('no_track'));
+        return view;
+    };
+
+    it('shows a chosen subtitle file with a YouTube video that has none', async () => {
+        const { result, unmount } = await renderWithoutTrack();
+        act(() => result.current.handleSubtitleUploadEvent(choose('1\n00:00:01,000 --> 00:00:02,000\nMy own line\n')));
+        await waitFor(() => expect(result.current.youtubeSubsStatus).toBe('ready'));
+        expect(result.current.subtitlesForVideo?.[0]).toMatchObject({ text: 'My own line', startTimeMs: 1000 });
+        expect(defaultProps.onSubtitleUpload).not.toHaveBeenCalled();
+        unmount();
+
+        // The page is reloaded in the same tab.
+        const again = renderHook(() => useVideoSubtitles({ ...defaultProps, videoId: 'silent' }));
+        await waitFor(() => expect(again.result.current.subtitlesForVideo?.[0]?.text).toBe('My own line'));
+    });
+
+    it('explains a file without subtitles and keeps the message about the video', async () => {
+        const { result } = await renderWithoutTrack();
+        act(() => result.current.handleSubtitleUploadEvent(choose('not subtitles')));
+        await waitFor(() => expect(defaultProps.showNotification).toHaveBeenCalledWith(
+            'Failed to upload subtitles. Please check the file format and try again.'));
+        expect(result.current.youtubeSubsStatus).toBe('no_track');
+    });
+
     it('ignores a late response for the previous video', async () => {
         let resolve!: (value: unknown) => void;
         (SubtitleService.fetchSubtitlesForYoutubeWithStatus as jest.Mock)

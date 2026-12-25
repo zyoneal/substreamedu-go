@@ -11,10 +11,10 @@ export interface ParsedSubtitle {
 
 function parseTimestamp(timestamp: string): number {
     
-    const match = timestamp.match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+    const match = timestamp.match(/(?:(\d{2,}):)?(\d{2}):(\d{2})[,.](\d{3})/);
     if (!match) return 0;
     
-    const hours = parseInt(match[1]);
+    const hours = parseInt(match[1] || '0');
     const minutes = parseInt(match[2]);
     const seconds = parseInt(match[3]);
     const milliseconds = parseInt(match[4]);
@@ -61,6 +61,8 @@ export function parseSRT(srtContent: string, subtitleName: string): ParsedSubtit
         
         
         if (line.includes('-->')) {
+            // What stood before the first time is not a phrase: the WebVTT header, a note or the name of a cue.
+            if (currentSubtitle.startTimeMs === undefined) textLines = [];
             const [start, end] = line.split('-->').map(s => s.trim());
             currentSubtitle.startTimeMs = parseTimestamp(start);
             currentSubtitle.endTimeMs = parseTimestamp(end);
