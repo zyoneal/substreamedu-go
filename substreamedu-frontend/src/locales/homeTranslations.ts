@@ -2,6 +2,7 @@ import enMessages from './en.json';
 import ruMessages from './ru.json';
 import ukMessages from './uk.json';
 import { DASHBOARD_TRANSLATIONS } from './dashboardTranslations';
+import { DICTIONARY_TRANSLATIONS } from './dictionaryTranslations';
 import { LOGIN_TRANSLATIONS } from './loginTranslations';
 import { PRACTICE_TRANSLATIONS } from './practiceTranslations';
 import { allowedLanguage } from '../utils/ukraine';
@@ -1630,7 +1631,7 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
   },
 };
 
-/** Interface strings outside the home page. Other locales have the sign-in page, the dashboard and the card session and fall back to English for the rest. */
+/** Interface strings outside the home page. Other locales have the sign-in page, the dashboard, the dictionary and the card session and fall back to English for the rest. */
 const APP_TRANSLATIONS: Partial<Record<HomeLocale, Record<string, string>>> = {
   ru: ruMessages,
   uk: ukMessages,
@@ -1640,12 +1641,13 @@ const PRACTICE: Partial<Record<HomeLocale, Record<string, string>>> = PRACTICE_T
 
 export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
   if (locale === 'en') {
-    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
+    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
   }
   return {
     ...enMessages,
     ...HOME_TRANSLATIONS.en,
     ...DASHBOARD_TRANSLATIONS[locale],
+    ...DICTIONARY_TRANSLATIONS[locale],
     ...PRACTICE[locale],
     ...APP_TRANSLATIONS[locale],
     ...HOME_TRANSLATIONS[locale],

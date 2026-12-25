@@ -315,7 +315,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard` and `/learning`)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning` and `/dictionary`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -329,4 +329,6 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   the sculpture shows the learner's own phrases and moves only when asked. Below it every material keeps the room color it has on `/`.
 - `/learning` and `/review-demo` (Spec 198): every phrase stands in its own room and turns to its answer. Motion only follows an
   answer: a door for «Remember», dust for «Again». Reading and writing happens in a room without a sculpture (`PlainRoom`).
+- `/dictionary` and `/dictionary-demo` (Spec 199): every saved word is a building of one city in the `city` room, English on two
+  walls and the translation on the other two. The chosen word is the only gold one. It moves only when searched, turned or pressed.
 - Nothing of this may be used on other product pages.

@@ -5,12 +5,7 @@ import { AuthService } from '../../../services/AuthService';
 import { debugError } from '../../../utils/debug';
 import { translateKnown } from '../../../locales/knownMessages';
 import { DictionaryItem, DictionaryResource } from '../utils/dictionaryUtils';
-
-export interface DictionarySrsStats {
-    totalWords: number;
-    newWords: number;
-    learningWords: number;
-}
+import { CityWord, toCityWords } from '../city/plan';
 
 export interface UseDictionaryDataOptions {
     viewMode: 'groups' | 'categories' | 'words';
@@ -22,7 +17,10 @@ export interface UseDictionaryDataReturn {
     categories: { categoryName: string; numberOfWords: number }[];
     categoryWords: DictionaryItem[];
     selectedCategoryName: string | null;
-    srsStats: DictionarySrsStats | null;
+    /** Every saved word with its progress; null while loading. */
+    cityWords: readonly CityWord[] | null;
+    cityFailed: boolean;
+    reloadCity: () => Promise<void>;
     status: 'idle' | 'loading' | 'error' | 'success';
     isLoadingWords: boolean;
     isLoadingCategoryWords: boolean;
@@ -50,7 +48,8 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     const [categories, setCategories] = useState<{ categoryName: string; numberOfWords: number }[]>([]);
     const [selectedCategoryName, setSelectedCategoryName] = useState<string | null>(null);
     const [categoryWords, setCategoryWords] = useState<DictionaryItem[]>([]);
-    const [srsStats, setSrsStats] = useState<DictionarySrsStats | null>(null);
+    const [cityWords, setCityWords] = useState<readonly CityWord[] | null>(null);
+    const [cityFailed, setCityFailed] = useState(false);
     const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'success'>('idle');
     const [isLoadingWords, setIsLoadingWords] = useState(false);
     const [categoryFailed, setCategoryFailed] = useState(false);
@@ -62,38 +61,33 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
     const [categorizeProgress, setCategorizeProgress] = useState<{ processed: number; total: number; remaining: number } | null>(null);
     const [categorizeMessage, setCategorizeMessage] = useState<string | null>(null);
 
-    const loadSrsStats = useCallback(async () => {
-        if (!AuthService.getUserEmail() || typeof DictionaryService.fetchDashboardStats !== 'function') {
-            setSrsStats(null);
+    const reloadCity = useCallback(async () => {
+        if (!AuthService.getUserEmail()) {
+            setCityWords([]);
             return;
         }
+        setCityFailed(false);
         try {
-            const statsData = await DictionaryService.fetchDashboardStats();
-            if (statsData && typeof statsData.totalWords === 'number') {
-                setSrsStats({
-                    totalWords: statsData.totalWords,
-                    newWords: statsData.newWords ?? 0,
-                    learningWords: statsData.learningWords ?? 0,
-                });
-            }
+            setCityWords(toCityWords(await DictionaryService.fetchDictionaryItemsLight()));
         } catch (error) {
-            debugError('Failed to fetch dictionary SRS stats', error);
+            debugError('Failed to fetch the words of the city', error);
+            setCityFailed(true);
         }
     }, []);
+
+    useEffect(() => { reloadCity(); }, [reloadCity]);
 
     const fetchData = useCallback(async () => {
         if (!AuthService.getUserEmail()) {
             setResources([]);
             setCategories([]);
             setAllWords([]);
-            setSrsStats(null);
             setStatus('success');
             setIsLoadingWords(false);
             return;
         }
         setStatus('loading');
         try {
-            const statsPromise = loadSrsStats();
             if (viewMode === 'groups') {
                 const data = await DictionaryService.fetchDictionaryResources();
                 setResources(Array.isArray(data) ? data : []);
@@ -105,7 +99,6 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
                 const words = await DictionaryService.fetchDictionaryItemsByUser();
                 setAllWords(Array.isArray(words) ? words : []);
             }
-            await statsPromise;
             setStatus('success');
         } catch (error) {
             debugError('Failed to fetch data', error);
@@ -116,7 +109,7 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         } finally {
             setIsLoadingWords(false);
         }
-    }, [viewMode, loadSrsStats]);
+    }, [viewMode]);
 
     useEffect(() => {
         fetchData();
@@ -127,11 +120,11 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         try {
             await DictionaryService.deleteDictionaryResource(groupName);
             setResources(prev => prev.filter(r => (r.groupName || '') !== groupName));
-            await loadSrsStats();
+            await reloadCity();
         } catch (error) {
             debugError('Failed to delete resource', error);
         }
-    }, [loadSrsStats, intl]);
+    }, [reloadCity, intl]);
 
     const handleDeleteWord = useCallback(async (resourceName: string, itemId: number) => {
         if (!window.confirm(intl.formatMessage({ id: 'dictionary.confirmDeleteWord', defaultMessage: 'Delete this word and its learning progress?' }))) return;
@@ -139,11 +132,11 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
             await DictionaryService.deleteDictionaryItem(resourceName, itemId);
             setAllWords(prev => prev.filter(word => word.id !== itemId));
             setCategoryWords(prev => prev.filter(word => word.id !== itemId));
-            await loadSrsStats();
+            setCityWords(prev => prev && prev.filter(word => word.id !== itemId));
         } catch (error) {
             debugError('Failed to delete word', error);
         }
-    }, [loadSrsStats, intl]);
+    }, [intl]);
 
     const handleSaveWord = useCallback(async (updatedWord: DictionaryItem) => {
         try {
@@ -161,6 +154,8 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
             setCategoryWords(prev => prev.map(word =>
                 word.id === updatedWord.id ? updatedWord : word
             ));
+            setCityWords(prev => prev && prev.map(word => (word.id === updatedWord.id
+                ? { ...word, meaning: updatedWord.translatedText?.trim() || updatedWord.definition?.trim() || '' } : word)));
             setEditingWord(null);
         } catch (error) {
             debugError('Failed to update word', error);
@@ -284,13 +279,19 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         }
     }, []);
 
+    const reloadDictionary = useCallback(async () => {
+        await Promise.all([fetchData(), reloadCity()]);
+    }, [fetchData, reloadCity]);
+
     return {
         resources,
         allWords,
         categories,
         categoryWords,
         selectedCategoryName,
-        srsStats,
+        cityWords,
+        cityFailed,
+        reloadCity,
         status,
         isLoadingWords,
         isLoadingCategoryWords,
@@ -308,6 +309,6 @@ export const useDictionaryData = ({ viewMode }: UseDictionaryDataOptions): UseDi
         handleQuickEdit,
         handleCancelEdit,
         handleExport,
-        reloadDictionary: fetchData,
+        reloadDictionary,
     };
 };
