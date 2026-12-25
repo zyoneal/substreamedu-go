@@ -1,5 +1,5 @@
 import { LanguageConfig, REGION_CONFIG, SUPPORTED_LANGUAGES } from '../constants/languageConfig';
-import { browserHasRussian, isFromUkraine } from './ukraine';
+import { isFromUkraine } from './ukraine';
 
 export const getRecommendedLanguages = (
     currentUiLanguage: string,
@@ -40,12 +40,12 @@ export const getRecommendedLanguages = (
 
 export const getSortedLanguages = (
     currentUiLanguage: string,
-    detectedRegion: string = 'US',
+    _detectedRegion: string = 'US',
     browserLanguage: string = 'en'
 ): LanguageConfig[] => {
     const browserLangCode = browserLanguage.split('-')[0].toLowerCase();
-    // In Ukraine Russian is never recommended, but it can be picked from the full list if the browser has it.
-    const showRussian = detectedRegion === 'UA' || isFromUkraine() ? browserHasRussian() : browserLangCode === 'ru';
+    // Unlike the recommended list, this also holds in Ukraine.
+    const showRussian = browserLangCode === 'ru';
 
     const languages = SUPPORTED_LANGUAGES.filter(lang => {
         if (lang.code === 'en') {

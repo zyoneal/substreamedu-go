@@ -40,12 +40,12 @@ describe.each([
     });
 });
 
-it('has no Russian at all in Ukraine when the browser does not list it', () => {
-    from('Europe/Kyiv', ['uk-UA', 'en']);
+it.each([[['uk-UA', 'en']], [['uk-UA', 'ru-RU', 'en']], [['en-US', 'ru']]])('has no Russian at all in Ukraine unless it is the first browser language: %j', languages => {
+    from('Europe/Kyiv', languages);
     rememberChosenLanguage('ru');
     expect(savedTranslationLanguage('ru')).toBe('uk');
     expect(nativeLanguage('ru')).toBe('uk');
-    expect(getSortedLanguages('', 'UA', 'uk-UA').map(language => language.code)).not.toContain('ru');
+    expect(getSortedLanguages('', 'UA', languages[0]).map(language => language.code)).not.toContain('ru');
 });
 
 it('keeps other browser languages in Ukraine', () => {
