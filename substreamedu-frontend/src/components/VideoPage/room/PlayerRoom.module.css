@@ -162,7 +162,7 @@
 .topControlsRight { display: flex; flex-direction: column; align-items: stretch; }
 .featureTogglesGroup { display: contents; }
 .tools button { order: 3; display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 17px/1.15 var(--font-scene); letter-spacing: 0; text-align: left; white-space: normal; cursor: pointer; }
-.tools button > span { font: inherit; text-shadow: none; }
+.tools button span { font: inherit; text-shadow: none !important; }
 /* What is not an option but an action keeps its icon in front. */
 .tools button:not([aria-pressed], [role='switch']) { flex-direction: row; justify-content: flex-start; }
 .tools .quickPillButton { order: 2; }
@@ -201,7 +201,7 @@
 .room[data-wide='false'] .topControlsRight { flex-flow: row wrap; gap: 0 22px; }
 @media (max-width: 768px) {
   .room { --dx: 12px; --dy: 9px; }
-  .deck { grid-template: 'bar bar bar' minmax(var(--b), auto) 'cube time turn' 56px / 56px minmax(0, 1fr) 56px; gap: 14px 12px; margin-top: 12px; }
+  .deck { grid-template: 'bar bar bar' minmax(var(--b), auto) 'cube time turn' 56px / 56px minmax(0, 1fr) 56px; gap: 14px 12px; margin-top: 22px; }
   .cube { --h: 56px; }
   .panel { grid-column: 1 / -1; }
   .currentSubtitleContainer :is(.front, .hidden, .back) { flex-direction: column; gap: 2px; padding: 6px 16px; }
