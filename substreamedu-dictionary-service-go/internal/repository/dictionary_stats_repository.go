@@ -89,6 +89,11 @@ func (r *DictionaryRepository) GetUserReviewDates(ctx context.Context, userID uu
 	return dates, nil
 }
 
+// masteredRepetitions is how many repetitions make a word learned. The dictionary page uses the same
+// threshold (MASTERED_STEPS in DictionaryPage/city/plan.ts): both pages must show the same counts.
+const masteredRepetitions = 5
+
+// GetDictionaryStats counts every word once: the words that are neither new nor learning are mastered.
 func (r *DictionaryRepository) GetDictionaryStats(ctx context.Context, userID uuid.UUID, dueCutoff time.Time) (*dto.DictionaryStatsDto, error) {
 	todayStart := time.Date(dueCutoff.Year(), dueCutoff.Month(), dueCutoff.Day(), 0, 0, 0, 0, dueCutoff.Location())
 	var stats dto.DictionaryStatsDto
@@ -98,7 +103,7 @@ func (r *DictionaryRepository) GetDictionaryStats(ctx context.Context, userID uu
 	err := r.db.QueryRow(ctx, `
 		SELECT 
 			COUNT(*) FILTER (WHERE card_type = 0) as total,
-			COUNT(*) FILTER (WHERE status = 'new' AND card_type = 0) as new_words,
+			COUNT(*) FILTER (WHERE COALESCE(status, 'new') = 'new' AND card_type = 0) as new_words,
 			COUNT(*) FILTER (WHERE status = 'new') as total_new_cards,
 			COUNT(*) FILTER (WHERE status = 'new' AND card_type <> 1) as new_recognition_cards,
 			COUNT(*) FILTER (WHERE status = 'new' AND card_type = 1 AND NOT EXISTS (
@@ -113,7 +118,7 @@ func (r *DictionaryRepository) GetDictionaryStats(ctx context.Context, userID uu
 				      OR s.next_repetition_date <= $2
 				  )
 			)) as unlocked_production_cards,
-			COUNT(*) FILTER (WHERE status != 'new' AND card_type = 0) as learning,
+			COUNT(*) FILTER (WHERE status NOT IN ('new', 'mastered') AND COALESCE(repetition_level, 0) < $4 AND card_type = 0) as learning,
 			COUNT(*) FILTER (WHERE status != 'new' AND (last_reviewed IS NULL OR last_reviewed < $3) AND (
 				(status = 'review' AND next_repetition_date <= $2)
 				OR
@@ -122,7 +127,7 @@ func (r *DictionaryRepository) GetDictionaryStats(ctx context.Context, userID uu
 				(status = 'review' AND next_repetition_date IS NULL)
 			)) as due
 		FROM dictionary 
-		WHERE user_id = $1`, userID, dueCutoff, todayStart).Scan(
+		WHERE user_id = $1`, userID, dueCutoff, todayStart, masteredRepetitions).Scan(
 		&stats.TotalWords,
 		&stats.NewWords,
 		&totalNewCards,
