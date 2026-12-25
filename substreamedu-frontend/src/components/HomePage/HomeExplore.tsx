@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BookOpen, Captions, Clapperboard, FileText, Music, Video } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { usePromoPlayback } from './usePromoPlayback';
-import { UiLanguageSelect } from '../LanguageSelector/UiLanguageSelect';
 import styles from './HomeExplore.module.css';
 
 const formats = [
@@ -67,7 +66,6 @@ export function HomeFooter() {
         <a href="#materials"><FormattedMessage id="nav.Materials" defaultMessage="Materials" /></a>
         <a href="#faq">FAQ</a>
         <a href="https://t.me/substreamEdu" rel="noopener noreferrer" target="_blank">Telegram<ArrowUpRight size={14} aria-hidden="true" /></a>
-        <UiLanguageSelect />
       </footer>
     </div>
   );

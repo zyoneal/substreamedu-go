@@ -29,6 +29,7 @@ import { useFlashcardsKeyboard } from './hooks/useFlashcardsKeyboard';
 import { highlightStoryText, decodeHtmlEntities } from './utils/storyHighlightUtils';
 import { selectCardPair } from './utils/pairSessionUtils';
 import styles from './Flashcards.module.css';
+import { nativeLanguage } from '../../utils/ukraine';
 
 export type { DictionaryItem, Rating };
 
@@ -161,7 +162,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             const summary = await DictionaryService.generateSessionSummary(
                 apiWords,
                 learningLanguage || 'en',
-                fluentLanguage || 'ru'
+                nativeLanguage(fluentLanguage)
             );
 
             if (summary && summary.originalStory) {
@@ -415,7 +416,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 <VoiceRecallWorkspace
                                     cards={currentPair}
                                     learningLanguage={learningLanguage || 'en'}
-                                    fluentLanguage={fluentLanguage || 'ru'}
+                                    fluentLanguage={nativeLanguage(fluentLanguage)}
                                     playingItemId={playingItemId}
                                     onPlayPronunciation={(text, id) =>
                                         playTTS(text, id, learningLanguage || 'en')
@@ -429,7 +430,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 <SentencePairWorkspace
                                     cards={currentPair}
                                     learningLanguage={learningLanguage || 'en'}
-                                    fluentLanguage={fluentLanguage || 'ru'}
+                                    fluentLanguage={nativeLanguage(fluentLanguage)}
                                     playingItemId={playingItemId}
                                     onPlayPronunciation={(text, id) =>
                                         playTTS(text, id, learningLanguage || 'en')

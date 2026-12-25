@@ -1,4 +1,5 @@
 import { LanguageConfig, REGION_CONFIG, SUPPORTED_LANGUAGES } from '../constants/languageConfig';
+import { isFromUkraine } from './ukraine';
 
 export const getRecommendedLanguages = (
     currentUiLanguage: string,
@@ -24,14 +25,14 @@ export const getRecommendedLanguages = (
     }
 
     const browserLangCode = browserLanguage.split('-')[0].toLowerCase();
-    const isRussianBrowser = browserLangCode === 'ru';
+    const showRussian = browserLangCode === 'ru' && detectedRegion !== 'UA' && !isFromUkraine();
 
     return SUPPORTED_LANGUAGES.filter(lang => {
         if (lang.code === 'en') {
             return false;
         }
         if (lang.code === 'ru') {
-            return isRussianBrowser;
+            return showRussian;
         }
         return recommendedSet.has(lang.code);
     });
@@ -39,18 +40,18 @@ export const getRecommendedLanguages = (
 
 export const getSortedLanguages = (
     currentUiLanguage: string,
-    _detectedRegion: string = 'US',
+    detectedRegion: string = 'US',
     browserLanguage: string = 'en'
 ): LanguageConfig[] => {
     const browserLangCode = browserLanguage.split('-')[0].toLowerCase();
-    const isRussianBrowser = browserLangCode === 'ru';
+    const showRussian = browserLangCode === 'ru' && detectedRegion !== 'UA' && !isFromUkraine();
 
     const languages = SUPPORTED_LANGUAGES.filter(lang => {
         if (lang.code === 'en') {
             return false;
         }
         if (lang.code === 'ru') {
-            return isRussianBrowser;
+            return showRussian;
         }
         return true;
     });

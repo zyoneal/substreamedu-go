@@ -151,6 +151,7 @@ class GoogleDriveServiceClass {
                         .addView(view)
                         .setOAuthToken(token)
                         .setAppId(CLIENT_ID)
+                        .setLocale(document.documentElement.lang || 'en')
                         .setCallback((data: GooglePickerResponse) => {
                             if (data.action === window.google.picker.Action.PICKED) {
                                 const file = data.docs?.[0];

@@ -115,6 +115,7 @@ const CustomGoogleButton: React.FC = () => {
                     theme="outline"
                     size="large"
                     text="signin_with"
+                    locale={intl.locale}
                 />
             </div>
 

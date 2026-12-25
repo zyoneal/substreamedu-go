@@ -1,4 +1,5 @@
 import { stitchSubtitleSentences } from './subtitleSentenceStitcher';
+import { allowedLanguage, nativeLanguage } from './ukraine';
 
 export interface GrammarMiniQuiz {
   question: string;
@@ -171,11 +172,11 @@ export function getNativeExplanation(tag: string, langCode?: string | null): str
     turkish: 'tr',
     tr: 'tr'
   };
-  const resolved = langMap[normalized] || normalized;
+  const resolved = allowedLanguage(langMap[normalized] || normalized);
   if (GRAMMAR_EXPLANATIONS_BY_LANG[resolved] && GRAMMAR_EXPLANATIONS_BY_LANG[resolved][tag]) {
     return GRAMMAR_EXPLANATIONS_BY_LANG[resolved][tag];
   }
-  return GRAMMAR_EXPLANATIONS_BY_LANG['ru']?.[tag] || '';
+  return GRAMMAR_EXPLANATIONS_BY_LANG[nativeLanguage()]?.[tag] || '';
 }
 
 const GRAMMAR_RULES: GrammarRuleDefinition[] = [

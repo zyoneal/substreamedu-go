@@ -24,6 +24,7 @@ import {
     formatCardMeaning,
 } from '../utils/pairSessionUtils';
 import styles from './SentencePairWorkspace.module.css';
+import { nativeLanguage } from '../../../utils/ukraine';
 
 export interface SentencePairWorkspaceProps {
     cards: DictionaryItem[];
@@ -90,7 +91,7 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
                 payload,
                 trimmed,
                 learningLanguage || 'en',
-                fluentLanguage || 'ru'
+                nativeLanguage(fluentLanguage)
             );
 
             setEvalResult(result);
