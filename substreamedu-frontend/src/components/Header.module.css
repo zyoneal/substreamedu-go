@@ -56,6 +56,9 @@
     background-color: color-mix(in srgb, var(--home-room) 97%, transparent);
 }
 
+/* The ink changes at once, so the room behind it must not fade out: dark text would sit on a dark header. */
+:global(html[data-home-scene='past']) .unauthenticatedLanding { transition: none; }
+
 .guestBrand {
     display: inline-flex;
     align-items: center;
