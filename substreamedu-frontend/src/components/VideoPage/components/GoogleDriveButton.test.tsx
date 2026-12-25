@@ -1,17 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { GoogleDriveButton } from './GoogleDriveButton';
 import { GoogleDriveService } from '../../../services/GoogleDriveService';
 import enMessages from '../../../locales/en.json';
 
-jest.mock('lucide-react/dist/esm/icons/cloud', () => () => <span data-testid="icon-cloud" />);
-jest.mock('lucide-react/dist/esm/icons/check', () => () => <span data-testid="icon-check" />);
-jest.mock('lucide-react/dist/esm/icons/trash-2', () => () => <span data-testid="icon-trash" />);
-jest.mock('lucide-react/dist/esm/icons/clipboard', () => () => <span data-testid="icon-clipboard" />);
-jest.mock('lucide-react/dist/esm/icons/alert-triangle', () => () => <span data-testid="icon-alert" />);
-jest.mock('lucide-react/dist/esm/icons/info', () => () => <span data-testid="icon-info" />);
-jest.mock('lucide-react/dist/esm/icons/film', () => () => <span data-testid="icon-film" />);
 
 describe('GoogleDriveService', () => {
     describe('extractFileId', () => {
@@ -51,10 +44,14 @@ describe('GoogleDriveService', () => {
 });
 
 describe('GoogleDriveButton Component', () => {
-    const renderComponent = (onFileSelected = jest.fn(), disabled = false) => {
+    const Form = ({ onFileSelected }: { onFileSelected: (id: string, name: string) => void }) => {
+        const [title, setTitle] = useState('');
+        return <GoogleDriveButton onFileSelected={onFileSelected} title={title} onTitleChange={setTitle} />;
+    };
+    const renderComponent = (onFileSelected = jest.fn()) => {
         return render(
             <IntlProvider locale="en" messages={enMessages}>
-                <GoogleDriveButton onFileSelected={onFileSelected} disabled={disabled} />
+                <Form onFileSelected={onFileSelected} />
             </IntlProvider>
         );
     };
@@ -176,7 +173,7 @@ describe('GoogleDriveButton Component', () => {
         });
         expect(input.value).toBe('https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs/view');
 
-        const clearButton = screen.getByTitle('Clear input');
+        const clearButton = screen.getByRole('button', { name: 'Clear input' });
         fireEvent.click(clearButton);
 
         expect(input.value).toBe('');

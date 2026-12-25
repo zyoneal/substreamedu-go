@@ -7,7 +7,7 @@ import { getVideoMimeTypeFromFile } from '../utils/videoMimeTypes';
 import { GoogleDriveService } from '../services/GoogleDriveService';
 import { debugLog } from '../utils/debug';
 import { SubtitleService } from '../services/SubtitleService';
-import { CURATED_DEMO_VIDEOS } from '../components/VideoPage/components/QuickStartVideoPicks';
+import { CURATED_VIDEOS } from '../constants/curatedVideos';
 
 export interface VideoUploadState {
   videoUrl: string | null;
@@ -99,7 +99,7 @@ export const useVideoUpload = (
     }
 
     // Determine title & thumbnail immediately (from props, curated picks, or videoId fallback)
-    const curatedMatch = CURATED_DEMO_VIDEOS.find(
+    const curatedMatch = CURATED_VIDEOS.find(
       v => v.url === trimmedUrl || (validation.videoId && v.url.includes(validation.videoId))
     );
     const effectiveTitle = initialTitle || curatedMatch?.title || (validation.videoId ? `YouTube (${validation.videoId})` : 'YouTube Video');
@@ -125,6 +125,8 @@ export const useVideoUpload = (
       date: new Date().toLocaleString(),
       videoUrl: trimmedUrl,
       thumbnailUrl: effectiveThumb,
+      // Leaving right after a continued video opens must not lose the place.
+      currentTime: startTime,
     };
     onVideoLoad(initialVideo);
 

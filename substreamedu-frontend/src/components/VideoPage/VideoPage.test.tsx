@@ -1,16 +1,11 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, createEvent, render, screen, fireEvent, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { Link, MemoryRouter } from 'react-router-dom';
 import VideoPage from './VideoPage';
 import { AuthContext } from '../../store/AuthContext';
-import enMessages from '../../locales/en.json';
+import { getLocaleMessages } from '../../locales/homeTranslations';
 
-jest.mock('lucide-react/dist/esm/icons/youtube', () => () => <span data-testid="icon-youtube" />);
-jest.mock('lucide-react/dist/esm/icons/upload', () => () => <span data-testid="icon-upload" />);
-jest.mock('lucide-react/dist/esm/icons/cloud', () => () => <span data-testid="icon-cloud" />);
-jest.mock('lucide-react/dist/esm/icons/trash-2', () => () => <span data-testid="icon-trash" />);
-jest.mock('lucide-react/dist/esm/icons/play', () => () => <span data-testid="icon-play" />);
 
 jest.mock('../../services/SubtitleService', () => ({
   SubtitleService: {
@@ -48,27 +43,6 @@ jest.mock('./VideoPlayer', () => ({
   ),
 }));
 
-jest.mock('./components/YouTubeUrlInput', () => ({
-  YouTubeUrlInput: () => <div data-testid="youtube-url-input" />,
-}));
-
-jest.mock('./components/VideoUpload', () => ({
-  VideoUpload: () => <div data-testid="video-upload" />,
-}));
-
-jest.mock('./components/GoogleDriveButton', () => ({
-  GoogleDriveButton: () => <div data-testid="google-drive-button" />,
-}));
-
-jest.mock('./components/RecommendedChannels', () => ({
-  RecommendedChannels: () => <div data-testid="recommended-channels" />,
-}));
-
-jest.mock('./components/QuickStartVideoPicks', () => ({
-  CURATED_DEMO_VIDEOS: [],
-  QuickStartVideoPicks: () => <div data-testid="quick-start-picks" />,
-}));
-
 const renderVideoPage = (initialEntry: string) => {
   const url = new URL(`https://substreamedu.com${initialEntry}`);
   Object.defineProperty(window, 'location', {
@@ -85,7 +59,7 @@ const renderVideoPage = (initialEntry: string) => {
         setAuthorities: jest.fn(),
       }}
     >
-      <IntlProvider locale="en" messages={enMessages}>
+      <IntlProvider locale="en" messages={getLocaleMessages('en')}>
         <MemoryRouter initialEntries={[initialEntry]}>
           <Link to="/videos?tab=upload">Movies</Link>
           <Link to="/videos">Videos</Link>
@@ -107,13 +81,13 @@ describe('VideoPage Replace button from Resume Watching', () => {
     const previous = 'https://youtu.be/d9gkFenaKFs';
     sessionStorage.setItem('videoUrl', previous);
     renderVideoPage('/videos?tab=upload');
-    expect(screen.getByTestId('video-upload')).toBeInTheDocument();
+    expect(screen.getByTestId('video-file')).toBeInTheDocument();
     expect(screen.queryByTestId('mock-video-player')).toBeNull();
     expect(sessionStorage.getItem('videoUrl')).toBe(previous);
     fireEvent.click(screen.getByRole('tab', { name: 'Google Drive' }));
-    expect(screen.getByTestId('google-drive-button')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Google Drive video link' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'YouTube' }));
-    expect(screen.getByTestId('youtube-url-input')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toBeInTheDocument();
   });
 
   it('opens Movies from a playing video on the same route', () => {
@@ -122,7 +96,7 @@ describe('VideoPage Replace button from Resume Watching', () => {
     renderVideoPage('/videos');
     expect(screen.getByTestId('mock-video-player')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Movies' }));
-    expect(screen.getByTestId('video-upload')).toBeInTheDocument();
+    expect(screen.getByTestId('video-file')).toBeInTheDocument();
     expect(screen.queryByTestId('mock-video-player')).toBeNull();
     expect(sessionStorage.getItem('videoUrl')).toBe(previous);
   });
@@ -130,9 +104,9 @@ describe('VideoPage Replace button from Resume Watching', () => {
   it('switches between Movies and Videos without a page reload', () => {
     renderVideoPage('/videos');
     fireEvent.click(screen.getByRole('link', { name: 'Movies' }));
-    expect(screen.getByTestId('video-upload')).toBeInTheDocument();
+    expect(screen.getByTestId('video-file')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Videos' }));
-    expect(screen.getByTestId('youtube-url-input')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toBeInTheDocument();
   });
 
   it('stays on the video selection screen after clicking Replace when opened with ?videoUrl=...&t=...', () => {
@@ -145,7 +119,7 @@ describe('VideoPage Replace button from Resume Watching', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
 
     expect(screen.queryByTestId('mock-video-player')).not.toBeInTheDocument();
-    expect(screen.getByTestId('youtube-url-input')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toBeInTheDocument();
   });
 
   it('stays on the video selection screen after clicking Replace on a demo route', () => {
@@ -156,6 +130,108 @@ describe('VideoPage Replace button from Resume Watching', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
 
     expect(screen.queryByTestId('mock-video-player')).not.toBeInTheDocument();
-    expect(screen.getByTestId('youtube-url-input')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toBeInTheDocument();
+  });
+
+  const player = () => screen.queryByTestId('mock-video-player');
+  const screens = () => within(screen.getByRole('list', { name: 'Videos to choose from' }));
+  const remember = (...videos: object[]) => localStorage.setItem('recentVideos', JSON.stringify(videos));
+  const talk = { id: 'r1', name: 'A long talk', date: 'x', videoUrl: 'https://youtu.be/aaaaaaaaaaa', currentTime: 754.8, duration: 3600 };
+
+  it('plays the front screen and brings the others forward first', () => {
+    renderVideoPage('/videos');
+    expect(screen.getByRole('heading', { level: 2, name: /Comprehensible Input/ })).toBeInTheDocument();
+
+    fireEvent.click(screens().getByRole('button', { name: /Bring forward: 150 Phrasal Verbs/ }));
+    expect(player()).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: /150 Phrasal Verbs/ })).toBeInTheDocument();
+
+    fireEvent.click(screens().getByRole('button', { name: /Play 150 Phrasal Verbs/ }));
+    expect(player()).toHaveAttribute('data-video-url', 'https://www.youtube.com/watch?v=d9gkFenaKFs');
+  });
+
+  it('walks through the screens with the arrow keys, but not while typing', () => {
+    renderVideoPage('/videos');
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+    expect(screen.getByRole('heading', { level: 2, name: /BBC 6 Minute/ })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'YouTube video URL' }), { key: 'ArrowRight' });
+    expect(screen.getByRole('heading', { level: 2, name: /BBC 6 Minute/ })).toBeInTheDocument();
+  });
+
+  it('moves the keyboard focus to the screen that comes forward', () => {
+    renderVideoPage('/videos');
+    const first = screens().getByRole('button', { name: /Play 4\+ Hours/ });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(screens().getByRole('button', { name: /Play 150 Phrasal Verbs/ })).toHaveFocus();
+  });
+
+  it('continues the last video from where it was left and keeps the place', () => {
+    remember(talk);
+    renderVideoPage('/videos');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue from 12:34' }));
+    expect(player()).toHaveAttribute('data-video-url', talk.videoUrl);
+    expect(sessionStorage.getItem('videoCurrentTime')).toBe('754.8');
+    expect(JSON.parse(localStorage.getItem('recentVideos') || '')[0]).toMatchObject({ name: 'A long talk', currentTime: 754.8 });
+  });
+
+  it('forgets a watched video', () => {
+    remember(talk);
+    renderVideoPage('/videos');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('A long talk')).toBeNull();
+    expect(localStorage.getItem('recentVideos')).toBe('[]');
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+
+  it('puts the video of a pasted link first and opens it with Enter', () => {
+    renderVideoPage('/videos');
+    const input = screen.getByRole('textbox', { name: 'YouTube video URL' });
+    fireEvent.change(input, { target: { value: 'https://youtu.be/ccccccccccc' } });
+    expect(screen.getByRole('heading', { level: 2, name: 'Your video' })).toBeInTheDocument();
+    fireEvent.submit(input);
+    expect(player()).toHaveAttribute('data-video-url', 'https://youtu.be/ccccccccccc');
+  });
+
+  it('explains a wrong link and does not open it', () => {
+    renderVideoPage('/videos');
+    const input = screen.getByRole('textbox', { name: 'YouTube video URL' });
+    fireEvent.change(input, { target: { value: 'https://example.com' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('valid YouTube URL');
+    fireEvent.submit(input);
+    expect(player()).toBeNull();
+  });
+
+  it('opens a file dropped anywhere in the hall', () => {
+    URL.createObjectURL = jest.fn(() => 'blob:movie');
+    renderVideoPage('/videos');
+    const file = new File(['x'], 'Ratatouille.2007.mp4', { type: 'video/mp4' });
+    const dataTransfer = { types: ['Files'], files: [file] };
+    const over = createEvent.dragOver(document.body, { dataTransfer });
+    fireEvent(document.body, over);
+    expect(over.defaultPrevented).toBe(true);
+    expect(screen.getByRole('heading', { level: 1, name: 'Any movie is your lesson' })).toBeInTheDocument();
+    fireEvent.drop(document.body, { dataTransfer });
+    expect(player()).toHaveAttribute('data-video-url', 'blob:movie');
+  });
+
+  it('rolls the subtitle to English once and back to the meaning on a press', () => {
+    jest.useFakeTimers();
+    try {
+      renderVideoPage('/videos');
+      const roll = screen.getByRole('button', { name: 'Turn the subtitle to its translation' });
+      expect(roll).toHaveAttribute('aria-pressed', 'true');
+      act(() => { jest.advanceTimersByTime(20000); });
+      expect(roll).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(roll);
+      expect(roll).toHaveAttribute('aria-pressed', 'true');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows the class the words go to', () => {
+    renderVideoPage('/videos?groupId=7&groupName=B1');
+    expect(screen.getByRole('link', { name: 'Back to group' })).toHaveAttribute('href', '/groups/7');
   });
 });
