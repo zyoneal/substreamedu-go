@@ -1,4 +1,4 @@
-const MEMBER_PATHS = ['/telegramBot', '/profile', '/groups', '/teacher', '/lessons', '/admin'];
+const MEMBER_PATHS = ['/dashboard', '/telegramBot', '/profile', '/groups', '/teacher', '/lessons', '/admin'];
 
 /** Pages that only make sense with an account: a guest is asked to sign in first. */
 export const isMemberPath = (pathname: string): boolean =>

@@ -3,10 +3,10 @@ import { join } from 'path';
 import { isMemberPath } from './memberPaths';
 
 describe('isMemberPath', () => {
-    it.each(['/groups', '/groups/42', '/profile', '/lessons', '/teacher', '/telegramBot', '/admin'])(
+    it.each(['/dashboard', '/groups', '/groups/42', '/profile', '/lessons', '/teacher', '/telegramBot', '/admin'])(
         'asks a guest to sign in for %s', path => expect(isMemberPath(path)).toBe(true));
 
-    it.each(['/', '/videos', '/books/1', '/lesson/token', '/subtitles', '/no-such-page', '/groupsy'])(
+    it.each(['/', '/videos', '/books/1', '/lesson/token', '/subtitles', '/dictionary', '/learning', '/review-demo', '/dictionary-demo', '/demo', '/no-such-page', '/groupsy'])(
         'lets a guest open %s', path => expect(isMemberPath(path)).toBe(false));
 });
 
