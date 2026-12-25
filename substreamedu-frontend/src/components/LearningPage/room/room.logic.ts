@@ -6,6 +6,8 @@ export type RoomColor = 'film' | 'video' | 'book' | 'song' | 'memory' | 'city' |
 
 /** The golden room is where a session starts and ends; every phrase stands in one of the others. */
 const PHRASE_ROOMS: readonly RoomColor[] = ['video', 'film', 'book', 'city', 'song', 'memory'];
+/** Where every session begins, known before its cards are loaded. */
+export const FIRST_ROOM = PHRASE_ROOMS[0];
 const PALE: readonly RoomColor[] = ['song', 'memory', 'open'];
 export const toneOf = (room: RoomColor): 'light' | 'dark' => (PALE.includes(room) ? 'light' : 'dark');
 

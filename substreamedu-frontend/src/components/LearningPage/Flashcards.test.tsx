@@ -452,6 +452,15 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(cssContent).toMatch(/@media\s*\(hover:\s*none\),\s*\(pointer:\s*coarse\),\s*\(max-width:\s*768px\)/);
   });
 
+  it('waits for the cards in the colour of the first one', async () => {
+    const { container } = renderComponent();
+    const room = () => container.querySelector('[data-room]')!;
+    const waiting = room().getAttribute('data-room');
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+    expect(room()).toHaveAttribute('data-room', waiting);
+    expect((room() as HTMLElement).style.getPropertyValue('--stage-room')).toBe(`var(--scene-${waiting}-room)`);
+  });
+
   it('answers the very first key press', async () => {
     renderComponent();
     await screen.findByRole('heading', { level: 1, name: 'tenure' });

@@ -29,7 +29,7 @@ import { AnswerBar } from './room/AnswerBar';
 import { PhraseRoom } from './room/PhraseRoom';
 import { PlainRoom } from './room/PlainRoom';
 import { SayingRoom } from './room/SayingRoom';
-import { createRoomPlan, RoomColor, RoomPhrase, roomPhrase, sayingPhrase } from './room/room.logic';
+import { createRoomPlan, FIRST_ROOM, RoomColor, RoomPhrase, roomPhrase, sayingPhrase } from './room/room.logic';
 import room from './room/Room.module.css';
 import styles from './Flashcards.module.css';
 import { nativeLanguage } from '../../utils/ukraine';
@@ -96,8 +96,8 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         production: card.cardType === 1,
     }, nativeCode), [roomOf, nativeCode]);
     const phrase = useMemo(() => currentWord && toPhrase(currentWord), [currentWord, toPhrase]);
-    /** A reload waits in the room of the last phrase instead of flashing another colour. */
-    const lastRoom = useRef<RoomColor>('open');
+    /** Loading waits in the room of the first or the last phrase instead of flashing another colour. */
+    const lastRoom = useRef<RoomColor>(FIRST_ROOM);
     useEffect(() => { if (phrase) lastRoom.current = phrase.room; }, [phrase]);
     const upcoming = reviewWords[currentIndex + 1];
     const nextPhrase = useMemo(() => (upcoming ? toPhrase(upcoming) : sayingPhrase('finish', 'open', 'film', intl.locale)), [upcoming, toPhrase, intl.locale]);
@@ -315,7 +315,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     if (loadFailed) {
         return (
-            <PlainRoom room="open" center>
+            <PlainRoom room={lastRoom.current} center>
                 <div role="alert">
                     <p className={room.lead}>{intl.formatMessage({ id: 'flashcards.loadFailed', defaultMessage: 'Could not load practice cards. Check your connection and retry.' })}</p>
                     <div className={room.actions}>
@@ -419,6 +419,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             <PhraseRoom
                 key="scene"
                 phrase={phrase}
+                from={lastRoom.current}
                 next={nextPhrase}
                 answered={answered}
                 leaving={isSyncingAnswer && exit?.key === phrase.key ? exit.way : null}
@@ -520,7 +521,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     if (reviewWords.length === 0 && answeredIds.size === 0 && totalDictionarySize === 0) {
         return (
-            <SayingRoom key="scene" phrase={sayingPhrase('start', 'video', 'video', intl.locale)} label={sceneLabel}>
+            <SayingRoom key="scene" from={lastRoom.current} phrase={sayingPhrase('start', 'video', 'video', intl.locale)} label={sceneLabel}>
                 <h2 className={room.title}>
                     {intl.formatMessage({ id: 'flashcards.emptyDictionaryTitle', defaultMessage: 'Your learning journey starts here' })}
                 </h2>
@@ -635,7 +636,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     const canPractice = Boolean(onStartActivePractice && sessionWords.length > 0);
     return (
-        <SayingRoom key="scene" phrase={sayingPhrase('finish', 'open', 'film', intl.locale)} label={sceneLabel}>
+        <SayingRoom key="scene" from={lastRoom.current} phrase={sayingPhrase('finish', 'open', 'film', intl.locale)} label={sceneLabel}>
             <h2 className={room.title}>
                 {intl.formatMessage({ id: 'flashcards.allCardsReviewed' })}
             </h2>

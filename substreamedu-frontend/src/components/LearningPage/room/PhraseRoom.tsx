@@ -3,13 +3,15 @@ import { useIntl } from 'react-intl';
 import type { Exit } from '../../PhraseStage/journey';
 import { prefersReducedMotion } from '../../PhraseStage/usePhraseStage';
 import { PhraseStageEngine, startStage, StageRoom } from '../../PhraseStage/stage';
-import { flatText, RoomPhrase, toneOf } from './room.logic';
+import { flatText, RoomColor, RoomPhrase, toneOf } from './room.logic';
 import { usePull } from './usePull';
 import { useRoomHeader } from './useRoomHeader';
 import styles from './Room.module.css';
 
 interface Props {
   phrase: RoomPhrase;
+  /** The room the visitor has been waiting in: its colour flows into the room of the first phrase. */
+  from?: RoomColor;
   /** The phrase that will most likely come next: its room colours the way out. */
   next?: RoomPhrase;
   /** The question is answered and the sculpture shows its other side. */
@@ -37,12 +39,13 @@ function Flat({ text, language }: { text: string; language: string }) {
 }
 
 /** One phrase as a sculpture in its own coloured room (Spec 198). The canvas stays while the phrases change. */
-export function PhraseRoom({ phrase, next, answered, leaving = null, way = null, toolbar, bar, onReveal, onRate, label, children }: Props) {
+export function PhraseRoom({ phrase, from = phrase.room, next, answered, leaving = null, way = null, toolbar, bar, onReveal, onRate, label, children }: Props) {
   const { locale } = useIntl();
   const page = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const place = useRef<HTMLDivElement>(null);
   const engine = useRef<PhraseStageEngine | null>(null);
+  const [start] = React.useState(from);
   /** null: still loading; false: this browser shows plain text instead. */
   const [drawing, setDrawing] = React.useState<boolean | null>(null);
   useRoomHeader(phrase.room);
@@ -51,14 +54,14 @@ export function PhraseRoom({ phrase, next, answered, leaving = null, way = null,
     if (!page.current || !canvas.current || !place.current) return;
     const stage = startStage(
       { page: page.current, canvas: canvas.current, place: place.current },
-      { pairs: [], intro: 'gather', world: 'open', openWorld: 'open', reducedMotion: prefersReducedMotion(), onReady: setDrawing },
+      { pairs: [], intro: 'gather', world: start, openWorld: start, reducedMotion: prefersReducedMotion(), onReady: setDrawing },
     );
     engine.current = stage;
     return () => {
       stage.dispose();
       engine.current = null;
     };
-  }, []);
+  }, [start]);
 
   // The keys stand for the whole phrase: a new object with the same key is the same phrase.
   const turn = phrase.turns[answered ? 1 : 0];
@@ -80,8 +83,11 @@ export function PhraseRoom({ phrase, next, answered, leaving = null, way = null,
   });
   const pullable = Boolean(answered ? onRate : onReveal);
 
+  // The first frame is painted before the engine sets the colour. The value never changes, so React leaves the engine's own.
+  const look = { '--stage-room': `var(--scene-${start}-room)` } as React.CSSProperties;
+
   return (
-    <section ref={page} className={styles.room} data-room={phrase.room} data-tone={toneOf(phrase.room)} data-leaving={Boolean(leaving)} aria-label={label}>
+    <section ref={page} className={styles.room} style={look} data-room={phrase.room} data-tone={toneOf(phrase.room)} data-leaving={Boolean(leaving)} aria-label={label}>
       <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} data-pullable={pullable} aria-hidden="true" {...pull} />
       <div className={styles.content}>
         {toolbar}

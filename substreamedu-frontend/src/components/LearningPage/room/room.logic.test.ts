@@ -1,4 +1,4 @@
-import { createRoomPlan, flatText, pullAnswer, PULL, roomPhrase, sayingPhrase, toneOf } from './room.logic';
+import { createRoomPlan, FIRST_ROOM, flatText, pullAnswer, PULL, roomPhrase, sayingPhrase, toneOf } from './room.logic';
 
 const card = { key: '1', room: 'video' as const, word: 'odd', translation: 'дивний', definition: 'strange', production: false };
 
@@ -8,6 +8,7 @@ describe('rooms of a practice session', () => {
     const rooms = Array.from({ length: 14 }, (_, id) => plan(id));
     expect(rooms.every((room, i) => !i || room !== rooms[i - 1])).toBe(true);
     expect(rooms).not.toContain('open');
+    expect(rooms[0]).toBe(FIRST_ROOM);
     expect(plan(3)).toBe(rooms[3]);
     expect(toneOf('open')).toBe('light');
     expect(toneOf('film')).toBe('dark');
