@@ -4,6 +4,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AppRoutes from './routes/routes';
+import { PageProgress } from './routes/PageHold';
 import Header from './components/Header';
 import { urls } from './constants/urls';
 import useAuth, { useBackgroundImage } from './hooks/useAuth';
@@ -252,6 +253,7 @@ const App: React.FC = () => {
                                     <FormattedMessage id="common.skipToContent" defaultMessage="Skip to main content" />
                                 </a>
                                 <ScrollToTop />
+                                <PageProgress />
                                 {!isTiktokPage && !isLoginPage && <Header />}
                                 <main id="main-content" className="flex-1 bg-canvas pt-0 pb-0">
                                     <div className="min-h-full flex flex-col bg-canvas">
