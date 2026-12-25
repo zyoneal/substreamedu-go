@@ -15,8 +15,8 @@
 }
 
 .row h2 {
-  font: 600 clamp(26px, 3.2vw, 40px)/1.12 var(--font-display);
-  letter-spacing: -0.035em;
+  font: 900 clamp(40px, 5.4vw, 76px)/0.95 'Sofia Sans', var(--font-display);
+  letter-spacing: -0.025em;
   margin: 0;
   text-wrap: balance;
 }

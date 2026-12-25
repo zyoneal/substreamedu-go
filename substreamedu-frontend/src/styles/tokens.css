@@ -196,3 +196,43 @@ body.pixzen,
     --color-mute: #525252;
   }
 }
+
+/* ==========================================================================
+   PUBLIC HOMEPAGE SCENE (Spec 195, DESIGN.md §12): the only place with colored rooms.
+   Read by HomePage/scene/engine.ts, which also sets --home-room and data-home-tone on <html>.
+   ========================================================================== */
+:root {
+  --scene-film-room: #d8361c;
+  --scene-film-front: #fff4e6;
+  --scene-film-side: #1a1030;
+  --scene-film-top: #ff9d6b;
+  --scene-video-room: #1238d6;
+  --scene-video-front: #ffe14a;
+  --scene-video-side: #f7f4ff;
+  --scene-video-top: #ff6a3d;
+  --scene-book-room: #0b6b4a;
+  --scene-book-front: #ffc2d4;
+  --scene-book-side: #f4ffe9;
+  --scene-book-top: #ff5a36;
+  --scene-song-room: #f2a0c0;
+  --scene-song-front: #c2143a;
+  --scene-song-side: #1c1a4a;
+  --scene-song-top: #fff1f4;
+  --scene-memory-room: #c9c6bd;
+  --scene-memory-front: #17161a;
+  --scene-memory-side: #d8361c;
+  --scene-memory-top: #ffffff;
+  --scene-city-room: #15132b;
+  --scene-city-front: #fff1dc;
+  --scene-city-side: #ff5a2a;
+  --scene-city-top: #6f7cff;
+  --home-room: var(--scene-film-room);
+  --home-ink: #ffffff;
+  --home-ink-inverse: #111111;
+  --home-cursor: #111111;
+}
+
+:root[data-home-tone='light'] {
+  --home-ink: #111111;
+  --home-ink-inverse: #ffffff;
+}

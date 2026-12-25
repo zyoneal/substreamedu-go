@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
-import { resolveBrowserLocale, getLocaleMessages } from './homeTranslations';
-import { HomePromoSection } from '../components/HomePage/HomePromoSection';
+import { resolveBrowserLocale, getLocaleMessages, HomeLocale } from './homeTranslations';
+import { HomeScene } from '../components/HomePage/HomeScene';
 
 describe('homeTranslations browser locale detection', () => {
   it('resolves Russian, Ukrainian, Polish, Spanish, German, Portuguese, Turkish and falls back to English', () => {
@@ -17,56 +17,20 @@ describe('homeTranslations browser locale detection', () => {
     expect(resolveBrowserLocale(['ja-JP'], 'ja-JP')).toBe('en');
   });
 
-  it('renders HomePromoSection in Russian when locale is ru', () => {
+  it.each<[HomeLocale, string, string, string]>([
+    ['ru', 'Учите английский по любимым видео и фильмам.', 'на сегодня хватит', 'Фильмы'],
+    ['uk', 'Вивчай англійську на улюблених відео та фільмах.', 'на сьогодні досить', 'Фільми'],
+    ['pl', 'Ucz się angielskiego z treści, które lubisz.', 'na dziś wystarczy', 'Filmy'],
+  ])('renders the first screen in %s', (locale, title, meaning, tab) => {
     render(
-      <IntlProvider locale="ru" defaultLocale="en" messages={getLocaleMessages('ru')}>
+      <IntlProvider locale={locale} defaultLocale="en" messages={getLocaleMessages(locale)}>
         <MemoryRouter>
-          <HomePromoSection />
+          <HomeScene />
         </MemoryRouter>
       </IntlProvider>
     );
-
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Учите английский по любимым видео и фильмам.',
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Мгновенный перевод фраз')).toBeInTheDocument();
-    const video = document.querySelector('video') as HTMLVideoElement;
-    expect(video.getAttribute('src')).toBe('/promo_ru.mp4');
-  });
-
-  it('renders HomePromoSection in Ukrainian when locale is uk', () => {
-    render(
-      <IntlProvider locale="uk" defaultLocale="en" messages={getLocaleMessages('uk')}>
-        <MemoryRouter>
-          <HomePromoSection />
-        </MemoryRouter>
-      </IntlProvider>
-    );
-
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Вивчай англійську на улюблених відео та фільмах.',
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Розумне тренування слуху')).toBeInTheDocument();
-    const video = document.querySelector('video') as HTMLVideoElement;
-    expect(video.getAttribute('src')).toBe('/promo_uk.mp4');
-  });
-
-  it('falls back to English promo video for other locales like pl', () => {
-    render(
-      <IntlProvider locale="pl" defaultLocale="en" messages={getLocaleMessages('pl')}>
-        <MemoryRouter>
-          <HomePromoSection />
-        </MemoryRouter>
-      </IntlProvider>
-    );
-
-    const video = document.querySelector('video') as HTMLVideoElement;
-    expect(video.getAttribute('src')).toBe('/promo_en.mp4');
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByText(meaning)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: tab })).toHaveAttribute('aria-pressed', 'true');
   });
 });

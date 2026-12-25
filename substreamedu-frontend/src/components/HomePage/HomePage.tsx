@@ -18,7 +18,7 @@ import { AuthContext } from '../../store/AuthContext';
 import { AnalyticsService } from '../../services/AnalyticsService';
 import { chooseIntro, Intro } from '../../services/firstLesson';
 import { FirstLesson } from './FirstLesson';
-import HomePromoSection from './HomePromoSection';
+import { HomeScene } from './HomeScene';
 import HomePricingSection from './HomePricingSection';
 import HomeReviewsFaqSection from './HomeReviewsFaqSection';
 import styles from './HomePage.module.css';
@@ -60,11 +60,11 @@ const HomePage: React.FC = () => {
     const lesson = page?.querySelector('#try-phrase');
     const final = page?.querySelector('#final-demo');
     if (!lesson || !final || typeof IntersectionObserver === 'undefined') return;
-    // Offer the demo once the hero button is gone, but never over the phrase exercise or next to the final button.
+    // Offer the demo below the phrase exercise, but never over the scene, the exercise or next to the final button.
     const observer = new IntersectionObserver(() => {
       const phrase = lesson.getBoundingClientRect();
       setShowMobileCta((!hero || hero.getBoundingClientRect().bottom < 0) &&
-        (phrase.top >= window.innerHeight || phrase.bottom <= 0) &&
+        phrase.bottom <= 0 &&
         final.getBoundingClientRect().top >= window.innerHeight);
     });
     [hero, lesson, final].forEach(element => element && observer.observe(element));
@@ -99,7 +99,7 @@ const HomePage: React.FC = () => {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      {intro && (intro.variant === 'phrase' && !isLoggedIn ? <FirstLesson /> : <><HomePromoSection /><FirstLesson embedded /></>)}
+      {intro && (intro.variant === 'phrase' && !isLoggedIn ? <FirstLesson /> : <><HomeScene /><FirstLesson embedded /></>)}
 
       <HomeExplore />
       <HomePricingSection />

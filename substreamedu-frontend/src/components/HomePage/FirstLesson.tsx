@@ -6,7 +6,6 @@ import { Button, Card } from '../ui';
 import { scene, useLessonSelection } from './useLessonSelection';
 import { GuestLimitService } from '../../services/GuestLimitService';
 import { AnalyticsService } from '../../services/AnalyticsService';
-import hero from './HomePromoSection.module.css';
 import styles from './FirstLesson.module.css';
 
 export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
@@ -42,20 +41,20 @@ export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
   }
 
   return (
-    <section id="try-phrase" className={hero.section} aria-labelledby="intro-heading">
-      <div className={hero.container}>
+    <section id="try-phrase" className={styles.section} aria-labelledby="intro-heading">
+      <div className={styles.container}>
         <div className={styles.layout}>
-          <div className={hero.editorialCol}>
+          <div className={styles.editorialCol}>
             {embedded ? (
               <h2 id="intro-heading" className={styles.title}>
                 <FormattedMessage id="homePage.intro.title" defaultMessage="Try translating a phrase" />
               </h2>
             ) : (
-              <h1 id="intro-heading" className={hero.heading}>
+              <h1 id="intro-heading" className={styles.heading}>
                 <FormattedMessage id="homePage.hero.title" defaultMessage="Learn English from content you love." />
               </h1>
             )}
-            <p id="intro-hint" className={hero.sub}>
+            <p id="intro-hint" className={styles.sub}>
               <FormattedMessage id="homePage.intro.hint" defaultMessage="Select “call it a day” or any other phrase as if you were copying it. On mobile, press and hold, then drag the handles." />
             </p>
           </div>

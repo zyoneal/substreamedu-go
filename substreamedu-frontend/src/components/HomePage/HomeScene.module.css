@@ -1,0 +1,227 @@
+/* First screen and scroll scene of the public homepage (Spec 195).
+   --home-room follows the 3D scene; --home-ink flips between light and dark rooms (src/styles/tokens.css). */
+.scene {
+  --pad: clamp(18px, 2.6vw, 40px);
+  --header: var(--app-header-height);
+  --font-scene: 'Sofia Sans', var(--font-display);
+  --color-primary: var(--home-ink);
+  --color-primary-hover: var(--home-ink);
+  --color-on-primary: var(--home-room);
+  --color-focus-ring: var(--home-ink);
+  position: relative;
+  margin-top: calc(-1 * var(--header));
+  background: var(--home-room);
+  color: var(--home-ink);
+  font: 500 clamp(17px, 1.25vw, 20px)/1.4 var(--font-scene);
+}
+
+.scene p, .scene h1, .scene h2 { margin: 0; }
+
+.scene h1, .scene h2 {
+  font-family: var(--font-scene);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
+  color: inherit;
+  text-wrap: balance;
+}
+
+/* A track of its own: a negative margin would let the sticky canvas slide over the sections after the scene. */
+.track { position: absolute; inset: 0; }
+.canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  touch-action: pan-y;
+  cursor: grab;
+  visibility: hidden;
+}
+.canvas[data-ready='true'] { visibility: visible; }
+.canvas:active { cursor: grabbing; }
+
+.hero, .memory, .city { position: relative; pointer-events: none; }
+.hero { height: 140vh; }
+.memory { height: 340vh; }
+.city { height: 240vh; }
+
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+.memory .pin, .city .pin { visibility: hidden; }
+.pin a, .pin button { pointer-events: auto; }
+
+/* --- First screen --- */
+.first {
+  display: grid;
+  grid-template: "intro stage" 1fr "start stage" auto "tabs demo" auto / minmax(0, 43fr) minmax(0, 57fr);
+  column-gap: clamp(20px, 3vw, 56px);
+  padding: calc(var(--pad) + 64px) var(--pad) var(--pad);
+}
+
+.intro { grid-area: intro; align-self: end; }
+.intro h1 { max-width: 8.6em; font-size: clamp(34px, min(5vw, 9.4vh), 92px); }
+.intro p { max-width: 29em; margin-top: 1em; font-size: clamp(17px, 1.5vw, 23px); }
+
+.start { grid-area: start; padding: clamp(18px, 3.4vh, 34px) 0 clamp(20px, 6vh, 60px); }
+.start p { margin-top: 0.8em; font-size: 0.95em; text-wrap: balance; }
+.start a { height: auto; padding: 0.8em 1.4em; border-radius: 0; font: 600 clamp(18px, 1.5vw, 23px)/1.3 var(--font-scene); }
+
+.stage { grid-area: stage; display: grid; place-items: center; }
+.flat {
+  display: grid;
+  font: 900 clamp(44px, 9vw, 130px)/0.9 'Sofia Sans Condensed', var(--font-scene);
+  text-align: center;
+}
+.flat span { grid-area: 1 / 1; opacity: calc(1 - var(--selected, 0)); }
+.flat span + span { opacity: var(--selected, 0); }
+
+.demo { grid-area: demo; align-self: end; text-align: center; }
+.subtitle { font-weight: 600; font-size: clamp(18px, 1.75vw, 28px); line-height: 1.4; text-wrap: balance; user-select: none; -webkit-user-select: none; }
+.phrase {
+  position: relative;
+  display: inline-block;
+  margin: 0 -0.1em;
+  padding: 0.18em 0.22em;
+  border: 0;
+  background: none;
+  box-shadow: inset 0 -2px 0 currentColor;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: text;
+  touch-action: none;
+}
+.phrase::after {
+  content: attr(data-text);
+  content: attr(data-text) / '';
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  background: var(--home-ink);
+  color: var(--home-ink-inverse);
+  clip-path: inset(0 calc(100% - var(--selected, 0) * 100%) 0 0);
+}
+.phrase::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--selected, 0) * 100% - 3px);
+  top: 62%;
+  width: 22px;
+  height: 30px;
+  background: var(--home-cursor);
+  clip-path: polygon(0 0, 0 76%, 24% 58%, 42% 96%, 60% 88%, 43% 52%, 78% 50%);
+  opacity: var(--cursor, 0);
+  pointer-events: none;
+}
+.meaning {
+  min-height: 1.1em;
+  font-weight: 900;
+  font-size: clamp(24px, 2.7vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  opacity: var(--meaning, 0);
+}
+.demo .meaning { margin-top: 0.3em; }
+
+.tabs { grid-area: tabs; align-self: end; display: flex; flex-wrap: wrap; gap: 4px clamp(14px, 1.6vw, 26px); }
+.tabs button {
+  position: relative;
+  min-height: 44px;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 clamp(17px, 1.35vw, 21px)/1.3 var(--font-scene);
+  cursor: pointer;
+}
+.tabs button[data-tab]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  transform: scaleX(var(--progress, 0));
+  transform-origin: 0 0;
+}
+.controls { display: flex; margin-left: auto; }
+.tabs .controls button { display: grid; place-items: center; width: 44px; }
+
+/* --- Scroll chapters --- */
+.text { position: absolute; left: var(--pad); bottom: calc(var(--pad) + 5vh); width: min(28em, 34vw); }
+.text h2 { margin-bottom: 0.32em; font-size: clamp(38px, 4.6vw, 80px); }
+.day {
+  position: absolute;
+  right: var(--pad);
+  bottom: calc(var(--pad) + 4vh);
+  font-weight: 900;
+  font-size: clamp(46px, 8vw, 150px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.day small { display: block; margin-top: 0.6em; font-size: clamp(17px, 1.4vw, 24px); font-weight: 600; line-height: 1.2; letter-spacing: 0; opacity: var(--review, 0); }
+.plate { left: 0; bottom: 0; width: auto; max-width: min(40vw, 34em); padding: var(--pad); background: var(--home-room); }
+.plate a {
+  display: inline-block;
+  margin-top: 0.4em;
+  padding: 0.75em 1.3em;
+  background: var(--home-ink);
+  color: var(--home-room);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .first {
+    grid-template: "intro" auto "stage" minmax(0, 1fr) "demo" auto "tabs" auto "start" auto / minmax(0, 1fr);
+    row-gap: 8px;
+    padding: 68px var(--pad) 14px;
+  }
+  .intro h1 { max-width: none; font-size: clamp(27px, min(8.4vw, 4.6vh), 40px); }
+  .intro p { margin-top: 0.5em; font-size: 16px; line-height: 1.3; }
+  .start { padding: 4px 0 0; }
+  .start p { margin-top: 0.5em; font-size: 14px; text-align: center; }
+  .tabs { gap: 0 12px; }
+  .tabs button { font-size: 16px; }
+  .tabs .controls button { width: 40px; }
+  .demo .meaning { margin-top: 0.15em; }
+  .text { right: var(--pad); bottom: calc(var(--pad) + 2vh); width: auto; }
+  .plate { right: 0; bottom: 0; max-width: none; }
+  .day { top: 76px; right: auto; bottom: auto; left: var(--pad); text-align: left; }
+}
+
+@media (max-height: 680px) and (min-width: 761px) {
+  .first { padding: 72px var(--pad) 14px; }
+  .intro h1 { font-size: clamp(30px, min(4.4vw, 8vh), 54px); }
+  .intro p { margin-top: 0.6em; font-size: 17px; }
+  .start { padding: 14px 0; }
+  .start a { font-size: 18px; }
+  .subtitle { font-size: 19px; }
+  .meaning { font-size: 26px; }
+}
+
+@media (max-height: 480px) and (min-width: 600px) {
+  .first {
+    grid-template: "intro stage" 1fr "start demo" auto "tabs tabs" auto / 1fr 1fr;
+    padding: 58px var(--pad) 6px;
+  }
+  .intro h1 { font-size: 26px; }
+  .intro p { margin-top: 0.4em; font-size: 15px; }
+  .start { padding: 8px 0; }
+  .start p { display: none; }
+  .start a { padding: 0.5em 1em; font-size: 16px; }
+  .subtitle { font-size: 16px; }
+  .meaning { font-size: 20px; }
+  .text h2 { font-size: 28px; }
+  .text p { font-size: 15px; }
+}
