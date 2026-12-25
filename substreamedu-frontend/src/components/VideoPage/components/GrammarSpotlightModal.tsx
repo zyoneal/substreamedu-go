@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 import { Lightbulb, X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { DetectedGrammarPoint, getNativeExplanation } from '../../../utils/grammarDetector';
 import { DictionaryService, AnalyzeGrammarResponse } from '../../../services/DictionaryService';
+import { nativeLanguage } from '../../../utils/ukraine';
 import { LanguageContext } from '../../LanguageContext';
 import styles from './GrammarSpotlightModal.module.css';
 
@@ -23,15 +24,15 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
   fullSentence,
   extendedContext,
   learningLanguage = 'en',
-  fluentLanguage = 'ru'
+  fluentLanguage
 }) => {
   const intl = useIntl();
   const { fluentLanguage: contextFluentLanguage } = useContext(LanguageContext);
-  const activeFluentLanguage =
+  const activeFluentLanguage = nativeLanguage(
     contextFluentLanguage ||
     (typeof window !== 'undefined' ? localStorage.getItem('fluentLanguage') || localStorage.getItem('fluent_language') : null) ||
-    fluentLanguage ||
-    'ru';
+    fluentLanguage
+  );
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [isDeepDiving, setIsDeepDiving] = useState(false);

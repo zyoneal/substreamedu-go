@@ -1,6 +1,7 @@
 import enMessages from './en.json';
 import ruMessages from './ru.json';
 import ukMessages from './uk.json';
+import { allowedLanguage } from '../utils/ukraine';
 
 export type HomeLocale = 'en' | 'uk' | 'ru' | 'pl' | 'es' | 'de' | 'pt' | 'tr';
 
@@ -24,42 +25,10 @@ function matchHomeLocale(tag: string | undefined): HomeLocale | null {
   return null;
 }
 
-export const UI_LANGUAGES: Record<HomeLocale, string> = {
-  en: 'English',
-  uk: 'Українська',
-  ru: 'Русский',
-  pl: 'Polski',
-  es: 'Español',
-  de: 'Deutsch',
-  pt: 'Português',
-  tr: 'Türkçe',
-};
-
-const UI_LOCALE_KEY = 'uiLocale';
-export const UI_LOCALE_EVENT = 'substreamedu:ui_locale_changed';
-
-/** The language picked by hand, or null when the browser preference applies. */
-export function getChosenLocale(): HomeLocale | null {
-  try {
-    return matchHomeLocale(localStorage.getItem(UI_LOCALE_KEY) || undefined);
-  } catch {
-    return null;
-  }
-}
-
-export function chooseLocale(locale: HomeLocale): void {
-  try {
-    localStorage.setItem(UI_LOCALE_KEY, locale);
-  } catch {
-    // The choice still applies until the page is reloaded.
-  }
-  window.dispatchEvent(new CustomEvent<HomeLocale>(UI_LOCALE_EVENT, { detail: locale }));
-}
-
 /**
  * Resolves the UI locale from the user's browser language preferences
  * (`navigator.languages` in priority order, then `navigator.language`).
- * Falls back to `'en'` when no supported language matches.
+ * Falls back to `'en'` when no supported language matches. People from Ukraine get Ukrainian instead of Russian.
  */
 export function resolveBrowserLocale(
   languages?: readonly string[],
@@ -81,7 +50,7 @@ export function resolveBrowserLocale(
 
   for (const tag of candidates) {
     const matched = matchHomeLocale(tag);
-    if (matched) return matched;
+    if (matched) return allowedLanguage(matched) as HomeLocale;
   }
 
   return 'en';
@@ -215,7 +184,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.teacher.open': "Open teacher workspace",
     'homePage.intro.example': "Show an example",
     'homePage.faq.a3Beta': "Yes. Translations and dictionary saves are free and unlimited during the open beta. You can try the demo without an account and sign in when you want to save words.",
-    'uiLanguage.label': "Interface language",
     'homePage.cta.title': "Ready for your first scene?",
     'homePage.hero.metaLimits': 'Includes 100 free contextual translations on signup.',
     'homePage.promo.ch1.title': 'Instant Phrase Translation',
@@ -413,7 +381,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.teacher.open': "Открыть кабинет преподавателя",
     'homePage.intro.example': "Показать пример",
     'homePage.faq.a3Beta': "Да. Во время открытой беты переводы и сохранения в словарь бесплатны и без ограничений. Демо работает без аккаунта, вход нужен, чтобы сохранять слова.",
-    'uiLanguage.label': "Язык интерфейса",
     'homePage.cta.title': "Готовы разобрать первую сцену?",
     'homePage.hero.metaLimits': '100 бесплатных контекстных переводов после регистрации.',
     'homePage.promo.ch1.title': 'Мгновенный перевод фраз',
@@ -627,7 +594,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.teacher.open': "Відкрити кабінет викладача",
     'homePage.intro.example': "Показати приклад",
     'homePage.faq.a3Beta': "Так. Під час відкритої бети переклади та збереження в словник безкоштовні й необмежені. Демо працює без акаунта, вхід потрібен, щоб зберігати слова.",
-    'uiLanguage.label': "Мова інтерфейсу",
     'homePage.cta.title': "Готовий до першої сцени?",
     'homePage.hero.metaLimits': '100 безкоштовних контекстних перекладів після реєстрації.',
     'homePage.promo.ch1.title': 'Миттєвий переклад фраз',
@@ -842,7 +808,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.intro.example': "Pokaż przykład",
     'homePage.faq.a3Beta': "Tak. W otwartej becie tłumaczenia i zapisywanie w słowniku są darmowe i bez limitów. Demo działa bez konta, a logowanie jest potrzebne do zapisywania słów.",
     'common.skipToContent': "Przejdź do treści",
-    'uiLanguage.label': "Język interfejsu",
     'homePage.cta.title': "Czas na pierwszą scenę?",
     'homePage.hero.metaLimits': 'Zawiera 100 darmowych tłumaczeń kontekstowych po rejestracji.',
     'homePage.promo.ch1.title': 'Natychmiastowe tłumaczenie fraz',
@@ -1040,7 +1005,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.intro.example': "Ver un ejemplo",
     'homePage.faq.a3Beta': "Sí. Durante la beta abierta, traducir y guardar en el diccionario es gratis y sin límites. La demo funciona sin cuenta; inicia sesión para guardar palabras.",
     'common.skipToContent': "Ir al contenido",
-    'uiLanguage.label': "Idioma de la interfaz",
     'homePage.cta.title': "¿Empezamos con tu primera escena?",
     'homePage.hero.metaLimits': 'Incluye 100 traducciones contextuales gratis al registrarte.',
     'homePage.promo.ch1.title': 'Traducción instantánea de frases',
@@ -1238,7 +1202,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.intro.example': "Beispiel zeigen",
     'homePage.faq.a3Beta': "Ja. Übersetzen und Speichern im Wörterbuch sind in der offenen Beta kostenlos und unbegrenzt. Die Demo läuft ohne Konto. Zum Speichern von Wörtern meldest du dich an.",
     'common.skipToContent': "Zum Inhalt springen",
-    'uiLanguage.label': "Sprache der Oberfläche",
     'homePage.cta.title': "Bereit für deine erste Szene?",
     'homePage.hero.metaLimits': 'Enthält 100 kostenlose Kontextübersetzungen nach der Anmeldung.',
     'homePage.promo.ch1.title': 'Sofortige Phrasenübersetzung',
@@ -1434,7 +1397,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.intro.example': "Ver um exemplo",
     'homePage.faq.a3Beta': "Sim. Durante a beta aberta, traduzir e salvar no dicionário é grátis e sem limites. A demo funciona sem conta; entre para salvar palavras.",
     'common.skipToContent': "Ir para o conteúdo",
-    'uiLanguage.label': "Idioma da interface",
     'homePage.cta.title': "Vamos à primeira cena?",
     'homePage.hero.metaLimits': 'Inclui 100 traduções contextuais grátis ao criar conta.',
     'homePage.promo.ch1.title': 'Tradução instantânea de frases',
@@ -1626,7 +1588,6 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'homePage.intro.example': "Örneği göster",
     'homePage.faq.a3Beta': "Evet. Açık beta süresince çeviri ve sözlüğe kaydetme ücretsiz ve sınırsızdır. Demo hesap olmadan çalışır. Kelime kaydetmek için giriş yapman gerekir.",
     'common.skipToContent': "İçeriğe geç",
-    'uiLanguage.label': "Arayüz dili",
     'homePage.cta.title': "İlk sahneye hazır mısın?",
     'homePage.hero.metaLimits': 'Kayıt sonrası 100 ücretsiz bağlamsal çeviri içerir.',
     'homePage.promo.ch1.title': 'Anında İfade Çevirisi',

@@ -16,9 +16,10 @@ import PremiumLimitModal from './components/PremiumLimitModal';
 import ScrollToTop from './components/ScrollToTop';
 import { isMemberPath } from './routes/memberPaths';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
+import { allowedLanguage } from './utils/ukraine';
 
 import { CheckCircle2, X } from 'lucide-react';
-import { resolveBrowserLocale, getChosenLocale, getLocaleMessages, HomeLocale, UI_LOCALE_EVENT } from './locales/homeTranslations';
+import { resolveBrowserLocale, getLocaleMessages } from './locales/homeTranslations';
 import { AnalyticsService } from './services/AnalyticsService';
 import { usePendingWordAutoSave } from './hooks/usePendingWordAutoSave';
 
@@ -122,13 +123,19 @@ const App: React.FC = () => {
         const saved = localStorage.getItem('fluentLanguage');
         if (saved) {
             if (saved !== 'en' && SUPPORTED_LANGUAGES.some(l => l.code === saved)) {
-                return saved;
+                const allowed = allowedLanguage(saved);
+                if (allowed !== saved) {
+                    try {
+                        localStorage.setItem('fluentLanguage', allowed);
+                    } catch { /* The replacement still applies to this visit. */ }
+                }
+                return allowed;
             }
             try {
                 localStorage.removeItem('fluentLanguage');
             } catch {}
         }
-        const browserLang = typeof navigator !== 'undefined' && navigator.language ? navigator.language.split('-')[0].toLowerCase() : '';
+        const browserLang = allowedLanguage(typeof navigator !== 'undefined' && navigator.language ? navigator.language.split('-')[0].toLowerCase() : '');
         if (browserLang && browserLang !== 'en' && SUPPORTED_LANGUAGES.some(l => l.code === browserLang)) {
             try {
                 localStorage.setItem('fluentLanguage', browserLang);
@@ -138,22 +145,7 @@ const App: React.FC = () => {
         return '';
     });
 
-    const [uiLocale, setUiLocale] = useState<HomeLocale>(() => getChosenLocale() || resolveBrowserLocale());
-    useEffect(() => {
-        const handleLocale = (event: Event) => {
-            const locale = (event as CustomEvent<HomeLocale>).detail;
-            setUiLocale(locale);
-            // Without an explicit translation language, translate into the one the person reads.
-            if (!fluentLanguage && SUPPORTED_LANGUAGES.some(l => l.code === locale)) {
-                setFluentLanguage(locale);
-                try {
-                    localStorage.setItem('fluentLanguage', locale);
-                } catch { /* Keep the in-memory language when storage is unavailable. */ }
-            }
-        };
-        window.addEventListener(UI_LOCALE_EVENT, handleLocale);
-        return () => window.removeEventListener(UI_LOCALE_EVENT, handleLocale);
-    }, [fluentLanguage]);
+    const uiLocale = useMemo(() => resolveBrowserLocale(), []);
     const uiMessages = useMemo(() => getLocaleMessages(uiLocale), [uiLocale]);
 
     useEffect(() => {

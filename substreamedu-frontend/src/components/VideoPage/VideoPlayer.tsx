@@ -528,6 +528,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         width: '100%',
         height: '100%',
         playerVars: {
+            hl: intl.locale,
             autoplay: 1,
             controls: 0,
             rel: 0,
@@ -538,7 +539,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             cc_load_policy: 3,
             cc_lang_pref: 'invalid',
         },
-    }), []);
+    }), [intl.locale]);
 
     const [narrow, setNarrow] = useState(() => window.innerWidth <= 768);
     useEffect(() => {

@@ -14,6 +14,7 @@ import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { decodeHtmlEntities } from '../utils/storyHighlightUtils';
 import { formatCardMeaning } from '../utils/pairSessionUtils';
 import styles from './VoiceRecallWorkspace.module.css';
+import { nativeLanguage } from '../../../utils/ukraine';
 
 export interface VoiceRecallWorkspaceProps {
     cards: DictionaryItem[];
@@ -66,7 +67,7 @@ export const VoiceRecallWorkspace: React.FC<VoiceRecallWorkspaceProps> = ({
                     blob,
                     payload,
                     learningLanguage || 'en',
-                    fluentLanguage || 'ru'
+                    nativeLanguage(fluentLanguage)
                 );
                 if (attempt === generation.current) setEvalResult(result);
             } catch (error) {

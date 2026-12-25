@@ -1257,7 +1257,7 @@ func (s *AIService) AnalyzeGrammar(ctx context.Context, req dto.AnalyzeGrammarRe
 	prompt.WriteString("  \"cefr_level\": \"B2\",\n")
 	prompt.WriteString("  \"formula\": \"If + had + V3, ... would have + V3\",\n")
 	prompt.WriteString("  \"explanation\": \"Expresses an impossible past condition and its imagined past result.\",\n")
-	prompt.WriteString("  \"native_explanation\": \"Выражает нереальное условие в прошлом.\",\n")
+	prompt.WriteString("  \"native_explanation\": \"<1-2 sentences in the student's native language>\",\n")
 	prompt.WriteString("  \"highlighted_segment\": \"would have been\",\n")
 	prompt.WriteString("  \"exercise\": {\n")
 	prompt.WriteString("    \"id\": \"quiz-1\",\n")

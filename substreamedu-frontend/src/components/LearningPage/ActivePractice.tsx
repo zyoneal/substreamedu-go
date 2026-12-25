@@ -8,6 +8,7 @@ import { DictionaryService, PracticeExercise, EvaluateSentenceResult } from '../
 import { LanguageContext } from '../LanguageContext';
 import { useTTS } from '../../hooks/useTTS';
 import styles from './ActivePractice.module.css';
+import { nativeLanguage } from '../../utils/ukraine';
 
 interface PracticeWord {
     word: string;
@@ -172,7 +173,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
         DictionaryService.generatePracticeExercises(
             apiPayload,
             learningLanguage || 'en',
-            fluentLanguage || 'ru'
+            nativeLanguage(fluentLanguage)
         )?.then(resp => {
             if (resp && resp.exercises && resp.exercises.length > 0) {
                 const aiMap = new Map(
