@@ -1,5 +1,5 @@
 import React, { useContext, useState, useRef, useEffect, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 
 import { translateKnown } from '../../locales/knownMessages';
@@ -8,6 +8,7 @@ import { urls } from "../../constants/urls";
 import { debugLog, debugError } from "../../utils/debug";
 import X from "lucide-react/dist/esm/icons/x";
 import Edit2 from "lucide-react/dist/esm/icons/edit-2";
+import AlertCircle from "lucide-react/dist/esm/icons/alert-circle";
 import { ReactComponent as GoogleIcon } from "../../icons/google.svg";
 import { AuthService } from "../../services/AuthService";
 import { AnalyticsService } from "../../services/AnalyticsService";
@@ -15,7 +16,9 @@ import { GuestLimitService } from "../../services/GuestLimitService";
 import { AuthContext } from "../../store/AuthContext";
 import Login from "./Login/Login";
 import { OtpCodeInput } from "./OtpCodeInput";
-import { StepProgress } from "../ui/StepProgress";
+import { OPEN_SESAME, sesameFor } from "./openSesame";
+import { OPEN_SECONDS } from "../PhraseStage/stage";
+import { prefersReducedMotion, usePhraseStage } from "../PhraseStage/usePhraseStage";
 import { useIntl } from "react-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "./css/LoginPage.module.css";
@@ -49,11 +52,19 @@ const getPostLoginDestination = (locationState?: unknown): string => {
     return "/";
 };
 
-const CustomGoogleButton: React.FC = () => {
+const CODE_LENGTH = 6;
+/** Without the 3D scene the confirmation only needs to be noticed. */
+const SHORT_WAIT_SECONDS = 0.4;
+
+const LoginError: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+    <div className={styles.error} role="alert" aria-live="polite">
+        <AlertCircle size={18} aria-hidden="true" />
+        <span>{children}</span>
+    </div>
+);
+
+const CustomGoogleButton: React.FC<{ onSignedIn: () => void }> = ({ onSignedIn }) => {
     const [loginError, setLoginError] = useState<string>("");
-    const navigate = useNavigate();
-    const location = useLocation();
-    const { setIsLoggedIn } = useContext(AuthContext);
     const intl = useIntl();
     const googleButtonRef = useRef<HTMLDivElement>(null);
 
@@ -90,9 +101,7 @@ const CustomGoogleButton: React.FC = () => {
                 AnalyticsService.trackSignup('google');
             }
 
-            setIsLoggedIn(true);
-            const destination = getPostLoginDestination(location.state);
-            navigate(destination, { replace: true });
+            onSignedIn();
         } catch (error) {
             debugError("Google login failed:", error);
             setLoginError(intl.formatMessage({ id: 'login.googleFailed', defaultMessage: 'Google login failed. Please try again.' }));
@@ -119,26 +128,25 @@ const CustomGoogleButton: React.FC = () => {
                 />
             </div>
 
-            <motion.button
+            <button
+                type="button"
                 className={styles.customGoogleButton}
                 onClick={handleCustomButtonClick}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
                 aria-label={intl.formatMessage({
                     id: "continueWithGoogle",
                     defaultMessage: "Continue with Google"
                 })}
             >
-                <GoogleIcon className={styles.googleIcon} />
-                <span className={styles.googleButtonText}>
+                <span className={styles.googleTile}><GoogleIcon className={styles.googleIcon} aria-hidden="true" /></span>
+                <span>
                     {intl.formatMessage({
                         id: "continueWithGoogle",
                         defaultMessage: "Continue with Google"
                     })}
                 </span>
-            </motion.button>
+            </button>
 
-            {loginError && <div className={styles.error}>{loginError}</div>}
+            {loginError && <LoginError>{loginError}</LoginError>}
         </div>
     );
 };
@@ -160,33 +168,32 @@ const LoginPage: React.FC = () => {
     const intl = useIntl();
     usePixzenTheme();
 
-    const currentStep = otpVerified ? 2 : otpSent ? 1 : 0;
-    const loginSteps = useMemo(
-        () => [
-            {
-                id: "email",
-                label: intl.formatMessage({
-                    id: "loginStepEmail",
-                    defaultMessage: "Email",
-                }),
-            },
-            {
-                id: "verify",
-                label: intl.formatMessage({
-                    id: "loginStepVerify",
-                    defaultMessage: "Verify",
-                }),
-            },
-            {
-                id: "ready",
-                label: intl.formatMessage({
-                    id: "loginStepReady",
-                    defaultMessage: "Ready",
-                }),
-            },
-        ],
-        [intl]
-    );
+    const [entering, setEntering] = useState<boolean>(false);
+    const [peek, setPeek] = useState<boolean>(false);
+    const verifyingRef = useRef(false);
+    const enteringRef = useRef(false);
+
+    const meaning = sesameFor(intl.locale);
+    const look = useMemo(() => ({
+        front: OPEN_SESAME.lines, side: meaning.lines, world: 'login', openWorld: 'open',
+    }), [meaning]);
+    // Every digit of the code turns the phrase a little further, like a key in a lock.
+    const { page, canvas, place, engine, drawing } = usePhraseStage(look, peek ? 1 : otpSent ? otp.length / CODE_LENGTH : 0);
+
+    /** The doors open first, then the visitor walks in. */
+    const enter = () => {
+        if (enteringRef.current) return;
+        enteringRef.current = true;
+        setEntering(true);
+        engine.current?.open();
+        const wait = drawing && !prefersReducedMotion() ? OPEN_SECONDS : SHORT_WAIT_SECONDS;
+        setTimeout(() => {
+            localStorage.removeItem('emailForOtp');
+            localStorage.removeItem('waitingForOtp');
+            setIsLoggedIn(true);
+            navigate(getPostLoginDestination(location.state), { replace: true });
+        }, wait * 1000);
+    };
 
     useEffect(() => {
         const savedEmail = localStorage.getItem('emailForOtp');
@@ -211,6 +218,8 @@ const LoginPage: React.FC = () => {
             // Success - proceed to OTP verification
             localStorage.setItem('emailForOtp', email);
             localStorage.setItem('waitingForOtp', 'true');
+            setOtp("");
+            setPeek(false);
             setOtpSent(true);
             setCodeResent(isResend);
         } catch (error: unknown) {
@@ -226,21 +235,24 @@ const LoginPage: React.FC = () => {
         }
     };
 
-    const handleVerifyOtp = async () => {
-        if (!otp.trim()) {
-            setLoginError(intl.formatMessage({
-                id: "codeRequired",
-                defaultMessage: "Enter verification code"
-            }));
-            return;
-        }
+    const rejectCode = (message: string) => {
+        engine.current?.crumble();
+        setOtp("");
+        setLoginError(message);
+        setOtpShake(true);
+        setTimeout(() => setOtpShake(false), 500);
+    };
 
+    const handleVerifyOtp = async (code: string) => {
+        if (code.length < CODE_LENGTH || verifyingRef.current || otpVerified) return;
+
+        verifyingRef.current = true;
         setOtpLoading(true);
         setLoginError("");
         setCodeResent(false);
 
         try {
-            const verifyResult = await AuthService.verify(email, otp);
+            const verifyResult = await AuthService.verify(email, code);
             if (verifyResult) {
                 const userId = (typeof verifyResult === 'object' ? verifyResult.userId : undefined) || AuthService.getUserId() || '';
                 const isNewUser = typeof verifyResult === 'object' ? Boolean(verifyResult.isNewUser) : false;
@@ -250,32 +262,23 @@ const LoginPage: React.FC = () => {
                 }
 
                 setOtpVerified(true);
-                setTimeout(() => {
-                    localStorage.removeItem('emailForOtp');
-                    localStorage.removeItem('waitingForOtp');
-                    setIsLoggedIn(true);
-                    const destination = getPostLoginDestination(location.state);
-                    navigate(destination, { replace: true });
-                }, 950);
+                enter();
             } else {
-                setLoginError(intl.formatMessage({
+                rejectCode(intl.formatMessage({
                     id: "invalidOtp",
                     defaultMessage: "Invalid code. Please check and try again."
                 }));
-
-                setOtpShake(true);
-                setTimeout(() => setOtpShake(false), 500);
             }
         } catch (error) {
             debugError("OTP verification error:", error);
             const status = (error as { response?: { status?: number } })?.response?.status;
-            setOtp("");
-            setLoginError(status === 401
+            rejectCode(status === 401
                 ? intl.formatMessage({ id: "invalidOtp", defaultMessage: "Invalid code. Please check and try again." })
                 : status === 400
                     ? intl.formatMessage({ id: "otpBlocked", defaultMessage: "Too many attempts. Request a new code." })
                     : intl.formatMessage({ id: "otpVerificationFailed", defaultMessage: "Verification failed. Please try again." }));
         } finally {
+            verifyingRef.current = false;
             setOtpLoading(false);
         }
     };
@@ -285,6 +288,7 @@ const LoginPage: React.FC = () => {
         localStorage.removeItem('waitingForOtp');
         setOtpSent(false);
         setOtp("");
+        setPeek(false);
         setOtpVerified(false);
         setOtpShake(false);
         setCodeResent(false);
@@ -295,17 +299,9 @@ const LoginPage: React.FC = () => {
         await handleLogin(email, true);
     };
 
-    const handleClose = (e?: React.MouseEvent) => {
-        if (e) {
-            e.stopPropagation();
-            e.preventDefault();
-        }
-        navigate("/", { replace: true });
-    };
-
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
+            if (e.key === "Escape" && !enteringRef.current) {
                 navigate("/", { replace: true });
             }
         };
@@ -314,184 +310,117 @@ const LoginPage: React.FC = () => {
     }, [navigate]);
 
     return (
-        <motion.div
-            className={styles.overlay}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="login-title"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25 }}
-        >
-            <div className="pixzenGrain" aria-hidden="true" />
-            <motion.div
-                className={styles.modal}
-                initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            >
-                <div className={styles.header}>
-                    <button
-                        type="button"
-                        onClick={handleClose}
-                        className={styles.closeButton}
-                        aria-label={intl.formatMessage({ id: 'login.close', defaultMessage: 'Close login' })}
-                    >
-                        <X size={18} strokeWidth={1.5} />
-                    </button>
-                </div>
-                <div className={styles.content}>
-                    {!otpSent && (
-                        <div className={styles.brandHeader}>
-                            <span className={styles.brandEyebrow}>{intl.formatMessage({ id: 'login.eyebrow', defaultMessage: 'Authentication' })}</span>
-                            <h2 id="login-title" className={styles.brandTitle}>SubStreamEdu</h2>
-                            <p className={styles.brandSubtitle}>
-                                {intl.formatMessage({
-                                    id: "loginWelcome",
-                                    defaultMessage: "Enter your email to sign in and continue learning."
-                                })}
-                            </p>
-                        </div>
-                    )}
+        <div ref={page} className={styles.page} data-entering={entering}>
+            <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} aria-hidden="true" />
 
-                    {otpSent && (
-                        <div className={styles.progressContainer}>
-                            <StepProgress
-                                steps={loginSteps}
-                                currentStep={currentStep}
-                                onStepClick={(stepIndex) => {
-                                    if (stepIndex === 0 && !otpVerified) {
-                                        handleBackToEmail();
-                                    }
-                                }}
-                                ariaLabel={intl.formatMessage({
-                                    id: "loginProgressLabel",
-                                    defaultMessage: "Sign-in progress",
-                                })}
-                            />
-                        </div>
-                    )}
+            <header className={styles.header}>
+                <Link to="/" className={styles.brand} aria-label="SubStreamEdu">
+                    <img src="/logo192.png" width={32} height={32} alt="" />
+                    SubStreamEdu
+                </Link>
+                <Link to="/" replace className={styles.closeButton}
+                    aria-label={intl.formatMessage({ id: 'login.close', defaultMessage: 'Close login' })}>
+                    <X size={24} strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+            </header>
 
-                    <div className={`${styles.stepContainer} ${otpSent ? styles.stepContainerOtp : styles.stepContainerEmail}`}>
-                        <AnimatePresence mode="wait">
-                            {!otpSent ? (
-                                <motion.div
-                                    key="email-step"
-                                    initial={{ opacity: 0, x: -12 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: 12 }}
-                                    transition={{ duration: 0.2, ease: "easeInOut" }}
-                                    className="w-full flex flex-col items-center"
-                                >
-                                    <Login
-                                        onLogin={handleLogin}
-                                        loginError={loginError}
-                                        isLoading={isLoading}
-                                    />
+            <div className={styles.layout}>
+                <div className={styles.panel}>
+                    <AnimatePresence mode="wait" initial={false}>
+                        {!otpSent ? (
+                            <motion.section
+                                key="email-step"
+                                aria-labelledby="login-title"
+                                initial={{ opacity: 0, x: -16 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -16 }}
+                                transition={{ duration: 0.2, ease: "easeOut" }}
+                            >
+                                <h1 id="login-title">
+                                    {intl.formatMessage({ id: "login.title", defaultMessage: "Sign in without a password" })}
+                                </h1>
+                                <p className={styles.lead}>
+                                    {intl.formatMessage({
+                                        id: "login.lead",
+                                        defaultMessage: "We will email you a code. No account yet? It will be created for you."
+                                    })}
+                                </p>
 
-                                    <div className={styles.divider}>
-                                        <span className={styles.dividerText}>
-                                            {intl.formatMessage({
-                                                id: "orContinueWithGoogle",
-                                                defaultMessage: "or"
-                                            })}
-                                        </span>
-                                    </div>
+                                <Login
+                                    initialEmail={email}
+                                    onLogin={handleLogin}
+                                    onType={() => engine.current?.nudge()}
+                                    loginError={loginError}
+                                    isLoading={isLoading}
+                                />
 
-                                    <CustomGoogleButton />
-                                </motion.div>
-                            ) : (
-                                <motion.div
-                                    key="otp-step"
-                                    initial={{ opacity: 0, x: 12 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -12 }}
-                                    transition={{ duration: 0.2, ease: "easeInOut" }}
-                                    className="w-full"
-                                >
-                                    <div className={styles.otpSection}>
-                                        <div className={styles.otpHeader}>
-                                            <h2 id="login-title" className={styles.otpTitle}>
-                                                {intl.formatMessage({
-                                                    id: "enterEmailCode",
-                                                    defaultMessage: "Enter verification code"
-                                                })}
-                                            </h2>
-                                            <p id="otp-helper" className={styles.otpHelper}>
-                                                {intl.formatMessage({
-                                                    id: "enterEmailCodeHelper",
-                                                    defaultMessage: "We sent a code to your email. Check your spam folder if you don't see it."
-                                                })}
-                                            </p>
-                                            <div className={styles.emailDisplayContainer}>
-                                                <span className={styles.emailDisplay}>{email}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleBackToEmail}
-                                                    className={styles.changeEmailButton}
-                                                    aria-label={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
-                                                    title={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
-                                                >
-                                                    <Edit2 size={12} />
-                                                </button>
-                                            </div>
-                                        </div>
+                                <p className={styles.divider}>
+                                    {intl.formatMessage({ id: "orContinueWithGoogle", defaultMessage: "or" })}
+                                </p>
 
-                                        <div className={styles.otpInputGroup}>
-                                            <OtpCodeInput
-                                                value={otp}
-                                                onChange={(nextOtp) => {
-                                                    setOtp(nextOtp);
-                                                    if (loginError) setLoginError("");
-                                                }}
-                                                onSubmit={handleVerifyOtp}
-                                                isVerifying={otpLoading}
-                                                isVerified={otpVerified}
-                                                hasError={otpShake}
-                                                verifiedLabel={intl.formatMessage({
-                                                    id: "otpVerified",
-                                                    defaultMessage: "Verified"
-                                                })}
-                                                ariaLabel={intl.formatMessage({ id: 'login.codeLabel', defaultMessage: 'Confirmation code' })}
-                                                ariaDescribedBy="otp-helper"
-                                            />
+                                <CustomGoogleButton onSignedIn={enter} />
+                            </motion.section>
+                        ) : (
+                            <motion.section
+                                key="otp-step"
+                                aria-labelledby="login-title"
+                                initial={{ opacity: 0, x: 16 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: 16 }}
+                                transition={{ duration: 0.2, ease: "easeOut" }}
+                            >
+                                <h1 id="login-title">
+                                    {intl.formatMessage({ id: "enterEmailCode", defaultMessage: "Enter verification code" })}
+                                </h1>
+                                <div className={styles.emailDisplay}>
+                                    <span>{email}</span>
+                                    <button
+                                        type="button"
+                                        onClick={handleBackToEmail}
+                                        disabled={otpLoading || entering}
+                                        aria-label={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
+                                        title={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
+                                    >
+                                        <Edit2 size={18} aria-hidden="true" />
+                                    </button>
+                                </div>
+                                <p id="otp-helper" className={styles.lead}>
+                                    {intl.formatMessage({
+                                        id: "enterEmailCodeHelper",
+                                        defaultMessage: "We sent a code to your email. Check your spam folder if you don't see it."
+                                    })}
+                                </p>
 
-                                            <motion.button
-                                                type="button"
-                                                onClick={handleVerifyOtp}
-                                                className={`${styles.verifyButton} ${otpLoading ? styles.verifyButtonLoading : ''} ${otpVerified ? styles.verifyButtonSuccess : ''} ${otp.length === 6 ? styles.verifyButtonReady : ''}`}
-                                                disabled={otpLoading || otpVerified || otp.length < 6}
-                                                whileHover={otp.length === 6 && !otpLoading && !otpVerified ? { scale: 1.01 } : {}}
-                                                whileTap={otp.length === 6 && !otpLoading && !otpVerified ? { scale: 0.99 } : {}}
-                                            >
-                                                {otpLoading ? (
-                                                    <div className={styles.loadingSpinner}>
-                                                        <div className={styles.spinner}></div>
-                                                        <span>{intl.formatMessage({ id: "verifying", defaultMessage: "Verifying..." })}</span>
-                                                    </div>
-                                                ) : otpVerified ? (
-                                                    intl.formatMessage({ id: "otpVerified", defaultMessage: "Verified" })
-                                                ) : (
-                                                    intl.formatMessage({ id: "verifyCode", defaultMessage: "Verify" })
-                                                )}
-                                            </motion.button>
-                                        </div>
+                                <OtpCodeInput
+                                    value={otp}
+                                    onChange={(nextOtp) => {
+                                        setOtp(nextOtp);
+                                        setPeek(false);
+                                        if (loginError) setLoginError("");
+                                        handleVerifyOtp(nextOtp);
+                                    }}
+                                    onSubmit={() => handleVerifyOtp(otp)}
+                                    isVerifying={otpLoading}
+                                    isVerified={otpVerified}
+                                    hasError={otpShake}
+                                    verifiedLabel={intl.formatMessage({ id: "otpVerified", defaultMessage: "Verified" })}
+                                    ariaLabel={intl.formatMessage({ id: 'login.codeLabel', defaultMessage: 'Confirmation code' })}
+                                    ariaDescribedBy="otp-helper"
+                                />
 
-                                        <div className={styles.otpActions}>
-                                            <button
-                                                onClick={handleResendCode}
-                                                className={styles.resendButton}
-                                                disabled={isLoading}
-                                                aria-label={intl.formatMessage({ id: "resendCode", defaultMessage: "Resend code" })}
-                                            >
-                                                {intl.formatMessage({ id: "resendCode", defaultMessage: "Resend code" })}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
+                                <div className={styles.otpActions}>
+                                    {otpLoading ? (
+                                        <p role="status">{intl.formatMessage({ id: "verifying", defaultMessage: "Verifying..." })}</p>
+                                    ) : (
+                                        <button type="button" onClick={handleResendCode} className={styles.resendButton}
+                                            disabled={isLoading || entering}>
+                                            {intl.formatMessage({ id: "resendCode", defaultMessage: "Resend code" })}
+                                        </button>
+                                    )}
+                                </div>
+                            </motion.section>
+                        )}
+                    </AnimatePresence>
 
                     {codeResent && (
                         <p className={styles.notice} role="status">
@@ -499,14 +428,31 @@ const LoginPage: React.FC = () => {
                         </p>
                     )}
 
-                    {loginError && (
-                        <div className={styles.error} role="alert" aria-live="polite">
-                            {translateKnown(intl, loginError)}
-                        </div>
-                    )}
+                    {loginError && <LoginError>{translateKnown(intl, loginError)}</LoginError>}
                 </div>
-            </motion.div>
-        </motion.div >
+
+                <div className={styles.scene}>
+                    <div ref={place} className={styles.place} aria-hidden="true">
+                        {drawing === false && (
+                            <div className={styles.flat}>
+                                <span lang="en">{OPEN_SESAME.lines[0]}<br />{OPEN_SESAME.lines[1]}</span>
+                                <span>{meaning.lines[0]}<br />{meaning.lines[1]}</span>
+                            </div>
+                        )}
+                    </div>
+                    <div className={styles.caption}>
+                        <p lang="en">
+                            {OPEN_SESAME.before}
+                            <button type="button" className={styles.phrase} data-text={OPEN_SESAME.text}
+                                aria-pressed={peek} onClick={() => setPeek(!peek)}>
+                                {OPEN_SESAME.text}
+                            </button>
+                        </p>
+                        <p className={styles.meaning}>{meaning.text}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     );
 };
 

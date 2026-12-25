@@ -14,37 +14,35 @@ jest.mock('@react-oauth/google', () => ({
 
 import LoginPage from './LoginPage';
 
-describe('LoginPage (Pixzen Editorial)', () => {
+describe('LoginPage', () => {
   beforeEach(() => {
+    HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue(null);
     localStorage.clear();
     document.body.className = '';
     jest.restoreAllMocks();
   });
 
-  const renderLoginPage = () =>
-    render(
+  const renderLoginPage = () => {
+    const setIsLoggedIn = jest.fn();
+    const view = render(
       <IntlProvider locale="en" messages={{}}>
-        <AuthContext.Provider
-          value={{
-            isLoggedIn: false,
-            setIsLoggedIn: jest.fn(),
-            authorities: [],
-            setAuthorities: jest.fn(),
-          }}
-        >
+        <AuthContext.Provider value={{ isLoggedIn: false, setIsLoggedIn, authorities: [], setAuthorities: jest.fn() }}>
           <MemoryRouter>
             <LoginPage />
           </MemoryRouter>
         </AuthContext.Provider>
       </IntlProvider>,
     );
+    return { ...view, setIsLoggedIn };
+  };
 
-  it('activates the Pixzen theme on body and renders grain overlay, email form, and Google CTA', () => {
+  it('shows the email form, Google and the phrase, and takes the page theme with it', async () => {
     const { container, unmount } = renderLoginPage();
 
     expect(document.body.classList.contains('pixzen')).toBe(true);
-    expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: /sign-in progress/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in without a password' })).toBeInTheDocument();
+    expect(await screen.findByText(/LET/)).toBeInTheDocument(); // Plain text instead of WebGL.
+    expect(container.querySelector('canvas')).toHaveAttribute('data-ready', 'false');
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /get code/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
@@ -53,46 +51,46 @@ describe('LoginPage (Pixzen Editorial)', () => {
     expect(document.body.classList.contains('pixzen')).toBe(false);
   });
 
-  it('validates email format and transitions to OTP verification on submit', async () => {
+  const openCodeStep = async () => {
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'learner@substreamedu.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /get code/i }));
+    return screen.findByLabelText(/confirmation code/i);
+  };
+
+  it('judges an address only when it is finished', () => {
+    jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
+    renderLoginPage();
+    const email = screen.getByLabelText(/email address/i);
+    fireEvent.change(email, { target: { value: 'invalid-email' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /get code/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/email must contain @/i);
+    expect(email).toHaveFocus();
+    expect(AuthService.login).not.toHaveBeenCalled();
+
+    fireEvent.change(email, { target: { value: 'learner@substreamedu.com' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('checks the code by itself once and signs in after the doors open', async () => {
     jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
     jest.spyOn(AuthService, 'verify').mockResolvedValue(true);
     jest.spyOn(AuthService, 'getUserId').mockReturnValue('user-1');
-    renderLoginPage();
+    const { setIsLoggedIn } = renderLoginPage();
+    const code = await openCodeStep();
+    expect(AuthService.login).toHaveBeenCalledWith('learner@substreamedu.com');
 
-    const emailInput = screen.getByLabelText(/email address/i);
-    fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
-    expect(screen.getByText(/email must contain @/i)).toBeInTheDocument();
+    fireEvent.change(code, { target: { value: '48a29' } });
+    expect(code).toHaveValue('4829');
+    expect(AuthService.verify).not.toHaveBeenCalled();
+    fireEvent.change(code, { target: { value: '482916' } });
+    fireEvent.keyDown(code, { key: 'Enter' });
 
-    fireEvent.change(emailInput, { target: { value: 'learner@substreamedu.com' } });
-    const submitBtn = screen.getByRole('button', { name: /get code/i });
-    expect(submitBtn).not.toBeDisabled();
-
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(AuthService.login).toHaveBeenCalledWith('learner@substreamedu.com');
-      expect(screen.getByLabelText(/confirmation code/i)).toBeInTheDocument();
-    });
-
-    const stepItems = screen.getAllByRole('listitem');
-    expect(stepItems[0]).toHaveAttribute('data-step-state', 'done');
-    expect(stepItems[1]).toHaveAttribute('data-step-state', 'current');
-    expect(stepItems[2]).toHaveAttribute('data-step-state', 'upcoming');
-
-    const otpInput = screen.getByLabelText(/confirmation code/i);
-    fireEvent.change(otpInput, { target: { value: '48a2916' } });
-    expect(otpInput).toHaveValue('482916');
-
-    const verifyBtn = screen.getByRole('button', { name: /verify/i });
-    expect(verifyBtn).not.toBeDisabled();
-
-    fireEvent.click(verifyBtn);
-
-    await waitFor(() => {
-      expect(AuthService.verify).toHaveBeenCalledWith('learner@substreamedu.com', '482916');
-      expect(stepItems[1]).toHaveAttribute('data-step-state', 'done');
-      expect(stepItems[2]).toHaveAttribute('data-step-state', 'done');
-    });
+    await waitFor(() => expect(setIsLoggedIn).toHaveBeenCalledWith(true));
+    expect(AuthService.verify).toHaveBeenCalledTimes(1);
+    expect(AuthService.verify).toHaveBeenCalledWith('learner@substreamedu.com', '482916');
+    expect(localStorage.getItem('waitingForOtp')).toBeNull();
   });
 
   it.each([
@@ -103,12 +101,8 @@ describe('LoginPage (Pixzen Editorial)', () => {
     jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
     jest.spyOn(AuthService, 'verify').mockRejectedValue({ response: { status } });
     renderLoginPage();
-    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'learner@substreamedu.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /get code/i }));
-
-    const code = await screen.findByLabelText(/confirmation code/i);
+    const code = await openCodeStep();
     fireEvent.change(code, { target: { value: '482916' } });
-    fireEvent.click(screen.getByRole('button', { name: /verify/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(code).toHaveValue('');
 
@@ -117,24 +111,19 @@ describe('LoginPage (Pixzen Editorial)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('allows stepping back to email by clicking the completed first step', async () => {
+  it('goes back to the same address to fix it', async () => {
     jest.spyOn(AuthService, 'login').mockResolvedValue('ok');
     renderLoginPage();
+    await openCodeStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Change email' }));
+    expect(await screen.findByLabelText(/email address/i)).toHaveValue('learner@substreamedu.com');
+    expect(localStorage.getItem('waitingForOtp')).toBeNull();
+  });
 
-    fireEvent.change(screen.getByLabelText(/email address/i), {
-      target: { value: 'learner@substreamedu.com' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /get code/i }));
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(/confirmation code/i)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Email' }));
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: /sign-in progress/i })).not.toBeInTheDocument();
-    });
+  it('turns the phrase over on request', () => {
+    renderLoginPage();
+    const phrase = screen.getByRole('button', { name: /open sesame/i });
+    fireEvent.click(phrase);
+    expect(phrase).toHaveAttribute('aria-pressed', 'true');
   });
 });

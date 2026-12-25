@@ -10,7 +10,6 @@ interface SpringState {
 }
 
 const BOX_COUNT = 6;
-const BOX_RADIUS = 12; // matches LoginPage / Login input corner radius
 const DIGIT_Y_STIFFNESS = 520;
 const DIGIT_Y_DAMPING = 16;
 const DIGIT_O_STIFFNESS = 400;
@@ -35,6 +34,8 @@ const stepSpring = (s: SpringState, dt: number): void => {
     s.v += a * dt;
     s.x += s.v * dt;
 };
+
+const mix = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 
@@ -191,12 +192,11 @@ export const OtpCodeInput: React.FC<OtpCodeInputProps> = ({
 
             const W = container.offsetWidth || 320;
             const gap0 = 8;
-            const bw = Math.min(50, (W - gap0 * (BOX_COUNT - 1)) / BOX_COUNT);
+            const bw = Math.min(72, (W - gap0 * (BOX_COUNT - 1)) / BOX_COUNT);
             const m = clamp(springs.merge.x, 0, 1.1);
             const mClamped = clamp(m, 0, 1);
             const gap = gap0 * (1 - mClamped);
-            const total = bw * BOX_COUNT + gap * (BOX_COUNT - 1);
-            const left0 = (W - total) / 2;
+            const wide = bw + gap0 * mClamped * (BOX_COUNT - 1) / BOX_COUNT; // Merged cells take over the gaps, the row keeps its width.
             const g = clamp(springs.green.x, 0, 1);
 
             for (let i = 0; i < BOX_COUNT; i++) {
@@ -206,31 +206,14 @@ export const OtpCodeInput: React.FC<OtpCodeInputProps> = ({
                 const b = springs.boxes[i];
                 if (!boxEl || !digitEl || !caretEl) continue;
 
-                boxEl.style.left = `${(left0 + i * (bw + gap)).toFixed(2)}px`;
-                boxEl.style.width = `${(bw + (i < BOX_COUNT - 1 ? gap0 * mClamped + 1 : 0)).toFixed(2)}px`;
+                boxEl.style.left = `${(i * (wide + gap)).toFixed(2)}px`;
+                boxEl.style.width = `${wide.toFixed(2)}px`;
 
-                const r = BOX_RADIUS * (1 - mClamped);
-                boxEl.style.borderRadius =
-                    i === 0
-                        ? `${BOX_RADIUS}px ${r.toFixed(2)}px ${r.toFixed(2)}px ${BOX_RADIUS}px`
-                        : i === BOX_COUNT - 1
-                        ? `${r.toFixed(2)}px ${BOX_RADIUS}px ${BOX_RADIUS}px ${r.toFixed(2)}px`
-                        : `${r.toFixed(2)}px`;
-
+                // Colours follow the room: --home-ink on top of it (css/LoginPage.module.css).
                 const a = clamp(b.a.x, 0, 1);
-                if (g > 0.01) {
-                    boxEl.style.background = `color-mix(in srgb, #16a34a ${(g * 100).toFixed(1)}%, var(--color-surface-elevated, #eae7e1))`;
-                    boxEl.style.borderColor = 'transparent';
-                } else if (mClamped > 0.25) {
-                    boxEl.style.background = 'var(--color-surface-elevated, #eae7e1)';
-                    boxEl.style.borderColor = 'transparent';
-                } else if (a > 0.01) {
-                    boxEl.style.background = `color-mix(in srgb, #ffffff ${(a * 100).toFixed(1)}%, var(--color-surface-elevated, #eae7e1))`;
-                    boxEl.style.borderColor = `rgba(10, 10, 10, ${(0.16 + a * 0.64).toFixed(2)})`;
-                } else {
-                    boxEl.style.background = '';
-                    boxEl.style.borderColor = '';
-                }
+                const ink = mix(mix(14, 26, a), 100, g);
+                boxEl.style.background = `color-mix(in srgb, var(--home-ink) ${ink.toFixed(1)}%, transparent)`;
+                boxEl.style.boxShadow = `inset 0 -${mix(3, 0, mClamped).toFixed(2)}px 0 var(--home-ink)`;
 
                 digitEl.style.opacity = (clamp(b.o.x, 0, 1) * (1 - g)).toFixed(3);
                 digitEl.style.transform = `translate3d(0, ${b.y.x.toFixed(2)}px, 0)`;
@@ -272,7 +255,7 @@ export const OtpCodeInput: React.FC<OtpCodeInputProps> = ({
                     ref={(el) => {
                         boxRefs.current[i] = el;
                     }}
-                    className={`${styles.otpBox} ${hasError ? styles.otpBoxError : ''}`}
+                    className={styles.otpBox}
                     aria-hidden="true"
                 >
                     <span

@@ -315,7 +315,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the public homepage scene (`/`, signed-out)
+## 12. Exception: the public scenes (`/` signed-out and `/login`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -323,4 +323,6 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - Colored rooms come only from `--scene-*` tokens; the ink over them is `--home-ink`. Section headings of `/` use Sofia Sans.
 - The demo may loop because it shows the product gesture. It needs a visible pause button, stays still under
   `prefers-reduced-motion`, and draws nothing while off screen or unchanged.
+- `/login` (Spec 196) uses the same rules through `PhraseStage`: the `login` and `open` rooms, square controls in `--home-ink`,
+  no loops. Motion there always answers the visitor: a digit, a wrong code, a successful sign-in.
 - Nothing of this may be used on product pages.

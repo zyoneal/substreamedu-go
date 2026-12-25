@@ -1,6 +1,7 @@
 import enMessages from './en.json';
 import ruMessages from './ru.json';
 import ukMessages from './uk.json';
+import { LOGIN_TRANSLATIONS } from './loginTranslations';
 import { allowedLanguage } from '../utils/ukraine';
 
 export type HomeLocale = 'en' | 'uk' | 'ru' | 'pl' | 'es' | 'de' | 'pt' | 'tr';
@@ -1627,10 +1628,11 @@ const HOME_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
   },
 };
 
-/** Interface strings outside the home page. Other locales fall back to English. */
+/** Interface strings outside the home page. Other locales have the sign-in page and fall back to English for the rest. */
 const APP_TRANSLATIONS: Partial<Record<HomeLocale, Record<string, string>>> = {
   ru: ruMessages,
   uk: ukMessages,
+  ...LOGIN_TRANSLATIONS,
 };
 
 export function getLocaleMessages(locale: HomeLocale): Record<string, string> {

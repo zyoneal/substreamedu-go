@@ -77,6 +77,12 @@ export function memorySlot(view: View, text: Box, day: Box): Slot {
   };
 }
 
+/** Between the two sides the camera comes closer and rises, so the volume and both wall shadows show. */
+export function turnedCamera(angle: number): Pick<Frame, 'between' | 'elevation' | 'distance'> {
+  const between = Math.sin(clamp(angle) * Math.PI);
+  return { between, elevation: 0.42 * between, distance: 60 * Math.pow(6.2 / 60, Math.pow(between, 0.45)) };
+}
+
 export function frameAt(
   scroll: number, chapters: readonly Chapter[], view: View, slot: Slot, rest: Slot,
   demo: DemoState, worlds: Readonly<Record<WorldName, World>>, order: readonly WorldName[],
@@ -118,11 +124,8 @@ export function frameAt(
     });
   }
 
-  // Between the two sides the camera comes closer and rises, so the volume and both wall shadows show.
-  const between = Math.sin(clamp(frame.angle) * Math.PI);
-  frame.between = between;
-  frame.elevation = 0.42 * between;
-  frame.distance = 60 * Math.pow(6.2 / 60, Math.pow(between, 0.45));
+  Object.assign(frame, turnedCamera(frame.angle));
+  const { between } = frame;
   const step = mix(1, narrow ? 0.74 : 0.8, between);
   if (kind === 'city') {
     frame.zoom *= mix(step, 1, smooth(0, 0.5, p));
