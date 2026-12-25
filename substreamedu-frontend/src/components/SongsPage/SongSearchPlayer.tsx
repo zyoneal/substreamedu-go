@@ -1,5 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StatusNotification } from '../VideoPage/components/StatusNotification';
 import { AxiosError } from 'axios';
 import { SubtitleService } from '../../services/SubtitleService';
@@ -7,31 +6,26 @@ import { LanguageContext } from "../LanguageContext";
 import { useIntl } from 'react-intl';
 import { translateKnown } from '../../locales/knownMessages';
 import { debugLog, debugError } from '../../utils/debug';
-import { Lightbulb, Music } from 'lucide-react';
+import { parseDoTags } from '../../utils/textUtils';
 import { readWordSelection } from '../../utils/wordSelection';
-import styles from "./SongSearchPlayer.module.css";
+import styles from "./Songs.module.css";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
+import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
+import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import { createPortal } from 'react-dom';
-import { Modal } from '../ui/modal';
 import { TranslationPopover } from '../shared/TranslationPopover';
-import MobileHint from '../shared/MobileHint';
-import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
 import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItems } from '../../hooks/useDictionary';
 import { useQueryClient } from '@tanstack/react-query';
-import { SongSearchBar } from './SongSearchBar';
-import { SongSearchResults } from './SongSearchResults';
-import { EnhancedSongSearchService } from '../../services/EnhancedSongSearchService';
-import { EnhancedSong } from '../../types/song.types';
-import recommendedSongsData from '../../data/recommendedSongs.json';
+import { SongKeys } from './SongKeys';
+import { SongRoom, Track } from './SongRoom';
+import { SongSearch } from './SongSearch';
+import { foundSet, Level, LEVELS, levelSet, selectWordAt, SongKey, SongSet, videoIdOf } from './songs.logic';
+import { EnhancedSong, EnhancedSongSearchService } from '../../services/EnhancedSongSearchService';
 import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
 import { useEnglishLexicon } from '../../utils/englishLexicon';
 
-type Track = {
-    id: string;
-    name: string;
-    artist: string;
-    embedUrl: string;
-};
+/** The pressed key leaves the hall before the room of its song opens. */
+const LEAVE_MS = 460;
 
 interface DictionaryItem {
     id: number;
@@ -77,28 +71,13 @@ interface MutationError {
 
 export default function SongSearchPlayer() {
     usePixzenTheme();
+    useRoomHeader('song');
+    useEffect(() => {
+        document.documentElement.dataset.songs = '';
+        return () => { delete document.documentElement.dataset.songs; };
+    }, []);
     const intl = useIntl();
     const { learningLanguage: contextLearningLanguage, fluentLanguage } = useContext(LanguageContext);
-
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: {
-                staggerChildren: 0.08,
-                delayChildren: 0.05
-            }
-        }
-    };
-
-    const itemVariants = {
-        hidden: { opacity: 0, y: 16 },
-        visible: {
-            opacity: 1,
-            y: 0,
-            transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
-        }
-    };
 
     const learningLanguage = contextLearningLanguage || 'en';
 
@@ -118,14 +97,21 @@ export default function SongSearchPlayer() {
     const [track, setTrack] = useState<Track | null>(null);
     const [lyrics, setLyrics] = useState('');
 
-    const [loading, setLoading] = useState(false);
-    const [selectedLevel, setSelectedLevel] = useState<'A1' | 'A2' | 'B1' | 'B2' | 'C1'>('A1');
-    const [selectedRecommendedSong, setSelectedRecommendedSong] = useState<{ title: string, artist: string } | null>(null);
+    const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
 
-    // Enhanced search states
-    const [enhancedSearchResults, setEnhancedSearchResults] = useState<EnhancedSong[]>([]);
+    const [query, setQuery] = useState('');
     const [searchLoading, setSearchLoading] = useState(false);
-    const [selectedEnhancedSong, setSelectedEnhancedSong] = useState<EnhancedSong | null>(null);
+    const [searchProblem, setSearchProblem] = useState<string | null>(null);
+    const [level, setLevel] = useState<Level>('A1');
+    const [found, setFound] = useState<SongSet | null>(null);
+    const levelSongs = useMemo(() => levelSet(level), [level]);
+    /** What the search has found for a song of a level: the same song in other videos. */
+    const [versions, setVersions] = useState<SongSet | null>(null);
+    const [leaving, setLeaving] = useState<string | null>(null);
+    const [inRoom, setInRoom] = useState(false);
+    /** Every new search or song makes the answers to the earlier ones late. */
+    const songRequest = useRef(0);
+    const hallScroll = useRef(0);
 
     const [translation, setTranslation] = useState<string | null>(null);
     const [definition, setDefinition] = useState<string | null>(null);
@@ -152,15 +138,9 @@ export default function SongSearchPlayer() {
 
     const [dictionaryItems, setDictionaryItems] = useState<DictionaryItem[]>([]);
 
-    const lyricsContainerRef = useRef<HTMLDivElement>(null);
-    const playerContainerRef = useRef<HTMLDivElement>(null);
-    const searchAreaRef = useRef<HTMLDivElement>(null);
-
     const [activeSelection, setActiveSelection] = useState<{ text: string; range: Range } | null>(null);
 
     const [isMobile, setIsMobile] = useState(false);
-    const [showMobileHint, setShowMobileHint] = useState(true);
-
     const [tooltipState, setTooltipState] = useState<{
         text: string;
         x: number;
@@ -170,7 +150,6 @@ export default function SongSearchPlayer() {
     const popoverRef = useRef<HTMLDivElement | null>(null);
     const [measuredPopoverHeight, setMeasuredPopoverHeight] = useState<number>(200);
 
-    const [showLanguageOverlay, setShowLanguageOverlay] = useState(false);
 
     useEffect(() => {
         const checkMobile = () => {
@@ -276,29 +255,23 @@ export default function SongSearchPlayer() {
             }
         }
 
-        allMatches.sort((a, b) => b.start - a.start);
+        allMatches.sort((a, b) => a.start - b.start);
 
-        const escapeHtmlAttribute = (str: string) => {
-            if (!str) return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#x27;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        };
+        // The words come from outside services, so everything that is not our own markup is escaped.
+        const escapeHtml = (str: string) => str
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#x27;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
 
-        let result = text;
+        let result = '';
+        let end = 0;
         for (const match of allMatches) {
-            const escapedTranslation = escapeHtmlAttribute(match.translation);
-            const escapedOriginalText = match.originalText
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-
-            const spanHtml = `<span class="${styles.highlightedText}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
-            result = result.slice(0, match.start) + spanHtml + result.slice(match.end);
+            result += `${escapeHtml(text.slice(end, match.start))}<span class="${styles.highlightedText}" data-translation="${escapeHtml(match.translation)}">${escapeHtml(match.originalText)}</span>`;
+            end = match.end;
         }
+        result += escapeHtml(text.slice(end));
 
         return result;
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -316,112 +289,98 @@ export default function SongSearchPlayer() {
         );
     }
 
-    const handleEnhancedSearch = async (searchQuery: string) => {
-        debugLog('handleEnhancedSearch called with:', searchQuery);
+    const search = async (text: string) => {
+        const request = ++songRequest.current;
         setSearchLoading(true);
-        setEnhancedSearchResults([]);
-
+        setSearchProblem(null);
         try {
-            const results = await EnhancedSongSearchService.searchSongs({
-                query: searchQuery,
-                limit: 6
-            });
-
-            debugLog('Search completed, results:', results.length, results);
-            setEnhancedSearchResults(results);
+            const songs = await EnhancedSongSearchService.searchSongs({ query: text, limit: 6 });
+            if (request !== songRequest.current) return;
+            if (songs.length) setFound(foundSet(`search-${request}`, songs));
+            else setSearchProblem(`${intl.formatMessage({ id: 'songs.notFound', defaultMessage: 'No songs found' })}. ${intl.formatMessage({ id: 'keys.notFoundHint', defaultMessage: 'Try another search.' })}`);
         } catch (error) {
-            debugError('Enhanced search error:', error);
-            setNotification(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
-        } finally {
-            setSearchLoading(false);
+            if (request !== songRequest.current) return;
+            debugError('Song search error:', error);
+            setSearchProblem(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
+        }
+        setSearchLoading(false);
+    };
+
+    const chooseLevel = (next: Level) => {
+        songRequest.current++;
+        setSearchLoading(false);
+        setSearchProblem(null);
+        setFound(null);
+        setLevel(next);
+    };
+
+    const loadLyrics = async (request: number, song: { title: string; artist: string }, known?: string) => {
+        const text = known || (await EnhancedSongSearchService.getLyrics(song.artist, song.title))?.text;
+        if (request !== songRequest.current) return;
+        if (text) setLyrics(text);
+        else setProblem('missing');
+    };
+
+    const openSong = async (key: SongKey) => {
+        const request = ++songRequest.current;
+        const { title, artist } = key;
+        hallScroll.current = window.scrollY;
+        setLeaving(key.id);
+        setVersions(null);
+        setSearchProblem(null);
+        setProblem(null);
+        setLyrics('');
+        setTrack({ id: videoIdOf(key.found?.audio?.youtubeUrl) ?? '', name: title, artist });
+        window.setTimeout(() => {
+            if (request !== songRequest.current) return;
+            setLeaving(null);
+            setInRoom(true);
+        }, prefersReducedMotion() ? 0 : LEAVE_MS);
+
+        // A song of a level is known by its name only: the best match is its video.
+        const findVideo = async () => {
+            const songs: EnhancedSong[] = await EnhancedSongSearchService.searchSongs({ query: `${artist} ${title}`, limit: 6 });
+            if (request !== songRequest.current) return;
+            const video = videoIdOf(songs[0]?.audio?.youtubeUrl);
+            if (!video) throw new Error('NO_VIDEO');
+            setTrack({ id: video, name: title, artist });
+            if (songs.length > 1) setVersions(foundSet(`versions-${request}`, songs));
+        };
+        const [video, words] = await Promise.allSettled([
+            key.found ? undefined : findVideo(),
+            loadLyrics(request, key, key.found?.lyrics?.text),
+        ]);
+        if (request !== songRequest.current) return;
+        if (video.status === 'rejected') {
+            debugError('Song video error:', video.reason);
+            backToHall();
+            setSearchProblem(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
+            return;
+        }
+        if (words.status === 'rejected') {
+            debugError('Song lyrics error:', words.reason);
+            setProblem('failed');
         }
     };
 
-    const handleRecommendedSongClick = async (title: string, artist: string) => {
-        const searchQuery = `${artist} ${title}`;
-        debugLog('Loading recommended song:', searchQuery);
-
-        // Mark this song as selected
-        setSelectedRecommendedSong({ title, artist });
-
-        // Clear current song and results to reset UI
+    const backToHall = () => {
+        songRequest.current++;
+        setLeaving(null);
+        setInRoom(false);
         setTrack(null);
         setLyrics('');
-        setSelectedEnhancedSong(null);
-        setEnhancedSearchResults([]);
-
-        // Scroll to search area to show results
-        setTimeout(() => {
-            searchAreaRef.current?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }, 100);
-
-        await handleEnhancedSearch(searchQuery);
+        setTooltipState(null);
     };
 
-    const handleEnhancedSongSelect = async (song: EnhancedSong) => {
-        debugLog('Selected song:', song);
-        setSelectedEnhancedSong(song);
-        setLoading(true);
-        setLyrics('');
-        setTrack(null);
+    // The room starts from its top, the hall is found where it was left.
+    const wasInRoom = useRef(false);
+    useLayoutEffect(() => {
+        if (inRoom === wasInRoom.current) return;
+        wasInRoom.current = inRoom;
+        window.scrollTo({ top: inRoom ? 0 : hallScroll.current, behavior: 'instant' as ScrollBehavior });
+    }, [inRoom]);
 
-        // Scroll to player immediately when song is selected
-        setTimeout(() => {
-            playerContainerRef.current?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }, 100);
-
-        try {
-            // Set track info first for faster UI update
-            if (song.audio?.youtubeUrl) {
-                // Extract video ID and create YouTube embed
-                const videoId = song.audio.youtubeUrl.split('v=')[1]?.split('&')[0] ||
-                    song.audio.youtubeUrl.split('youtu.be/')[1]?.split('?')[0];
-
-                if (videoId) {
-                    setTrack({
-                        id: videoId,
-                        name: song.title,
-                        artist: song.artist,
-                        embedUrl: `https://www.youtube.com/embed/${videoId}`
-                    });
-                }
-            }
-
-            // Then fetch lyrics
-            if (song.lyrics?.text) {
-                debugLog('Using existing lyrics from song object');
-                setLyrics(song.lyrics.text);
-            } else {
-                debugLog('Fetching lyrics...');
-
-                const lyricsResult = await EnhancedSongSearchService.getLyrics(song.artist, song.title);
-                if (lyricsResult) {
-                    debugLog(`Lyrics loaded from ${lyricsResult.source}`);
-                    setLyrics(lyricsResult.text);
-                } else {
-                    debugLog('No lyrics found');
-                    setLyrics([
-                        intl.formatMessage({ id: 'songs.noLyrics', defaultMessage: 'Lyrics not available right now' }),
-                        intl.formatMessage({ id: 'songs.noLyricsFor', defaultMessage: 'We couldn\'t find lyrics for "{title}" by {artist}.' }, { title: song.title, artist: translateKnown(intl, song.artist) }),
-                        intl.formatMessage({ id: 'songs.noLyricsHint', defaultMessage: 'Try another song, or come back to this one in a few minutes.' }),
-                    ].join('\n\n'));
-                }
-            }
-
-            // Clear loading state as soon as data is ready
-            setLoading(false);
-        } catch (error) {
-            debugError('Error loading enhanced song:', error);
-            setLyrics(intl.formatMessage({ id: 'songs.loadFailed', defaultMessage: 'Error loading song. Please try again.' }));
-            setLoading(false);
-        }
-    };
+    useEffect(() => () => { songRequest.current++; }, []);
 
     const findSentenceForText = (text: string, selected: string) => {
         if (!selected || !text) return null;
@@ -479,7 +438,17 @@ export default function SongSearchPlayer() {
         return contextParts.join(' ');
     };
 
+    /** The selection that already has its translation: a finger lifted over another word still finds it here. */
+    const handledRange = useRef<Range | null>(null);
+    const justSelected = useRef(false);
+    const isHandled = (range: Range) => {
+        const last = handledRange.current;
+        return last?.startContainer === range.startContainer && last.startOffset === range.startOffset
+            && last.endContainer === range.endContainer && last.endOffset === range.endOffset;
+    };
+
     const handleTextSelection = () => {
+        justSelected.current = false;
         const selection = readWordSelection();
         if (!selection || selection.toString().trim().length < 2) {
             if (!isMobile) {
@@ -492,6 +461,9 @@ export default function SongSearchPlayer() {
         const selectedText = selection.toString().trim();
         debugLog('Selected text:', selectedText);
         const range = selection.getRangeAt(0);
+        if (isHandled(range)) return;
+        handledRange.current = range.cloneRange();
+        justSelected.current = true;
 
         if (isMobile) {
             setTimeout(() => {
@@ -500,6 +472,20 @@ export default function SongSearchPlayer() {
         } else {
             processSelection(selectedText, range);
         }
+    };
+
+    const handleWordPress = (event: React.MouseEvent) => {
+        // The click that ends a selection made by hand must not replace it with one word.
+        if (justSelected.current) {
+            justSelected.current = false;
+            return;
+        }
+        if (!selectWordAt(event.clientX, event.clientY)) return;
+        const selection = window.getSelection();
+        if (!selection?.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        handledRange.current = range.cloneRange();
+        processSelection(selection.toString(), range);
     };
 
     const processSelection = (selectedText: string, range: Range) => {
@@ -645,6 +631,7 @@ export default function SongSearchPlayer() {
         setShowSubmitButton(false);
         setSelectionPosition(null);
         setActiveSelection(null);
+        handledRange.current = null;
     };
 
     useEffect(() => {
@@ -842,7 +829,7 @@ export default function SongSearchPlayer() {
             setTooltipState({
                 text: finalTranslation,
                 x: rect.left + scrollLeft + rect.width / 2,
-                y: rect.top + scrollTop - 30
+                y: rect.top + scrollTop - 6
             });
         };
 
@@ -862,18 +849,6 @@ export default function SongSearchPlayer() {
         };
     }, [intl]);
 
-    // Re-apply highlighting when dictionaryItems or lyrics change.
-    // React skips re-rendering dangerouslySetInnerHTML inside contentEditable containers,
-    // so we must manually update innerHTML when the dictionary data arrives.
-    useEffect(() => {
-        if (lyrics && lyricsContainerRef.current) {
-            const lyricsDiv = lyricsContainerRef.current.querySelector(`.${styles.lyrics}`);
-            if (lyricsDiv && lyricsDiv.innerHTML !== highlightedLyricsHtml) {
-                lyricsDiv.innerHTML = highlightedLyricsHtml;
-            }
-        }
-    }, [lyrics, highlightedLyricsHtml]);
-
     useEffect(() => {
         if (popoverRef.current) {
             setMeasuredPopoverHeight(popoverRef.current.offsetHeight);
@@ -886,264 +861,122 @@ export default function SongSearchPlayer() {
         }
     }, [translation, definition, imageUrl, measuredPopoverHeight, activeSelection, showSelectionTooltip]);
 
-    const stripDoTags = (message: string): string => {
-        return message.replace(/<\/?do>/g, '');
-    };
+    const status = searchLoading
+        ? intl.formatMessage({ id: 'songs.searching', defaultMessage: 'Searching...' })
+        : searchProblem ?? intl.formatMessage({ id: 'keys.hint', defaultMessage: 'Press a song and it starts to play.' });
 
     return (
-        <motion.div className={styles.container} initial="hidden" animate="visible" variants={containerVariants}>
-            <div className="pixzenGrain" aria-hidden="true" />
-            <div className={styles.content}>
-                {notification && (
-                    <div>
-                        <StatusNotification
-                            type="info"
-                            message={notification}
-                            onClose={() => setNotification(null)}
-                        />
-                    </div>
-                )}
-
-                <motion.div className={styles.topBar} variants={itemVariants} ref={searchAreaRef}>
-                    <h1 className={styles.pageTitle}>
-                        {stripDoTags(intl.formatMessage({
-                            id: 'songs.learnFromSongs',
-                            defaultMessage: 'Learn from songs'
-                        }))}
-                    </h1>
-                </motion.div>
-
-                {/* Unified Widescreen Search Bar */}
-                <motion.div className={styles.searchSection} variants={itemVariants}>
-                    <SongSearchBar
-                        onSearch={handleEnhancedSearch}
-                        loading={searchLoading}
-                    />
-                </motion.div>
-
-                {/* Enhanced Search Results */}
-                {(searchLoading || enhancedSearchResults.length > 0) && (
-                    <motion.div variants={itemVariants}>
-                        <SongSearchResults
-                            songs={enhancedSearchResults}
-                            onSongSelect={handleEnhancedSongSelect}
-                            selectedSongId={selectedEnhancedSong?.id}
-                            loading={searchLoading}
-                        />
-                    </motion.div>
-                )}
-
-                {/* Active Song Studio Workspace (2-Column Widescreen Split: Player + Lyrics) */}
-                {(track || lyrics || loading) && (
-                    <motion.div
-                        className={styles.workspaceGrid}
-                        variants={itemVariants}
-                        ref={playerContainerRef}
-                    >
-                        {track && (
-                            <div className={styles.trackInfoCard}>
-                                <div className={styles.trackHeader}>
-                                    <div className={styles.songIconBox}>
-                                        <Music size={18} />
-                                    </div>
-                                    <div className={styles.trackMeta}>
-                                        <h2 className={styles.trackTitle}>{track.name}</h2>
-                                        <div className={styles.trackArtist}>{translateKnown(intl, track.artist)}</div>
-                                    </div>
-                                </div>
-
-                                <iframe
-                                    src={track.embedUrl}
-                                    width="100%"
-                                    height="260"
-                                    frameBorder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                    className={styles.songPlayer}
-                                    title={intl.formatMessage({ id: 'songs.playerTitle', defaultMessage: 'YouTube player for {name}' }, { name: track.name })}
-                                />
-                                <div className={styles.playerNotice}>
-                                    <p className={styles.playerNoticeText}>
-                                        <Lightbulb size={14} className={styles.noticeIcon} />
-                                        <span><strong className={styles.playerNoticeStrong}>{intl.formatMessage({ id: 'songs.playerName', defaultMessage: 'YouTube Player:' })}</strong> {intl.formatMessage({ id: 'songs.playerNotice', defaultMessage: 'Full songs available for free.' })}</span>
-                                    </p>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className={styles.lyricsCard}>
-                            <div className={styles.lyricsHeader}>
-                                <h2 className={styles.lyricsTitle}>{intl.formatMessage({ id: 'songs.lyrics', defaultMessage: 'Lyrics' })}</h2>
-                                <span className={styles.lyricsHint}>{intl.formatMessage({ id: 'common.selectToTranslate', defaultMessage: 'Select any word or phrase to translate' })}</span>
-                            </div>
-                            {loading ? (
-                                <div className={styles.loading}>{intl.formatMessage({ id: 'songs.loadingLyrics', defaultMessage: 'Loading lyrics...' })}</div>
-                            ) : lyrics ? (
-                                <div
-                                    ref={lyricsContainerRef}
-                                    className={styles.lyricsContainer}
-                                    contentEditable={true}
-                                    suppressContentEditableWarning={true}
-                                    onMouseUp={handleTextSelection}
-                                    onTouchEnd={handleTextSelection}
-                                    onContextMenu={(e) => e.preventDefault()}
-                                    onBeforeInput={(e) => e.preventDefault()}
-                                    onKeyDown={(e) => e.preventDefault()}
-                                    onPaste={(e) => e.preventDefault()}
-                                    onCut={(e) => e.preventDefault()}
-                                    onDrop={(e) => e.preventDefault()}
-                                    style={{ cursor: 'text', userSelect: 'text', WebkitUserSelect: 'text' }}
-                                >
-                                    <div
-                                        className={styles.lyrics}
-                                        dangerouslySetInnerHTML={{ __html: highlightedLyricsHtml }}
-                                    />
-                                </div>
-                            ) : null}
-                        </div>
-                    </motion.div>
-                )}
-
-                {tooltipState && createPortal(
-                    <div
-                        className={styles.wordTooltip}
-                        style={{
-                            left: tooltipState.x,
-                            top: tooltipState.y
-                        }}
-                        role="tooltip"
-                    >
-                        {tooltipState.text}
-                    </div>,
-                    document.body
-                )}
-                <MobileHint
-                    isVisible={isMobile && showMobileHint}
-                    onClose={() => setShowMobileHint(false)}
-                    steps={MOBILE_HINT_STEPS.SONGS_AND_TEXT}
+        <div className={styles.page}>
+            {notification && (
+                <StatusNotification
+                    type="info"
+                    message={notification}
+                    onClose={() => setNotification(null)}
                 />
+            )}
 
-                {/* Curated Songs by CEFR Level (Widescreen 4-Column Bento) */}
-                <motion.div className={styles.recommendedSection} variants={itemVariants}>
-                    <div className={styles.recommendedHeader}>
-                        <h2 className={styles.recommendedTitle}>
-                            {intl.formatMessage({
-                                id: 'songs.recommendedByLevel',
-                                defaultMessage: 'Recommended Songs by Level'
-                            })}
-                        </h2>
-                        <div className={styles.levelSelectorRow} role="tablist" aria-label={intl.formatMessage({ id: 'songs.levels', defaultMessage: 'CEFR difficulty level' })}>
-                            {(['A1', 'A2', 'B1', 'B2', 'C1'] as const).map(lvl => (
+            {inRoom && track ? (
+                <SongRoom
+                    track={track}
+                    onBack={backToHall}
+                    onVersions={versions ? () => { backToHall(); setFound(versions); } : undefined}
+                >
+                    {problem ? (
+                        <div className={styles.message} role="status">
+                            <h2>{problem === 'missing'
+                                ? intl.formatMessage({ id: 'songs.noLyricsFor', defaultMessage: 'We couldn\'t find lyrics for "{title}" by {artist}.' }, { title: track.name, artist: translateKnown(intl, track.artist) })
+                                : intl.formatMessage({ id: 'songs.loadFailed', defaultMessage: 'Error loading song. Please try again.' })}</h2>
+                            <p>{intl.formatMessage({ id: 'songs.noLyricsHint', defaultMessage: 'Try another song, or come back to this one in a few minutes.' })}</p>
+                        </div>
+                    ) : lyrics ? <>
+                        <h2 className="sr-only">{intl.formatMessage({ id: 'songs.lyrics', defaultMessage: 'Lyrics' })}</h2>
+                        <p className={styles.hint}>{intl.formatMessage({ id: 'keys.wordHint', defaultMessage: 'Press a word or select a phrase to see its translation.' })}</p>
+                        <div
+                            className={styles.lyrics}
+                            lang="en"
+                            onMouseUp={handleTextSelection}
+                            onTouchEnd={handleTextSelection}
+                            onClick={handleWordPress}
+                            onContextMenu={(e) => e.preventDefault()}
+                            dangerouslySetInnerHTML={{ __html: highlightedLyricsHtml }}
+                        />
+                    </> : (
+                        <p className={styles.hint} role="status">{intl.formatMessage({ id: 'songs.loadingLyrics', defaultMessage: 'Loading lyrics...' })}</p>
+                    )}
+                </SongRoom>
+            ) : (
+                <section className={styles.hall} aria-labelledby="songs-title">
+                    <div className={styles.panel}>
+                        <h1 id="songs-title">{parseDoTags(intl.formatMessage({ id: 'songs.learnFromSongs', defaultMessage: 'Learn from <do>songs</do>' }))}</h1>
+                        <SongSearch value={query} onChange={setQuery} onSearch={search} searching={searchLoading} />
+                        <div className={styles.levels} role="tablist" aria-label={intl.formatMessage({ id: 'songs.levels', defaultMessage: 'CEFR difficulty level' })}>
+                            {LEVELS.map(name => (
                                 <button
-                                    key={lvl}
+                                    key={name}
                                     type="button"
                                     role="tab"
-                                    aria-selected={selectedLevel === lvl}
-                                    onClick={() => setSelectedLevel(lvl)}
-                                    className={`${styles.levelSelectorButton} ${selectedLevel === lvl ? styles.levelSelectorButtonActive : ''}`}
-                                    aria-label={intl.formatMessage({ id: 'songs.selectLevel', defaultMessage: 'Select recommended songs for level {level}' }, { level: lvl })}
+                                    aria-selected={!found && level === name}
+                                    aria-label={intl.formatMessage({ id: 'keys.level', defaultMessage: 'Songs for level {level}' }, { level: name })}
+                                    onClick={() => chooseLevel(name)}
                                 >
-                                    {lvl}
+                                    {name}
                                 </button>
                             ))}
                         </div>
+                        <p className={styles.status} role="status" data-alert={Boolean(searchProblem)}>{status}</p>
                     </div>
+                    <SongKeys songs={found ?? levelSongs} searching={searchLoading} leaving={leaving} still={prefersReducedMotion()} onChoose={openSong} />
+                </section>
+            )}
 
-                    <div className={styles.songList}>
-                        {(recommendedSongsData[selectedLevel] as Array<{ title: string, artist: string, reason: string }>).map((song, idx) => {
-                            const isSelected = selectedRecommendedSong?.title === song.title && selectedRecommendedSong?.artist === song.artist;
-                            return (
-                                <div
-                                    key={`${song.title}-${song.artist}-${idx}`}
-                                    className={`${styles.songItemCard} ${isSelected ? styles.songItemCardActive : ''}`}
-                                    onClick={() => handleRecommendedSongClick(song.title, song.artist)}
-                                    role="button"
-                                    aria-label={intl.formatMessage({ id: 'songs.selectSong', defaultMessage: 'Select recommended song: {title} by {artist}' }, { title: song.title, artist: song.artist })}
-                                    tabIndex={0}
-                                    onKeyDown={(e: React.KeyboardEvent) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            handleRecommendedSongClick(song.title, song.artist);
-                                        }
-                                    }}
-                                >
-                                    <div className={styles.songIconBox}>
-                                        <Music size={17} />
-                                    </div>
-                                    <div className={styles.songItemMeta}>
-                                        <h3 className={styles.recommendedSongTitle}>
-                                            {song.title}
-                                        </h3>
-                                        <p className={styles.recommendedSongArtist}>{song.artist}</p>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </motion.div>
+            {tooltipState && createPortal(
+                <div className={styles.wordTooltip} style={{ left: tooltipState.x, top: tooltipState.y }} role="tooltip">
+                    {tooltipState.text}
+                </div>,
+                document.body
+            )}
 
-                <TranslationPopover
-                    selectionPosition={selectionPosition}
-                    isPopoverOpen={isPopoverOpen}
-                    isLoading={isLoading}
-                    isMobile={isMobile}
-                    selectedText={selectedText}
-                    selectedSentence={selectedSentence}
-                    onChunkClick={term => {
-                        if (!selectedSentence) return;
-                        setSelectedText(term);
-                        setTranslation(null);
-                        setDefinition(null);
-                        setImageUrl(null);
-                        setTranscription(null);
-                        setRecommendedSelections(null);
-                        setOtherMeanings(null);
-                        setExamples(null);
-                        setSynonyms(null);
-                        setCollocations(null);
-                        void fetchTranslation(term, selectedSentence, !term.includes(' '), selectionContext.current);
-                    }}
-                    translation={translation}
-                    definition={definition}
-                    transcription={transcription}
-                    imageUrl={imageUrl}
-                    showImage={showImage}
-                    synonyms={synonyms}
-                    otherMeanings={otherMeanings}
-                    collocations={collocations}
-                    examples={examples}
-                    recommendedSelections={recommendedSelections}
-                    isSaving={saveWordMutation.isPending}
-                    showSubmitButton={showSubmitButton}
-                    onSaveToDict={saveToDict}
-                    onSelectMeaning={(meaning) => setTranslation(meaning)}
-                    onClose={() => {
-                        setIsPopoverOpen(false);
-                        resetPopoverState();
-                    }}
-                    onRemoveImage={() => setShowImage(false)}
-                />
-
-                <Modal
-                    isOpen={showLanguageOverlay}
-                    onClose={() => setShowLanguageOverlay(false)}
-                    size="sm"
-                >
-                    <Modal.Body className={styles.languageOverlayBody}>
-                        <p className={styles.languageOverlayText}>
-                            {intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' })}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setShowLanguageOverlay(false)}
-                            className={styles.languageOverlayButton}
-                            aria-label={intl.formatMessage({ id: 'songs.dismissOverlay', defaultMessage: 'Dismiss language overlay' })}
-                        >
-                            {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
-                        </button>
-                    </Modal.Body>
-                </Modal>
-            </div>
-        </motion.div>
+            <TranslationPopover
+                selectionPosition={selectionPosition}
+                isPopoverOpen={isPopoverOpen}
+                isLoading={isLoading}
+                isMobile={isMobile}
+                selectedText={selectedText}
+                selectedSentence={selectedSentence}
+                onChunkClick={term => {
+                    if (!selectedSentence) return;
+                    setSelectedText(term);
+                    setTranslation(null);
+                    setDefinition(null);
+                    setImageUrl(null);
+                    setTranscription(null);
+                    setRecommendedSelections(null);
+                    setOtherMeanings(null);
+                    setExamples(null);
+                    setSynonyms(null);
+                    setCollocations(null);
+                    void fetchTranslation(term, selectedSentence, !term.includes(' '), selectionContext.current);
+                }}
+                translation={translation}
+                definition={definition}
+                transcription={transcription}
+                imageUrl={imageUrl}
+                showImage={showImage}
+                synonyms={synonyms}
+                otherMeanings={otherMeanings}
+                collocations={collocations}
+                examples={examples}
+                recommendedSelections={recommendedSelections}
+                isSaving={saveWordMutation.isPending}
+                showSubmitButton={showSubmitButton}
+                onSaveToDict={saveToDict}
+                onSelectMeaning={(meaning) => setTranslation(meaning)}
+                onClose={() => {
+                    setIsPopoverOpen(false);
+                    resetPopoverState();
+                }}
+                onRemoveImage={() => setShowImage(false)}
+            />
+        </div>
     );
 }

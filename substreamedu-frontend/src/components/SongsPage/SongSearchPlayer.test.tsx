@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SongSearchPlayer from './SongSearchPlayer';
@@ -41,22 +41,9 @@ jest.mock('../../services/EnhancedSongSearchService', () => ({
     },
 }));
 
-jest.mock('../ui/modal', () => ({
-    Modal: Object.assign(
-        ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) => (isOpen ? <div>{children}</div> : null),
-        {
-            Header: ({ title }: { title: string }) => <div>{title}</div>,
-            Body: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-            Footer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-        }
-    ),
-}));
-
 jest.mock('../shared/TranslationPopover', () => ({
     TranslationPopover: () => null,
 }));
-
-jest.mock('../shared/MobileHint', () => () => null);
 
 const renderSongsPage = () => {
     const queryClient = new QueryClient({
@@ -85,37 +72,107 @@ const renderSongsPage = () => {
     );
 };
 
-describe('SongSearchPlayer (Pixzen Monochrome Editorial)', () => {
+const mockSearch = EnhancedSongSearchService.searchSongs as jest.Mock;
+const mockLyrics = EnhancedSongSearchService.getLyrics as jest.Mock;
+const video = (id: string, title = 'Hello', artist = 'Adele') => ({ id, title, artist, audio: { youtubeUrl: `https://www.youtube.com/watch?v=${id}` } });
+const search = (text: string) => {
+    fireEvent.change(screen.getByPlaceholderText(/search for any song/i), { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: /^search$/i }));
+};
+
+beforeAll(() => { window.scrollTo = jest.fn(); });
+
+describe('SongSearchPlayer', () => {
+    beforeEach(() => {
+        mockSearch.mockReset().mockResolvedValue([]);
+        mockLyrics.mockReset().mockResolvedValue(null);
+    });
     afterEach(() => {
         document.body.classList.remove('pixzen');
     });
 
-    it('activates body.pixzen theme, renders .pixzenGrain, search bar, and CEFR recommended songs', () => {
-        const { container } = renderSongsPage();
-
-        expect(document.body.classList.contains('pixzen')).toBe(true);
-        expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
-
-        expect(screen.getByRole('heading', { name: /learn from songs/i })).toBeInTheDocument();
-        expect(screen.getByPlaceholderText(/search for any song/i)).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /^search$/i })).toBeInTheDocument();
-
-        const levelB2Tab = screen.getByRole('tab', { name: /select recommended songs for level B2/i });
-        expect(levelB2Tab).toHaveAttribute('aria-selected', 'false');
-        fireEvent.click(levelB2Tab);
-        expect(levelB2Tab).toHaveAttribute('aria-selected', 'true');
-    });
-
-    it('shows frameless clear button when typing in SongSearchBar and clears query on click', () => {
+    it('shows the songs of a level as keys and changes them with the level', async () => {
         renderSongsPage();
 
+        expect(screen.getByRole('heading', { name: /learn from songs/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Play Happy by Pharrell Williams' })).toBeEnabled();
+        const tab = screen.getByRole('tab', { name: 'Songs for level B2' });
+        expect(tab).toHaveAttribute('aria-selected', 'false');
+        fireEvent.click(tab);
+        expect(tab).toHaveAttribute('aria-selected', 'true');
+        expect(await screen.findByRole('button', { name: 'Play Clocks by Coldplay' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /play happy/i })).not.toBeInTheDocument();
+    });
+
+    it('walks through the keys with the arrows', () => {
+        renderSongsPage();
+        const first = screen.getByRole('button', { name: /play happy/i });
+        first.focus();
+        fireEvent.keyDown(first, { key: 'ArrowRight' });
+        expect(screen.getByRole('button', { name: /play roar/i })).toHaveFocus();
+        fireEvent.keyDown(document.activeElement!, { key: 'End' });
+        expect(screen.getByRole('button', { name: /play cheerleader/i })).toHaveFocus();
+    });
+
+    it('clears the search field', () => {
+        renderSongsPage();
         const input = screen.getByPlaceholderText(/search for any song/i) as HTMLInputElement;
         fireEvent.change(input, { target: { value: 'Radiohead' } });
-        expect(input.value).toBe('Radiohead');
-
-        const clearBtn = screen.getByRole('button', { name: /clear search query/i });
-        fireEvent.click(clearBtn);
+        fireEvent.click(screen.getByRole('button', { name: /clear search query/i }));
         expect(input.value).toBe('');
+    });
+
+    it('opens a song of a level at once, with its other versions one press away', async () => {
+        mockSearch.mockResolvedValue([video('aaaaaaaaaaa', 'Roar (Official)', 'Katy Perry'), video('bbbbbbbbbbb', 'Roar (Live)', 'Katy Perry')]);
+        mockLyrics.mockResolvedValue({ text: 'Some words', source: 'x' });
+        renderSongsPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Play Roar by Katy Perry' }));
+
+        expect(await screen.findByRole('heading', { name: 'Roar' })).toBeInTheDocument();
+        expect((await screen.findByTitle('YouTube player for Roar')).getAttribute('src')).toContain('/embed/aaaaaaaaaaa?');
+        expect(await screen.findByText('Some words')).toBeInTheDocument();
+        expect(mockLyrics).toHaveBeenCalledWith('Katy Perry', 'Roar');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Other versions' }));
+        expect(await screen.findByRole('button', { name: 'Play Roar (Live) by Katy Perry' })).toBeInTheDocument();
+    });
+
+    it('ignores the answer for a song that was already left', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        mockSearch.mockResolvedValue([video('aaaaaaaaaaa')]);
+        mockLyrics.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
+        renderSongsPage();
+        search('Adele');
+        fireEvent.click(await screen.findByRole('button', { name: 'Play Hello by Adele' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Another song' }));
+        await act(async () => { answer({ text: 'Late words', source: 'x' }); });
+        expect(screen.getByRole('heading', { name: /learn from songs/i })).toBeInTheDocument();
+        expect(screen.queryByText('Late words')).not.toBeInTheDocument();
+    });
+
+    it('returns to the songs and says so when the video cannot be found', async () => {
+        mockSearch.mockRejectedValue(new Error('QUOTA_EXCEEDED'));
+        renderSongsPage();
+        fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
+        expect(await screen.findByText(/error searching for songs/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /play happy/i })).toBeEnabled();
+    });
+
+    it('says when a song has no lyrics', async () => {
+        mockSearch.mockResolvedValue([video('aaaaaaaaaaa')]);
+        renderSongsPage();
+        fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
+        expect(await screen.findByText(/couldn't find lyrics for "Happy"/i)).toBeInTheDocument();
+    });
+
+    it('shows markup from a lyrics service as plain text', async () => {
+        mockSearch.mockResolvedValue([video('aaaaaaaaaaa')]);
+        mockLyrics.mockResolvedValue({ text: 'hello <img src=x onerror=alert(1)> & "you"', source: 'x' });
+        const { container } = renderSongsPage();
+        fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
+        await waitFor(() => expect(container.querySelector('.lyrics')).toHaveTextContent('hello <img src=x onerror=alert(1)> & "you"'));
+        expect(container.querySelector('.lyrics img')).toBeNull();
+        expect(container.querySelector('.highlightedText')).toHaveTextContent('hello');
     });
 
     it('shows dictionary tooltip on hover without re-running lyric highlighting or thrashing listeners on mousemove', async () => {
@@ -131,18 +188,14 @@ describe('SongSearchPlayer (Pixzen Monochrome Editorial)', () => {
 
         const { container } = renderSongsPage();
 
-        const input = screen.getByPlaceholderText(/search for any song/i);
-        fireEvent.change(input, { target: { value: 'Adele Hello' } });
-        fireEvent.click(screen.getByRole('button', { name: /^search$/i }));
-
-        const songCard = await screen.findByText('Adele');
-        fireEvent.click(songCard);
+        search('Adele Hello');
+        fireEvent.click(await screen.findByRole('button', { name: 'Play Hello by Adele' }));
 
         await waitFor(() => {
             expect(container.querySelector('.highlightedText')).toBeInTheDocument();
         });
 
-        expect(screen.getByTitle('YouTube player for Hello')).toHaveAttribute('src', 'https://www.youtube.com/embed/YQHsXMglC9A');
+        expect(screen.getByTitle('YouTube player for Hello').getAttribute('src')).toContain('/embed/YQHsXMglC9A?');
 
         const highlightedWord = container.querySelector('.highlightedText') as HTMLElement;
         const wordMatchSpy = jest.spyOn(englishMorphology, 'findWordMatch');
@@ -173,8 +226,7 @@ describe('SongSearchPlayer (Pixzen Monochrome Editorial)', () => {
         (EnhancedSongSearchService.searchSongs as jest.Mock).mockRejectedValueOnce(new Error('QUOTA_EXCEEDED'));
         renderSongsPage();
 
-        fireEvent.change(screen.getByPlaceholderText(/search for any song/i), { target: { value: 'Adele' } });
-        fireEvent.click(screen.getByRole('button', { name: /^search$/i }));
+        search('Adele');
 
         expect(await screen.findByText(/error searching for songs/i)).toBeInTheDocument();
         expect(screen.queryByText(/no songs found/i)).not.toBeInTheDocument();

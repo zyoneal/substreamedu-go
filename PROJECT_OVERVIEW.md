@@ -108,7 +108,7 @@ graph LR
 - **`SubtitleViewer` (`/subtitles/:fileId`)**: чтение всех реплик субтитров с выделением слов и фраз (`window.getSelection()`), контекстным переводом и сохранением в словарь.
 
 ### 3.5 Песни и тексты песен (`SongsPage`, `/songs`)
-- **`SongSearchPlayer` (`SongSearchBar`, `SongSearchResults`)**: поиск треков (YouTube Music / FreeLyrics через `EnhancedSongSearchService`), встроенное воспроизведение трека, загрузка текста песни, выделение слов и фраз в тексте песни (`window.getSelection()`), перевод и сохранение в словарь.
+- **`SongSearchPlayer`** (Spec 203): песни по уровням и найденные песни стоят объёмным эквалайзером (`SongKeys`), нажатие сразу открывает песню (`SongRoom`): видео YouTube рядом с текстом, перевод слова по нажатию и фразы по выделению, сохранение в словарь. Поиск и тексты идут через `EnhancedSongSearchService`.
 
 ### 3.6 Произвольные тексты (`TextPasteHighlighter`, `/text-paste`)
 - вставка любого своего текста;
