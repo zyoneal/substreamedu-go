@@ -209,4 +209,13 @@ describe('DictionaryItemsPage', () => {
     expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
     expect(css).not.toMatch(/infinite/);
   });
+
+  it('brings every shadow in together with its bar', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, 'DictionaryItemsPage.module.css'), 'utf-8');
+    // One rule for both, so they share the duration, the curve and the delay.
+    expect(css).toMatch(/\[data-entering='true'\] \.bar, \.wall\[data-entering='true'\] \.row::before \{ animation: roll-in [^}]*var\(--delay\) backwards; \}/);
+    const start = (name: string) => css.match(new RegExp(`@keyframes ${name} \\{ from \\{ transform: translate3d\\((?:calc\\()?(\\d+vw)`))?.[1];
+    expect(start('slide-in')).toBeDefined();
+    expect(start('slide-in')).toBe(start('roll-in'));
+  });
 });
