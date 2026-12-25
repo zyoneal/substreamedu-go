@@ -39,6 +39,7 @@ function flatSolids(css: string): string[] {
 describe('CSS solids', () => {
   it.each([
     'VideoPage/hall/VideoHall.module.css',
+    'VideoPage/room/PlayerRoom.module.css',
     'DictionaryItemsPage/DictionaryItemsPage.module.css',
   ])('stay solid while they move: %s', file => {
     const css = readFileSync(join(COMPONENTS, file), 'utf8');

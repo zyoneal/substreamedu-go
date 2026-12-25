@@ -5,6 +5,7 @@ import {
     DEFAULT_COMPACT_WIDTH,
     DEFAULT_ASPECT_RATIO,
     DEFAULT_VERTICAL_OVERHEAD,
+    HORIZONTAL_PADDING,
 } from '../utils/videoDimensionUtils';
 
 export interface UseVideoDimensionsParams {
@@ -13,6 +14,7 @@ export interface UseVideoDimensionsParams {
     videoRef: RefObject<HTMLVideoElement>;
     handleVideoMetadata?: () => void;
     verticalOverhead?: number;
+    horizontalPadding?: number;
     defaultCompactWidth?: number;
 }
 
@@ -38,6 +40,7 @@ export const useVideoDimensions = ({
     videoRef,
     handleVideoMetadata,
     verticalOverhead = DEFAULT_VERTICAL_OVERHEAD,
+    horizontalPadding = HORIZONTAL_PADDING,
     defaultCompactWidth = DEFAULT_COMPACT_WIDTH,
 }: UseVideoDimensionsParams): UseVideoDimensionsResult => {
     const [mediaAspectRatio, setMediaAspectRatio] = useState<number>(DEFAULT_ASPECT_RATIO);
@@ -49,15 +52,15 @@ export const useVideoDimensions = ({
                 ratio && ratio > 0 ? ratio : mediaAspectRatio > 0 ? mediaAspectRatio : DEFAULT_ASPECT_RATIO;
             const winWidth = typeof window !== 'undefined' ? window.innerWidth : 1440;
             const winHeight = typeof window !== 'undefined' ? window.innerHeight : 900;
-            return calculateMaxFitWidth(validRatio, winWidth, winHeight, verticalOverhead);
+            return calculateMaxFitWidth(validRatio, winWidth, winHeight, verticalOverhead, horizontalPadding);
         },
-        [mediaAspectRatio, verticalOverhead]
+        [mediaAspectRatio, verticalOverhead, horizontalPadding]
     );
 
     const [playerWidth, setPlayerWidth] = useState<number>(() => {
         const winWidth = typeof window !== 'undefined' ? window.innerWidth : 1440;
         const winHeight = typeof window !== 'undefined' ? window.innerHeight : 900;
-        return calculateMaxFitWidth(DEFAULT_ASPECT_RATIO, winWidth, winHeight, verticalOverhead);
+        return calculateMaxFitWidth(DEFAULT_ASPECT_RATIO, winWidth, winHeight, verticalOverhead, horizontalPadding);
     });
 
     // Recalculate max fit width whenever videoUrl or videoId changes (per video dynamic recalculation)

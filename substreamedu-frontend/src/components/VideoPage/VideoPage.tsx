@@ -13,7 +13,6 @@ import { Flight, FlightPlan } from './hall/Flight';
 import { VideoHall, VideoSource } from './hall/VideoHall';
 import styles from './css/VideoPage.module.css';
 import ErrorBoundary from '../ErrorBoundary/ErrorBoundary';
-import { motion } from 'framer-motion';
 
 import { ArrowLeft, Users } from 'lucide-react';
 
@@ -38,7 +37,6 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   const targetGroupId = searchParams.get('groupId') || undefined;
   const targetGroupName = searchParams.get('groupName') || intl.formatMessage({ id: 'video.group', defaultMessage: 'Group' });
   const { isLoggedIn } = useContext(AuthContext);
-  const videoContainerRef = useRef<HTMLDivElement>(null);
   const hasAutoLoadedDemoRef = useRef<boolean>(false);
   const [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos] = useRecentVideos();
   const tab = searchParams.get('tab');
@@ -147,20 +145,8 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   }, []);
 
   useEffect(() => {
-    if (videoState.videoUrl && videoContainerRef.current) {
-      setTimeout(() => {
-        const headerOffset = 76;
-        const element = videoContainerRef.current;
-        if (element) {
-          const elementPosition = element.getBoundingClientRect().top;
-          const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-          window.scrollTo({
-            top: Math.max(0, offsetPosition),
-            behavior: 'smooth'
-          });
-        }
-      }, 300);
-    }
+    // The room starts under the header; nobody should watch the page travel to it.
+    if (videoState.videoUrl) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [videoState.videoUrl]);
 
   useEffect(() => {
@@ -231,7 +217,6 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
     <div
       className={`${styles.dashboardContainer} ${!videoState.showInfoBlock ? styles.playerMode : ''} min-h-full flex flex-col`}
     >
-      {!videoState.showInfoBlock && <div className="pixzenGrain" aria-hidden="true" />}
       <div className="relative z-10 flex-1 flex flex-col">
         {targetGroupId && !videoState.showInfoBlock && (
           <div className={styles.groupLessonBanner} role="status">
@@ -292,13 +277,8 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
         )}
 
         {videoState.videoUrl && (
-          <motion.div 
-            className={`${styles.videoSection} ${isOnboarding ? styles.videoSectionOnboarding : ''}`}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <div ref={videoContainerRef} className={styles.videoPlayerWrapper}>
+          <div className={`${styles.videoSection} ${isOnboarding ? styles.videoSectionOnboarding : ''}`}>
+            <div className={styles.videoPlayerWrapper}>
               <ErrorBoundary>
                 <VideoPlayer
                   videoUrl={videoState.videoUrl}
@@ -330,7 +310,8 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                         onClick={() => {
                           videoActions.handleYoutubeUrlLoad(preset.url, preset.title, preset.thumbnailUrl, preset.startTime);
                         }}
-                        className={`${styles.presetBtn} ${isCurrent ? styles.presetBtnActive : ''}`}
+                        className={styles.presetBtn}
+                        aria-pressed={isCurrent}
                       >
                         {preset.title}
                       </button>
@@ -339,7 +320,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                 </div>
               </div>
             )}
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

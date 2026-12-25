@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { render } from '../../../testUtils/intl';
 import { VideoControlsOverlay, VideoControlsOverlayProps } from './VideoControlsOverlay';
 
@@ -300,5 +300,21 @@ describe('VideoControlsOverlay Component', () => {
         expect(screen.getByRole('switch', { name: /toggle blur subtitles/i })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('switch', { name: /toggle subtitle delay -2s/i })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('button', { name: /hide subtitles/i })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('puts the controls into the room and names every tool', () => {
+        const deck = document.body.appendChild(document.createElement('div'));
+        const studyBar = document.body.appendChild(document.createElement('div'));
+        const onTogglePlayPause = jest.fn();
+        render(<VideoControlsOverlay {...defaultProps} deck={deck} studyBar={studyBar} marks={[7, 20]} onTogglePlayPause={onTogglePlayPause} />);
+        const play = within(deck).getByRole('button', { name: 'Play' });
+        expect(play).toHaveAttribute('data-playing', 'false');
+        fireEvent.click(play);
+        expect(onTogglePlayPause).toHaveBeenCalledTimes(1);
+        expect(deck.querySelectorAll('.mark')).toHaveLength(2);
+        ['Subtitles', 'Hide phrases', '2 s later', 'Grammar', 'Make a lesson', 'Repeat 3 times'].forEach(name =>
+            expect(within(studyBar).getByText(name)).toBeInTheDocument());
+        deck.remove();
+        studyBar.remove();
     });
 });

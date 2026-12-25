@@ -92,8 +92,12 @@
 }
 :global(html[data-practice-room='dark']) .header_container { --practice-ink: var(--home-ink); }
 :global(html[data-practice-room]) .header_container[data-scrolled='true'] { background-color: var(--practice-room); }
+/* The light is out while a video plays; the header wakes with the rest of the room (Spec 202). */
+:global(html[data-practice-room]) .headerPlayerLangContainer { --color-danger: var(--practice-ink); }
+.header_container { transition: opacity 400ms ease; }
+:global(html[data-lights='out']) .header_container:not(:hover, :focus-within) { opacity: 0.35; }
 /* The menus open on their own light sheet. */
-:global(html[data-practice-room]) .header_container :is(.dropdownContent, .bottomSheet) {
+:global(html[data-practice-room]) .header_container :is(.dropdownContent, .bottomSheet, [data-sheet]) {
     --color-ink: var(--home-ink-inverse);
     --color-body: var(--home-ink-inverse);
     --color-mute: var(--home-ink-inverse);

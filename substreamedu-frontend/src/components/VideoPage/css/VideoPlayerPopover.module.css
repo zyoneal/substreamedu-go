@@ -5559,3 +5559,25 @@ background: var(--color-ink) !important;
         bottom: max(22%, 92px) !important;
     }
 }
+
+/* --- Full screen: what the room of the player (room/PlayerRoom.module.css) has on its bar and timeline --- */
+.statusButton {
+    margin-left: 12px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    background: var(--home-ink);
+    color: var(--home-ink-inverse);
+    font: inherit;
+    cursor: pointer;
+}
+
+.mark {
+    position: absolute;
+    bottom: 100%;
+    width: 4px;
+    height: 8px;
+    margin-left: -2px;
+    background: var(--scene-video-top);
+    pointer-events: none;
+}

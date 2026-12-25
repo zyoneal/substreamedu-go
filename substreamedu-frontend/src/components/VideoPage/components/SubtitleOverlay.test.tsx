@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent } from '@testing-library/react';
 import { render } from '../../../testUtils/intl';
 import { SubtitleOverlay, SubtitleOverlayProps } from './SubtitleOverlay';
 import { DetectedGrammarPoint } from '../../../utils/grammarDetector';
@@ -226,5 +226,58 @@ describe('SubtitleOverlay Component', () => {
         fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
         expect(onUpload).toHaveBeenCalledTimes(1);
         expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    describe('as the bar of the room', () => {
+        const bar = { text: 'I went to the store yesterday.', size: 24, back: 'Учора я ходив до крамниці.', turned: false };
+        const face = (container: HTMLElement) => container.querySelector('[data-face]')!;
+        beforeEach(() => jest.useFakeTimers());
+        afterEach(() => jest.useRealTimers());
+
+        it('shows a hidden phrase to a moving mouse and lets the video go on afterwards', () => {
+            const onPauseVideo = jest.fn();
+            const onPlayVideo = jest.fn();
+            const { container } = render(<SubtitleOverlay {...defaultProps} bar={bar} onPauseVideo={onPauseVideo} onPlayVideo={onPlayVideo} />);
+            expect(face(container)).toHaveAttribute('data-face', 'hidden');
+            const words = container.querySelector('.hidden > div')!;
+
+            // The mouse only crosses the bar, or the bar appears under it.
+            fireEvent.mouseEnter(words);
+            fireEvent.mouseMove(words);
+            fireEvent.mouseLeave(face(container));
+            act(() => { jest.advanceTimersByTime(500); });
+            expect(onPauseVideo).not.toHaveBeenCalled();
+
+            fireEvent.mouseMove(words);
+            act(() => { jest.advanceTimersByTime(60); });
+            fireEvent.mouseMove(words);
+            act(() => { jest.advanceTimersByTime(60); });
+            expect(onPauseVideo).toHaveBeenCalledTimes(1);
+            expect(face(container)).toHaveAttribute('data-face', 'front');
+            fireEvent.mouseLeave(face(container));
+            expect(onPlayVideo).toHaveBeenCalledTimes(1);
+            expect(face(container)).toHaveAttribute('data-face', 'hidden');
+        });
+
+        it('lets the video go on when the translation is closed away from the phrase', () => {
+            const onPlayVideo = jest.fn();
+            const props = { ...defaultProps, bar, onPlayVideo };
+            const { container, rerender } = render(<SubtitleOverlay {...props} isPopoverOpen />);
+            fireEvent.mouseLeave(face(container));
+            expect(onPlayVideo).not.toHaveBeenCalled();
+            rerender(<SubtitleOverlay {...props} />);
+            expect(onPlayVideo).toHaveBeenCalledTimes(1);
+        });
+
+        it('turns to the translation, leaves without subtitles and keeps its messages', () => {
+            const { container, rerender } = render(<SubtitleOverlay {...defaultProps} bar={{ ...bar, turned: true }} />);
+            expect(face(container)).toHaveAttribute('data-face', 'back');
+            expect(screen.getByText('Учора я ходив до крамниці.')).toBeInTheDocument();
+            rerender(<SubtitleOverlay {...defaultProps} bar={bar} showSubtitles={false} />);
+            expect(face(container)).toHaveAttribute('data-off', 'true');
+            rerender(<SubtitleOverlay {...defaultProps} bar={bar} hasNoSubtitlesForVideo currentSubtitle={null} />);
+            expect(face(container)).toHaveAttribute('data-face', 'front');
+            expect(screen.getByText(/no subtitles found for this video/i)).toBeInTheDocument();
+        });
     });
 });

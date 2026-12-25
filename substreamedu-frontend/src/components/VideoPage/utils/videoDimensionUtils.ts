@@ -19,13 +19,14 @@ export const calculateMaxFitWidth = (
     ratio: number,
     viewportWidth: number,
     viewportHeight: number,
-    verticalOverhead: number = DEFAULT_VERTICAL_OVERHEAD
+    verticalOverhead: number = DEFAULT_VERTICAL_OVERHEAD,
+    horizontalPadding: number = HORIZONTAL_PADDING
 ): number => {
     const validRatio = ratio && ratio > 0 ? ratio : DEFAULT_ASPECT_RATIO;
 
     const availableHeight = Math.max(MIN_AVAILABLE_HEIGHT, viewportHeight - verticalOverhead);
     const maxWidthFromHeight = Math.floor(availableHeight * validRatio);
-    const maxWidthFromWidth = Math.max(MIN_PLAYER_WIDTH, Math.floor(viewportWidth - HORIZONTAL_PADDING));
+    const maxWidthFromWidth = Math.max(MIN_PLAYER_WIDTH, Math.floor(viewportWidth - horizontalPadding));
     const maxAllowed = Math.min(maxWidthFromHeight, maxWidthFromWidth);
 
     return Math.max(MIN_PLAYER_WIDTH, maxAllowed);
