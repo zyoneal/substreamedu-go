@@ -130,7 +130,12 @@ func getGrammarFallbackNative(tag, fluentLanguage string) string {
 func (s *AIService) getGrammarFallback(sentence, ruleHint, fluentLanguage string) *dto.AnalyzeGrammarResponse {
 	res := s.resolveGrammarFallbackRule(sentence, ruleHint)
 	if res != nil {
-		res.NativeExplanation = getGrammarFallbackNative(res.StructureTag, fluentLanguage)
+		native := getGrammarFallbackNative(res.StructureTag, fluentLanguage)
+		// Rules without a text in the person's language fall back to Russian: show that only to those who asked for it.
+		if !strings.HasPrefix(strings.ToLower(fluentLanguage), "ru") && native == getGrammarFallbackNative(res.StructureTag, "ru") {
+			native = ""
+		}
+		res.NativeExplanation = native
 		if len(res.Exercise.Options) > 0 {
 			res.Exercise.Options = shuffleStrings(res.Exercise.Options)
 		}

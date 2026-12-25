@@ -43,5 +43,6 @@ func TestAIService_GrammarFallback(t *testing.T) {
 		assert.NotNil(t, res)
 		assert.NotEmpty(t, res.RuleName)
 		assert.NotEmpty(t, res.Formula)
+		assert.Empty(t, res.NativeExplanation, "a Polish speaker must not get the Russian text")
 	})
 }

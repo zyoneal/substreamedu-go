@@ -1,6 +1,7 @@
 package service
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -63,4 +64,18 @@ func TestCreateTranslationPrompt(t *testing.T) {
 		assert.NotEmpty(t, systemPrompt)
 		assert.Contains(t, userPrompt, "PHRASE MODE")
 	})
+}
+
+// Russian examples in the prompt leaked into Ukrainian translations ("внезапна смерть" for "sudden death").
+func TestTranslationPromptHasNoTextInAnotherLanguage(t *testing.T) {
+	s := &AIService{}
+	cyrillic := regexp.MustCompile(`\p{Cyrillic}+`)
+
+	for _, text := range []string{"strike", "sudden death", "how low can you go"} {
+		for _, exact := range []bool{false, true} {
+			system, user := s.createTranslationPromptWithOptions(text, "English", "Ukrainian", text, "", false, exact)
+			assert.Empty(t, cyrillic.FindAllString(system+user, -1), text)
+			assert.NotContains(t, user, "%!", text)
+		}
+	}
 }

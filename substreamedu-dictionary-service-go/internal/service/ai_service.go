@@ -87,7 +87,7 @@ func (s *AIService) TranslateWithContext(ctx context.Context, req dto.Dictionary
 		resolvedSource = val
 	}
 
-	cacheKey := fmt.Sprintf("ai:translation:v3.4:%s:%s:%s:%s:%s:%t", req.LearningLanguage, req.FluentLanguage, req.HighlightedText, req.Context, req.ExtendedContext, req.DisableLemmatization)
+	cacheKey := fmt.Sprintf("ai:translation:v3.5:%s:%s:%s:%s:%s:%t", req.LearningLanguage, req.FluentLanguage, req.HighlightedText, req.Context, req.ExtendedContext, req.DisableLemmatization)
 	if s.redis != nil {
 		if val, err := s.redis.Get(ctx, cacheKey).Result(); err == nil {
 			s.logger.Info("AI Cache Hit", zap.String("key", cacheKey))
@@ -330,14 +330,14 @@ func (s *AIService) GenerateCohesiveText(ctx context.Context, req dto.GenerateCo
 			sb.WriteString("Each word MUST be used in the EXACT meaning specified above.\n")
 			sb.WriteString("Many words have multiple meanings. You MUST use the meaning from the list, NOT another meaning.\n\n")
 			sb.WriteString("EXAMPLES OF VIOLATIONS:\n")
-			sb.WriteString("  ❌ WRONG: \"course\" as \"course of events\" when meaning is \"field/track\" (спортивная площадка)\n")
-			sb.WriteString("  ❌ WRONG: \"lit\" as \"literature\" when meaning is \"cool/awesome\" (крутой)\n")
-			sb.WriteString("  ❌ WRONG: \"mangle\" as \"press clothes\" when meaning is \"mutilate\" (изуродовать)\n")
-			sb.WriteString("  ❌ WRONG: \"track meet\" as \"meeting on a path\" when meaning is \"athletics competition\" (соревнования по легкой атлетике)\n\n")
+			sb.WriteString("  ❌ WRONG: \"course\" as \"course of events\" when meaning is \"field/track\"\n")
+			sb.WriteString("  ❌ WRONG: \"lit\" as \"literature\" when meaning is \"cool/awesome\"\n")
+			sb.WriteString("  ❌ WRONG: \"mangle\" as \"press clothes\" when meaning is \"mutilate\"\n")
+			sb.WriteString("  ❌ WRONG: \"track meet\" as \"meeting on a path\" when meaning is \"athletics competition\"\n\n")
 			sb.WriteString("CORRECT APPROACH:\n")
-			sb.WriteString("  ✓ If \"course\" means \"поле\" → use it as \"golf course\", \"obstacle course\", \"race course\"\n")
-			sb.WriteString("  ✓ If \"lit\" means \"крутой/зажечь\" → use it as slang \"the party was lit\"\n")
-			sb.WriteString("  ✓ If \"mangle\" means \"изуродовать\" → use it as \"the machine mangled his hand\"\n\n")
+			sb.WriteString("  ✓ If \"course\" means \"field/track\" → use it as \"golf course\", \"obstacle course\", \"race course\"\n")
+			sb.WriteString("  ✓ If \"lit\" means \"cool/awesome\" → use it as slang \"the party was lit\"\n")
+			sb.WriteString("  ✓ If \"mangle\" means \"mutilate\" → use it as \"the machine mangled his hand\"\n\n")
 
 			sb.WriteString("CORE WRITING PRINCIPLES:\n\n")
 			sb.WriteString("1. STORY-FIRST APPROACH:\n")
@@ -614,7 +614,7 @@ func (s *AIService) GenerateSessionSummary(ctx context.Context, req dto.SessionS
 			fmt.Fprintf(&adaptPrompt, "   - %s\n", item.Word)
 		}
 		fmt.Fprintf(&adaptPrompt, "3. Adapt surrounding %s grammar so the English target words sit naturally in sentence flow without clumsy native case inflections.\n", resolvedFluent)
-		adaptPrompt.WriteString("4. Strictly DO NOT put translations in parentheses and DO NOT double words (e.g. avoid 'шансы slim chances' or 'regret (сожаление)').\n")
+		adaptPrompt.WriteString("4. Strictly DO NOT put translations in parentheses and DO NOT double words (e.g. avoid 'chances slim chances' or 'regret (its translation)').\n")
 		adaptPrompt.WriteString("5. Preserve the exact paragraph structure of the original.\n")
 		adaptPrompt.WriteString("6. Return ONLY the adapted story text. No titles, greetings, or explanations.")
 
