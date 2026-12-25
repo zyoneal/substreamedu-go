@@ -65,8 +65,9 @@ export async function createRenderer(
   return {
     resize(width, height) {
       const { canvas } = gl;
-      canvas.width = Math.max(1, Math.round(width));
-      canvas.height = Math.max(1, Math.round(height));
+      const size = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];
+      if (canvas.width === size[0] && canvas.height === size[1]) return; // Resizing clears the picture.
+      [canvas.width, canvas.height] = size;
       gl.viewport(0, 0, canvas.width, canvas.height);
     },
     draw(frame, camera, seconds, refined) {
