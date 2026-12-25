@@ -4,7 +4,7 @@ import { MEANINGS, PHRASES, PhraseMeaning } from './phrases';
 import { createRenderer, SceneRenderer } from './renderer';
 import { loadSceneFonts } from './sdf';
 import { createSound, SceneSound } from './sound';
-import { Chapter, chapterAt, ChapterKind, chapterOpacity, followScroll, Frame, frameAt, Rgb, Slot, World, WorldName } from './timeline.logic';
+import { Box, Chapter, chapterAt, ChapterKind, chapterOpacity, followScroll, Frame, frameAt, memorySlot, Rgb, Slot, World, WorldName } from './timeline.logic';
 
 export interface SceneElements {
   root: HTMLElement;
@@ -76,6 +76,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   let sound: SceneSound | null = null;
   let chapters: Chapter[] = [];
   let slot: Slot = { x: 0, y: 0, zoom: 0.6 };
+  let rest: Slot = slot;
   let width = 1;
   let height = 1;
   let origin = 0;
@@ -100,6 +101,13 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     renderer?.resize(width * density, height * density);
   };
 
+  const memory = pins.filter(pin => pin.dataset.chapter === 'memory')[0];
+  day.textContent = options.formatDay(1); // Captions are measured before the chapter is first shown.
+  const boxOf = (element: HTMLElement): Box => ({
+    left: element.offsetLeft, top: element.offsetTop,
+    right: element.offsetLeft + element.offsetWidth, bottom: element.offsetTop + element.offsetHeight,
+  });
+
   const measure = () => {
     width = canvas.clientWidth || 1;
     height = canvas.clientHeight || 1;
@@ -116,6 +124,8 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
       y: (height - 2 * (place.top - screen.top + place.height / 2)) / unit,
       zoom: Math.min(place.width / 2.6, place.height / 2.55) * 2 / unit,
     };
+    const [text, days] = [memory.querySelector('h2')?.parentElement || memory, day.parentElement || day].map(boxOf);
+    rest = memorySlot({ width, height }, text, days);
     drawn = '';
     resize(false);
   };
@@ -183,7 +193,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     if (!dragFrom) orbit *= reducedMotion ? 0 : Math.exp(-seconds * 2.6);
     if (Math.abs(orbit) < 0.0005) orbit = 0;
 
-    const frame = frameAt(shown, chapters, { width, height }, slot, demo, worlds, ORDER);
+    const frame = frameAt(shown, chapters, { width, height }, slot, rest, demo, worlds, ORDER);
     paintPage(frame);
     sound?.follow(frame);
     if (!renderer) return;
