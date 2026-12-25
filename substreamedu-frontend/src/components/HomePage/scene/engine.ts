@@ -96,6 +96,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   let slowFrames = 0;
   let still = 0;
   let drawn = '';
+  let stale = false; // The size changed. Resizing clears the picture, so it waits for the frame that draws a new one.
   let room = '';
 
   const resize = (full: boolean) => {
@@ -129,7 +130,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     const [text, days] = [memory.querySelector('h2')?.parentElement || memory, day.parentElement || day].map(boxOf);
     rest = memorySlot({ width, height }, text, days);
     drawn = '';
-    resize(false);
+    stale = true;
   };
 
   const paintRoom = (frame: Frame) => {
@@ -229,7 +230,8 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
       if (still !== 4) return;
       if (quality < 1) resize(true);
     } else {
-      if (still >= 4 && quality < 1) resize(false);
+      if (stale || (still >= 4 && quality < 1)) resize(false);
+      stale = false;
       still = 0;
       drawn = key;
     }
@@ -239,7 +241,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
       if (slowFrames > 14 && quality > 0.5) {
         quality = Math.max(0.5, quality * 0.82);
         slowFrames = 0;
-        resize(false);
+        stale = true;
       }
     }
   };

@@ -4,10 +4,10 @@ import { PhraseStageEngine, StageOptions, startStage } from './stage';
 export const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' && Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches);
 
-type Look = Pick<StageOptions, 'front' | 'side' | 'world' | 'openWorld'>;
+type Look = Pick<StageOptions, 'pairs' | 'intro' | 'world' | 'openWorld'>;
 
-/** Runs a phrase sculpture on a page. Pass a constant `look`: a new object restarts the scene. */
-export function usePhraseStage(look: Look, turn: number) {
+/** Runs a phrase sculpture on a page. Pass a constant `look`: a new object restarts the scene, null waits for the phrases. */
+export function usePhraseStage(look: Look | null, turn: number, index = 0) {
   const page = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const place = useRef<HTMLDivElement>(null);
@@ -16,7 +16,7 @@ export function usePhraseStage(look: Look, turn: number) {
   const [drawing, setDrawing] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!page.current || !canvas.current || !place.current) return;
+    if (!look || !page.current || !canvas.current || !place.current) return;
     const stage = startStage(
       { page: page.current, canvas: canvas.current, place: place.current },
       { ...look, reducedMotion: prefersReducedMotion(), onReady: setDrawing },
@@ -29,6 +29,7 @@ export function usePhraseStage(look: Look, turn: number) {
     };
   }, [look]);
 
+  useEffect(() => { engine.current?.show(index); }, [index, look]);
   useEffect(() => { engine.current?.turnTo(turn); }, [turn, look]);
 
   return { page, canvas, place, engine: engine as RefObject<PhraseStageEngine | null>, drawing };

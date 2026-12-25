@@ -198,7 +198,7 @@ body.pixzen,
 }
 
 /* ==========================================================================
-   PUBLIC SCENES (Specs 195-196, DESIGN.md §12): the homepage and the sign-in page, the only places with colored rooms.
+   SCENES (Specs 195-197, DESIGN.md §12): the homepage, the sign-in page and the dashboard, the only places with colored rooms.
    Read by HomePage/scene/engine.ts and PhraseStage/stage.ts. The homepage engine also sets --home-room and data-home-tone on <html>.
    ========================================================================== */
 :root {

@@ -175,7 +175,8 @@ const LoginPage: React.FC = () => {
 
     const meaning = sesameFor(intl.locale);
     const look = useMemo(() => ({
-        front: OPEN_SESAME.lines, side: meaning.lines, world: 'login', openWorld: 'open',
+        pairs: [{ front: OPEN_SESAME.lines, side: meaning.lines, height: 1 }],
+        intro: 'side' as const, world: 'login', openWorld: 'open',
     }), [meaning]);
     // Every digit of the code turns the phrase a little further, like a key in a lock.
     const { page, canvas, place, engine, drawing } = usePhraseStage(look, peek ? 1 : otpSent ? otp.length / CODE_LENGTH : 0);
@@ -186,6 +187,7 @@ const LoginPage: React.FC = () => {
         enteringRef.current = true;
         setEntering(true);
         engine.current?.open();
+        import("../DashboardPage/DashboardPage").catch(() => undefined); // Ready behind the doors; the router reports a failure.
         const wait = drawing && !prefersReducedMotion() ? OPEN_SECONDS : SHORT_WAIT_SECONDS;
         setTimeout(() => {
             localStorage.removeItem('emailForOtp');

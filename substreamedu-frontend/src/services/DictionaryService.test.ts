@@ -33,14 +33,14 @@ describe('DictionaryService & SRS Session Invariants', () => {
     await expect(DictionaryService.fetchDashboardStats()).rejects.toThrow();
   });
 
-  it('loads a bounded sample for one recall without fetching a whole dictionary', async () => {
+  it('loads a bounded sample for the recall warm-up without fetching a whole dictionary', async () => {
     jest.mocked(axiosService.get).mockResolvedValueOnce({ data: { hasMore: true, items: [
       { highlightedText: ' ', translatedText: 'empty' },
       { highlightedText: 'notice', translatedText: '', definition: 'to observe' },
     ] } });
-    await expect(DictionaryService.fetchQuickRecall()).resolves.toEqual({ word: 'notice', answer: 'to observe' });
+    await expect(DictionaryService.fetchRecallPhrases()).resolves.toEqual([{ word: 'notice', answer: 'to observe' }]);
     expect(axiosService.get).toHaveBeenCalledTimes(1);
-    expect(axiosService.get).toHaveBeenCalledWith(expect.stringMatching(/items\/light\?limit=8$/));
+    expect(axiosService.get).toHaveBeenCalledWith(expect.stringMatching(/items\/light\?limit=24$/));
   });
 
   describe('review receipts', () => {
