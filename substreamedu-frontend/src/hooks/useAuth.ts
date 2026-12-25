@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, startTransition, useCallback, useEffect, useState } from 'react';
 import { NavigateFunction } from 'react-router-dom';
 
 import { AuthService } from '../services/AuthService';
@@ -8,10 +8,13 @@ import { setupInterceptors } from "../services/AxiosService";
 import { BackgroundState, ConnectionInfo, BackgroundLoadOptions } from '../types/background';
 
 const useAuth = (navigate: NavigateFunction) => {
-    const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    const [isLoggedIn, setLoggedIn] = useState<boolean>(() => {
         const saved = localStorage.getItem(constants.isLoggedIn);
         return saved ? JSON.parse(saved) : false;
     });
+    // Together with the page change that follows it (PageHold): on its own it would show the old page to a guest,
+    // or replace it with an empty screen while the code of the next page loads.
+    const setIsLoggedIn = useCallback<Dispatch<SetStateAction<boolean>>>(value => startTransition(() => setLoggedIn(value)), []);
     const [authorities, setAuthorities] = useState<string[]>(() => {
         return AuthService.getAuthoritiesList() || [];
     });

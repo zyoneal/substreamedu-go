@@ -1,0 +1,26 @@
+/* The inverse of whatever is under it, so the line shows over every room and every page. */
+.progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--z-toast);
+    height: 4px;
+    background: white;
+    mix-blend-mode: difference;
+    transform-origin: left;
+    pointer-events: none;
+    /* Runs once and slows down: it must not pretend to know when the page arrives. */
+    animation: advance 12s 0.3s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+
+@keyframes advance {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress { animation: appear 0s 0.3s both; }
+}
+
+@keyframes appear {
+    from { visibility: hidden; }
+}
