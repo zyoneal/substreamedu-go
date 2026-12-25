@@ -94,6 +94,7 @@ type TopUserDto struct {
 	WordCount	int64		`json:"wordCount"`
 }
 
+// DictionaryStatsDto: the mastered words are TotalWords - NewWords - LearningWords.
 type DictionaryStatsDto struct {
 	TotalWords      int64 `json:"totalWords"`
 	NewWords        int64 `json:"newWords"`
