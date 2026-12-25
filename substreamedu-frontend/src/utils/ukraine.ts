@@ -22,15 +22,15 @@ export function isFromUkraine(): boolean {
 
 export const isRussian = (code?: string | null): boolean => /^ru(\b|_|ssian)/i.test(code || '');
 
-export const browserHasRussian = (): boolean => browserLanguages().some(isRussian);
+const isRussianFirstInBrowser = (): boolean => isRussian(browserLanguages()[0]);
 
 /** The interface and the defaults are never Russian for people from Ukraine: they get Ukrainian instead. */
 export function allowedLanguage(code: string): string {
     return isRussian(code) && isFromUkraine() ? 'uk' : code;
 }
 
-/** A translation language the person picked. In Ukraine Russian needs a browser that lists it. */
-export const translationLanguage = (code: string): string => browserHasRussian() ? code : allowedLanguage(code);
+/** A translation language the person picked. In Ukraine Russian needs to be the first browser language. */
+export const translationLanguage = (code: string): string => isRussianFirstInBrowser() ? code : allowedLanguage(code);
 
 /** Marks the language as picked by hand: earlier versions saved the browser language without asking. */
 export function rememberChosenLanguage(code: string): void {
