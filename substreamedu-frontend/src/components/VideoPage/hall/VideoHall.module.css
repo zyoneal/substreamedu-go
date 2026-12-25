@@ -88,7 +88,8 @@
 .screen[data-place='far'] { opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 720ms; }
 /* Like a domino: it falls towards the visitor and the next one steps forward. */
 .screen[data-place='fallen'] { transform: translate3d(0, 0, calc(var(--w) * 0.12)) rotateY(calc(21deg + var(--lean, 0) * 4deg)) rotateX(-96deg); opacity: 0; visibility: hidden; transition: transform 460ms cubic-bezier(0.6, 0, 1, 0.8), opacity 140ms linear 330ms, visibility 0s 470ms; }
-.screen[data-waiting='true'] { transform: translate3d(0, 0, calc(var(--w) * 0.22)) rotateY(8deg); }
+/* It rises to meet the file and stays behind the bar. */
+.screen[data-waiting='true'] { transform: translateY(calc(var(--w) * -0.07)) rotateY(calc(21deg + var(--lean, 0) * 4deg)); }
 @keyframes stand-up { from { opacity: 0; transform: translate3d(calc(var(--w) * 0.54 * var(--d, 0)), 0, calc(var(--w) * -0.6 * var(--d, 0))) rotateY(21deg) rotateX(94deg); } 25% { opacity: 1; } }
 
 .top, .edge { position: absolute; }
@@ -99,7 +100,7 @@
 .face:disabled { cursor: default; }
 .hall .face { color: var(--on-screen); }
 .hall .face:focus-visible { outline: 5px solid var(--screen); outline-offset: -5px; box-shadow: inset 0 0 0 9px var(--on-screen); }
-.poster { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0.3em; font-family: var(--font-wall); font-weight: 900; line-height: 0.9; text-align: left; text-transform: none; overflow-wrap: anywhere; }
+.poster { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-start; padding: calc(var(--w) * 0.045); font-family: var(--font-wall); font-weight: 900; line-height: 0.9; text-align: left; text-transform: none; overflow-wrap: anywhere; }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 240ms linear; }
 .face img[data-ready] { opacity: 1; }
 .face:focus-visible img { inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px); }

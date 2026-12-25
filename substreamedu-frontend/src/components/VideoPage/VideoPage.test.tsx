@@ -34,13 +34,19 @@ jest.mock('../HomePage/pixzen/usePixzenTheme', () => ({
 
 jest.mock('./VideoPlayer', () => ({
   __esModule: true,
-  default: ({ videoUrl, onSelectAnotherVideo }: { videoUrl: string; onSelectAnotherVideo?: () => void }) => (
-    <div data-testid="mock-video-player" data-video-url={videoUrl}>
-      <button type="button" onClick={onSelectAnotherVideo}>
-        Replace
-      </button>
-    </div>
-  ),
+  default: function MockPlayer({ videoUrl, onSelectAnotherVideo }: { videoUrl: string; onSelectAnotherVideo?: () => void }) {
+    // Like the real player, it saves the position when it closes.
+    jest.requireActual('react').useEffect(() => () => {
+      jest.requireActual('../../hooks/useRecentVideos').saveRecentPosition(videoUrl, 15, 600);
+    }, [videoUrl]);
+    return (
+      <div data-testid="mock-video-player" data-video-url={videoUrl}>
+        <button type="button" onClick={onSelectAnotherVideo}>
+          Replace
+        </button>
+      </div>
+    );
+  },
 }));
 
 const renderVideoPage = (initialEntry: string) => {
@@ -173,6 +179,30 @@ describe('VideoPage Replace button from Resume Watching', () => {
     expect(player()).toHaveAttribute('data-video-url', talk.videoUrl);
     expect(sessionStorage.getItem('videoCurrentTime')).toBe('754.8');
     expect(JSON.parse(localStorage.getItem('recentVideos') || '')[0]).toMatchObject({ name: 'A long talk', currentTime: 754.8 });
+  });
+
+  it('offers to continue right after the player is closed and does not lose the place', () => {
+    remember({ ...talk, currentTime: undefined });
+    renderVideoPage('/videos');
+    // The first "Watch" sends the pasted link, the second opens the screen in front.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Watch' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue from 0:15' }));
+    expect(sessionStorage.getItem('videoCurrentTime')).toBe('15');
+    expect(JSON.parse(localStorage.getItem('recentVideos') || '')[0].currentTime).toBe(15);
+  });
+
+  it('keeps the places of the other videos when a new one is opened', () => {
+    remember(talk);
+    renderVideoPage('/videos');
+    const input = screen.getByRole('textbox', { name: 'YouTube video URL' });
+    fireEvent.change(input, { target: { value: 'https://youtu.be/ccccccccccc' } });
+    // Another tab has saved a later position meanwhile.
+    remember({ ...talk, currentTime: 900 });
+    fireEvent.submit(input);
+    const stored = JSON.parse(localStorage.getItem('recentVideos') || '');
+    expect(stored.map(({ currentTime }: { currentTime?: number }) => currentTime)).toEqual([undefined, 900]);
   });
 
   it('forgets a watched video', () => {
