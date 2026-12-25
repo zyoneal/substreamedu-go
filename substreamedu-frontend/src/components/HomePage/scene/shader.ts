@@ -40,16 +40,18 @@ float shadow(vec3 p,vec3 l){ vec3 il=1./l;
   float r=1.; vec2 c0=floor(p.xz/S+.5); for(int i=0;i<3;i++){ vec2 c=c0+(i==0?vec2(0.):i==1?vec2(sign(l.x),0.):vec2(0.,sign(l.z))); float y=rise(c); if(y<-2.3) continue; cell(c); vec3 q=p-vec3(c.x*S,y,c.y*S); vec2 b=box(q,il); if(b.x<b.y&&b.y>0.) r=min(r,occ(q,l,b.x,b.y)); } return r; }
 const vec3 L=normalize(vec3(.62,1.05,.5));
 vec3 room(vec3 ro,vec3 rd){ // floor and two walls; the walls carry exact shadows of both languages
-  float tf=(-H-.0-ro.y)/rd.y, tb=(-wall-ro.z)/rd.z, tl=(-wall-ro.x)/rd.x; if(tf<0.)tf=1e5; if(tb<0.)tb=1e5; if(tl<0.)tl=1e5;
+  float tf=(-H-.0-ro.y)/rd.y, tb=(-wall-ro.z)/rd.z, tl=(-wall-ro.x)/rd.x; if(tf<0.)tf=1e5;
+  if(tb<0.||rd.z>0.)tb=1e5; if(tl<0.||rd.x>0.)tl=1e5; // a leaning camera can stand behind a wall: look through its back
   float t=min(tf,min(tb,tl)); vec3 p=ro+rd*t; vec3 c=C[0]; float k=1.;
   cell(vec2(0.));
   float open=1.-smoothstep(0.,.25,city);
   if(t==tf){ float s=1.; if(t<200.) s=shadow(p+vec3(0.,.003,0.),L); 
     float ao=1.-.45*exp(-2.2*max(0.,length(max(abs(p.xz)-H,0.))))*open*(1.-ero*.6); k=mix(.42,1.,s)*ao; 
-    float cr=min(p.x+wall,p.z+wall); k*=1.-.22*exp(-cr*1.1)*open; }
+    float cr=max(0.,min(p.x+wall,p.z+wall)); k*=1.-.22*exp(-cr*1.1)*open; }
   else { vec2 q=t==tb?p.xy:vec2(-p.z,p.y); float d=max(abs(q.x),abs(q.y))<1.?(t==tb?A(q):B(q)):.2; 
-    if(ey>0.) d+=ey*.12; float s=smoothstep(-.035,.03,d); k=mix(mix(1.,.36,open),1.,s)*(t==tb?.93:.84);
-    k*=1.-.22*exp(-(p.y+H)*1.1)*open; float o2=t==tb?p.x+wall:p.z+wall; k*=1.-.2*exp(-o2*1.1)*open; }
+    if(ey>0.) d+=ey*.12; float s=smoothstep(-.035,.03,d); float seen=smoothstep(.1,.35,t==tb?abs(cos(th)):abs(sin(th))); // edge-on, a shadow shrinks to noisy stripes
+    k=mix(mix(1.,.36,open*seen),1.,s)*(t==tb?.93:.84);
+    k*=1.-.22*exp(-(p.y+H)*1.1)*open; float o2=max(0.,t==tb?p.x+wall:p.z+wall); k*=1.-.2*exp(-o2*1.1)*open; }
   vec3 col=c*k; return mix(col,c,city*(1.-exp(-t*.012))); }
 vec3 px(vec2 fc){
   vec2 uv=(fc*2.-R)/min(R.x,R.y)-off; uv/=zoom;
