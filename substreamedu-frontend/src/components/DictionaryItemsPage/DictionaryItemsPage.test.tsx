@@ -1,170 +1,198 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DictionaryItemsPage from './DictionaryItemsPage';
 import { DictionaryService } from '../../services/DictionaryService';
 
-jest.mock('lucide-react/dist/esm/icons/download', () => () => <span data-testid="icon-download" />);
-jest.mock('lucide-react/dist/esm/icons/arrow-left', () => () => <span data-testid="icon-arrow-left" />);
-jest.mock('lucide-react/dist/esm/icons/shuffle', () => () => <span data-testid="icon-shuffle" />);
-jest.mock('lucide-react/dist/esm/icons/play', () => () => <span data-testid="icon-play" />);
-
+const mockPlay = jest.fn();
 jest.mock('../../services/DictionaryService', () => ({
-    DictionaryService: {
-        fetchDictionaryItemsPaginated: jest.fn(),
-        exportDictionaryByResourceAsAnki: jest.fn(),
-        deleteDictionaryItem: jest.fn(),
-    },
+  DictionaryService: {
+    fetchDictionaryItemsPaginated: jest.fn(),
+    fetchDictionaryItemsLight: jest.fn(),
+    exportDictionaryByResourceAsAnki: jest.fn(),
+    deleteDictionaryItem: jest.fn(),
+  },
 }));
+jest.mock('../../hooks/useTTS', () => ({ useTTS: () => ({ play: mockPlay, playingItemId: null }) }));
 
-jest.mock('../../hooks/useTTS', () => ({
-    useTTS: () => ({
-        play: jest.fn(),
-        playingItemId: null,
-    }),
-}));
-
-const mockItems = [
-    {
-        id: 1,
-        resourceName: 'Deadpool1.srt',
-        highlightedText: 'lonesome',
-        translatedText: 'одинокий',
-        context: "I'm kinda lonesome back here.",
-        note: '',
-        definition: 'sad or dejected because of a lack of companionship',
-        imageUrl: '',
-        transcription: 'ˈləʊnsəm',
-    },
-    {
-        id: 2,
-        resourceName: 'Deadpool1.srt',
-        highlightedText: 'dishonorable',
-        translatedText: 'бесчестный',
-        context: 'He is as dishonorable as he is attractive.',
-        note: '',
-        definition: 'lacking honor or integrity',
-        imageUrl: '',
-        transcription: 'dɪsˈɒnərəbl',
-    },
-];
-
-describe('DictionaryItemsPage Pixzen Light Editorial Redesign', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-        document.body.classList.remove('pixzen');
-
-        // Mock IntersectionObserver
-        (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
-            observe() {}
-            unobserve() {}
-            disconnect() {}
-        };
-
-        (DictionaryService.fetchDictionaryItemsPaginated as jest.Mock).mockResolvedValue({
-            items: mockItems,
-            nextCursor: null,
-            hasMore: false,
-            totalCount: 2,
-        });
-    });
-
-    const renderPage = () =>
-        render(
-            <IntlProvider locale="en">
-                <MemoryRouter initialEntries={['/dictionary/resources/Deadpool1.srt']}>
-                    <Routes>
-                        <Route path="/dictionary/resources/:resourceName" element={<DictionaryItemsPage />} />
-                    </Routes>
-                </MemoryRouter>
-            </IntlProvider>
-        );
-
-    it('activates the Pixzen light editorial theme on body and renders pixzenGrain', async () => {
-        const { container } = renderPage();
-
-        await screen.findByRole('heading', { level: 1, name: /Deadpool1\.srt/i });
-        expect(document.body.classList.contains('pixzen')).toBe(true);
-        expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
-    });
-
-    it('renders flashcard, flips on click, and displays terms in the set', async () => {
-        renderPage();
-
-        expect(await screen.findByRole('heading', { level: 2, name: 'lonesome' })).toBeInTheDocument();
-        expect(screen.getByText('Terms in this set (2)')).toBeInTheDocument();
-        expect(screen.getByText(/sad or dejected because of a lack of companionship \(одинокий\)/i)).toBeInTheDocument();
-
-        const flashcard = screen.getByRole('button', { name: /flashcard for lonesome/i });
-        expect(flashcard).toHaveAttribute('aria-pressed', 'false');
-        expect(screen.getByText(/No\. 0001 · 2/i)).toBeInTheDocument();
-        expect(flashcard.querySelectorAll('[data-depth]').length).toBeGreaterThanOrEqual(4);
-
-        fireEvent.click(flashcard);
-        await waitFor(() => {
-            expect(flashcard).toHaveAttribute('aria-label', expect.stringContaining('Side: Definition'));
-            expect(flashcard).toHaveAttribute('aria-pressed', 'true');
-        });
-    });
-
-    it('uses canonical true-neutral semantic tokens with zero raw hex literals in CSS', () => {
-        const cssContent = fs.readFileSync(
-            path.resolve(__dirname, 'css/DictionaryItemsPage.module.css'),
-            'utf-8'
-        );
-
-        expect(cssContent).toContain('var(--color-canvas)');
-        expect(cssContent).toContain('var(--color-surface)');
-        expect(cssContent).toContain('var(--color-word-highlight-bg)');
-        expect(cssContent).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
-        expect(cssContent).toMatch(/prefers-reduced-motion:\s*reduce/);
-    });
-
-    it('configures hardware acceleration and 3D compositing properties for card flip', () => {
-        const cssContent = fs.readFileSync(
-            path.resolve(__dirname, 'css/DictionaryItemsPage.module.css'),
-            'utf-8'
-        );
-
-        expect(cssContent).toMatch(/\.cardWrapper\s*\{[^}]*isolation:\s*isolate;/);
-        expect(cssContent).toMatch(/\.cardInner\s*\{[^}]*will-change:\s*transform;/);
-        expect(cssContent).toMatch(/\.cardInner\s*\{[^}]*-webkit-transform-style:\s*preserve-3d;/);
-        // .card is on the same rotating 3D element as .cardInner; grouping it with .cardFront/.cardBack
-        // applies backface-visibility: hidden and overflow: hidden to the container, hiding the flipped card.
-        expect(cssContent).not.toMatch(/\.card,\s*\.cardFront/);
-        expect(cssContent).not.toMatch(/\.card\s*\{[^}]*backface-visibility:\s*hidden/);
-        expect(cssContent).not.toMatch(/\.card\s*\{[^}]*overflow:\s*hidden/);
-        expect(cssContent).toMatch(/\.cardFront,\s*\.cardBack\s*\{[^}]*backface-visibility:\s*hidden;/);
-        expect(cssContent).toMatch(/\.cardBack\s*\{[^}]*transform:\s*rotateY\(180deg\);/);
-    });
-
-    it('hides the image container completely when the card image fails to load', async () => {
-        (DictionaryService.fetchDictionaryItemsPaginated as jest.Mock).mockResolvedValueOnce({
-            items: [
-                {
-                    ...mockItems[0],
-                    imageUrl: 'https://invalid.example.com/broken-icon.png',
-                },
-            ],
-            nextCursor: null,
-            hasMore: false,
-            totalCount: 1,
-        });
-
-        const { container } = renderPage();
-        await screen.findByRole('heading', { level: 2, name: 'lonesome' });
-
-        const img = container.querySelector('img');
-        expect(img).toBeInTheDocument();
-
-        fireEvent.error(img!);
-
-        await waitFor(() => {
-            expect(container.querySelector('img')).not.toBeInTheDocument();
-        });
-    });
+const service = DictionaryService as jest.Mocked<typeof DictionaryService>;
+const word = (id: number, more = {}) => ({
+  id, resourceName: 'Film 100%.srt', highlightedText: `word ${id}`, translatedText: `слово ${id}`, context: `This is word ${id}.`,
+  definition: `meaning ${id}`, imageUrl: '', transcription: '/wɜːd/', ...more,
 });
+const page = (from: number, count: number, total = count) => {
+  const next = from + count;
+  return { items: Array.from({ length: count }, (_, i) => word(from + i + 1)), hasMore: next < total, nextCursor: next < total ? next : null, totalCount: total };
+};
+const open = () => render(
+  <IntlProvider locale="en" onError={() => undefined}>
+    <MemoryRouter initialEntries={[`/dictionary/resources/${encodeURIComponent('Film 100%.srt')}`]}>
+      <Routes>
+        <Route path="/dictionary/resources/:resourceName" element={<DictionaryItemsPage />} />
+      </Routes>
+    </MemoryRouter>
+  </IntlProvider>,
+);
+const names = () => within(screen.getByRole('list')).getAllByRole('button').map(button => button.textContent);
 
+describe('DictionaryItemsPage', () => {
+  let confirm: jest.SpyInstance;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    window.scrollTo = jest.fn();
+    window.scrollBy = jest.fn();
+    confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    service.fetchDictionaryItemsPaginated.mockResolvedValue(page(0, 3));
+    service.fetchDictionaryItemsLight.mockResolvedValue([]);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('shows the collection in the room of its format', async () => {
+    const { container, unmount } = open();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Film 100%' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'word 1' })).toBeInTheDocument();
+    expect(screen.getByText('3 words')).toBeInTheDocument();
+    expect(container.querySelector('[data-room="film"]')).toBeInTheDocument();
+    expect(document.documentElement.dataset.practiceRoom).toBe('dark');
+    expect(screen.getByRole('link', { name: 'Practice these words' })).toHaveAttribute('href', '/learning?resource=Film%20100%25.srt');
+    unmount();
+    expect(document.documentElement.dataset.practiceRoom).toBeUndefined();
+  });
+
+  it('keeps the answer to itself until the word is pressed', async () => {
+    open();
+    const button = await screen.findByRole('button', { name: 'word 2' });
+    expect(screen.queryByRole('button', { name: 'слово 2' })).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'слово 2', pressed: true })).toBeInTheDocument();
+    const details = screen.getByRole('region', { name: 'word 2' });
+    expect(within(details).getByText('meaning 2')).toBeInTheDocument();
+    expect(within(details).getByText('[wɜːd]')).toBeInTheDocument();
+    fireEvent.click(within(details).getByRole('button', { name: 'Listen' }));
+    expect(mockPlay).toHaveBeenCalledWith('word 2', 2);
+    fireEvent.click(screen.getByRole('button', { name: 'слово 2' }));
+    expect(screen.queryByRole('region', { name: 'word 2' })).not.toBeInTheDocument();
+    expect(names()).toEqual(['word 1', 'word 2', 'word 3']);
+  });
+
+  it('turns the whole wall and back', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn to the translations' }));
+    expect(names()).toEqual(['слово 1', 'слово 2', 'слово 3']);
+    fireEvent.click(screen.getByRole('button', { name: 'слово 1' }));
+    expect(names()).toEqual(['word 1', 'слово 2', 'слово 3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Turn to English' }));
+    expect(names()).toEqual(['word 1', 'word 2', 'word 3']);
+  });
+
+  it('walks through the words with the arrows', async () => {
+    open();
+    await screen.findByRole('button', { name: 'word 1' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('region', { name: 'word 1' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('region', { name: 'word 3' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
+    expect(screen.getByRole('region', { name: 'word 1' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowRight', altKey: true });
+    expect(screen.getByRole('region', { name: 'word 1' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: /^word/ })).not.toBeInTheDocument();
+  });
+
+  it('deletes a word only after a confirmation', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'word 2' }));
+    confirm.mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete word' }));
+    await act(async () => undefined);
+    expect(service.deleteDictionaryItem).not.toHaveBeenCalled();
+
+    service.deleteDictionaryItem.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete word' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the word');
+    expect(names()).toHaveLength(3);
+
+    service.deleteDictionaryItem.mockResolvedValueOnce(undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete word' }));
+    await waitFor(() => expect(names()).toEqual(['word 1', 'word 3']));
+    expect(service.deleteDictionaryItem).toHaveBeenLastCalledWith('Film 100%.srt', 2);
+    expect(screen.getByText('2 words')).toBeInTheDocument();
+  });
+
+  it('asks for the next page once and does not repeat a failed request by itself', async () => {
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce(page(0, 5, 8)).mockRejectedValueOnce(new Error('offline'));
+    open();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load more words');
+    expect(service.fetchDictionaryItemsPaginated).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('8 words')).toBeInTheDocument();
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce({ ...page(5, 3), items: [word(5), word(6), word(7), word(8)], hasMore: false, nextCursor: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(names()).toHaveLength(8));
+    expect(service.fetchDictionaryItemsPaginated).toHaveBeenLastCalledWith('Film 100%.srt', 5, 100);
+  });
+
+  it('shuffles every word of the collection and restores the order', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Shuffle' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore the order' }));
+    expect(names()).toEqual(['word 1', 'word 2', 'word 3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+    await screen.findByRole('button', { name: 'Restore the order' });
+    expect(names()).toEqual(['word 2', 'word 3', 'word 1']);
+  });
+
+  it('shows how well a word is known the way the dictionary does', async () => {
+    service.fetchDictionaryItemsLight.mockResolvedValue([
+      { id: 1, highlightedText: '', translatedText: '', definition: '', repetitionLevel: 5 },
+      { id: 2, highlightedText: '', translatedText: '', definition: '', repetitionLevel: 1 },
+    ]);
+    open();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'word 1' }).closest('li')).toHaveAttribute('data-level', 'mastered'));
+    expect(screen.getByRole('button', { name: 'word 2' }).closest('li')).toHaveAttribute('data-level', 'learning');
+  });
+
+  it('does not pass a loading error off as an empty collection', async () => {
+    service.fetchDictionaryItemsPaginated.mockRejectedValueOnce(new Error('offline'));
+    open();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your words');
+    expect(screen.queryByText('There are no words in this collection.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'word 1' })).toBeInTheDocument();
+  });
+
+  it('says that a collection is empty', async () => {
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce(page(0, 0));
+    open();
+    expect(await screen.findByText('There are no words in this collection.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('never runs markup saved in a context', async () => {
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce({ ...page(0, 1), items: [word(1, { context: '<img src=x onerror=alert(1)> word 1' })] });
+    const { container } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'word 1' }));
+    expect(container.querySelector('img')).not.toBeInTheDocument();
+    expect(screen.getByText(/<img src=x/)).toBeInTheDocument();
+  });
+
+  it('hides a picture that cannot be loaded', async () => {
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce({ ...page(0, 1), items: [word(1, { imageUrl: 'https://example.com/a.png' })] });
+    const { container } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'word 1' }));
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('img')).not.toBeInTheDocument();
+  });
+
+  it('takes its colors from the tokens and respects reduced motion', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, 'DictionaryItemsPage.module.css'), 'utf-8');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+    expect(css).not.toMatch(/infinite/);
+  });
+});
