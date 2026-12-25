@@ -221,8 +221,10 @@
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   /* The city takes what the search leaves of the first screen, so its button needs no scrolling. */
   .first { grid-template: auto minmax(240px, 1fr) / minmax(0, 1fr); padding-top: calc(var(--app-header-height) + 4px); padding-bottom: 14px; }
-  .scene::before { background: linear-gradient(180deg, var(--room) 24%, transparent 46%); }
-  .panel { max-width: none; justify-content: flex-start; }
+  /* Search results make the panel taller, so the shade grows with it. */
+  .scene::before { content: none; }
+  .panel { position: relative; max-width: none; justify-content: flex-start; }
+  .panel::before { content: ''; position: absolute; inset: calc(-1 * var(--app-header-height) - 4px) calc(-1 * var(--pad)) -48px; z-index: -1; background: linear-gradient(180deg, var(--room) calc(100% - 48px), transparent); }
   .panel h1 { font-size: clamp(36px, min(11vw, 6vh), 68px); }
   .total { margin-top: 0.15em; font-size: 20px; }
   .find { height: 54px; margin-top: 12px; }
