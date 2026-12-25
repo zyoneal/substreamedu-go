@@ -174,10 +174,16 @@
 }
 
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
-  .first { grid-template: auto auto / minmax(0, 1fr); row-gap: 20px; }
+  /* The sculpture takes what the plan and the caption leave of the first screen, so its button needs no scrolling. */
+  .first { grid-template: auto 1fr / minmax(0, 1fr); row-gap: 4px; padding-top: calc(var(--app-header-height) + 8px); padding-bottom: 14px; }
   .panel { max-width: none; }
-  .panel h1 { font-size: clamp(38px, 11.5vw, 72px); }
-  .place { min-height: min(60vw, 46vh); }
+  .panel h1 { font-size: clamp(38px, min(11.5vw, 7vh), 72px); }
+  .step { min-height: 0; margin: clamp(12px, 2vh, 28px) 0 clamp(14px, 2vh, 28px); }
+  .page .panel .boxButton { min-height: 52px; }
+  .planRow { min-height: 50px; padding: 5px 0; }
+  .streak { padding-top: 10px; }
+  .place { min-height: 130px; }
+  .caption { min-height: 0; }
   .words { grid-template-columns: minmax(0, 1fr); }
   .doors { grid-template-columns: minmax(0, 1fr); }
   .roomTop svg { display: none; }
