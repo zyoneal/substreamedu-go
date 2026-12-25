@@ -315,7 +315,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, choosing a video on `/videos`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -333,4 +333,6 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   walls and the translation on the other two. The chosen word is the only gold one. It moves only when searched, turned or pressed.
 - `/dictionary/resources/:name` (Spec 200): a collection is a wall of four-sided bars in the room of its format, English on one side
   and the meaning on the next. It is CSS 3D over plain text, scrolled by the page itself. A bar rolls only when pressed or turned.
+- `/videos` before a video is opened (Spec 201): the source chooses the room (`video` for YouTube, `film` for a file and Google Drive),
+  every video is a solid screen and its subtitle is a bar that rolls to the translation. CSS 3D without WebGL. The player keeps §2.3.
 - Nothing of this may be used on other product pages.
