@@ -70,6 +70,7 @@ const KNOWN_MESSAGES = [
     { id: 'known.subs.transientRetry', defaultMessage: 'Temporarily unable to load subtitles. Please try again.' },
     { id: 'known.subs.unavailable', defaultMessage: 'Subtitle service is temporarily unavailable. Please try again.' },
     { id: 'known.subs.processing', defaultMessage: 'Subtitles could not be processed for this video.' },
+    { id: 'videoPage.subtitleUploadError', defaultMessage: 'Failed to upload subtitles. Please check the file format and try again.' },
     { id: 'known.subs.none', defaultMessage: 'No subtitles found for this video.' },
     { id: 'known.pick.comprehensible', defaultMessage: 'Natural conversational English, everyday vocabulary, and clear storytelling for learners.' },
     { id: 'known.pick.phrasalVerbs', defaultMessage: 'Real-life examples, clear Canadian pronunciation, and practical everyday verbs.' },

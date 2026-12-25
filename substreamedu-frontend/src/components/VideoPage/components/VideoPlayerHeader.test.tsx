@@ -33,7 +33,9 @@ jest.mock('../components/VideoTranslationPopover', () => ({
     VideoTranslationPopover: () => null
 }));
 jest.mock('../components/SubtitleOverlay', () => ({
-    SubtitleOverlay: () => <div data-testid="mock-subtitle-overlay" />
+    SubtitleOverlay: ({ onUploadSubtitles }: { onUploadSubtitles: () => void }) => (
+        <button type="button" data-testid="mock-subtitle-overlay" onClick={onUploadSubtitles} />
+    )
 }));
 jest.mock('../components/VideoControlsOverlay', () => ({
     VideoControlsOverlay: () => <div data-testid="mock-video-controls" />
@@ -101,6 +103,15 @@ describe('VideoPlayer Header & Replace Button', () => {
 
         fireEvent.click(replaceButton);
         expect(defaultProps.onSelectAnotherVideo).toHaveBeenCalled();
+    });
+
+    it('opens the file choice for a YouTube video without subtitles', () => {
+        const open = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+        renderPlayer({ isLoggedIn: true, route: '/videos' });
+        fireEvent.click(screen.getByTestId('mock-subtitle-overlay'));
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(open.mock.instances[0]).toHaveAttribute('accept', '.srt,.vtt');
+        open.mockRestore();
     });
 
     it('renders Replace button for registered users even if on a demo route when onboarding is false', () => {

@@ -358,15 +358,47 @@ export const useVideoSubtitles = ({
         return () => clearInterval(intervalId);
     }, [updateSubtitles]);
 
+    /** A YouTube video is not in the library, so its subtitles stay in this tab and are not sent anywhere. */
+    const showOwnSubtitles = useCallback(async (id: string, file: File) => {
+        const request = ++subtitleRequest.current;
+        setIsYoutubeSubsLoading(false);
+        try {
+            const text = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = () => reject(reader.error);
+                reader.readAsText(file);
+            });
+            if (request !== subtitleRequest.current) return;
+            const own = sanitizeSubtitles(parseSRT(text, file.name));
+            if (!own?.length) throw new Error('No subtitles in the file');
+            setSubtitlesForVideo(own);
+            setYoutubeSubsStatus('ready');
+            setYoutubeSubsMessage(null);
+            setFileName(file.name);
+            try {
+                sessionStorage.setItem('videoSubtitles', JSON.stringify(own));
+                sessionStorage.setItem('subtitleName', file.name);
+                sessionStorage.setItem('youtubeSubtitleId', id);
+                sessionStorage.removeItem('cachedSubtitleName');
+            } catch { /* The subtitles remain usable without a cache. */ }
+        } catch (error) {
+            if (request !== subtitleRequest.current) return;
+            debugError('Could not read the subtitle file:', error);
+            showNotification('Failed to upload subtitles. Please check the file format and try again.');
+        }
+    }, [sanitizeSubtitles, showNotification]);
+
     const handleSubtitleUploadEvent = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (file && onSubtitleUpload) {
-            onSubtitleUpload(file);
-            if (subtitleInputRef.current) {
-                subtitleInputRef.current.value = '';
-            }
+        if (!file) return;
+        if (videoId) void showOwnSubtitles(videoId, file);
+        else if (onSubtitleUpload) onSubtitleUpload(file);
+        else return;
+        if (subtitleInputRef.current) {
+            subtitleInputRef.current.value = '';
         }
-    }, [onSubtitleUpload]);
+    }, [videoId, showOwnSubtitles, onSubtitleUpload]);
 
     return {
         subtitlesForVideo,

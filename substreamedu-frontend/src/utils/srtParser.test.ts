@@ -48,3 +48,19 @@ He will be\\Nif anyone finds out about this accident.
         expect(result[2].text).toBe("- Go, Teagan, whoo!\n- ...tries.");
     });
 });
+
+describe('parseSRT with files from other programs', () => {
+    it('reads SRT with a byte order mark and Windows line ends', () => {
+        expect(parseSRT('\uFEFF1\r\n00:00:01,000 --> 00:00:02,500\r\nHello\r\nthere\r\n\r\n', 'a.srt')).toMatchObject([
+            { startTimeMs: 1000, endTimeMs: 2500, text: 'Hello\nthere' },
+        ]);
+    });
+
+    it('reads WebVTT with a header, a note, a named cue and times without hours', () => {
+        const vtt = 'WEBVTT\n\nNOTE made by hand\n\nintro\n00:01.000 --> 00:02.000 align:start\nHello\n\n01:00:03.000 --> 01:00:04.000\nBye';
+        expect(parseSRT(vtt, 'a.vtt')).toMatchObject([
+            { startTimeMs: 1000, endTimeMs: 2000, text: 'Hello' },
+            { startTimeMs: 3603000, endTimeMs: 3604000, text: 'Bye' },
+        ]);
+    });
+});
