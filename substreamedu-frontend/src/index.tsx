@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { PageHold } from './routes/PageHold';
 import reportWebVitals from './reportWebVitals';
 import {BrowserRouter} from "react-router-dom";
 import { HelmetProvider } from 'react-helmet-async';
@@ -14,7 +15,9 @@ if (rootElement.hasChildNodes()) {
         rootElement,
         <HelmetProvider>
             <BrowserRouter>
-                <App />
+                <PageHold>
+                    <App />
+                </PageHold>
             </BrowserRouter>
         </HelmetProvider>
     );
@@ -23,7 +26,9 @@ if (rootElement.hasChildNodes()) {
     root.render(
         <HelmetProvider>
             <BrowserRouter>
-                <App />
+                <PageHold>
+                    <App />
+                </PageHold>
             </BrowserRouter>
         </HelmetProvider>
     );
