@@ -35,19 +35,21 @@ export const HomeReviewsFaqSection: React.FC = () => {
             <div className={styles.faqList}>
               {faqItems.map((item, idx) => (
                 <div key={idx} className={styles.faqItem}>
-                  <h3 className={styles.faqHeading}><button
-                    id={`faq-question-${idx}`}
-                    type="button"
-                    className={styles.faqQuestion}
-                    onClick={() => handleToggle(idx)}
-                    aria-expanded={openIndexes[idx]}
-                    aria-controls={openIndexes[idx] ? `faq-answer-${idx}` : undefined}
-                  >
-                    <span>{item.q}</span>
-                    <span aria-hidden="true" className={`${styles.faqToggle} ${openIndexes[idx] ? styles.faqToggleOpen : ''}`}>
-                      {openIndexes[idx] ? '−' : '+'}
-                    </span>
-                  </button></h3>
+                  <h3 className={styles.faqHeading}>
+                    <button
+                      id={`faq-question-${idx}`}
+                      type="button"
+                      className={styles.faqQuestion}
+                      onClick={() => handleToggle(idx)}
+                      aria-expanded={openIndexes[idx]}
+                      aria-controls={openIndexes[idx] ? `faq-answer-${idx}` : undefined}
+                    >
+                      <span>{item.q}</span>
+                      <span aria-hidden="true" className={`${styles.faqToggle} ${openIndexes[idx] ? styles.faqToggleOpen : ''}`}>
+                        {openIndexes[idx] ? '−' : '+'}
+                      </span>
+                    </button>
+                  </h3>
                   <AnimatePresence initial={false}>
                     {openIndexes[idx] && (
                       <motion.div

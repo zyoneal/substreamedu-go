@@ -61,12 +61,14 @@ export function HomeExplore() {
 
 export function HomeFooter() {
   return (
-    <div className={styles.footerWrap}><footer className={styles.footer}>
-      <strong>SubStreamEdu</strong>
-      <a href="#materials"><FormattedMessage id="nav.Materials" defaultMessage="Materials" /></a>
-      <a href="#faq">FAQ</a>
-      <a href="https://t.me/substreamEdu" rel="noopener noreferrer" target="_blank">Telegram<ArrowUpRight size={14} aria-hidden="true" /></a>
-      <UiLanguageSelect />
-    </footer></div>
+    <div className={styles.footerWrap}>
+      <footer className={styles.footer}>
+        <strong>SubStreamEdu</strong>
+        <a href="#materials"><FormattedMessage id="nav.Materials" defaultMessage="Materials" /></a>
+        <a href="#faq">FAQ</a>
+        <a href="https://t.me/substreamEdu" rel="noopener noreferrer" target="_blank">Telegram<ArrowUpRight size={14} aria-hidden="true" /></a>
+        <UiLanguageSelect />
+      </footer>
+    </div>
   );
 }
