@@ -40,7 +40,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   const { isLoggedIn } = useContext(AuthContext);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const hasAutoLoadedDemoRef = useRef<boolean>(false);
-  const [recentVideos, addRecentVideo, deleteRecentVideo] = useRecentVideos();
+  const [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos] = useRecentVideos();
   const tab = searchParams.get('tab');
   const activeTab: VideoSource = tab === 'upload' || (tab === 'googledrive' && !hideGoogleDrive)
     ? tab : 'youtube';
@@ -48,6 +48,11 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   const chooserKey = activeTab !== 'youtube' && !searchParams.get('v') && !searchParams.get('videoUrl')
     ? location.key : undefined;
   const [videoState, videoActions] = useVideoUpload(addRecentVideo, chooserKey);
+
+  // The player that has just closed saved where it stopped.
+  useEffect(() => {
+    if (videoState.showInfoBlock) reloadRecentVideos();
+  }, [videoState.showInfoBlock, reloadRecentVideos]);
 
   const setActiveTab = (source: VideoSource) => {
     if (source === activeTab) return;

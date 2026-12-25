@@ -28,4 +28,5 @@
 - `substreamedu-frontend/src/components/VideoPage/**`
 - `substreamedu-frontend/src/constants/curatedVideos.ts`
 - `substreamedu-frontend/src/hooks/useVideoUpload.ts`
+- `substreamedu-frontend/src/hooks/useRecentVideos.ts`
 - `substreamedu-frontend/src/locales/**`

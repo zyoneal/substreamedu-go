@@ -34,51 +34,49 @@ export function saveRecentPosition(videoUrl: string, seconds: number, duration: 
   }
 }
 
-export const useRecentVideos = (): [RecentVideo[], (video: RecentVideo) => void, (videoId: string) => void] => {
+// The player saves the position straight to the store, so every change starts from what is stored now.
+function readRecentVideos(): RecentVideo[] {
+  try {
+    const videos: RecentVideo[] = JSON.parse(localStorage.getItem(RECENT_VIDEOS_KEY) || '[]');
+    return videos.filter(video => !isDemoPresetUrl(video.videoUrl));
+  } catch (error) {
+    console.error('Failed to parse recent videos from localStorage', error);
+    return [];
+  }
+}
+
+function writeRecentVideos(videos: RecentVideo[]) {
+  try {
+    localStorage.setItem(RECENT_VIDEOS_KEY, JSON.stringify(videos));
+  } catch (error) {
+    console.error('Failed to save recent videos to localStorage', error);
+  }
+}
+
+/** The list, adding, deleting, and reading it again after a video was watched. */
+export const useRecentVideos = (): [RecentVideo[], (video: RecentVideo) => void, (videoId: string) => void, () => void] => {
   const [recentVideos, setRecentVideos] = useState<RecentVideo[]>([]);
 
-  useEffect(() => {
-    try {
-      const storedVideos = localStorage.getItem(RECENT_VIDEOS_KEY);
-      if (storedVideos) {
-        const videos: RecentVideo[] = JSON.parse(storedVideos);
-        const filtered = videos.filter(v => !isDemoPresetUrl(v.videoUrl));
-        setRecentVideos(filtered);
-        if (filtered.length !== videos.length) {
-          localStorage.setItem(RECENT_VIDEOS_KEY, JSON.stringify(filtered));
-        }
-      }
-    } catch (error) {
-      console.error('Failed to parse recent videos from localStorage', error);
-    }
-  }, []);
+  const reloadRecentVideos = useCallback(() => setRecentVideos(readRecentVideos()), []);
+  useEffect(reloadRecentVideos, [reloadRecentVideos]);
 
   const addRecentVideo = useCallback((video: RecentVideo) => {
-    if (isDemoPresetUrl(video.videoUrl)) {
-      return;
-    }
-    setRecentVideos(prevVideos => {
-      const updatedVideos = [video, ...prevVideos.filter(v => v.videoUrl !== video.videoUrl)].slice(0, MAX_RECENT_VIDEOS);
-      try {
-        localStorage.setItem(RECENT_VIDEOS_KEY, JSON.stringify(updatedVideos));
-      } catch (error) {
-        console.error('Failed to save recent videos to localStorage', error);
-      }
-      return updatedVideos;
-    });
+    if (isDemoPresetUrl(video.videoUrl)) return;
+    const stored = readRecentVideos();
+    const known = stored.find(entry => entry.videoUrl === video.videoUrl);
+    const updated = [
+      { ...video, currentTime: video.currentTime ?? known?.currentTime, duration: video.duration ?? known?.duration },
+      ...stored.filter(entry => entry !== known),
+    ].slice(0, MAX_RECENT_VIDEOS);
+    writeRecentVideos(updated);
+    setRecentVideos(updated);
   }, []);
 
   const deleteRecentVideo = useCallback((videoId: string) => {
-    setRecentVideos(prevVideos => {
-      const updatedVideos = prevVideos.filter(v => v.id !== videoId);
-      try {
-        localStorage.setItem(RECENT_VIDEOS_KEY, JSON.stringify(updatedVideos));
-      } catch (error) {
-        console.error('Failed to save recent videos to localStorage', error);
-      }
-      return updatedVideos;
-    });
+    const updated = readRecentVideos().filter(video => video.id !== videoId);
+    writeRecentVideos(updated);
+    setRecentVideos(updated);
   }, []);
 
-  return [recentVideos, addRecentVideo, deleteRecentVideo];
+  return [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos];
 };

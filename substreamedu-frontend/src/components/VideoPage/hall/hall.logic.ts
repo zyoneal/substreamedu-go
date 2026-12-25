@@ -77,10 +77,10 @@ export function subtitleSize(text: string): { readonly size: number; readonly ro
   return { size: 0.062, rows: 2 };
 }
 
-/** Letter size of a text written across the whole screen, as a share of the screen width. */
+/** Letter size of a text written on the screen above the subtitle, as a share of the screen width. */
 export function posterSize(text: string): number {
   const longest = Math.max(1, ...text.split(/[\s-]+/).map(lengthOf));
-  return Math.min(0.24, 0.84 / (longest * LETTER), Math.sqrt(0.26 / (Math.max(1, lengthOf(text)) * LETTER)));
+  return Math.min(0.15, 0.84 / (longest * LETTER), Math.sqrt(0.13 / (Math.max(1, lengthOf(text)) * LETTER)));
 }
 
 /** Both sides of the subtitle that stands before the first screen. */
