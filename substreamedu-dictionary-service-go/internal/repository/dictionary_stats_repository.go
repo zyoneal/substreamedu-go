@@ -89,8 +89,8 @@ func (r *DictionaryRepository) GetUserReviewDates(ctx context.Context, userID uu
 	return dates, nil
 }
 
-// masteredRepetitions is how many repetitions make a word learned. The dictionary page uses the same
-// threshold (MASTERED_STEPS in DictionaryPage/city/plan.ts): both pages must show the same counts.
+// masteredRepetitions is how many repetitions make a word learned: on the dashboard, in learning groups
+// and on the dictionary page (MASTERED_STEPS in DictionaryPage/city/plan.ts). All must show the same counts.
 const masteredRepetitions = 5
 
 // GetDictionaryStats counts every word once: the words that are neither new nor learning are mastered.

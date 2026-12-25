@@ -235,8 +235,8 @@ func (r *pgGroupRepository) GetGroupDetail(ctx context.Context, groupID, request
 			SELECT
 				d.user_id,
 				COUNT(*) FILTER (WHERE d.card_type = 0) AS total_words,
-				COUNT(*) FILTER (WHERE d.status = 'mastered' AND d.card_type = 0) AS mastered_words,
-				COUNT(*) FILTER (WHERE d.status != 'new' AND d.status != 'mastered' AND d.card_type = 0) AS learning_words
+				COUNT(*) FILTER (WHERE d.status != 'new' AND (d.status = 'mastered' OR COALESCE(d.repetition_level, 0) >= $3) AND d.card_type = 0) AS mastered_words,
+				COUNT(*) FILTER (WHERE d.status NOT IN ('new', 'mastered') AND COALESCE(d.repetition_level, 0) < $3 AND d.card_type = 0) AS learning_words
 			FROM dictionary d
 			WHERE d.user_id IN (SELECT user_id FROM target_members)
 			GROUP BY d.user_id
@@ -276,7 +276,7 @@ func (r *pgGroupRepository) GetGroupDetail(ctx context.Context, groupID, request
 		LEFT JOIN member_reviews mr ON mr.user_id = tm.user_id
 		LEFT JOIN member_overdue mo ON mo.user_id = tm.user_id
 		ORDER BY CASE WHEN tm.role = 'teacher' THEN 0 ELSE 1 END, tm.joined_at ASC
-	`, groupID, since)
+	`, groupID, since, masteredRepetitions)
 	if err != nil {
 		return nil, err
 	}

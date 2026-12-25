@@ -46,4 +46,32 @@ func checkWordLevels(t *testing.T, dsn string) {
 	assert.EqualValues(t, 2, stats.NewWords)
 	assert.EqualValues(t, 2, stats.LearningWords)
 	assert.EqualValues(t, 3, stats.TotalWords-stats.NewWords-stats.LearningWords, "mastered")
+
+	// A teacher sees the same numbers for this learner.
+	teacher := uuid.New()
+	groups, sets := NewGroupRepository(db), NewWordSetRepository(db)
+	group, err := groups.CreateGroup(t.Context(), teacher, "teacher@example.com", "Class", "", "B1")
+	require.NoError(t, err)
+	_, _, err = groups.JoinByInviteCode(t.Context(), user, "student@example.com", group.InviteCode)
+	require.NoError(t, err)
+	detail, err := groups.GetGroupDetail(t.Context(), group.ID, teacher)
+	require.NoError(t, err)
+	require.Len(t, detail.Members, 2)
+	student := detail.Members[1]
+	require.Equal(t, user, student.UserID)
+	assert.EqualValues(t, stats.TotalWords, student.TotalWords)
+	assert.EqualValues(t, stats.LearningWords, student.LearningWords)
+	assert.EqualValues(t, 3, student.MasteredWords)
+
+	_, err = sets.CreateWordSet(t.Context(), group.ID, teacher, "Words", nil, []WordSetItemInput{{Text: "Word 0"}, {Text: "word 3"}, {Text: "word 4"}, {Text: "word 7"}})
+	require.NoError(t, err)
+	listed, err := sets.ListGroupWordSets(t.Context(), group.ID, teacher)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Len(t, listed[0].Items, 4)
+	for i, want := range []struct{ saved, mastered int }{{1, 0}, {1, 0}, {1, 1}, {0, 0}} {
+		item := listed[0].Items[i]
+		assert.Equal(t, want.saved, item.AdoptedCount, item.Text)
+		assert.Equal(t, want.mastered, item.MasteredCount, item.Text)
+	}
 }
