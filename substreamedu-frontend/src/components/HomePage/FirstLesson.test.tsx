@@ -54,6 +54,17 @@ it('reveals a contextual meaning and stages a draft only on explicit save', asyn
   expect(AnalyticsService.trackSaveWord).toHaveBeenCalledWith({ status: 'guest_blocked', source: 'demo' });
 });
 
+it('shows an example without selecting text and keeps it out of the pilot metric', async () => {
+  render(<IntlProvider locale="en"><MemoryRouter><FirstLesson /></MemoryRouter></IntlProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Show an example' }));
+  expect(screen.getByRole('status')).toHaveTextContent(/stop working/i);
+  expect(window.getSelection()?.toString()).toBe('call it a day');
+  fireEvent(document, new Event('selectionchange'));
+  expect(AnalyticsService.trackFirstLesson).not.toHaveBeenCalled();
+  expect(SubtitleService.getTranslationProd).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Show an example' })).toBeNull();
+});
+
 it('preserves another pending phrase', async () => {
   const draft = { highlightedText: 'other', resourceName: 'Book', context: 'other', translation: 'другой' };
   GuestLimitService.setPendingSaveWord(draft);

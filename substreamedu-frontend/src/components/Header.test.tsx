@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Header from './Header';
 import { LanguageContext } from './LanguageContext';
 import { AuthContext } from '../store/AuthContext';
+import { RegionService } from '../services/RegionService';
 import enMessages from '../locales/en.json';
 
 // Mock lucide icons used in Header
@@ -14,7 +15,7 @@ jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x
 
 jest.mock('../services/RegionService', () => ({
     RegionService: {
-        getRegion: () => Promise.resolve('UA')
+        getRegion: jest.fn()
     }
 }));
 
@@ -51,6 +52,15 @@ describe('Header Component Mobile & Desktop Layout', () => {
             </AuthContext.Provider>
         );
     };
+
+    beforeEach(() => { (RegionService.getRegion as jest.Mock).mockReset().mockResolvedValue('UA'); });
+
+    it('asks for the region only where a translation language can be chosen', () => {
+        renderHeader({ route: '/', isLoggedIn: false }).unmount();
+        expect(RegionService.getRegion).not.toHaveBeenCalled();
+        renderHeader({ route: '/books', isLoggedIn: false });
+        expect(RegionService.getRegion).toHaveBeenCalledTimes(1);
+    });
 
     it('shows the brand on the guest homepage', () => {
         renderHeader({ route: '/', isLoggedIn: false });

@@ -15,11 +15,12 @@ export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
   const [blocked, setBlocked] = useState(false);
   const meaning = intl.formatMessage({ id: 'homePage.intro.meaning', defaultMessage: scene.definition });
 
-  const { line, result, pending, failed } = useLessonSelection(intl.locale, meaning);
+  const { line, result, pending, failed, showExample } = useLessonSelection(intl.locale, meaning);
 
   useEffect(() => {
     setBlocked(false);
-    if (result) AnalyticsService.trackFirstLesson('translation');
+    // The pilot counts phrases people select themselves.
+    if (result && !result.example) AnalyticsService.trackFirstLesson('translation');
   }, [result]);
 
   function save() {
@@ -41,7 +42,7 @@ export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
   }
 
   return (
-    <section className={hero.section} aria-labelledby="intro-heading">
+    <section id="try-phrase" className={hero.section} aria-labelledby="intro-heading">
       <div className={hero.container}>
         <div className={styles.layout}>
           <div className={hero.editorialCol}>
@@ -67,6 +68,11 @@ export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
               {pending && <span role="status"><FormattedMessage id="common.loading" defaultMessage="Loading…" /></span>}
               {failed && <p role="alert"><FormattedMessage id="homePage.intro.failed"
                 defaultMessage="Translation unavailable. Try selecting “call it a day”." /></p>}
+              {!result && !pending && (
+                <Button type="button" variant="secondary" size="lg" onClick={showExample}>
+                  <FormattedMessage id="homePage.intro.example" defaultMessage="Show an example" />
+                </Button>
+              )}
               {result && <>
                 <p className={styles.selected} lang="en">{result.text}</p>
                 <p className={styles.meaning} role="status"><Check aria-hidden="true" size={18} />{result.translation}</p>

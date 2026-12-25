@@ -38,10 +38,6 @@ const Header = () => {
     const [isScrolled, setIsScrolled] = useState<boolean>(false);
 
     useEffect(() => {
-        RegionService.getRegion().then(setDetectedRegion);
-    }, []);
-
-    useEffect(() => {
         if (typeof window === 'undefined') return;
         const handleScroll = () => {
             setIsScrolled(window.scrollY > 4);
@@ -67,6 +63,14 @@ const Header = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
+    const showPageLanguage = ['/text-paste', '/texts-demo', '/songs', '/subtitles', '/books']
+        .some(path => location.pathname.startsWith(path));
+    const showLanguage = isPlayerActive || showPageLanguage;
+
+    // The region comes from an external service, so ask only when the selector needs it.
+    useEffect(() => {
+        if (showLanguage) RegionService.getRegion().then(setDetectedRegion);
+    }, [showLanguage]);
 
     const [isMobileScreen, setIsMobileScreen] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth <= 768 || isMobileDevice : isMobileDevice
@@ -149,7 +153,7 @@ const Header = () => {
             )}
 
             <div className={styles.rightControlsContainer}>
-                {(location.pathname.startsWith('/text-paste') || location.pathname.startsWith('/texts-demo') || location.pathname.startsWith('/songs') || location.pathname.startsWith('/subtitles') || location.pathname.startsWith('/books')) && (
+                {showPageLanguage && (
                     <div className={styles.headerPlayerLangContainerInline}>
                         <LanguageSelector
                             currentLanguage={fluentLanguage}
@@ -185,7 +189,7 @@ const Header = () => {
 
                 {!isLoggedIn && location.pathname !== '/login' && !['/youtube-demo', '/demo', '/movies'].includes(location.pathname) && (
                     <div className={styles.languageSelectCompact}>
-                        <Link to="/login" className={styles.signUpButton}>
+                        <Link to="/login" className={`${styles.signUpButton} ${isHomepage ? styles.signUpButtonQuiet : ''}`.trim()}>
                             <FormattedMessage id="signIn" defaultMessage="Login" />
                         </Link>
                     </div>
