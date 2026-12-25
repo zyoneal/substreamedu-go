@@ -115,6 +115,7 @@
 .boxButton:disabled, .lineButton:disabled { opacity: 0.6; cursor: default; }
 
 /* --- Rooms for reading and writing --- */
+.quiet { transition: background-color 0.35s var(--ease-out); }
 .plain { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 48px; }
 .plain[data-center='true'] { justify-content: center; padding-inline: var(--pad); text-align: center; }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PhraseRoom } from './PhraseRoom';
-import type { RoomPhrase } from './room.logic';
+import type { RoomColor, RoomPhrase } from './room.logic';
 
 /** Long enough to read the English side before it turns to its meaning, once. */
 const READ_MS = 2200;
@@ -16,6 +16,6 @@ export function useSelfTurn(active: boolean): boolean {
 }
 
 /** A room for a start or a finish: a saying turns to its meaning by itself. */
-export function SayingRoom({ phrase, label, children }: { phrase: RoomPhrase; label: string; children: React.ReactNode }) {
-  return <PhraseRoom phrase={phrase} answered={useSelfTurn(true)} label={label}>{children}</PhraseRoom>;
+export function SayingRoom({ phrase, from, label, children }: { phrase: RoomPhrase; from?: RoomColor; label: string; children: React.ReactNode }) {
+  return <PhraseRoom phrase={phrase} from={from} answered={useSelfTurn(true)} label={label}>{children}</PhraseRoom>;
 }
