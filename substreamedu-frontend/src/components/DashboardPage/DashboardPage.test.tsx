@@ -17,7 +17,7 @@ jest.mock('../BooksPage/services/bookStorage', () => ({ BookStorage: { getAllPro
 jest.mock('../../services/DictionaryService', () => ({
     DictionaryService: {
         fetchDashboardStats: jest.fn(),
-        fetchQuickRecall: jest.fn(),
+        fetchRecallPhrases: jest.fn(),
     },
 }));
 
@@ -32,7 +32,12 @@ jest.mock('./components/StreakShareModal', () => ({
     VectorFlameIcon: () => <span data-testid="flame-icon" />,
 }));
 
-describe('DashboardPage Bento Studio Redesign', () => {
+beforeEach(() => {
+    HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue(null); // The page shows plain text instead of the sculpture.
+    jest.mocked(DictionaryService.fetchRecallPhrases).mockResolvedValue([]);
+});
+
+describe('DashboardPage', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         localStorage.clear();
@@ -41,7 +46,7 @@ describe('DashboardPage Bento Studio Redesign', () => {
         (useRecentVideos as jest.Mock).mockReturnValue([[], jest.fn(), jest.fn()]);
     });
 
-    it('renders active user telemetry, SRS deck counter, vault stats, and all 6 learning studio cards', async () => {
+    it('shows the plan, the dictionary numbers, the forecast and every material', async () => {
         (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValueOnce({
             totalWords: 248,
             newWords: 12,
@@ -70,22 +75,18 @@ describe('DashboardPage Bento Studio Redesign', () => {
         });
 
         expect(document.body.classList.contains('pixzen')).toBe(true);
-        expect(document.querySelector('.pixzenGrain')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Review 24 cards' })).toHaveAttribute('href', '/learning');
+        expect(document.documentElement.dataset.todayScene).toBeDefined();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Review 24 cards');
+        expect(screen.getByRole('link', { name: 'Start Review 24 cards' })).toHaveAttribute('href', '/learning');
         expect(document.querySelectorAll('a[href="/learning"]')).toHaveLength(1);
-        expect(screen.queryByText(/cards today|18 to review|6 new|start review/i)).toBeNull();
-        expect(screen.getByText('44 total')).toBeInTheDocument();
         expect(screen.getByRole('img', { name: /7-day FSRS review forecast/i })).toBeInTheDocument();
-        expect(screen.getByText(/Video-based learning/i)).toBeInTheDocument();
-        expect(screen.getByText(/Learning with songs/i)).toBeInTheDocument();
-        expect(screen.getByText(/Learning with books/i)).toBeInTheDocument();
-        expect(screen.getByText(/Learning with texts/i)).toBeInTheDocument();
-        expect(screen.getByText(/Learning with subtitles/i)).toBeInTheDocument();
-        expect(screen.getByText(/Groups and classes/i)).toBeInTheDocument();
-        expect(screen.getByText(/Telegram bot practice/i)).toBeInTheDocument();
+        [['Movies', '/videos?tab=upload'], ['Videos', '/videos'], ['Songs', '/songs'], ['Books', '/books'], ['Texts', '/text-paste'], ['Subtitles', '/subtitles']]
+            .forEach(([name, path]) => expect(screen.getByRole('link', { name })).toHaveAttribute('href', path));
+        expect(screen.getByText(/Groups and classes/i).closest('a')).toHaveAttribute('href', '/groups');
+        expect(screen.getByText(/Telegram bot practice/i).closest('a')).toHaveAttribute('href', '/telegramBot');
     });
 
-    it('links Hero Video card directly to /videos?videoUrl=... when a recent video exists', async () => {
+    it('offers the recent video once, next to the review', async () => {
         (useRecentVideos as jest.Mock).mockReturnValue([
             [
                 {
@@ -120,17 +121,15 @@ describe('DashboardPage Bento Studio Redesign', () => {
             expect(screen.getByText('50')).toBeInTheDocument();
         });
 
-        expect(screen.getAllByText('Conan Needs a Friend Interview')).toHaveLength(2);
+        expect(screen.getAllByText('Conan Needs a Friend Interview')).toHaveLength(1);
 
-        const resumeHeading = screen.getByText(/Resume Watching/i);
-        const heroLink = resumeHeading.closest('a');
-        expect(heroLink).toHaveAttribute(
+        expect(screen.getByRole('link', { name: /Continue video/ })).toHaveAttribute(
             'href',
             `/videos?videoUrl=${encodeURIComponent('https://www.youtube.com/watch?v=dQw4w9WgXcQ')}`
         );
     });
 
-    it('opens StreakShareModal via keyboard Enter on streak card for active users', async () => {
+    it('opens the share dialog from the streak', async () => {
         (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValueOnce({
             totalWords: 120,
             newWords: 5,
@@ -152,8 +151,7 @@ describe('DashboardPage Bento Studio Redesign', () => {
             expect(screen.getByText('120')).toBeInTheDocument();
         });
 
-        const streakCard = screen.getByRole('button', { name: /Share streak/i });
-        fireEvent.keyDown(streakCard, { key: 'Enter' });
+        fireEvent.click(screen.getByRole('button', { name: /Share streak/i }));
 
         expect(screen.getByTestId('streak-share-modal')).toBeInTheDocument();
     });
@@ -212,16 +210,14 @@ describe('DashboardPage Bento Studio Redesign', () => {
         render(<IntlProvider locale="uk" messages={getLocaleMessages('uk')}><MemoryRouter>
             <DashboardPage />
         </MemoryRouter></IntlProvider>);
-        expect(await screen.findByRole('link', { name: 'Повторити 50 карток' })).toHaveAttribute('href', '/learning');
+        expect(await screen.findByRole('link', { name: 'Почати Повторити 50 карток' })).toHaveAttribute('href', '/learning');
         expect(document.querySelectorAll('a[href="/learning"]')).toHaveLength(1);
         expect(screen.queryByText(/cards today|to review|day streak|start review/i)).toBeNull();
         expect(screen.getByRole('button', { name: 'Поділитися серією' })).toBeInTheDocument();
         expect(screen.getByText('Словник')).toBeInTheDocument();
         const chart = screen.queryByRole('img', { name: /Прогноз повторень/ });
         if (tomorrow) {
-            expect(chart).toHaveTextContent('Усього 57');
-            expect(screen.queryByText('50')).toBeNull();
-            expect(chart?.closest('a')).toBeNull();
+            expect(chart?.getAttribute('aria-label')).toMatch(/ 50, .* 7, /);
         } else {
             expect(chart).toBeNull();
         }
@@ -283,24 +279,30 @@ describe('Daily plan', () => {
 
     it('gives a beginner an offline example without staging a dictionary save', async () => {
         show(0, 0);
-        fireEvent.click(await screen.findByRole('button', { name: /one phrase/i }));
         expect(await screen.findByText('call it a day')).toBeInTheDocument();
-        expect(DictionaryService.fetchQuickRecall).not.toHaveBeenCalled();
+        expect(screen.getByText(/Example/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Choose a video' })).toHaveAttribute('href', '/videos');
+        expect(DictionaryService.fetchRecallPhrases).not.toHaveBeenCalled();
         expect(localStorage.getItem('substreamedu_pending_save_word')).toBeNull();
     });
 
-    it('allows a single short exercise and hides the meaning until reveal', async () => {
-        jest.mocked(DictionaryService.fetchQuickRecall).mockResolvedValueOnce({ word: 'notice', answer: 'to observe' });
+    it('hides the meaning until it is asked for and then moves to the next phrase', async () => {
+        jest.mocked(DictionaryService.fetchRecallPhrases).mockResolvedValue([
+            { word: 'notice', answer: 'to observe' }, { word: 'odd', answer: 'strange' },
+        ]);
+        const answers: Record<string, string> = { notice: 'to observe', odd: 'strange' };
         show();
-        expect(DictionaryService.fetchQuickRecall).not.toHaveBeenCalled();
-        fireEvent.click(await screen.findByRole('button', { name: /one phrase/i }));
-        expect(await screen.findByText('notice')).toBeInTheDocument();
-        expect(screen.queryByText('to observe')).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: /show meaning/i }));
-        expect(screen.getByText('to observe')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: /done/i }));
-        expect(screen.getByText('Exercise complete')).toBeInTheDocument();
-        expect(DictionaryService.fetchQuickRecall).toHaveBeenCalledTimes(1);
+        const first = (await screen.findByText(/^(notice|odd)$/)).textContent || '';
+        const second = first === 'odd' ? 'notice' : 'odd';
+        expect(screen.queryByText(answers[first])).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
+        expect(screen.getByText(answers[first])).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Next phrase' }));
+        expect(screen.getByText(second)).toBeInTheDocument();
+        expect(screen.queryByText(answers[second])).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
+        expect(screen.queryByRole('button', { name: 'Next phrase' })).toBeNull();
+        expect(DictionaryService.fetchRecallPhrases).toHaveBeenCalledTimes(1);
     });
 
     it('keeps undated homework available without inventing a deadline', async () => {
@@ -313,19 +315,12 @@ describe('Daily plan', () => {
         expect(link.querySelector('time')).toBeNull();
     });
 
-    it('prevents double requests and lets the learner retry a failed recall', async () => {
-        let reject!: (error: Error) => void;
-        jest.mocked(DictionaryService.fetchQuickRecall)
-            .mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }))
-            .mockResolvedValueOnce({ word: 'notice', answer: 'to observe' });
+    it('lets the learner retry when the phrases did not load', async () => {
+        jest.mocked(DictionaryService.fetchRecallPhrases)
+            .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([{ word: 'notice', answer: 'to observe' }]);
         show();
-        const start = await screen.findByRole('button', { name: /one phrase/i });
-        fireEvent.click(start);
-        fireEvent.click(start);
-        expect(start).toBeDisabled();
-        expect(DictionaryService.fetchQuickRecall).toHaveBeenCalledTimes(1);
-        reject(new Error('offline'));
-        fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('Could not load a phrase')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
         expect(await screen.findByText('notice')).toBeInTheDocument();
     });
 

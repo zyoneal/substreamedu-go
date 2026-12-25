@@ -1,5 +1,4 @@
 import type { AssignmentItem } from '../../services/GroupService';
-import { Variants } from 'framer-motion';
 import { RecentVideo } from '../../hooks/useRecentVideos';
 
 export interface DashboardStats {
@@ -20,7 +19,6 @@ export interface DashboardStats {
 export interface DerivedDashboardMetrics {
     currentDayIndex: number;
     reviewedToday: boolean;
-    activeStreakCount: number;
     latestRecentVideo: RecentVideo | null;
     heroVideoTargetUrl: string;
     sessionCardsCount: number;
@@ -31,26 +29,6 @@ export interface DerivedDashboardMetrics {
     weekActivity: boolean[];
     upcomingDue: number[];
 }
-
-export const dashboardContainerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.04,
-            delayChildren: 0.02,
-        },
-    },
-};
-
-export const dashboardItemVariants: Variants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { type: 'spring', bounce: 0, duration: 0.2 },
-    },
-};
 
 export const computeWeekActivity = (
     stats: DashboardStats | null,
@@ -87,7 +65,6 @@ export const deriveDashboardMetrics = (
 ): DerivedDashboardMetrics => {
     const currentDayIndex = (now.getDay() + 6) % 7; // Monday = 0, Sunday = 6
     const reviewedToday = stats?.reviewedToday ?? false;
-    const activeStreakCount = stats ? Math.min(stats.streakDays, 7) : 0;
     const latestRecentVideo = recentVideos && recentVideos.length > 0 ? recentVideos[0] : null;
     const heroVideoTargetUrl = getHeroVideoTargetUrl(latestRecentVideo);
 
@@ -102,7 +79,6 @@ export const deriveDashboardMetrics = (
     return {
         currentDayIndex,
         reviewedToday,
-        activeStreakCount,
         latestRecentVideo,
         heroVideoTargetUrl,
         sessionCardsCount,

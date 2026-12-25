@@ -68,6 +68,9 @@ export interface AnalyzeGrammarResponse {
   exercise: PracticeExercise;
 }
 
+/** A saved word or phrase and its meaning. */
+export interface RecallPhrase { readonly word: string; readonly answer: string }
+
 export interface Encounter {
   source: string;
   createdAt: string;
@@ -566,16 +569,16 @@ const DictionaryService = {
     }
   },
 
-  async fetchQuickRecall(): Promise<{ word: string; answer: string } | null> {
-    const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/items/light?limit=8`);
+  /** A few of the latest saved words with their meanings, for the warm-up on the dashboard. */
+  async fetchRecallPhrases(): Promise<RecallPhrase[]> {
+    const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/items/light?limit=24`);
     const items = response.data?.items;
     if (!Array.isArray(items)) throw new Error('Invalid recall sample');
-    const choices = items.flatMap(item => {
+    return items.flatMap(item => {
       const word = item?.highlightedText?.trim();
       const answer = item?.translatedText?.trim() || item?.definition?.trim();
       return word && answer && word !== answer ? [{ word, answer }] : [];
     });
-    return choices[Math.floor(Math.random() * choices.length)] ?? null;
   },
 
   async fetchDashboardStats(): Promise<{

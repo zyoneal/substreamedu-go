@@ -59,6 +59,19 @@
 /* The ink changes at once, so the room behind it must not fade out: dark text would sit on a dark header. */
 :global(html[data-home-scene='past']) .unauthenticatedLanding { transition: none; }
 
+/* The dashboard starts with a golden room under the header (Spec 197); over the sections below it the header is white again. */
+:global(html[data-today-scene]) .header_container {
+    --color-body: var(--color-ink);
+    --color-mute: var(--color-ink);
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: none;
+}
+:global(html[data-today-scene]) .header_container[data-scrolled='true'] { background-color: color-mix(in srgb, var(--scene-open-room) 97%, transparent); }
+:global(html[data-today-scene='past']) .header_container[data-scrolled='true'] { background-color: var(--color-canvas); }
+
 .guestBrand {
     display: inline-flex;
     align-items: center;

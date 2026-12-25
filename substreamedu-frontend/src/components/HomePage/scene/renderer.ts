@@ -18,6 +18,7 @@ const pause = () => new Promise<void>(resolve => { window.setTimeout(resolve, 0)
 /** Builds the scene without long blocking work. Resolves to null when it was cancelled on the way. */
 export async function createRenderer(
   gl: WebGL2RenderingContext, sides: ReadonlyArray<readonly [string, string]>, cancelled: () => boolean,
+  heights: readonly number[] = [],
 ): Promise<SceneRenderer | null> {
   const program = gl.createProgram();
   if (!program) throw new Error('WebGL program was not created');
@@ -41,7 +42,7 @@ export async function createRenderer(
   for (let i = 0; i < sides.length; i += 1) {
     await pause();
     if (cancelled()) return null;
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, FIELD_SIZE, FIELD_SIZE, 1, gl.RED, gl.FLOAT, textField(sides[i]));
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, FIELD_SIZE, FIELD_SIZE, 1, gl.RED, gl.FLOAT, textField(sides[i], heights[i]));
   }
 
   const parallel = gl.getExtension('KHR_parallel_shader_compile');

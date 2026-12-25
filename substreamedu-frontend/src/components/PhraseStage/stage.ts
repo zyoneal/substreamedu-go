@@ -3,6 +3,7 @@ import { clamp, easeInOut, mix, smooth } from '../HomePage/scene/math';
 import { createRenderer, SceneRenderer } from '../HomePage/scene/renderer';
 import { loadSceneFonts } from '../HomePage/scene/sdf';
 import { Frame, mixWorld, turnedCamera, World } from '../HomePage/scene/timeline.logic';
+import type { StagePair } from './compose';
 import { createSpring, stepSpring } from './spring';
 
 export type Lines = readonly [string, string];
@@ -16,8 +17,9 @@ export interface StageElements {
 }
 
 export interface StageOptions {
-  front: Lines;
-  side: Lines;
+  pairs: readonly StagePair[];
+  /** 'side': the phrase is first met in the visitor's language. 'gather': it comes together from pieces, meaning hidden. */
+  intro: 'side' | 'gather';
   /** Names of the --scene-* colour sets in tokens.css: the usual room and the one behind the doors. */
   world: string;
   openWorld: string;
@@ -28,6 +30,8 @@ export interface StageOptions {
 export interface PhraseStageEngine {
   /** 0 shows the front phrase, 1 the side phrase. */
   turnTo(turn: number): void;
+  /** Swaps the phrase, once the front faces the visitor again: the next meaning must not show by accident. */
+  show(index: number): void;
   /** A small push, for example for a key press. */
   nudge(): void;
   /** The phrase breaks into pieces and heals. */
@@ -40,10 +44,15 @@ export interface PhraseStageEngine {
 export const OPEN_SECONDS = 1.15;
 const CRUMBLE_SECONDS = 1.1;
 const INTRO_HOLD = 0.7;
+const GATHER_SECONDS = 1.3;
+const SWAP_SECONDS = 0.6;
 
 /** How broken the phrase is `seconds` after a crumble. */
 export const crumbleAt = (seconds: number): number =>
   0.5 * smooth(0, 0.16, seconds) * (1 - easeInOut(0.3, CRUMBLE_SECONDS, seconds));
+
+/** How far the phrase still is from being whole `seconds` after it appeared. */
+export const gatherAt = (seconds: number): number => 1 - easeInOut(0, GATHER_SECONDS, seconds);
 
 /** Camera zoom factor and the share of the opened room's colour `seconds` after opening. */
 export function openAt(seconds: number): { zoom: number; light: number } {
@@ -63,7 +72,8 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   const { reducedMotion } = options;
   const usual = readWorld(options.world);
   const opened = readWorld(options.openWorld);
-  const turn = createSpring(reducedMotion ? 0 : 1, 34, 10.5);
+  const meetSide = options.intro === 'side' && !reducedMotion;
+  const turn = createSpring(meetSide ? 1 : 0, 34, 10.5);
   const orbit = createSpring(0, 70, 7);
   const listeners: Array<() => void> = [];
   const listen = (target: EventTarget, type: string, handler: (event: never) => void) => {
@@ -76,7 +86,11 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   let plain = false; // The page shows text instead of the sculpture.
   let width = 1;
   let height = 1;
-  let slot = { x: 0, y: 0, zoom: 0.6 };
+  let slot = { x: 0, y: 0, width: 1, height: 1 };
+  let shown = [0, 0]; // The phrase before the swap and the current one.
+  let wanted = 0;
+  let swap = 1;
+  let visible = true;
   let quality = 1;
   let goal = 0;
   let clock = 0; // Seconds since the sculpture appeared.
@@ -91,6 +105,7 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   let slowFrames = 0;
   let still = 0;
   let drawn = '';
+  let stale = false; // The size changed. Resizing clears the picture, so it waits for the frame that draws a new one.
 
   const resize = (full: boolean) => {
     const density = Math.min(window.devicePixelRatio || 1, 2) * (full ? 1 : quality);
@@ -106,10 +121,11 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     slot = {
       x: (2 * (box.left - screen.left + box.width / 2) - width) / unit,
       y: (height - 2 * (box.top - screen.top + box.height / 2)) / unit,
-      zoom: Math.min(box.width / 2.6, box.height / 2.55) * 2 / unit,
+      width: box.width * 2 / unit,
+      height: box.height * 2 / unit,
     };
     drawn = '';
-    resize(false);
+    stale = true;
   };
 
   const tick = (now: number) => {
@@ -122,8 +138,13 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     crumbled += seconds;
     if (opening >= 0) opening += seconds;
     // The visitor first meets the phrase in their own language, then it turns to English.
-    turn.target = opening >= 0 ? 1 : !plain && clock < INTRO_HOLD && !reducedMotion && goal === 0 ? 1 : goal;
+    turn.target = opening >= 0 ? 1 : !plain && meetSide && clock < INTRO_HOLD && goal === 0 ? 1 : wanted !== shown[1] ? 0 : goal;
     stepSpring(turn, seconds, reducedMotion || !renderer);
+    if (wanted !== shown[1] && swap === 1 && (reducedMotion || Math.abs(turn.value) < 0.02)) {
+      shown = [shown[1], wanted];
+      swap = 0;
+    }
+    swap = reducedMotion ? 1 : Math.min(1, swap + seconds / SWAP_SECONDS);
     if (!dragFrom) stepSpring(orbit, seconds, reducedMotion);
     const follow = reducedMotion ? 1 : 1 - Math.exp(-seconds * 4);
     eased.x += (pointer.x - eased.x) * follow;
@@ -139,27 +160,32 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     const sway = reducedMotion || opening >= 0 ? 0 : 1;
     const camera = turnedCamera(turn.value);
     const turned = Math.min(1, Math.abs(orbit.value) * 1.6);
-    const erosion = reducedMotion ? 0 : crumbleAt(crumbled);
+    const gather = options.intro === 'gather' && !reducedMotion ? gatherAt(clock) : 0;
+    const morph = easeInOut(0, 1, swap);
+    const erosion = reducedMotion ? 0 : Math.max(crumbleAt(crumbled), gather * 0.68);
+    const block = mix(options.pairs[shown[0]].height, options.pairs[shown[1]].height, morph);
+    const zoom = Math.min(slot.width / 2.6, slot.height / (2 * block + 0.55));
     const frame: Frame = {
-      ...camera, chapter: 0, progress: 0, world, angle: turn.value, zoom: slot.zoom, offset: [slot.x, slot.y],
-      target: [0, 0, 0], phrases: [0, 0], morph: 0, erosion, city: 0, wall: 3.4, day: 0, review: 0,
+      ...camera, chapter: 0, progress: 0, world, angle: turn.value, zoom, offset: [slot.x, slot.y],
+      target: [0, block - 1, 0], phrases: [shown[0], shown[1]], morph, erosion, city: 0, wall: 3.4, day: 0, review: 0,
     };
     const view = {
       angle: turn.value * Math.PI / 2 + orbit.value + eased.x * 0.06 * sway,
-      elevation: Math.max(0, camera.elevation + eased.y * 0.05 * camera.between * sway, 0.3 * turned),
-      distance: mix(camera.distance, Math.min(camera.distance, 6.6), turned),
-      zoom: slot.zoom * mix(1, 0.8, Math.max(camera.between, turned * 0.8)) * doors.zoom,
+      elevation: Math.max(0, camera.elevation + eased.y * 0.05 * camera.between * sway, 0.3 * turned, 0.55 * gather),
+      distance: mix(camera.distance, Math.min(camera.distance, 6.6), Math.max(turned, Math.min(1, gather * 4))),
+      zoom: zoom * mix(1, 0.8, Math.max(camera.between, turned * 0.8, gather)) * doors.zoom,
     };
 
     // Moving: one fast frame. Resting: a single sharp antialiased frame, then the GPU idles.
-    const key = [view.angle, view.elevation, view.distance, view.zoom, erosion, world[0], slot.x, slot.y, width, height].join();
+    const key = [view.angle, view.elevation, view.distance, view.zoom, erosion, morph, shown, world[0], slot.x, slot.y, width, height].join();
     const resting = key === drawn;
     if (resting) {
       still += 1;
       if (still !== 4) return;
       if (quality < 1) resize(true);
     } else {
-      if (still >= 4 && quality < 1) resize(false);
+      if (stale || (still >= 4 && quality < 1)) resize(false);
+      stale = false;
       still = 0;
       drawn = key;
     }
@@ -169,13 +195,13 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
       if (slowFrames > 14 && quality > 0.5) {
         quality = Math.max(0.5, quality * 0.82);
         slowFrames = 0;
-        resize(false);
+        stale = true;
       }
     }
   };
 
   const run = () => {
-    const active = !document.hidden && !disposed;
+    const active = visible && !document.hidden && !disposed;
     if (active && !request) {
       last = performance.now();
       request = requestAnimationFrame(tick);
@@ -207,6 +233,12 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   sizes?.observe(place);
   sizes?.observe(canvas);
 
+  const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting;
+    run();
+  });
+  inView?.observe(canvas);
+
   const showPlain = () => {
     renderer = null;
     plain = true;
@@ -217,13 +249,14 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     try {
       const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
       if (!gl) throw new Error('WebGL 2 is unavailable');
-      const sides = [options.front, options.side];
+      const sides = options.pairs.reduce<Lines[]>((all, pair) => all.concat([pair.front, pair.side]), []);
+      const heights = options.pairs.reduce<number[]>((all, pair) => all.concat(pair.height, pair.height), []);
       await loadSceneFonts(sides.map(side => side.join('')).join(''));
-      const built = await createRenderer(gl, sides, () => disposed);
+      const built = await createRenderer(gl, sides, () => disposed, heights);
       if (!built) return;
       if (disposed) { built.dispose(); return; }
       renderer = built;
-      if (!reducedMotion && goal === 0) turn.value = 1;
+      if (meetSide && goal === 0) turn.value = 1;
       measure();
       options.onReady(true);
     } catch {
@@ -239,6 +272,7 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
 
   return {
     turnTo(next) { goal = clamp(next); },
+    show(index) { wanted = index; },
     nudge() {
       if (reducedMotion) return;
       orbit.speed += push * 0.9;
@@ -251,6 +285,7 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
       run();
       listeners.forEach(remove => remove());
       sizes?.disconnect();
+      inView?.disconnect();
       renderer?.dispose();
     },
   };

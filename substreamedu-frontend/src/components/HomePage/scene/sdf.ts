@@ -12,29 +12,39 @@ const MARK_BELOW = /[\u0327\u0328ЦЩ]/;
 export const loadSceneFonts = (text: string): Promise<unknown> =>
   Promise.all(FAMILIES.map(family => document.fonts.load(`900 100px "${family}"`, text)));
 
-/** Stretches each of the two lines over the full square, picking the width that needs the least distortion. */
-function drawLines(ctx: CanvasRenderingContext2D, lines: readonly [string, string]): Float32Array {
+/** Scripts without capitals: the whole height of the letters matters. */
+const OTHER_SCRIPT = /[^\u0020-\u052F\u1E00-\u20CF]/;
+
+/**
+ * Stretches each line over the full width, picking the font that needs the least distortion.
+ * Two lines share the square; a single one (the second is empty) takes `height` of it, counted from the bottom.
+ */
+function drawLines(ctx: CanvasRenderingContext2D, lines: readonly [string, string], height: number): Float32Array {
+  const single = !lines[1];
+  const row = single ? (N - 2 * PAD) * height : ROW;
+  const top = single ? N - PAD - row : PAD;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = 'black';
   ctx.fillRect(0, 0, N, N);
   ctx.fillStyle = 'white';
-  lines.forEach((line, row) => {
+  lines.forEach((line, index) => {
+    if (!line) return;
     const letters = line.normalize('NFD');
     const fits = FAMILIES.map(family => {
       const font = `900 200px "${family}"`;
       ctx.font = font;
       const box = ctx.measureText(line);
       const cap = ctx.measureText('H').actualBoundingBoxAscent;
-      const above = MARK_ABOVE.test(letters) ? Math.max(cap, box.actualBoundingBoxAscent) : cap;
-      const below = MARK_BELOW.test(letters) ? Math.max(0, box.actualBoundingBoxDescent) : 0;
-      const scaleY = ROW / (above + below);
+      const above = MARK_ABOVE.test(letters) || OTHER_SCRIPT.test(line) ? Math.max(cap, box.actualBoundingBoxAscent) : cap;
+      const below = MARK_BELOW.test(letters) || OTHER_SCRIPT.test(line) ? Math.max(0, box.actualBoundingBoxDescent) : 0;
+      const scaleY = row / (above + below);
       const scaleX = (N - 2 * PAD) / (box.actualBoundingBoxLeft + box.actualBoundingBoxRight);
       return { font, below, scaleX, scaleY, left: box.actualBoundingBoxLeft, stretch: Math.abs(Math.log(scaleX / scaleY)) };
     });
     const best = fits.reduce((a, b) => (b.stretch < a.stretch ? b : a));
     ctx.font = best.font;
     ctx.setTransform(best.scaleX, 0, 0, best.scaleY,
-      PAD + best.left * best.scaleX, PAD + ROW + row * (ROW + GAP) - best.below * best.scaleY);
+      PAD + best.left * best.scaleX, top + row + index * (row + GAP) - best.below * best.scaleY);
     ctx.fillText(line, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   });
@@ -42,7 +52,7 @@ function drawLines(ctx: CanvasRenderingContext2D, lines: readonly [string, strin
   const ink = new Float32Array(N * N);
   for (let y = 0; y < N; y += 1) {
     // Round letters overshoot the row; both texts must occupy exactly the same rows.
-    if (y < PAD || y >= N - PAD || (y >= PAD + ROW && y < PAD + ROW + GAP)) continue;
+    if (y < top || y >= N - PAD || (!single && y >= PAD + ROW && y < PAD + ROW + GAP)) continue;
     for (let x = 0; x < N; x += 1) ink[y * N + x] = pixels[(y * N + x) * 4] / 255;
   }
   return ink;
@@ -105,13 +115,13 @@ function soften(field: Float32Array): void {
 }
 
 /** Signed distance to the letters in units of the square's side, bottom row first as WebGL expects. */
-export function textField(lines: readonly [string, string]): Float32Array {
+export function textField(lines: readonly [string, string], height = 1): Float32Array {
   const canvas = document.createElement('canvas');
   canvas.width = N;
   canvas.height = N;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas is unavailable');
-  const ink = drawLines(ctx, lines);
+  const ink = drawLines(ctx, lines, height);
   const outside = new Float64Array(N * N);
   const inside = new Float64Array(N * N);
   const far = 1e8;
