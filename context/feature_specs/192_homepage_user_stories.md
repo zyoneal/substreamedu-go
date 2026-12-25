@@ -20,6 +20,7 @@
 - `context/feature_specs/192_homepage_user_stories.md`
 - `substreamedu-frontend/src/App.tsx`
 - `substreamedu-frontend/src/App.test.tsx`
+- `substreamedu-frontend/src/constants/featureFlags.test.tsx`
 - `substreamedu-frontend/src/components/Header.tsx`
 - `substreamedu-frontend/src/components/Header.module.css`
 - `substreamedu-frontend/src/components/Header.test.tsx`
