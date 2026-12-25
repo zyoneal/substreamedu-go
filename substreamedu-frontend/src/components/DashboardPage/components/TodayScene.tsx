@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ArrowRight, Share2 } from 'lucide-react';
@@ -98,7 +98,8 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
     pairs: cards.map(card => card.pair), intro: 'gather' as const, world: 'open', openWorld: 'open',
   }, [cards]);
   const { page, canvas, place, drawing } = usePhraseStage(look, revealed ? 1 : 0, index);
-  useEffect(() => { setIndex(0); setRevealed(false); }, [cards]);
+  // Before the paint: a later reset would undo a quick press on the new card.
+  useLayoutEffect(() => { setIndex(0); setRevealed(false); }, [cards]);
 
   // The header takes the colour of the room while it stands over it (Header.module.css).
   useLayoutEffect(() => {

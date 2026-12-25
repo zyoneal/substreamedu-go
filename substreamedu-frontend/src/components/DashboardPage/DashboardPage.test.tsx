@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { IntlProvider } from 'react-intl';
 import { GroupService } from '../../services/GroupService';
@@ -225,11 +225,11 @@ describe('DashboardPage', () => {
 });
 
 describe('Daily plan', () => {
-    function show(totalWords = 8, sessionCards = 2) {
+    function show(totalWords = 8, sessionCards = 2, messages = enMessages) {
         (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValueOnce({
             totalWords, sessionCards, newWords: 0, learningWords: 0, streakDays: 0, dueToday: sessionCards,
         });
-        render(<IntlProvider locale="en" messages={enMessages}><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
+        render(<IntlProvider locale="en" messages={messages}><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
     }
 
     beforeEach(() => {
@@ -303,6 +303,33 @@ describe('Daily plan', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
         expect(screen.queryByRole('button', { name: 'Next phrase' })).toBeNull();
         expect(DictionaryService.fetchRecallPhrases).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the meaning open when the button is pressed the moment it appears', async () => {
+        jest.mocked(DictionaryService.fetchRecallPhrases).mockImplementation(() => new Promise(resolve => {
+            setTimeout(() => resolve([{ word: 'notice', answer: 'to observe' }]), 30);
+        }));
+        // After a render longer than 5 ms React lets the browser handle a press before it runs the effects.
+        const slowMessages = Object.defineProperty({ ...enMessages }, 'plan.show', {
+            enumerable: true,
+            get() {
+                const start = performance.now();
+                while (performance.now() - start < 12);
+                return 'Show meaning';
+            },
+        });
+        const press = new MutationObserver(() => {
+            const button = screen.queryByRole('button', { name: 'Show meaning' });
+            if (!button) return;
+            press.disconnect();
+            fireEvent.click(button);
+        });
+        press.observe(document.body, { childList: true, subtree: true });
+        show(8, 2, slowMessages);
+        await waitFor(() => expect(DictionaryService.fetchRecallPhrases).toHaveBeenCalled());
+        await screen.findByText('notice');
+        await act(() => new Promise(resolve => { setTimeout(resolve, 50); }));
+        expect(screen.getByText('to observe')).toBeInTheDocument();
     });
 
     it('keeps undated homework available without inventing a deadline', async () => {
