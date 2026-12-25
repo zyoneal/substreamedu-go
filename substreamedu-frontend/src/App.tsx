@@ -18,7 +18,7 @@ import { isMemberPath } from './routes/memberPaths';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
 
 import { CheckCircle2, X } from 'lucide-react';
-import { resolveBrowserLocale, getLocaleMessages } from './locales/homeTranslations';
+import { resolveBrowserLocale, getChosenLocale, getLocaleMessages, HomeLocale, UI_LOCALE_EVENT } from './locales/homeTranslations';
 import { AnalyticsService } from './services/AnalyticsService';
 import { usePendingWordAutoSave } from './hooks/usePendingWordAutoSave';
 
@@ -138,7 +138,22 @@ const App: React.FC = () => {
         return '';
     });
 
-    const uiLocale = useMemo(() => resolveBrowserLocale(), []);
+    const [uiLocale, setUiLocale] = useState<HomeLocale>(() => getChosenLocale() || resolveBrowserLocale());
+    useEffect(() => {
+        const handleLocale = (event: Event) => {
+            const locale = (event as CustomEvent<HomeLocale>).detail;
+            setUiLocale(locale);
+            // Without an explicit translation language, translate into the one the person reads.
+            if (!fluentLanguage && SUPPORTED_LANGUAGES.some(l => l.code === locale)) {
+                setFluentLanguage(locale);
+                try {
+                    localStorage.setItem('fluentLanguage', locale);
+                } catch { /* Keep the in-memory language when storage is unavailable. */ }
+            }
+        };
+        window.addEventListener(UI_LOCALE_EVENT, handleLocale);
+        return () => window.removeEventListener(UI_LOCALE_EVENT, handleLocale);
+    }, [fluentLanguage]);
     const uiMessages = useMemo(() => getLocaleMessages(uiLocale), [uiLocale]);
 
     useEffect(() => {

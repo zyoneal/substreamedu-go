@@ -55,18 +55,21 @@ const HomePage: React.FC = () => {
 
   const [showMobileCta, setShowMobileCta] = useState(false);
   React.useEffect(() => {
-    const faq = pageRef.current?.querySelector('#faq');
-    const final = pageRef.current?.querySelector('#final-demo');
-    if (!faq || !final || typeof IntersectionObserver === 'undefined') return;
+    const page = pageRef.current;
+    const hero = page?.querySelector('[data-demo="hero"]');
+    const lesson = page?.querySelector('#try-phrase');
+    const final = page?.querySelector('#final-demo');
+    if (!lesson || !final || typeof IntersectionObserver === 'undefined') return;
+    // Offer the demo once the hero button is gone, but never over the phrase exercise or next to the final button.
     const observer = new IntersectionObserver(() => {
-      const bounds = faq.getBoundingClientRect();
-      setShowMobileCta(bounds.top < window.innerHeight && bounds.bottom > 0 &&
+      const phrase = lesson.getBoundingClientRect();
+      setShowMobileCta((!hero || hero.getBoundingClientRect().bottom < 0) &&
+        (phrase.top >= window.innerHeight || phrase.bottom <= 0) &&
         final.getBoundingClientRect().top >= window.innerHeight);
     });
-    observer.observe(faq);
-    observer.observe(final);
+    [hero, lesson, final].forEach(element => element && observer.observe(element));
     return () => observer.disconnect();
-  }, []);
+  }, [intro]);
 
   return (
     <div className={styles.page} ref={pageRef}>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import { isPricingEnabled, isUsageLimitsEnabled } from './featureFlags';
@@ -83,19 +83,15 @@ describe('featureFlags', () => {
     expect(GuestLimitService.checkGuestTranslationAllowed()).toBe(false);
   });
 
-  it('hides the "Is it free?" FAQ item when pricing flag is off and shows it when on', () => {
+  it.each([
+    ['open beta', undefined, undefined, /unlimited during the open beta/i],
+    ['usage limits', undefined, 'true', /100 free contextual translations/i],
+    ['paid plans', 'true', 'true', /subscriptions unlock/i],
+  ])('answers "Is it free?" according to the enabled mode: %s', (_mode, pricing, limits, answer) => {
     delete process.env.REACT_APP_ENABLE_PRICING;
-    const { unmount } = render(
-      <IntlProvider locale="en" messages={{}}>
-        <MemoryRouter>
-          <HomeReviewsFaqSection />
-        </MemoryRouter>
-      </IntlProvider>
-    );
-    expect(screen.queryByRole('button', { name: /Is it free\?/i })).not.toBeInTheDocument();
-    unmount();
-
-    process.env.REACT_APP_ENABLE_PRICING = 'true';
+    delete process.env.REACT_APP_ENFORCE_USAGE_LIMITS;
+    if (pricing) process.env.REACT_APP_ENABLE_PRICING = pricing;
+    if (limits) process.env.REACT_APP_ENFORCE_USAGE_LIMITS = limits;
     render(
       <IntlProvider locale="en" messages={{}}>
         <MemoryRouter>
@@ -103,6 +99,7 @@ describe('featureFlags', () => {
         </MemoryRouter>
       </IntlProvider>
     );
-    expect(screen.getByRole('button', { name: /Is it free\?/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Is it free\?/i }));
+    expect(screen.getByText(answer)).toBeInTheDocument();
   });
 });

@@ -8,6 +8,7 @@ type Result = {
   text: string;
   translation: string;
   definition: string;
+  example?: boolean;
 };
 
 export function useLessonSelection(language: string, meaning: string) {
@@ -15,6 +16,7 @@ export function useLessonSelection(language: string, meaning: string) {
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const exampleRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const element = line.current;
@@ -23,6 +25,7 @@ export function useLessonSelection(language: string, meaning: string) {
     let dragging = false;
     let version = 0;
     let selected = '';
+    setResult(null);
 
     function update() {
       const selection = window.getSelection();
@@ -62,6 +65,20 @@ export function useLessonSelection(language: string, meaning: string) {
         }
       }, 350);
     }
+
+    exampleRef.current = () => {
+      window.clearTimeout(timer);
+      ++version;
+      selected = scene.word;
+      const node = element.firstChild;
+      const start = node?.textContent?.indexOf(scene.word) ?? -1;
+      if (node && start >= 0) {
+        window.getSelection()?.setBaseAndExtent(node, start, node, start + scene.word.length);
+      }
+      setPending(false);
+      setFailed(false);
+      setResult({ text: scene.word, translation: meaning, definition: scene.definition, example: true });
+    };
 
     const down = (event: PointerEvent) => {
       dragging = event.pointerType === 'mouse';
@@ -107,5 +124,5 @@ export function useLessonSelection(language: string, meaning: string) {
     };
   }, [language, meaning]);
 
-  return { line, result, pending, failed };
+  return { line, result, pending, failed, showExample: () => exampleRef.current() };
 }

@@ -238,6 +238,20 @@
     }
 }
 
+/* The homepage hero owns the primary action. */
+.signUpButtonQuiet {
+    background-color: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-hairline-strong);
+}
+
+@media (hover: hover) {
+    .signUpButtonQuiet:hover {
+        background-color: var(--color-surface-hover);
+        border-color: var(--color-hairline-strong);
+    }
+}
+
 .signUpButton:active {
     transform: scale(0.98);
 }
@@ -545,7 +559,7 @@
     }
 
     .signUpButton {
-        height: 40px;
+        height: 44px;
     }
 }
 

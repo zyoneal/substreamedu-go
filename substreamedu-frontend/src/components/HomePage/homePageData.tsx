@@ -1,6 +1,6 @@
 import React from 'react';
 import { IntlShape } from 'react-intl';
-import { isPricingEnabled } from '../../constants/featureFlags';
+import { isPricingEnabled, isUsageLimitsEnabled } from '../../constants/featureFlags';
 import styles from './HomePage.module.css';
 
 export interface FaqItem {
@@ -8,8 +8,27 @@ export interface FaqItem {
   a: React.ReactNode;
 }
 
+const FREE_WITH_PLANS = 'Yes. You get 100 translations and 50 saved words for free. Subscriptions unlock unlimited translations and full features.';
+const FREE_WITH_LIMITS = 'Includes 100 free contextual translations on signup.';
+const FREE_BETA = 'Yes. Translations and dictionary saves are free and unlimited during the open beta. You can try the demo without an account and sign in when you want to save words.';
+
+/** Keeps the answer on the page and in the search markup in step with the enabled plan. */
+function freeAnswer(intl?: IntlShape): string {
+  if (isPricingEnabled()) {
+    return intl ? intl.formatMessage({ id: 'homePage.faq.a3', defaultMessage: FREE_WITH_PLANS }) : FREE_WITH_PLANS;
+  }
+  if (isUsageLimitsEnabled()) {
+    return intl ? intl.formatMessage({ id: 'homePage.hero.metaLimits', defaultMessage: FREE_WITH_LIMITS }) : FREE_WITH_LIMITS;
+  }
+  return intl ? intl.formatMessage({ id: 'homePage.faq.a3Beta', defaultMessage: FREE_BETA }) : FREE_BETA;
+}
+
 export function buildFaqItems(intl: IntlShape): FaqItem[] {
   return [
+    {
+      q: intl.formatMessage({ id: 'homePage.faq.q3', defaultMessage: 'Is it free?' }),
+      a: freeAnswer(intl),
+    },
     {
       q: intl.formatMessage({
         id: 'homePage.faq.q1',
@@ -146,18 +165,6 @@ export function buildFaqItems(intl: IntlShape): FaqItem[] {
         </ul>
       ),
     },
-    ...(isPricingEnabled()
-      ? [
-          {
-            q: intl.formatMessage({ id: 'homePage.faq.q3', defaultMessage: 'Is it free?' }),
-            a: intl.formatMessage({
-              id: 'homePage.faq.a3',
-              defaultMessage:
-                'Yes. You get 100 translations and 50 saved words for free. Subscriptions unlock unlimited translations and full features.',
-            }),
-          },
-        ]
-      : []),
     {
       q: intl.formatMessage({
         id: 'homePage.faq.q4',
@@ -256,18 +263,12 @@ export const ORGANIZATION_JSON_LD = {
           price: '0',
           priceCurrency: 'USD',
         },
-        {
-          '@type': 'Offer',
-          name: 'Premium Monthly',
-          price: '10',
-          priceCurrency: 'USD',
-        },
-        {
-          '@type': 'Offer',
-          name: 'Lifetime',
-          price: '100',
-          priceCurrency: 'USD',
-        },
+        ...(isPricingEnabled()
+          ? [
+              { '@type': 'Offer', name: 'Premium Monthly', price: '10', priceCurrency: 'USD' },
+              { '@type': 'Offer', name: 'Lifetime', price: '100', priceCurrency: 'USD' },
+            ]
+          : []),
       ],
     },
   ],
@@ -277,6 +278,11 @@ export const FAQ_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is it free?',
+      acceptedAnswer: { '@type': 'Answer', text: freeAnswer() },
+    },
     {
       '@type': 'Question',
       name: 'What content can I learn with in SubStreamEdu?',
@@ -293,18 +299,6 @@ export const FAQ_JSON_LD = {
         text: 'Upload any video file (.mp4 or .mkv) with the movie title in the filename, or paste a YouTube link. Choose matching subtitles from the suggested list, or upload your own .srt file. Watch and highlight unfamiliar words or whole phrases with your cursor. Save words directly into your smart SRS dictionary with translation, context, and audio.',
       },
     },
-    ...(isPricingEnabled()
-      ? [
-          {
-            '@type': 'Question',
-            name: 'Is it free?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Yes. You get 100 translations and 50 saved words for free. Subscriptions unlock unlimited translations and full features.',
-            },
-          },
-        ]
-      : []),
     {
       '@type': 'Question',
       name: 'What is Active Listening Mode and default subtitle blur?',

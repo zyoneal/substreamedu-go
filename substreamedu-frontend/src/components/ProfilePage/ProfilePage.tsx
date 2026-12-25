@@ -7,6 +7,7 @@ import {
     Camera,
     CheckCircle2,
     Globe,
+    Languages,
     LogOut,
     MessageCircle,
     Pencil,
@@ -31,6 +32,7 @@ import { SUPPORTED_LANGUAGES } from '../../constants/languageConfig';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { usePromo } from '../Subscribe/hooks/usePromo';
 import LanguageSelector from '../LanguageSelector/LanguageSelector';
+import { UiLanguageSelect } from '../LanguageSelector/UiLanguageSelect';
 import {
     Badge,
     Button,
@@ -530,6 +532,11 @@ const ProfilePage: React.FC = () => {
                             </CardHeader>
                             <CardContent>
                                 <RowList>
+                                    <Row
+                                        leading={<Languages size={16} strokeWidth={1.75} aria-hidden="true" />}
+                                        title={intl.formatMessage({ id: 'uiLanguage.label', defaultMessage: 'Interface language' })}
+                                        trailing={<UiLanguageSelect />}
+                                    />
                                     <Row
                                         leading={<Globe size={16} strokeWidth={1.75} aria-hidden="true" />}
                                         title={intl.formatMessage({ id: 'profile.language', defaultMessage: 'Translation language' })}
