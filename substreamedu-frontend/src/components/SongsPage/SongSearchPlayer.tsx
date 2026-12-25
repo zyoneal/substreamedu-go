@@ -291,6 +291,7 @@ export default function SongSearchPlayer() {
 
     const search = async (text: string) => {
         const request = ++songRequest.current;
+        setLeaving(null);
         setSearchLoading(true);
         setSearchProblem(null);
         try {
@@ -308,6 +309,7 @@ export default function SongSearchPlayer() {
 
     const chooseLevel = (next: Level) => {
         songRequest.current++;
+        setLeaving(null);
         setSearchLoading(false);
         setSearchProblem(null);
         setFound(null);
@@ -321,7 +323,7 @@ export default function SongSearchPlayer() {
         else setProblem('missing');
     };
 
-    const openSong = async (key: SongKey) => {
+    const openSong = (key: SongKey) => {
         const request = ++songRequest.current;
         const { title, artist } = key;
         hallScroll.current = window.scrollY;
@@ -346,21 +348,20 @@ export default function SongSearchPlayer() {
             setTrack({ id: video, name: title, artist });
             if (songs.length > 1) setVersions(foundSet(`versions-${request}`, songs));
         };
-        const [video, words] = await Promise.allSettled([
-            key.found ? undefined : findVideo(),
-            loadLyrics(request, key, key.found?.lyrics?.text),
-        ]);
-        if (request !== songRequest.current) return;
-        if (video.status === 'rejected') {
-            debugError('Song video error:', video.reason);
-            backToHall();
-            setSearchProblem(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
-            return;
+        // Each answer is shown as soon as it comes: a slow lyrics service must not hide a failed search.
+        if (!key.found) {
+            findVideo().catch(error => {
+                if (request !== songRequest.current) return;
+                debugError('Song video error:', error);
+                backToHall();
+                setSearchProblem(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
+            });
         }
-        if (words.status === 'rejected') {
-            debugError('Song lyrics error:', words.reason);
+        loadLyrics(request, key, key.found?.lyrics?.text).catch(error => {
+            if (request !== songRequest.current) return;
+            debugError('Song lyrics error:', error);
             setProblem('failed');
-        }
+        });
     };
 
     const backToHall = () => {

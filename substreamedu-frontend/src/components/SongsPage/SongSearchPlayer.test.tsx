@@ -152,10 +152,22 @@ describe('SongSearchPlayer', () => {
 
     it('returns to the songs and says so when the video cannot be found', async () => {
         mockSearch.mockRejectedValue(new Error('QUOTA_EXCEEDED'));
+        // The lyrics service still thinks.
+        mockLyrics.mockReturnValue(new Promise(() => undefined));
         renderSongsPage();
         fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
         expect(await screen.findByText(/error searching for songs/i)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /play happy/i })).toBeEnabled();
+    });
+
+    it('brings the keys back when the level is changed while a pressed key flies away', async () => {
+        mockSearch.mockResolvedValue([video('aaaaaaaaaaa')]);
+        renderSongsPage();
+        fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Songs for level A2' }));
+        const key = await screen.findByRole('button', { name: 'Play Say by John Mayer' });
+        await waitFor(() => expect(key).toBeEnabled());
+        expect(screen.queryByRole('button', { name: 'Another song' })).not.toBeInTheDocument();
     });
 
     it('says when a song has no lyrics', async () => {
