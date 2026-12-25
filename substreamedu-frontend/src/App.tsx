@@ -16,7 +16,7 @@ import PremiumLimitModal from './components/PremiumLimitModal';
 import ScrollToTop from './components/ScrollToTop';
 import { isMemberPath } from './routes/memberPaths';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
-import { allowedLanguage } from './utils/ukraine';
+import { allowedLanguage, savedTranslationLanguage } from './utils/ukraine';
 
 import { CheckCircle2, X } from 'lucide-react';
 import { resolveBrowserLocale, getLocaleMessages } from './locales/homeTranslations';
@@ -123,7 +123,7 @@ const App: React.FC = () => {
         const saved = localStorage.getItem('fluentLanguage');
         if (saved) {
             if (saved !== 'en' && SUPPORTED_LANGUAGES.some(l => l.code === saved)) {
-                const allowed = allowedLanguage(saved);
+                const allowed = savedTranslationLanguage(saved);
                 if (allowed !== saved) {
                     try {
                         localStorage.setItem('fluentLanguage', allowed);

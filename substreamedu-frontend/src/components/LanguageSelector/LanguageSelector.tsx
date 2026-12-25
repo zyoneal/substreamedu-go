@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import { SUPPORTED_LANGUAGES } from '../../constants/languageConfig';
 import { getRecommendedLanguages, getSortedLanguages } from '../../utils/languageUtils';
+import { rememberChosenLanguage } from '../../utils/ukraine';
 import { ChevronDown, Check } from 'lucide-react';
 import styles from './LanguageSelector.module.css';
 
@@ -55,6 +56,7 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
 
     const handleSelect = (code: string) => {
         if (code === 'en') return;
+        rememberChosenLanguage(code);
         onLanguageSelect(code);
         setIsOpen(false);
     };

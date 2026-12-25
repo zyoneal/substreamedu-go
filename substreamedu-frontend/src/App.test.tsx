@@ -31,13 +31,19 @@ describe('App', () => {
         expect(screen.getByRole('status', { name: 'Завантаження' })).toBeInTheDocument();
     });
 
-    it('replaces a saved Russian translation language for people from Ukraine', () => {
+    it('replaces a saved Russian translation language for people from Ukraine unless they picked it', () => {
         const languages = jest.spyOn(navigator, 'languages', 'get').mockReturnValue(['ru-UA']);
         try {
             localStorage.setItem('fluentLanguage', 'ru');
             renderApp(false);
             expect(localStorage.getItem('fluentLanguage')).toBe('uk');
             cleanup();
+            localStorage.setItem('fluentLanguage', 'ru');
+            localStorage.setItem('chosenFluentLanguage', 'ru');
+            renderApp(false);
+            expect(localStorage.getItem('fluentLanguage')).toBe('ru');
+            cleanup();
+            localStorage.clear();
             languages.mockReturnValue(['ru-RU']);
             localStorage.setItem('fluentLanguage', 'ru');
             renderApp(false);

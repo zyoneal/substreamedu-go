@@ -3,14 +3,17 @@ import { join } from 'path';
 import { resolveBrowserLocale } from '../locales/homeTranslations';
 import { getNativeExplanation } from './grammarDetector';
 import { getRecommendedLanguages, getSortedLanguages } from './languageUtils';
-import { isFromUkraine, nativeLanguage } from './ukraine';
+import { isFromUkraine, nativeLanguage, rememberChosenLanguage, savedTranslationLanguage } from './ukraine';
 
 const from = (timeZone: string, languages: string[]) => {
     jest.spyOn(Intl, 'DateTimeFormat').mockReturnValue({ resolvedOptions: () => ({ timeZone }) } as Intl.DateTimeFormat);
     jest.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
     jest.spyOn(navigator, 'language', 'get').mockReturnValue(languages[0]);
 };
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+    jest.restoreAllMocks();
+    localStorage.clear();
+});
 
 describe.each([
     ['time zone', 'Europe/Kiev', ['ru-RU', 'en']],
@@ -19,17 +22,30 @@ describe.each([
 ])('a person from Ukraine, by %s', (_sign, zone, languages) => {
     beforeEach(() => from(zone, languages));
 
-    it('never gets Russian', () => {
+    it('gets Ukrainian by default and can pick Russian for translations only', () => {
         expect(isFromUkraine()).toBe(true);
         expect(resolveBrowserLocale()).toBe('uk');
-        expect(nativeLanguage('ru')).toBe('uk');
         expect(nativeLanguage('')).toBe('uk');
-        const offered = [...getSortedLanguages('', 'US', 'ru-RU'), ...getRecommendedLanguages('ru', 'RU', 'ru-RU')];
-        expect(offered.map(language => language.code)).not.toContain('ru');
+        expect(getSortedLanguages('', 'US', languages[0]).map(language => language.code)).toContain('ru');
+        expect(getRecommendedLanguages('ru', 'RU', 'ru-RU').map(language => language.code)).not.toContain('ru');
         const ukrainian = getNativeExplanation('third_conditional', 'uk');
-        expect(getNativeExplanation('third_conditional', 'ru')).toBe(ukrainian);
         expect(getNativeExplanation('third_conditional')).toBe(ukrainian);
+
+        expect(savedTranslationLanguage('ru')).toBe('uk');
+        rememberChosenLanguage('ru');
+        expect(savedTranslationLanguage('ru')).toBe('ru');
+        expect(nativeLanguage('ru')).toBe('ru');
+        expect(getNativeExplanation('third_conditional', 'ru')).not.toBe(ukrainian);
+        expect(resolveBrowserLocale()).toBe('uk');
     });
+});
+
+it('has no Russian at all in Ukraine when the browser does not list it', () => {
+    from('Europe/Kyiv', ['uk-UA', 'en']);
+    rememberChosenLanguage('ru');
+    expect(savedTranslationLanguage('ru')).toBe('uk');
+    expect(nativeLanguage('ru')).toBe('uk');
+    expect(getSortedLanguages('', 'UA', 'uk-UA').map(language => language.code)).not.toContain('ru');
 });
 
 it('keeps other browser languages in Ukraine', () => {
