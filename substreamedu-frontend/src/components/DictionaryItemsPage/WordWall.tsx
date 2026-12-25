@@ -56,18 +56,12 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
     }
   }, [row, pitch, wall]);
 
-  // The keyboard focus goes with the chosen word. A mouse press leaves no frame until Tab is used.
+  // The keyboard focus goes with the chosen word. A mouse press does not keep it, so it leaves no frame behind.
   useEffect(() => {
     const list = wall.current;
     if (picked === null || !list?.contains(document.activeElement)) return;
     list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
   }, [picked, wall]);
-  const [byPointer, setByPointer] = useState(false);
-  useEffect(() => {
-    const tab = (event: KeyboardEvent) => { if (event.key === 'Tab') setByPointer(false); };
-    window.addEventListener('keydown', tab);
-    return () => window.removeEventListener('keydown', tab);
-  }, []);
 
   const rows = useMemo(() => Array.from({ length: last - first }, (_, i) => first + i), [first, last]);
 
@@ -76,8 +70,6 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
       ref={wall}
       className={styles.wall}
       data-entering={entering}
-      data-pointer={byPointer}
-      onPointerDown={() => setByPointer(true)}
       aria-label={intl.formatMessage({ id: 'wall.words', defaultMessage: 'Words of the collection' })}
       style={{ height: total * pitch, '--bar': `${bar}px` } as React.CSSProperties}
     >
@@ -120,7 +112,10 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
                 type="button"
                 className={styles.press}
                 aria-pressed={open}
-                onClick={() => onPick(open ? null : item.id)}
+                onClick={event => {
+                  if (event.detail > 0) event.currentTarget.blur(); // Pressed with a mouse or a finger, not with a key.
+                  onPick(open ? null : item.id);
+                }}
               >
                 <span className="sr-only" lang={turned ? undefined : 'en'}>{turned ? item.translatedText || item.definition || meaning : item.highlightedText}</span>
               </button>

@@ -145,7 +145,6 @@
 /* Inside the side that faces the visitor: its neighbours would cover a frame around it. */
 .press:focus-visible { outline: 3px solid var(--on-face); outline-offset: -7px; }
 .bar[data-turned='1'] + .press:focus-visible { outline-color: var(--on-turned); }
-.wall[data-pointer='true'] .press:focus-visible { outline: none; }
 @media (hover: hover) {
   .row:hover:not([data-open='true']) { transform: rotateY(calc(24deg + var(--lean, 0) * 4deg)) translateZ(calc(var(--out, 0px) + 26px)); }
 }
