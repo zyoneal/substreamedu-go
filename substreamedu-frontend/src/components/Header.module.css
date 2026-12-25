@@ -91,7 +91,7 @@
     transition: none;
 }
 :global(html[data-practice-room='dark']) .header_container { --practice-ink: var(--home-ink); }
-:global(html[data-practice-room]) .header_container[data-scrolled='true'] { background-color: color-mix(in srgb, var(--practice-room) 97%, transparent); }
+:global(html[data-practice-room]) .header_container[data-scrolled='true'] { background-color: var(--practice-room); }
 /* The menus open on their own light sheet. */
 :global(html[data-practice-room]) .header_container :is(.dropdownContent, .bottomSheet) {
     --color-ink: var(--home-ink-inverse);

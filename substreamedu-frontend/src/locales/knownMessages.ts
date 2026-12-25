@@ -22,8 +22,6 @@ const KNOWN_MESSAGES = [
     { id: 'known.book.noText', defaultMessage: 'Could not extract readable text content from EPUB.' },
     { id: 'known.book.noContainer', defaultMessage: 'Invalid EPUB: META-INF/container.xml not found.' },
     { id: 'known.book.noRootfile', defaultMessage: 'Invalid EPUB: rootfile not specified in container.xml.' },
-    { id: 'known.wordSet.noResource', defaultMessage: 'Resource name is missing' },
-    { id: 'known.wordSet.shuffleFailed', defaultMessage: 'Failed to load all items for shuffle' },
     { id: 'known.profile.loadFailed', defaultMessage: 'Unable to load your account details. Please try again.' },
     { id: 'known.profile.noCode', defaultMessage: 'Enter a class invite code.' },
     { id: 'known.profile.badCode', defaultMessage: 'Invalid invite code.' },

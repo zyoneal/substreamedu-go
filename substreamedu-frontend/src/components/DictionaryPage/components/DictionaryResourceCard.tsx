@@ -28,7 +28,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({ 
     const displayTitle = translateSource(intl, useSourceTitle(rawName)) || intl.formatMessage({ id: 'dictionary.untitledGroup', defaultMessage: 'Untitled Group' });
     const count = intl.formatMessage({ id: 'common.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: resource.numberOfWords });
     const deleteLabel = intl.formatMessage({ id: 'dictionary.deleteCollection', defaultMessage: 'Delete collection' });
-    const path = `/dictionary/resources/${resource.groupName || 'unknown'}`;
+    const path = `/dictionary/resources/${encodeURIComponent(resource.groupName || 'unknown')}`;
     const samples = (resource.sampleWords || []).slice(0, SAMPLES);
     const remove = (
         <button type="button" className={styles.remove} onClick={() => onDelete(rawName)} title={deleteLabel} aria-label={deleteLabel}>

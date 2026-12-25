@@ -125,8 +125,8 @@ graph LR
   - кнопки **Import** (`DictionaryImportModal` — массовый импорт) и **Export** (CSV / Anki);
   - карточка ресурса (`DictionaryResourceCard`) и карточка слова (`DictionaryWordCard`), редактирование (`DictionaryEditModal`) и удаление.
 - **`DictionaryItemsPage` (`/dictionary/resources/:resourceName`)**:
-  - просмотр слов конкретного ресурса в формате интерактивной колоды карточек;
-  - кнопки: Назад, **Export Anki** (`.apkg`), переворот карточки (flip), **Shuffle** (перемешать), **Previous / Next**, озвучка **TTS**.
+  - стена слов: каждый брусок показывает английский и по нажатию перекатывается к переводу, рядом открываются сведения о слове;
+  - кнопки: поворот всей стены, практика только этой коллекции, **Shuffle**, **Export Anki** (`.apkg`), соседнее слово, озвучка **TTS**, удаление.
 
 ### 3.9 Повторение карточек и практика (`LearningPage`, `/learning`)
 - **Фильтры сессии (`SessionFilterBar`)**: фильтр по типу карточки (`All` / `Recognition` / `Production`), по ресурсу (`select`), по AI-категории (`select`), кнопка сброса фильтров.

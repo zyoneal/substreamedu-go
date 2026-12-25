@@ -134,7 +134,7 @@ const DictionaryService = {
 
   async fetchDictionaryItemsByResourceName(name: string): Promise<any[]> {
     try {
-      const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/${name}/items`);
+      const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/${encodeURIComponent(name)}/items`);
       
       if (response.data && Array.isArray(response.data.items)) {
         return response.data.items;
@@ -156,7 +156,7 @@ const DictionaryService = {
       if (cursor > 0) params.append('cursor', cursor.toString());
       if (limit !== 50) params.append('limit', limit.toString());
 
-      const url = `${baseURL}${urls.dictionaryResources}/${name}/items${params.toString() ? '?' + params.toString() : ''}`;
+      const url = `${baseURL}${urls.dictionaryResources}/${encodeURIComponent(name)}/items${params.toString() ? '?' + params.toString() : ''}`;
       const response = await axiosService.get(url);
       return {
         items: response.data?.items || [],
@@ -232,11 +232,11 @@ const DictionaryService = {
   },
 
   async deleteDictionaryResource(groupName: string) {
-    await axiosService.delete(`${baseURL}${urls.dictionaryResources}/${groupName}`);
+    await axiosService.delete(`${baseURL}${urls.dictionaryResources}/${encodeURIComponent(groupName)}`);
   },
 
   async deleteDictionaryItem(resourceName: string, itemId: number) {
-    await axiosService.delete(`${baseURL}${urls.dictionary}/resources/${resourceName}/items/${itemId}`);
+    await axiosService.delete(`${baseURL}${urls.dictionary}/resources/${encodeURIComponent(resourceName)}/items/${itemId}`);
   },
 
   async updateDictionaryItem(
@@ -265,7 +265,7 @@ const DictionaryService = {
   async exportDictionaryByResourceAsAnki(resourceName: string): Promise<Blob> {
     try {
       const response = await axiosService.get(
-        `${baseURL}${urls.dictionaryResources}/${resourceName}/export/anki`,
+        `${baseURL}${urls.dictionaryResources}/${encodeURIComponent(resourceName)}/export/anki`,
         {
           responseType: "blob",
           timeout: 120000,
@@ -284,7 +284,7 @@ const DictionaryService = {
   async exportDictionaryByResourceAsCSV(resourceName: string): Promise<Blob> {
     try {
       const response = await axiosService.get(
-        `${baseURL}${urls.dictionaryResources}/${resourceName}/export/csv`,
+        `${baseURL}${urls.dictionaryResources}/${encodeURIComponent(resourceName)}/export/csv`,
         {
           responseType: "blob",
         }

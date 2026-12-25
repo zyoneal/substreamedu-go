@@ -5,6 +5,7 @@ import { DASHBOARD_TRANSLATIONS } from './dashboardTranslations';
 import { DICTIONARY_TRANSLATIONS } from './dictionaryTranslations';
 import { LOGIN_TRANSLATIONS } from './loginTranslations';
 import { PRACTICE_TRANSLATIONS } from './practiceTranslations';
+import { WALL_TRANSLATIONS } from './wallTranslations';
 import { allowedLanguage } from '../utils/ukraine';
 
 export type HomeLocale = 'en' | 'uk' | 'ru' | 'pl' | 'es' | 'de' | 'pt' | 'tr';
@@ -1641,13 +1642,14 @@ const PRACTICE: Partial<Record<HomeLocale, Record<string, string>>> = PRACTICE_T
 
 export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
   if (locale === 'en') {
-    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
+    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...WALL_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
   }
   return {
     ...enMessages,
     ...HOME_TRANSLATIONS.en,
     ...DASHBOARD_TRANSLATIONS[locale],
     ...DICTIONARY_TRANSLATIONS[locale],
+    ...WALL_TRANSLATIONS[locale],
     ...PRACTICE[locale],
     ...APP_TRANSLATIONS[locale],
     ...HOME_TRANSLATIONS[locale],
