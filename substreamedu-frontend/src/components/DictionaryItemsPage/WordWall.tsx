@@ -106,7 +106,7 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
               aria-pressed={open}
               onClick={() => onPick(open ? null : item.id)}
             >
-              <span className="sr-only" lang={turned ? undefined : 'en'}>{turned ? item.translatedText || item.definition : item.highlightedText}</span>
+              <span className="sr-only" lang={turned ? undefined : 'en'}>{turned ? item.translatedText || item.definition || meaning : item.highlightedText}</span>
             </button>
           </li>
         );
