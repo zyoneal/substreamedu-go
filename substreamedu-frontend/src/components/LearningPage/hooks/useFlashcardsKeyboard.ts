@@ -42,7 +42,7 @@ export const useFlashcardsKeyboard = (options: UseFlashcardsKeyboardOptions): vo
 
             if (event.repeat || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
             // A focused control keeps its own keys: Enter presses a button, arrows change a list.
-            const control = event.target instanceof Element ? event.target.closest('button, a, input, select, textarea') : null;
+            const control = event.target instanceof Element ? event.target.closest('button, [role="button"], a, input, select, textarea') : null;
             if (control && (event.key === ' ' || event.key === 'Enter' || control.matches('input, select, textarea'))) return;
 
             switch (event.key) {

@@ -63,6 +63,8 @@ describe('Flashcard', () => {
 
     fireEvent.click(wordButtons[1]);
     expect(onWordClick).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(wordButtons[1], { key: 'Enter' });
+    expect(onWordClick).toHaveBeenCalledTimes(3);
   });
 
   it('hides the meaning until the answer is shown', () => {
