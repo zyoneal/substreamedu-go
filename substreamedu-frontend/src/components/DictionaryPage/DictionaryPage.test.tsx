@@ -7,31 +7,6 @@ import { DictionaryService } from '../../services/DictionaryService';
 import { AuthService } from '../../services/AuthService';
 import enMessages from '../../locales/en.json';
 
-// Mock ESM icon modules from lucide-react to prevent Jest CommonJS parsing errors
-jest.mock('lucide-react/dist/esm/icons/download', () => () => <span data-testid="icon-download" />);
-jest.mock('lucide-react/dist/esm/icons/search', () => () => <span data-testid="icon-search" />);
-jest.mock('lucide-react/dist/esm/icons/trash-2', () => () => <span data-testid="icon-trash" />);
-jest.mock('lucide-react/dist/esm/icons/book-open', () => () => <span data-testid="icon-book-open" />);
-jest.mock('lucide-react/dist/esm/icons/grid-3x3', () => () => <span data-testid="icon-grid" />);
-jest.mock('lucide-react/dist/esm/icons/list', () => () => <span data-testid="icon-list" />);
-jest.mock('lucide-react/dist/esm/icons/chevron-left', () => () => <span data-testid="icon-chevron-left" />);
-jest.mock('lucide-react/dist/esm/icons/chevron-right', () => () => <span data-testid="icon-chevron-right" />);
-jest.mock('lucide-react/dist/esm/icons/play', () => () => <span data-testid="icon-play" />);
-jest.mock('lucide-react/dist/esm/icons/film', () => () => <span data-testid="icon-film" />);
-jest.mock('lucide-react/dist/esm/icons/music', () => () => <span data-testid="icon-music" />);
-jest.mock('lucide-react/dist/esm/icons/folder', () => () => <span data-testid="icon-folder" />);
-jest.mock('lucide-react/dist/esm/icons/type', () => () => <span data-testid="icon-type" />);
-jest.mock('lucide-react/dist/esm/icons/edit', () => () => <span data-testid="icon-edit" />);
-jest.mock('lucide-react/dist/esm/icons/sparkles', () => () => <span data-testid="icon-sparkles" />);
-jest.mock('lucide-react/dist/esm/icons/volume-2', () => () => <span data-testid="icon-volume" />);
-jest.mock('lucide-react/dist/esm/icons/layers', () => () => <span data-testid="icon-layers" />);
-jest.mock('lucide-react/dist/esm/icons/network', () => () => <span data-testid="icon-network" />);
-jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x" />);
-jest.mock('lucide-react/dist/esm/icons/arrow-left', () => () => <span data-testid="icon-arrow-left" />);
-jest.mock('lucide-react/dist/esm/icons/refresh-cw', () => () => <span data-testid="icon-refresh-cw" />);
-jest.mock('lucide-react/dist/esm/icons/tag', () => () => <span data-testid="icon-tag" />);
-jest.mock('lucide-react/dist/esm/icons/check-circle-2', () => () => <span data-testid="icon-check-circle" />);
-
 jest.mock('../../services/DictionaryService', () => ({
   DictionaryService: {
     fetchDictionaryResources: jest.fn(),
@@ -39,7 +14,7 @@ jest.mock('../../services/DictionaryService', () => ({
     fetchDictionaryItemsByCategory: jest.fn(),
     categorizeUserVocabulary: jest.fn(),
     fetchDictionaryItemsByUser: jest.fn(),
-    fetchDashboardStats: jest.fn(),
+    fetchDictionaryItemsLight: jest.fn(),
     importDictionaryWords: jest.fn(),
     deleteDictionaryResource: jest.fn(),
     deleteDictionaryItem: jest.fn(),
@@ -48,8 +23,13 @@ jest.mock('../../services/DictionaryService', () => ({
 }));
 
 describe('DictionaryPage Empty State (0 words)', () => {
+  beforeEach(() => {
+    (DictionaryService.fetchDictionaryItemsLight as jest.Mock).mockResolvedValue([]);
+  });
+
   afterEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
   });
 
   const renderComponent = () => {
@@ -68,8 +48,7 @@ describe('DictionaryPage Empty State (0 words)', () => {
 
     renderComponent();
 
-    // Verify stats show 0
-    expect(screen.getByText('Total Vocabulary Words')).toBeInTheDocument();
+    expect(await screen.findByText(/This is an example/)).toBeInTheDocument();
 
     // Verify empty state UI is rendered after loading completes
     const emptyHeading = await screen.findByText(/Word lists not found|No collections yet/i);
@@ -84,8 +63,8 @@ describe('DictionaryPage Empty State (0 words)', () => {
 
     renderComponent();
 
-    // Should NOT crash, stats bar and empty state must render
-    expect(screen.getByText('Total Vocabulary Words')).toBeInTheDocument();
+    // Should NOT crash, the city and the empty state must render
+    expect(screen.getByRole('heading', { level: 1, name: 'My dictionary' })).toBeInTheDocument();
 
     const emptyHeading = await screen.findByText(/Word lists not found|No collections yet/i);
     expect(emptyHeading).toBeInTheDocument();
@@ -116,19 +95,9 @@ describe('DictionaryPage Empty State (0 words)', () => {
     expect(screen.queryByText('Vocabulary Preview')).not.toBeInTheDocument();
   });
 
-  it('renders telemetry Bento cards and source category filter toolbar with matching CSS module classes', async () => {
-    (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([]);
-    (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockResolvedValue([]);
-
-    const { container } = renderComponent();
-
-    expect(screen.getByText('words saved')).toBeInTheDocument();
-    expect(screen.getByText('0% retention')).toBeInTheDocument();
-    expect(screen.getByText('media sources')).toBeInTheDocument();
+  it('offers the source filter next to the collections', () => {
+    renderComponent();
     expect(screen.getByRole('tablist', { name: /source category filter/i })).toBeInTheDocument();
-    expect(container.querySelector('.statsGrid')).toBeInTheDocument();
-    expect(container.querySelector('.controlsContainer')).toBeInTheDocument();
-    expect(container.querySelector('.mainContentArea')).toBeInTheDocument();
   });
 
   it('confirms collection deletion and abandons it on cancel', async () => {
@@ -213,30 +182,65 @@ describe('DictionaryPage Empty State (0 words)', () => {
     expect(screen.getByText(/all 12 words categorized/i)).toBeInTheDocument();
   });
 
-  it('splits StorageMeter into Learning and New using server SRS stats instead of labeling all unreviewed words as Learning', async () => {
-    jest.spyOn(AuthService, 'getUserEmail').mockReturnValue('test@example.com');
-    (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([
-      {
-        groupName: 'Friends S01E01.srt',
-        numberOfWords: 9032,
-        sampleWords: ['pivot', 'lobster'],
-      },
-    ]);
-    (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValue({
-      totalWords: 9032,
-      learningWords: 707,
-      newWords: 8325,
-      dueToday: 12,
-      streakDays: 3,
+  describe('city of words', () => {
+    const light = [
+      { id: 1, highlightedText: 'on the fence', translatedText: 'undecided', definition: '', status: 'review', repetitionLevel: 6 },
+      { id: 2, highlightedText: 'fence', translatedText: 'a barrier', definition: '', status: 'learning', repetitionLevel: 1 },
+      { id: 3, highlightedText: 'oak', translatedText: '', definition: 'a tree', status: 'new', repetitionLevel: 0 },
+    ];
+    beforeEach(() => {
+      jest.spyOn(AuthService, 'getUserEmail').mockReturnValue('test@example.com');
+      (DictionaryService.fetchDictionaryResources as jest.Mock).mockResolvedValue([]);
+      (DictionaryService.fetchDictionaryItemsLight as jest.Mock).mockResolvedValue(light);
     });
 
-    renderComponent();
+    it('counts the words by how well they are known', async () => {
+      renderComponent();
+      expect(await screen.findByText('3')).toBeInTheDocument();
+      const legend = screen.getAllByRole('listitem').map(item => item.textContent);
+      expect(legend).toEqual([expect.stringMatching(/^1 Mastered/i), expect.stringMatching(/^1 learning/i), expect.stringMatching(/^1 New/i)]);
+    });
 
-    const meter = await screen.findByRole('group', { name: 'Dictionary retention breakdown' });
-    expect(within(meter).getByText('Learning')).toBeInTheDocument();
-    expect(within(meter).getByText('New')).toBeInTheDocument();
-    expect(meter).toHaveTextContent(/707/);
-    expect(meter).toHaveTextContent(/8[,\s\u00a0]?325/);
-    expect(meter).not.toHaveTextContent(/Learning\s*9[,\s\u00a0]?032/i);
+    it('shows the best answer after typing and opens it in the list', async () => {
+      (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockResolvedValue([
+        { id: 1, resourceName: 'yt:a', highlightedText: 'on the fence', translatedText: 'undecided' },
+        { id: 3, resourceName: 'yt:a', highlightedText: 'oak', translatedText: '' },
+      ]);
+      renderComponent();
+      await screen.findByText('3');
+      fireEvent.change(screen.getByLabelText('Find a word'), { target: { value: 'unde' } });
+      fireEvent.click(await screen.findByRole('button', { name: 'Show in the list' }));
+      expect(await screen.findByRole('article')).toHaveTextContent('on the fence');
+      expect(await screen.findByLabelText('Search dictionary')).toHaveValue('on the fence');
+      // The list knows from the city that the word is mastered: its own data has no repetition level.
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+      expect(screen.getByRole('article')).toHaveTextContent('Mastered');
+    });
+
+    it('says that there is no such word', async () => {
+      renderComponent();
+      await screen.findByText('3');
+      fireEvent.change(screen.getByLabelText('Find a word'), { target: { value: 'zebra' } });
+      expect(await screen.findByText('No words found for "zebra"')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear Search' }));
+      expect(screen.getByLabelText('Find a word')).toHaveValue('');
+    });
+
+    it('does not call a failed list empty', async () => {
+      (DictionaryService.fetchDictionaryResources as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      renderComponent();
+      const alert = await screen.findByRole('alert');
+      expect(screen.queryByText('No collections yet')).toBeNull();
+      fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByText('No collections yet')).toBeInTheDocument();
+    });
+
+    it('offers another try when the words did not load', async () => {
+      (DictionaryService.fetchDictionaryItemsLight as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      renderComponent();
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+      expect(await screen.findByText('3')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 });

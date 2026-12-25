@@ -2,16 +2,18 @@ import React from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { Volume2, Folder, Edit, Trash2, Clock } from 'lucide-react';
-import { Badge } from '../../ui';
 import { DictionaryItem, getHighlightedParts } from '../utils/dictionaryUtils';
 import { buildVideoJumpUrl, formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import { useSourceTitle } from '../../../hooks/useSourceTitle';
 import { translateSource } from '../../../locales/knownMessages';
+import { levelOf, WordLevel } from '../city/plan';
 import styles from '../DictionaryPage.module.css';
 
 export interface DictionaryWordCardProps {
     word: DictionaryItem;
     index: number;
+    /** The level the city shows; without it the level is taken from the word itself. */
+    level?: WordLevel;
     isDuplicate?: boolean;
     onEdit: (word: DictionaryItem) => void;
     onDelete: (resourceName: string, id: number) => void;
@@ -21,30 +23,18 @@ export interface DictionaryWordCardProps {
 export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
     word,
     index,
+    level = levelOf(word),
     isDuplicate = false,
     onEdit,
     onDelete,
     onListen,
 }) => {
     const intl = useIntl();
-    const getMasteryStatus = () => {
-        const reviews = word.totalReviews ?? word.reviewCount ?? 0;
-        if (word.mastered || word.status === 'mastered') {
-            return { label: intl.formatMessage({ id: 'dictionary.levelMastered', defaultMessage: 'Mastered' }), variant: 'srs-mastered' as const };
-        }
-        if (reviews > 5) {
-            return { label: intl.formatMessage({ id: 'dictionary.levelAdvanced', defaultMessage: 'Advanced' }), variant: 'srs-learning' as const };
-        }
-        if (reviews > 2) {
-            return { label: intl.formatMessage({ id: 'dictionary.levelReviewing', defaultMessage: 'Reviewing' }), variant: 'srs-learning' as const };
-        }
-        if (reviews > 0 || word.status === 'learning' || word.status === 'review') {
-            return { label: intl.formatMessage({ id: 'dictionary.levelLearning', defaultMessage: 'Learning' }), variant: 'srs-learning' as const };
-        }
-        return { label: intl.formatMessage({ id: 'dictionary.levelNew', defaultMessage: 'New' }), variant: 'srs-new' as const };
-    };
-
-    const mastery = getMasteryStatus();
+    const levelName = {
+        mastered: intl.formatMessage({ id: 'dictionary.levelMastered', defaultMessage: 'Mastered' }),
+        learning: intl.formatMessage({ id: 'dictionary.levelLearning', defaultMessage: 'Learning' }),
+        new: intl.formatMessage({ id: 'dictionary.levelNew', defaultMessage: 'New' }),
+    }[level];
     const definition = word.definition?.trim();
     const translation = word.translatedText?.trim();
     const rawTranscription = word.transcription?.trim();
@@ -85,14 +75,14 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
 
                 {(definition || (translation && translation !== definition)) && (
                     <div className={styles.wordDefinitionBox}>
-                        {definition && (
-                            <p className={styles.wordDefinitionText}>
-                                {definition}
-                            </p>
-                        )}
                         {translation && translation !== definition && (
                             <p className={styles.wordTranslationText}>
                                 {translation}
+                            </p>
+                        )}
+                        {definition && (
+                            <p className={styles.wordDefinitionText}>
+                                {definition}
                             </p>
                         )}
                     </div>
@@ -115,7 +105,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
 
                 <div className={styles.wordMetaRow}>
                     <span className={styles.sourcePill} title={sourceLabel}>
-                        <Folder size={11} aria-hidden="true" />
+                        <Folder size={14} aria-hidden="true" />
                         <span className={styles.sourcePillText}>{sourceLabel}</span>
                     </span>
 
@@ -130,12 +120,12 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                                     title={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
                                     aria-label={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
                                 >
-                                    <Clock size={11} aria-hidden="true" />
+                                    <Clock size={14} aria-hidden="true" />
                                     <span>{formatted}</span>
                                 </Link>
                             ) : (
                                 <span className={styles.timestampBadge}>
-                                    <Clock size={11} aria-hidden="true" />
+                                    <Clock size={14} aria-hidden="true" />
                                     <span>{formatted}</span>
                                 </span>
                             );
@@ -156,7 +146,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
 
             {/* Column 3: Quiet Mastery Indicator & Ghost Actions */}
             <div className={styles.wordActionsCol}>
-                <Badge variant={mastery.variant}>{mastery.label}</Badge>
+                <span className={styles.level} data-level={level}>{levelName}</span>
 
                 <div className={styles.actionButtonsGroup}>
                     <button
@@ -166,7 +156,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         title={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
                     >
-                        <Edit size={14} aria-hidden="true" />
+                        <Edit size={18} aria-hidden="true" />
                     </button>
                     <button
                         type="button"
@@ -175,7 +165,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         title={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
                     >
-                        <Trash2 size={14} aria-hidden="true" />
+                        <Trash2 size={18} aria-hidden="true" />
                     </button>
                 </div>
             </div>

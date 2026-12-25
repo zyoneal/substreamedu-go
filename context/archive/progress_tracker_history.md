@@ -1079,3 +1079,7 @@
 ## Moved from the tracker (Spec 98)
 
 - **Spec 98 (ADR-174)**: Design System Unification, Dual-Surface UI Kit & Visual E2E Loop — unified Espresso/Pixzen tokens in `src/styles/tokens.css`, rebuilt `src/components/ui/` primitives + `/ui-kit` showcase, upgraded `StudentLessonPage` & `NotFoundPage`, added `substreamedu-design-scaling` skill, diff-scoped `check-design-tokens.sh`, and `CAPTURE_SCREENSHOTS=true` CDP captures.
+
+## Moved from the tracker (Spec 199)
+
+- **Spec 99 (ADR-175)**: Flashcards 2-Card AI Sentence Pair Mode — extended `POST /api/dictionary/practice/evaluate-sentence` backward-compatibly for 1–5 target words (`words[]`, `word_checks`, `missing_words`), added inline `Swipe cards` / `2-Word Sentence` switcher on `/learning`, `pairSessionUtils.ts`, `handleBatchRating`, and tokenized Pixzen `SentencePairWorkspace`.

@@ -41,9 +41,6 @@ export interface UseDictionarySearchPaginationReturn {
     totalPages: number;
     filteredCategoryList: { categoryName: string; numberOfWords: number }[];
     filteredCategoryWords: DictionaryItem[];
-    totalWordsCount: number;
-    masteredCount: number;
-    activeGroupsCount: number;
 }
 
 export const useDictionarySearchPagination = ({
@@ -106,7 +103,6 @@ export const useDictionarySearchPagination = ({
 
     const handlePageChange = useCallback((newPage: number) => {
         setView(prev => ({ ...prev, currentPage: newPage }));
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     }, []);
 
     const filteredResources = useMemo(() => {
@@ -265,26 +261,6 @@ export const useDictionarySearchPagination = ({
         );
     }, [categoryWords, search.debouncedQuery]);
 
-    const totalWordsCount = useMemo(() => {
-        if (Array.isArray(allWords) && allWords.length > 0) return allWords.length;
-        if (Array.isArray(resources) && resources.length > 0) {
-            return resources.reduce((acc, r) => acc + (r?.numberOfWords || 0), 0);
-        }
-        if (Array.isArray(categories) && categories.length > 0) {
-            return categories.reduce((acc, c) => acc + (c?.numberOfWords || 0), 0);
-        }
-        return 0;
-    }, [allWords, resources, categories]);
-
-    const masteredCount = useMemo(() => {
-        if (!Array.isArray(allWords)) return 0;
-        return allWords.filter(w => w && (w.mastered || (w.reviewCount && w.reviewCount >= 5))).length;
-    }, [allWords]);
-
-    const activeGroupsCount = useMemo(() => {
-        return Array.isArray(resources) ? resources.length : 0;
-    }, [resources]);
-
     return {
         search,
         setSearchQuery,
@@ -303,8 +279,5 @@ export const useDictionarySearchPagination = ({
         totalPages,
         filteredCategoryList,
         filteredCategoryWords,
-        totalWordsCount,
-        masteredCount,
-        activeGroupsCount,
     };
 };
