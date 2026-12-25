@@ -1,20 +1,28 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import AlertCircle from "lucide-react/dist/esm/icons/alert-circle";
 import styles from "../css/Login.module.css";
 
 interface ILoginProps {
 	onLogin: (email: string) => void;
+	onType?: () => void;
+	initialEmail?: string;
 	loginError: string;
 	isLoading?: boolean;
 }
 
-const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }) => {
-	const [email, setEmail] = useState("");
+const Login: React.FC<ILoginProps> = ({ onLogin, onType, initialEmail = "", loginError, isLoading = false }) => {
+	const [email, setEmail] = useState(initialEmail);
+	const input = useRef<HTMLInputElement>(null);
 	const [emailError, setEmailError] = useState("");
-	const [emailValid, setEmailValid] = useState<boolean | null>(null);
 
 	const intl = useIntl();
+
+	useEffect(() => { // On a touch screen this would open the keyboard over the page.
+		if (typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)")?.matches) {
+			input.current?.focus({ preventScroll: true });
+		}
+	}, []);
 
 	const validateEmail = (email: string): { isValid: boolean; error?: string } => {
 		if (!email.trim()) {
@@ -65,19 +73,13 @@ const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }
 	const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const value = e.target.value;
 		setEmail(value);
+		onType?.();
+		// An address is judged only once it is finished; after that the message follows every fix.
+		if (emailError) setEmailError(value.trim() ? validateEmail(value).error || "" : "");
+	};
 
-		if (value.trim()) {
-			const validation = validateEmail(value);
-			setEmailValid(validation.isValid);
-			if (!validation.isValid) {
-				setEmailError(validation.error || "");
-			} else {
-				setEmailError("");
-			}
-		} else {
-			setEmailValid(null);
-			setEmailError("");
-		}
+	const handleBlur = () => {
+		if (email.trim()) setEmailError(validateEmail(email).error || "");
 	};
 
 	const handleSubmit = (event: React.FormEvent) => {
@@ -89,13 +91,14 @@ const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }
 				id: "emailInvalid",
 				defaultMessage: "Enter a valid email address"
 			}));
+			input.current?.focus();
 			return;
 		}
 
 		onLogin(email);
 	};
 
-	const hasError = (emailError && emailValid === false) || loginError;
+	const hasError = Boolean(emailError || loginError);
 
 	return (
 		<div className={styles.loginContainer}>
@@ -108,6 +111,7 @@ const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }
 						})}
 					</label>
 					<input
+						ref={input}
 						id="email"
 						type="email"
 						placeholder={intl.formatMessage({
@@ -116,25 +120,19 @@ const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }
 						})}
 						value={email}
 						onChange={handleEmailChange}
+						onBlur={handleBlur}
 						required
-						className={`${styles.input} ${hasError ? styles.inputError :
-							emailValid === true ? styles.inputSuccess :
-								emailValid === false ? styles.inputError : ''
-							}`}
+						className={styles.input}
 						disabled={isLoading}
 						autoComplete="email"
-						aria-describedby={hasError ? "email-error" : "email-helper"}
-						aria-invalid={hasError ? "true" : "false"}
+						aria-describedby={emailError ? "email-error" : undefined}
+						aria-invalid={hasError}
 					/>
-					{emailValid === false && emailError && (
-						<div className={styles.helperContainer}>
-							<div className={styles.validationIcon}>
-								<AlertCircle size={14} color="var(--color-danger, #dc2626)" />
-							</div>
-							<p className={`${styles.helperText} ${styles.helperTextError}`}>
-								{emailError}
-							</p>
-						</div>
+					{emailError && (
+						<p id="email-error" className={styles.fieldError} role="alert">
+							<AlertCircle size={18} aria-hidden="true" />
+							{emailError}
+						</p>
 					)}
 				</div>
 
@@ -144,10 +142,7 @@ const Login: React.FC<ILoginProps> = ({ onLogin, loginError, isLoading = false }
 					disabled={isLoading || !email.trim()}
 				>
 					{isLoading ? (
-						<span className={styles.loadingText}>
-							<span className={styles.spinner}></span>
-							{intl.formatMessage({ id: "sending", defaultMessage: "Sending..." })}
-						</span>
+						intl.formatMessage({ id: "sending", defaultMessage: "Sending..." })
 					) : (
 						intl.formatMessage({ id: "signInButton", defaultMessage: "Get Code" })
 					)}

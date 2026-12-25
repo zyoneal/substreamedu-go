@@ -198,8 +198,8 @@ body.pixzen,
 }
 
 /* ==========================================================================
-   PUBLIC HOMEPAGE SCENE (Spec 195, DESIGN.md §12): the only place with colored rooms.
-   Read by HomePage/scene/engine.ts, which also sets --home-room and data-home-tone on <html>.
+   PUBLIC SCENES (Specs 195-196, DESIGN.md §12): the homepage and the sign-in page, the only places with colored rooms.
+   Read by HomePage/scene/engine.ts and PhraseStage/stage.ts. The homepage engine also sets --home-room and data-home-tone on <html>.
    ========================================================================== */
 :root {
   --scene-film-room: #d8361c;
@@ -226,6 +226,14 @@ body.pixzen,
   --scene-city-front: #fff1dc;
   --scene-city-side: #ff5a2a;
   --scene-city-top: #6f7cff;
+  --scene-login-room: #1238d6;
+  --scene-login-front: #ffe14a;
+  --scene-login-side: #fff4e6;
+  --scene-login-top: #ff6a3d;
+  --scene-open-room: #ffc928;
+  --scene-open-front: #d8361c;
+  --scene-open-side: #1238d6;
+  --scene-open-top: #fff4e6;
   --home-room: var(--scene-film-room);
   --home-ink: #ffffff;
   --home-ink-inverse: #111111;

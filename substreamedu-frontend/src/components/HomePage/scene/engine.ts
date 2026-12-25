@@ -44,17 +44,19 @@ export function parseColor(value: string): Rgb {
   return [channel(match[1]), channel(match[2]), channel(match[3])];
 }
 
-const cssColor = (color: Rgb) =>
+export const cssColor = (color: Rgb) =>
   `rgb(${color.map(v => Math.round(clamp(Math.pow(v, 1 / 2.2)) * 255)).join(' ')})`;
 
 /** Room colours come from src/styles/tokens.css (--scene-*). */
-function readWorlds(): Record<WorldName, World> {
+export function readWorld(name: string): World {
   const style = getComputedStyle(document.documentElement);
+  const [room, front, side, top] = PARTS.map(part => parseColor(style.getPropertyValue(`--scene-${name}-${part}`)));
+  return [room, front, side, top];
+}
+
+function readWorlds(): Record<WorldName, World> {
   const worlds = {} as Record<WorldName, World>;
-  WORLD_NAMES.forEach(name => {
-    const [room, front, side, top] = PARTS.map(part => parseColor(style.getPropertyValue(`--scene-${name}-${part}`)));
-    worlds[name] = [room, front, side, top];
-  });
+  WORLD_NAMES.forEach(name => { worlds[name] = readWorld(name); });
   return worlds;
 }
 
