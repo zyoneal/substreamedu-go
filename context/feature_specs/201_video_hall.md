@@ -24,6 +24,7 @@
 - `context/feature_specs/201_video_hall.md`
 - `context/progress_tracker.md`
 - `DESIGN.md`
+- `PROJECT_OVERVIEW.md`
 - `substreamedu-frontend/src/components/VideoPage/**`
 - `substreamedu-frontend/src/constants/curatedVideos.ts`
 - `substreamedu-frontend/src/hooks/useVideoUpload.ts`

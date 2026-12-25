@@ -74,10 +74,11 @@ graph LR
 ### 3.3 Интерактивный видеоплеер (`VideoPage`, `/videos`, `/movies`, `/demo`)
 - **Выбор источника видео**:
   - вставка ссылки YouTube (`YouTubeUrlInput`) с валидацией;
-  - загрузка локального видеофайла (`VideoUpload`) — поддерживаются MP4, WebM, MKV и др. (`videoMimeTypes.ts`);
+  - зал экранов (`hall/VideoHall`, Spec 201): ссылка, недавние и стартовые видео стоят объёмными экранами;
+  - открытие локального видеофайла (`FilePanel`, можно бросить файл в любое место страницы) — поддерживаются MP4, WebM, MKV и др. (`videoMimeTypes.ts`);
   - импорт из Google Drive (`GoogleDriveButton`, `GoogleDriveService`);
   - каталог фильмов с готовыми субтитрами (`FilmSelectionModal`);
-  - быстрый старт (`QuickStartVideoPicks`) и рекомендованные каналы (`RecommendedChannels`);
+  - видео для старта (`curatedVideos.ts`) и рекомендованные каналы (`Channels`);
   - история недавних видео (`useRecentVideos`).
 - **Субтитры и их обработка**:
   - парсинг `.srt` / `.vtt` (`srtParser.ts`) и **извлечение дорожек субтитров прямо из MKV-файлов в браузере** (`mkvSubtitleExtractor.ts`);
