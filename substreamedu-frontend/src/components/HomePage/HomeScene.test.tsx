@@ -104,4 +104,21 @@ describe('HomeScene', () => {
       expect(audio.close).toHaveBeenCalled();
     } finally { scope.AudioContext = original; }
   });
+
+  it('returns the header to normal when a flick leaves the scene between two frames', () => {
+    let notify: (entries: Array<{ isIntersecting: boolean }>) => void = () => undefined;
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = function Observer(callback: typeof notify) {
+      notify = callback;
+      return { observe: jest.fn(), disconnect: jest.fn() };
+    } as unknown as typeof window.IntersectionObserver;
+    try {
+      open();
+      play(0.1);
+      expect(document.documentElement.dataset.homeScene).toBe('past'); // jsdom has no layout: the scene is 0 px high.
+      document.documentElement.dataset.homeScene = 'busy';
+      act(() => notify([{ isIntersecting: false }]));
+      expect(document.documentElement.dataset.homeScene).toBe('past');
+    } finally { window.IntersectionObserver = original; }
+  });
 });

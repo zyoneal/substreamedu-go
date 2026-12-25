@@ -4,7 +4,7 @@ import { MEANINGS, PHRASES, PhraseMeaning } from './phrases';
 import { createRenderer, SceneRenderer } from './renderer';
 import { loadSceneFonts } from './sdf';
 import { createSound, SceneSound } from './sound';
-import { Chapter, ChapterKind, chapterOpacity, Frame, frameAt, Rgb, Slot, World, WorldName } from './timeline.logic';
+import { Chapter, chapterAt, ChapterKind, chapterOpacity, followScroll, Frame, frameAt, Rgb, Slot, World, WorldName } from './timeline.logic';
 
 export interface SceneElements {
   root: HTMLElement;
@@ -35,6 +35,7 @@ const WORLD_NAMES: readonly WorldName[] = ['film', 'video', 'book', 'song', 'mem
 const ORDER = PHRASES.map(phrase => phrase.id);
 const PARTS = ['room', 'front', 'side', 'top'] as const;
 const BLACK: Rgb = [0, 0, 0];
+const HEADER = 56;
 
 export function parseColor(value: string): Rgb {
   const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value.trim());
@@ -79,7 +80,8 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   let height = 1;
   let origin = 0;
   let quality = 1;
-  let scroll = 0;
+  let scroll = 0; // Where the page is.
+  let shown = 0; // Where the camera is: it glides after the page.
   let intro = reducedMotion ? 1 : 0;
   let orbit = 0;
   let dragFrom: { x: number; orbit: number } | null = null;
@@ -104,7 +106,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     origin = root.getBoundingClientRect().top + window.scrollY;
     chapters = pins.map(pin => {
       const box = pin.parentElement || pin;
-      return { kind: pin.dataset.chapter as ChapterKind, top: box.offsetTop, height: box.offsetHeight || 1 };
+      return { kind: pin.dataset.chapter as ChapterKind, top: box.offsetTop, height: Math.max(1, box.offsetHeight - height) };
     });
     const screen = pins[0].getBoundingClientRect();
     const place = stage.getBoundingClientRect();
@@ -128,17 +130,21 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     page.dataset.homeTone = light ? 'light' : 'dark';
   };
 
+  const paintHeader = (busy: boolean) => {
+    page.dataset.homeScene = scroll > root.offsetHeight - HEADER ? 'past' : busy ? 'busy' : 'clear';
+  };
+
   const paintPage = (frame: Frame) => {
+    const chapter = chapterAt(scroll, chapters);
     paintRoom(frame);
+    paintHeader(frame.city > 0.3);
     pins.forEach((pin, i) => {
       const { kind, top, height: size } = chapters[i];
-      const opacity = i === frame.chapter ? chapterOpacity(kind, (scroll - top) / size, size, height) : 0;
+      const opacity = i !== chapter ? 0 : size > 1 ? chapterOpacity(kind, (scroll - top) / size) : 1; // 1: not laid out yet.
       pin.style.opacity = opacity.toFixed(3);
       pin.style.visibility = opacity > 0.01 ? 'visible' : 'hidden';
     });
-    const past = scroll > root.offsetHeight - 56;
-    page.dataset.homeScene = past ? 'past' : frame.city > 0.3 ? 'busy' : 'clear';
-    if (frame.chapter === 0) {
+    if (chapter === 0) {
       const selecting = !demo.paused && demo.manual === null && demo.time > MORPH + 0.5 && demo.time < MORPH + READ + SWEEP + 0.5;
       const first = pins[0].style;
       first.setProperty('--selected', demo.selection.toFixed(4));
@@ -163,11 +169,12 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     const seconds = Math.min(50, elapsed) / 1000;
     const ease = (speed: number) => (reducedMotion ? 1 : 1 - Math.exp(-seconds * speed));
 
-    const target = window.scrollY - origin;
-    scroll += (target - scroll) * ease(7);
-    if (Math.abs(target - scroll) < 0.3) scroll = target;
+    scroll = window.scrollY - origin;
+    shown = followScroll(shown, scroll, ease(12), height * 0.2);
     if (renderer) intro = Math.min(1, intro + seconds / 1.8);
-    if (scroll < height * 0.3 && (intro >= 0.7 || !renderer) && stepDemo(demo, seconds, PHRASES.length, reducedMotion)) {
+    // Away from the first screen the demo waits, but never halfway between two phrases.
+    const watching = scroll < height * 0.15 || demo.time < MORPH;
+    if (watching && (intro >= 0.7 || !renderer) && stepDemo(demo, seconds, PHRASES.length, reducedMotion)) {
       options.onPhrase(demo.index);
     }
     eased.x += (pointer.x - eased.x) * ease(4);
@@ -176,7 +183,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     if (!dragFrom) orbit *= reducedMotion ? 0 : Math.exp(-seconds * 2.6);
     if (Math.abs(orbit) < 0.0005) orbit = 0;
 
-    const frame = frameAt(scroll, chapters, { width, height }, slot, demo, worlds, ORDER);
+    const frame = frameAt(shown, chapters, { width, height }, slot, demo, worlds, ORDER);
     paintPage(frame);
     sound?.follow(frame);
     if (!renderer) return;
@@ -247,6 +254,10 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     releasePhrase(demo, selected);
     if (selected) sound?.chime();
   };
+  const cancel = () => { // The browser took the gesture over to scroll the page.
+    if (press) releasePhrase(demo, press.selected);
+    press = null;
+  };
   const release = (event: PointerEvent) => {
     if (!press) return;
     const tapped = Math.abs(event.clientX - press.x) < 6;
@@ -263,7 +274,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     if (press && Math.abs(event.clientX - press.x) > 4) demo.goal = clamp(Math.abs(along(event) - press.at) / 0.8);
   });
   listen(phrase, 'pointerup', release);
-  listen(phrase, 'pointercancel', release);
+  listen(phrase, 'pointercancel', cancel);
   listen(phrase, 'click', (event: MouseEvent) => {
     if (event.detail !== 0) return; // Pointer presses are handled above; this is Enter, Space or a screen reader.
     const selected = demo.selection > 0.5;
@@ -292,6 +303,8 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   sizes?.observe(stage);
   const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
     visible = entries[entries.length - 1].isIntersecting;
+    scroll = window.scrollY - origin;
+    if (!visible) paintHeader(false); // A fast flick can leave the scene before its next frame.
     run();
   });
   inView?.observe(root);
@@ -318,6 +331,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
 
   measure();
   scroll = window.scrollY - origin;
+  shown = scroll;
   build();
   run();
 

@@ -52,7 +52,8 @@
 }
 
 :global(html[data-home-scene='busy']) .unauthenticatedLanding {
-    background-color: var(--home-room);
+    /* Not fully opaque: Chrome then culls the canvas under the header and leaves a black strip at its bottom. */
+    background-color: color-mix(in srgb, var(--home-room) 97%, transparent);
 }
 
 .guestBrand {

@@ -43,15 +43,18 @@
 .canvas:active { cursor: grabbing; }
 
 .hero, .memory, .city { position: relative; pointer-events: none; }
-.hero { height: 140vh; }
-.memory { height: 340vh; }
-.city { height: 240vh; }
+/* A chapter lasts for its height minus one screen: it starts on the very pixel where the previous one ends. */
+.hero { height: 130vh; height: 130lvh; }
+.memory { height: 320vh; height: 320lvh; }
+.city { height: 230vh; height: 230lvh; }
+.memory, .city { margin-top: -100vh; margin-top: -100lvh; }
 
 .pin {
   position: sticky;
   top: 0;
   height: 100vh;
   height: 100svh;
+  margin-bottom: calc(100lvh - 100svh); /* Let go together with the canvas while the phone hides its address bar. */
 }
 .memory .pin, .city .pin { visibility: hidden; }
 .pin a, .pin button { pointer-events: auto; }
@@ -95,7 +98,7 @@
   font: inherit;
   white-space: nowrap;
   cursor: text;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .phrase::after {
   content: attr(data-text);
@@ -163,7 +166,7 @@
   right: var(--pad);
   bottom: calc(var(--pad) + 4vh);
   font-weight: 900;
-  font-size: clamp(46px, 8vw, 150px);
+  font-size: clamp(46px, min(7.4vw, 14vh), 150px);
   line-height: 0.9;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;

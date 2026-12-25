@@ -8,6 +8,7 @@ export type WorldName = 'film' | 'video' | 'book' | 'song' | 'memory' | 'city';
 export type Point = readonly [number, number];
 export type ChapterKind = 'hero' | 'memory' | 'city';
 
+/** `height` is the scroll distance during which the chapter stays on screen. */
 export interface Chapter { kind: ChapterKind; top: number; height: number }
 export interface View { width: number; height: number }
 /** Where the first screen leaves room for the sculpture, in shader units. */
@@ -63,8 +64,7 @@ export function frameAt(
   scroll: number, chapters: readonly Chapter[], view: View, slot: Slot,
   demo: DemoState, worlds: Readonly<Record<WorldName, World>>, order: readonly WorldName[],
 ): Frame {
-  let chapter = chapters.findIndex(item => scroll < item.top + item.height);
-  if (chapter < 0) chapter = chapters.length - 1;
+  const chapter = chapterAt(scroll, chapters);
   const { kind, top, height } = chapters[chapter];
   const p = clamp((scroll - top) / height);
 
@@ -118,11 +118,20 @@ export function frameAt(
   return frame;
 }
 
-/** Text of a pinned chapter fades in after the previous one and out before the next one. */
-export function chapterOpacity(kind: ChapterKind, progress: number, height: number, viewHeight: number): number {
-  if (height <= viewHeight) return 1; // Not laid out yet: keep the text reachable.
-  const pinnedUntil = 1 - viewHeight / height;
-  if (kind === 'hero') return 1 - smooth(pinnedUntil * 0.25, pinnedUntil, progress);
-  if (kind === 'city') return smooth(0.36, 0.52, progress);
-  return smooth(0.1, 0.24, progress) * (1 - smooth(pinnedUntil - 0.02, pinnedUntil + 0.12, progress));
+/** Text of a chapter is only visible while the chapter is pinned, so it never slides under the header. */
+export function chapterOpacity(kind: ChapterKind, progress: number): number {
+  if (kind === 'hero') return 1 - smooth(0.2, 0.9, progress);
+  if (kind === 'city') return smooth(0.2, 0.42, progress);
+  return smooth(0.08, 0.17, progress) * (1 - smooth(0.92, 0.99, progress));
 }
+
+export function chapterAt(scroll: number, chapters: readonly Chapter[]): number {
+  const index = chapters.findIndex(item => scroll < item.top + item.height);
+  return index < 0 ? chapters.length - 1 : index;
+}
+
+/** The camera glides after the page, but never falls further behind than `reach` pixels. */
+export const followScroll = (current: number, target: number, ease: number, reach: number): number => {
+  const next = Math.min(target + reach, Math.max(target - reach, current + (target - current) * ease));
+  return Math.abs(target - next) < 0.3 ? target : next;
+};

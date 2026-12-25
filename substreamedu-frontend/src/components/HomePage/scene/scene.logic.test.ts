@@ -1,6 +1,6 @@
 import { createDemo, CYCLE, grabPhrase, MORPH, READ, releasePhrase, selectPhrase, stepDemo, SWEEP } from './demo.logic';
 import { MEANINGS, meaningsFor, PHRASES } from './phrases';
-import { Chapter, chapterOpacity, frameAt, memoryAt, World, WorldName } from './timeline.logic';
+import { Chapter, chapterAt, chapterOpacity, followScroll, frameAt, memoryAt, World, WorldName } from './timeline.logic';
 import { getLocaleMessages, HomeLocale } from '../../../locales/homeTranslations';
 
 const run = (demo: ReturnType<typeof createDemo>, seconds: number) => {
@@ -78,7 +78,7 @@ describe('scroll timeline', () => {
   const world: World = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const worlds: Record<WorldName, World> = { film: world, video: world, book: world, song: world, memory: world, city: world };
   const chapters: Chapter[] = [
-    { kind: 'hero', top: 0, height: 1400 }, { kind: 'memory', top: 1400, height: 3400 }, { kind: 'city', top: 4800, height: 2400 },
+    { kind: 'hero', top: 0, height: 300 }, { kind: 'memory', top: 300, height: 2200 }, { kind: 'city', top: 2500, height: 1300 },
   ];
   const at = (scroll: number, demo = createDemo(true)) =>
     frameAt(scroll, chapters, { width: 1440, height: 1000 }, { x: 0.6, y: 0, zoom: 0.6 }, demo, worlds, ['film', 'video', 'book', 'song']);
@@ -93,7 +93,7 @@ describe('scroll timeline', () => {
   });
 
   it('has no jumps between chapters', () => {
-    [1400, 4800].forEach(edge => {
+    [300, 2500].forEach(edge => {
       const before = at(edge - 0.01);
       const after = at(edge + 0.01);
       expect(after.zoom).toBeCloseTo(before.zoom, 1);
@@ -111,7 +111,31 @@ describe('scroll timeline', () => {
   });
 
   it('shows the first screen text at the top of the page', () => {
-    expect(chapterOpacity('hero', 0, 1400, 1000)).toBe(1);
-    expect(chapterOpacity('hero', 0.3, 1400, 1000)).toBe(0);
+    expect(chapterOpacity('hero', 0)).toBe(1);
+  });
+
+  it('hides every text before its chapter scrolls away and leaves no long empty stretch', () => {
+    const textAt = (scroll: number) => {
+      const { kind, top, height } = chapters[chapterAt(scroll, chapters)];
+      return chapterOpacity(kind, (scroll - top) / height);
+    };
+    expect(textAt(299)).toBe(0);
+    expect(textAt(2499)).toBe(0);
+    let empty = 0;
+    let longest = 0;
+    for (let scroll = 0; scroll <= 3800; scroll += 10) {
+      empty = textAt(scroll) < 0.1 ? empty + 10 : 0;
+      longest = Math.max(longest, empty);
+    }
+    expect(longest).toBeLessThan(500); // Half a screen.
+    expect(textAt(3100)).toBe(1); // The last text stays readable for most of its chapter.
+    expect(textAt(5000)).toBe(1);
+  });
+
+  it('keeps the camera close to the page even after a flick', () => {
+    expect(followScroll(0, 4000, 0.1, 200)).toBe(3800);
+    expect(followScroll(4000, 0, 0.1, 200)).toBe(200);
+    expect(followScroll(100, 200, 0.5, 200)).toBe(150);
+    expect(followScroll(199.9, 200, 0.5, 200)).toBe(200);
   });
 });
