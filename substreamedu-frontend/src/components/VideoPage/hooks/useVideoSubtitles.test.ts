@@ -76,7 +76,8 @@ describe('useVideoSubtitles', () => {
         expect(defaultProps.onSubtitleUpload).not.toHaveBeenCalled();
         unmount();
 
-        // The page is reloaded in the same tab.
+        // The page is reloaded in the same tab: it opens the choice of a video and clears what the last player left.
+        ['videoUrl', 'subtitleName', 'videoSubtitles'].forEach(key => sessionStorage.removeItem(key));
         const again = renderHook(() => useVideoSubtitles({ ...defaultProps, videoId: 'silent' }));
         await waitFor(() => expect(again.result.current.subtitlesForVideo?.[0]?.text).toBe('My own line'));
     });

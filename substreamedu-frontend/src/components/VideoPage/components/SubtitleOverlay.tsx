@@ -345,6 +345,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                 face={bar.turned ? 'back' : isHidden ? 'hidden' : 'front'}
                 off={!showSubtitles && !isStatus}
                 text={blurSubtitles && !isStatus ? bar.text : ''}
+                phrase={bar.text}
                 size={bar.size}
                 back={bar.back}
                 backLanguage={bar.backLanguage}

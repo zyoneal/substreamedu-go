@@ -22,6 +22,18 @@ export interface UseVideoSubtitlesParams {
     fetchDictionaryItemsForCards: (resourceId?: string, force?: boolean) => Promise<void>;
 }
 
+const ownSubtitlesKey = (videoId: string) => `ownSubtitles:${videoId}`;
+
+/** The file the visitor chose for this YouTube video earlier in the same tab. */
+function readOwnSubtitles(videoId: string): { name: string; cues: Subtitle[] } | null {
+    try {
+        const own = JSON.parse(sessionStorage.getItem(ownSubtitlesKey(videoId)) || 'null');
+        return Array.isArray(own?.cues) && own.cues.length > 0 ? own : null;
+    } catch {
+        return null;
+    }
+}
+
 export const useVideoSubtitles = ({
     videoUrl,
     videoId,
@@ -274,6 +286,13 @@ export const useVideoSubtitles = ({
             sessionStorage.removeItem('youtubeSubtitleId');
             sessionStorage.removeItem('videoSubtitles');
             sessionStorage.removeItem('subtitleName');
+            const own = readOwnSubtitles(videoId);
+            if (own) {
+                setSubtitlesForVideo(own.cues);
+                setYoutubeSubsStatus('ready');
+                setFileName(own.name);
+                return;
+            }
             void loadYoutubeSubtitles(videoId);
         } else {
             setIsYoutubeSubsLoading(false);
@@ -377,10 +396,8 @@ export const useVideoSubtitles = ({
             setYoutubeSubsMessage(null);
             setFileName(file.name);
             try {
-                sessionStorage.setItem('videoSubtitles', JSON.stringify(own));
-                sessionStorage.setItem('subtitleName', file.name);
-                sessionStorage.setItem('youtubeSubtitleId', id);
-                sessionStorage.removeItem('cachedSubtitleName');
+                // Under a key of its own: the page clears the shared ones when it is reloaded or another video is chosen.
+                sessionStorage.setItem(ownSubtitlesKey(id), JSON.stringify({ name: file.name, cues: own }));
             } catch { /* The subtitles remain usable without a cache. */ }
         } catch (error) {
             if (request !== subtitleRequest.current) return;

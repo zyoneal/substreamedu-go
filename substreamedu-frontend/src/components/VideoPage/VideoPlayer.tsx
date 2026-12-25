@@ -657,35 +657,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             onMouseMove={wake}
             style={{ '--screen-w': `${playerWidth}px`, '--deck-w': `${deckWidth}px`, '--b': `${frame.bar}px` } as React.CSSProperties}
         >
-            {isTemporarySubtitles && temporarySubtitleInfo && (
-                <div className={room.check} role="status">
-                    <div>
-                        <p>
-                            {intl.formatMessage({ id: 'video.testing', defaultMessage: 'Testing: {name}' }, { name: temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name })}
-                        </p>
-                        <p>
-                            {intl.formatMessage({ id: 'video.testingHint', defaultMessage: 'Watch video to check sync. Keep if good or discard to try another.' })}
-                        </p>
-                    </div>
-                    <div className={room.checkActions}>
-                        <button
-                            onClick={handleKeepTemporarySubtitles}
-                            aria-label={intl.formatMessage({ id: 'video.keepLabel', defaultMessage: 'Keep temporary subtitles' })}
-                            className={room.boxButton}
-                        >
-                            {intl.formatMessage({ id: 'video.keep', defaultMessage: 'Keep' })}
-                        </button>
-                        <button
-                            onClick={handleDiscardTemporarySubtitles}
-                            aria-label={intl.formatMessage({ id: 'video.discardLabel', defaultMessage: 'Discard and try another subtitle' })}
-                            className={room.textButton}
-                        >
-                            {intl.formatMessage({ id: 'video.tryAnother', defaultMessage: 'Try Another' })}
-                        </button>
-                    </div>
-                </div>
-            )}
-
             {/* Opened from the message that the video has no subtitles; a file has its own choice in SubtitleSelectionBar. */}
             {videoId && (
                 <input
@@ -712,6 +683,35 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         backgroundColor: 'var(--color-canvas)',
                     } : undefined}
                 >
+                    {!isFullscreen && isTemporarySubtitles && temporarySubtitleInfo && (
+                        <div className={room.check} role="status">
+                            <div>
+                                <p>
+                                    {intl.formatMessage({ id: 'video.testing', defaultMessage: 'Testing: {name}' }, { name: temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name })}
+                                </p>
+                                <p>
+                                    {intl.formatMessage({ id: 'video.testingHint', defaultMessage: 'Watch video to check sync. Keep if good or discard to try another.' })}
+                                </p>
+                            </div>
+                            <div className={room.checkActions}>
+                                <button
+                                    onClick={handleKeepTemporarySubtitles}
+                                    aria-label={intl.formatMessage({ id: 'video.keepLabel', defaultMessage: 'Keep temporary subtitles' })}
+                                    className={room.boxButton}
+                                >
+                                    {intl.formatMessage({ id: 'video.keep', defaultMessage: 'Keep' })}
+                                </button>
+                                <button
+                                    onClick={handleDiscardTemporarySubtitles}
+                                    aria-label={intl.formatMessage({ id: 'video.discardLabel', defaultMessage: 'Discard and try another subtitle' })}
+                                    className={room.textButton}
+                                >
+                                    {intl.formatMessage({ id: 'video.tryAnother', defaultMessage: 'Try Another' })}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
                     {!isFullscreen && (
                         isGuestDemoMode ? (
                             <div className={room.top} data-testid="demo-player-header">
