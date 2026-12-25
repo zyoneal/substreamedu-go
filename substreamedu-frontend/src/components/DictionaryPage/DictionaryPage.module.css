@@ -44,14 +44,16 @@
 .total { min-height: 1.4em; margin-top: 0.4em; font-weight: 600; font-size: clamp(20px, 1.9vw, 30px); line-height: 1.2; }
 .total b { font-weight: 900; font-variant-numeric: tabular-nums; }
 
-.find { display: flex; align-items: center; gap: 12px; height: 60px; margin-top: clamp(16px, 3.4vh, 34px); padding: 0 6px 0 18px; background: var(--paper); color: var(--room); }
-.find svg, .searchWrapper svg { flex: none; }
-.find input, .searchWrapper input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; }
+.find { position: relative; display: flex; align-items: center; height: 60px; margin-top: clamp(16px, 3.4vh, 34px); background: var(--paper); color: var(--room); }
+/* The input fills the box, so its own focus ring goes around everything. */
+.find > svg, .searchWrapper > svg { position: absolute; left: 18px; pointer-events: none; }
+.searchWrapper > svg { left: 14px; }
+.find input, .searchWrapper input { flex: 1; min-width: 0; height: 100%; padding: 0 54px; border: 0; border-radius: 0; background: none; color: inherit; }
 .find input { font: 700 clamp(19px, 1.6vw, 24px)/1.2 var(--font-scene); }
 .find input::placeholder { color: color-mix(in srgb, var(--room) 72%, var(--paper)); opacity: 1; }
-.find input:focus, .searchWrapper input:focus { outline: none; }
-.find:focus-within { outline: 3px solid var(--scene-open-room); outline-offset: 3px; }
-.find button, .searchWrapper button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.find input:focus-visible { outline: 3px solid var(--scene-open-room); outline-offset: 3px; }
+.find button, .searchWrapper button { position: absolute; right: 0; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.find > button { right: 6px; }
 .find button:focus-visible { outline-color: var(--room); }
 
 .legend, .found, .sceneNote { min-height: 7.2em; margin-top: clamp(14px, 2.6vh, 26px); }
@@ -106,10 +108,10 @@
 .page .filter > span { top: 0; bottom: 0; border-radius: 0; background: var(--ink); box-shadow: none; }
 .page .filter button { min-height: 44px; padding: 0 14px; border-radius: 0; color: var(--ink); font-size: 16px; font-weight: 700; }
 .page .filter button[aria-selected='true'] { color: var(--color-canvas); }
-.searchWrapper { flex: 0 1 340px; display: flex; align-items: center; gap: 10px; height: 48px; margin-left: auto; padding-left: 14px; box-shadow: inset 0 0 0 2px var(--ink); }
-.searchWrapper input { font-size: 17px; font-weight: 600; }
+.searchWrapper { position: relative; flex: 0 1 340px; display: flex; align-items: center; height: 48px; margin-left: auto; box-shadow: inset 0 0 0 2px var(--ink); }
+.searchWrapper input { padding: 0 48px 0 44px; font-size: 17px; font-weight: 600; }
 .searchWrapper input::placeholder { color: color-mix(in srgb, var(--ink) 66%, transparent); opacity: 1; }
-.searchWrapper:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.searchWrapper input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .layoutToggle { display: flex; }
 .layoutToggle button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .layoutToggle button[aria-checked='true'] { background: var(--ink); color: var(--color-canvas); }
