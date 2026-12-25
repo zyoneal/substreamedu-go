@@ -212,3 +212,30 @@ func TestRouter_AIMinuteLimits(t *testing.T) {
 	}
 	assert.Equal(t, http.StatusTooManyRequests, send(busy, http.MethodPost, "/dictionary/translation/prod"))
 }
+
+func TestRouter_CollectionNameWithSlash(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	var route, name string
+	r.Use(func(c *gin.Context) {
+		route, name = c.FullPath(), c.Param("name")+c.Param("category")
+		c.AbortWithStatus(http.StatusTeapot)
+	})
+	router.Setup(r, "/api", &handler.DictionaryHandler{}, &handler.GroupHandler{}, &handler.AdminHandler{}, &handler.HealthHandler{},
+		zap.NewNop(), "test-secret", "test-internal-key", middleware.NewRateLimiter(100, time.Minute), func(*gin.Context) {})
+
+	for _, tc := range []struct{ method, path, route, name string }{
+		{"GET", "/resources/AC%2FDC/items", "/resources/:name/items", "AC/DC"},
+		{"GET", "/resources/AC%2FDC/export/anki", "/resources/:name/export/anki", "AC/DC"},
+		{"DELETE", "/resources/AC%2FDC", "/resources/:name", "AC/DC"},
+		{"DELETE", "/resources/AC%2FDC/items/7", "/resources/:name/items/:id", "AC/DC"},
+		{"GET", "/resources/yt%3Aabc/items", "/resources/:name/items", "yt:abc"},
+		{"GET", "/resources/C%2B%2B%20100%25/items", "/resources/:name/items", "C++ 100%"},
+		{"GET", "/categories/Food%20%26%20Dining/items", "/categories/:category/items", "Food & Dining"},
+	} {
+		route, name = "", ""
+		r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), tc.method, "/api/dictionary"+tc.path, nil))
+		assert.Equal(t, "/api/dictionary"+tc.route, route, tc.path)
+		assert.Equal(t, tc.name, name, tc.path)
+	}
+}

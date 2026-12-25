@@ -56,6 +56,13 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
     }
   }, [row, pitch, wall]);
 
+  // The keyboard focus goes with the chosen word. A mouse press does not keep it, so it leaves no frame behind.
+  useEffect(() => {
+    const list = wall.current;
+    if (picked === null || !list?.contains(document.activeElement)) return;
+    list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, [picked, wall]);
+
   const rows = useMemo(() => Array.from({ length: last - first }, (_, i) => first + i), [first, last]);
 
   return (
@@ -92,22 +99,27 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
             aria-posinset={index + 1}
             style={{ top, '--delay': delay } as React.CSSProperties}
           >
-            <span className={styles.bar} data-turned={turned} data-wave={wave} aria-hidden="true">
-              {face(front, true)}
-              {face(meaning, false)}
-              <span className={styles.under} />
-              <span className={styles.back} />
-              <span className={styles.capLeft} />
-              <span className={styles.capRight} />
-            </span>
-            <button
-              type="button"
-              className={styles.press}
-              aria-pressed={open}
-              onClick={() => onPick(open ? null : item.id)}
-            >
-              <span className="sr-only" lang={turned ? undefined : 'en'}>{turned ? item.translatedText || item.definition || meaning : item.highlightedText}</span>
-            </button>
+            <div className={styles.block}>
+              <span className={styles.bar} data-turned={turned} data-wave={wave} aria-hidden="true">
+                {face(front, true)}
+                {face(meaning, false)}
+                <span className={styles.under} />
+                <span className={styles.back} />
+                <span className={styles.capLeft} />
+                <span className={styles.capRight} />
+              </span>
+              <button
+                type="button"
+                className={styles.press}
+                aria-pressed={open}
+                onClick={event => {
+                  if (event.detail > 0) event.currentTarget.blur(); // Pressed with a mouse or a finger, not with a key.
+                  onPick(open ? null : item.id);
+                }}
+              >
+                <span className="sr-only" lang={turned ? undefined : 'en'}>{turned ? item.translatedText || item.definition || meaning : item.highlightedText}</span>
+              </button>
+            </div>
           </li>
         );
       })}

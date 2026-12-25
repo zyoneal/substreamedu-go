@@ -104,6 +104,20 @@ describe('DictionaryItemsPage', () => {
     expect(screen.queryByRole('region', { name: /^word/ })).not.toBeInTheDocument();
   });
 
+  it('moves the keyboard focus with the word and shows no frame after a mouse press', async () => {
+    open();
+    const first = await screen.findByRole('button', { name: 'word 1' });
+    first.focus();
+    fireEvent.click(first);
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    const second = screen.getByRole('button', { name: 'слово 2' });
+    expect(second).toHaveFocus();
+    fireEvent.click(second, { detail: 1 });
+    expect(document.body).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('button', { name: 'слово 1' })).not.toHaveFocus();
+  });
+
   it('deletes a word only after a confirmation', async () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'word 2' }));
