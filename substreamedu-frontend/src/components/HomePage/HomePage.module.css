@@ -58,11 +58,11 @@
 }
 
 .sectionTitle {
-  font-family: var(--font-display);
-  font-size: clamp(26px, 3.2vw, 40px);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
+  font-family: 'Sofia Sans', var(--font-display);
+  font-size: clamp(40px, 5.4vw, 76px);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
   color: var(--cream);
   margin: 0;
   text-wrap: balance;
@@ -506,13 +506,10 @@ text-align: center;
 }
 
 .ctaTitle {
-  font-family: var(--font-serif);
-  font-size: clamp(26px, 3.2vw, 40px);
-  font-weight: 600;
+  font: 900 clamp(34px, 4.6vw, 64px)/0.98 'Sofia Sans', var(--font-serif);
   color: var(--cream);
   margin: 0;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
+  letter-spacing: -0.025em;
   max-width: 680px;
 }
 

@@ -1,0 +1,347 @@
+import { createDemo, CYCLE, grabPhrase, MORPH, READ, releasePhrase, selectPhrase, stepDemo, SWEEP } from './demo.logic';
+import { clamp, mix, smooth } from './math';
+import { MEANINGS, PHRASES, PhraseMeaning } from './phrases';
+import { createRenderer, SceneRenderer } from './renderer';
+import { loadSceneFonts } from './sdf';
+import { createSound, SceneSound } from './sound';
+import { Chapter, ChapterKind, chapterOpacity, Frame, frameAt, Rgb, Slot, World, WorldName } from './timeline.logic';
+
+export interface SceneElements {
+  root: HTMLElement;
+  canvas: HTMLCanvasElement;
+  stage: HTMLElement;
+  phrase: HTMLElement;
+  day: HTMLElement;
+  /** Receives --home-room and --home-ink, so the page header can follow the scene. */
+  page: HTMLElement;
+}
+
+export interface SceneOptions {
+  meanings: readonly PhraseMeaning[];
+  reducedMotion: boolean;
+  formatDay(day: number): string;
+  onPhrase(index: number): void;
+  onReady(ready: boolean): void;
+}
+
+export interface SceneEngine {
+  select(index: number): void;
+  setPaused(paused: boolean): void;
+  setSound(on: boolean): void;
+  dispose(): void;
+}
+
+const WORLD_NAMES: readonly WorldName[] = ['film', 'video', 'book', 'song', 'memory', 'city'];
+const ORDER = PHRASES.map(phrase => phrase.id);
+const PARTS = ['room', 'front', 'side', 'top'] as const;
+const BLACK: Rgb = [0, 0, 0];
+
+export function parseColor(value: string): Rgb {
+  const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value.trim());
+  if (!match) return BLACK;
+  const channel = (hex: string) => Math.pow(parseInt(hex, 16) / 255, 2.2);
+  return [channel(match[1]), channel(match[2]), channel(match[3])];
+}
+
+const cssColor = (color: Rgb) =>
+  `rgb(${color.map(v => Math.round(clamp(Math.pow(v, 1 / 2.2)) * 255)).join(' ')})`;
+
+/** Room colours come from src/styles/tokens.css (--scene-*). */
+function readWorlds(): Record<WorldName, World> {
+  const style = getComputedStyle(document.documentElement);
+  const worlds = {} as Record<WorldName, World>;
+  WORLD_NAMES.forEach(name => {
+    const [room, front, side, top] = PARTS.map(part => parseColor(style.getPropertyValue(`--scene-${name}-${part}`)));
+    worlds[name] = [room, front, side, top];
+  });
+  return worlds;
+}
+
+export function startScene(elements: SceneElements, options: SceneOptions): SceneEngine {
+  const { root, canvas, stage, phrase, day, page } = elements;
+  const { reducedMotion } = options;
+  const worlds = readWorlds();
+  const demo = createDemo(reducedMotion);
+  const pins = Array.from(root.querySelectorAll<HTMLElement>('[data-chapter]'));
+  const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-tab]'));
+  const listeners: Array<() => void> = [];
+  const listen = (target: EventTarget, type: string, handler: (event: never) => void) => {
+    target.addEventListener(type, handler as EventListener, { passive: type !== 'pointerdown' });
+    listeners.push(() => target.removeEventListener(type, handler as EventListener));
+  };
+
+  let disposed = false;
+  let renderer: SceneRenderer | null = null;
+  let sound: SceneSound | null = null;
+  let chapters: Chapter[] = [];
+  let slot: Slot = { x: 0, y: 0, zoom: 0.6 };
+  let width = 1;
+  let height = 1;
+  let origin = 0;
+  let quality = 1;
+  let scroll = 0;
+  let intro = reducedMotion ? 1 : 0;
+  let orbit = 0;
+  let dragFrom: { x: number; orbit: number } | null = null;
+  let pointer = { x: 0, y: 0 };
+  let eased = { x: 0, y: 0 };
+  let request = 0;
+  let visible = true;
+  let last = 0;
+  let slowFrames = 0;
+  let still = 0;
+  let drawn = '';
+  let room = '';
+
+  const resize = (full: boolean) => {
+    const density = Math.min(window.devicePixelRatio || 1, 2) * (full ? 1 : quality);
+    renderer?.resize(width * density, height * density);
+  };
+
+  const measure = () => {
+    width = canvas.clientWidth || 1;
+    height = canvas.clientHeight || 1;
+    origin = root.getBoundingClientRect().top + window.scrollY;
+    chapters = pins.map(pin => {
+      const box = pin.parentElement || pin;
+      return { kind: pin.dataset.chapter as ChapterKind, top: box.offsetTop, height: box.offsetHeight || 1 };
+    });
+    const screen = pins[0].getBoundingClientRect();
+    const place = stage.getBoundingClientRect();
+    const unit = Math.min(width, height);
+    slot = {
+      x: (2 * (place.left - screen.left + place.width / 2) - width) / unit,
+      y: (height - 2 * (place.top - screen.top + place.height / 2)) / unit,
+      zoom: Math.min(place.width / 2.6, place.height / 2.55) * 2 / unit,
+    };
+    drawn = '';
+    resize(false);
+  };
+
+  const paintRoom = (frame: Frame) => {
+    const next = cssColor(frame.world[0]);
+    if (next === room) return;
+    room = next;
+    const [r, g, b] = frame.world[0];
+    const light = r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.34;
+    page.style.setProperty('--home-room', next);
+    page.dataset.homeTone = light ? 'light' : 'dark';
+  };
+
+  const paintPage = (frame: Frame) => {
+    paintRoom(frame);
+    pins.forEach((pin, i) => {
+      const { kind, top, height: size } = chapters[i];
+      const opacity = i === frame.chapter ? chapterOpacity(kind, (scroll - top) / size, size, height) : 0;
+      pin.style.opacity = opacity.toFixed(3);
+      pin.style.visibility = opacity > 0.01 ? 'visible' : 'hidden';
+    });
+    const past = scroll > root.offsetHeight - 56;
+    page.dataset.homeScene = past ? 'past' : frame.city > 0.3 ? 'busy' : 'clear';
+    if (frame.chapter === 0) {
+      const selecting = !demo.paused && demo.manual === null && demo.time > MORPH + 0.5 && demo.time < MORPH + READ + SWEEP + 0.5;
+      const first = pins[0].style;
+      first.setProperty('--selected', demo.selection.toFixed(4));
+      first.setProperty('--cursor', selecting ? '1' : '0');
+      first.setProperty('--meaning', smooth(0.75, 1, demo.selection).toFixed(3));
+      tabs.forEach((tab, i) => {
+        const progress = i !== demo.index ? 0 : demo.paused ? 1 : clamp(demo.time / CYCLE);
+        tab.style.setProperty('--progress', progress.toFixed(3));
+      });
+    }
+    if (frame.day) {
+      const label = options.formatDay(frame.day);
+      if (day.textContent !== label) day.textContent = label;
+      pins[frame.chapter].style.setProperty('--review', frame.review.toFixed(3));
+    }
+  };
+
+  const tick = (now: number) => {
+    request = requestAnimationFrame(tick);
+    const elapsed = now - last;
+    last = now;
+    const seconds = Math.min(50, elapsed) / 1000;
+    const ease = (speed: number) => (reducedMotion ? 1 : 1 - Math.exp(-seconds * speed));
+
+    const target = window.scrollY - origin;
+    scroll += (target - scroll) * ease(7);
+    if (Math.abs(target - scroll) < 0.3) scroll = target;
+    if (renderer) intro = Math.min(1, intro + seconds / 1.8);
+    if (scroll < height * 0.3 && (intro >= 0.7 || !renderer) && stepDemo(demo, seconds, PHRASES.length, reducedMotion)) {
+      options.onPhrase(demo.index);
+    }
+    eased.x += (pointer.x - eased.x) * ease(4);
+    eased.y += (pointer.y - eased.y) * ease(4);
+    if (Math.abs(pointer.x - eased.x) + Math.abs(pointer.y - eased.y) < 0.004) eased = { ...pointer };
+    if (!dragFrom) orbit *= reducedMotion ? 0 : Math.exp(-seconds * 2.6);
+    if (Math.abs(orbit) < 0.0005) orbit = 0;
+
+    const frame = frameAt(scroll, chapters, { width, height }, slot, demo, worlds, ORDER);
+    paintPage(frame);
+    sound?.follow(frame);
+    if (!renderer) return;
+
+    const camera = {
+      angle: frame.angle * Math.PI / 2 + orbit + (reducedMotion ? 0 : eased.x * 0.06),
+      elevation: Math.max(0, frame.elevation + (reducedMotion ? 0 : eased.y * 0.05 * frame.between)),
+      distance: frame.distance,
+      zoom: frame.zoom,
+    };
+    if (intro < 1) {
+      const e = 1 - Math.pow(1 - intro, 4);
+      camera.angle += (1 - e) * 1.15;
+      camera.elevation += (1 - e) * 0.55;
+      camera.distance = mix(5.4, camera.distance, e);
+      camera.zoom *= mix(1.5, 1, e);
+    }
+    if (orbit) {
+      const amount = Math.min(1, Math.abs(orbit) * 1.6);
+      camera.elevation = Math.max(camera.elevation, 0.3 * amount);
+      camera.distance = mix(camera.distance, 6.6, amount);
+      camera.zoom *= 1 - 0.16 * amount;
+    }
+
+    // Moving: one fast frame. Resting: a single sharp antialiased frame, then the GPU idles.
+    const key = [camera.angle, camera.elevation, camera.distance, camera.zoom, frame.offset, frame.morph, frame.erosion,
+      frame.city, frame.phrases, frame.target, room, width, height].join();
+    const resting = key === drawn;
+    if (resting) {
+      still += 1;
+      if (still !== 4) return;
+      if (quality < 1) resize(true);
+    } else {
+      if (still >= 4 && quality < 1) resize(false);
+      still = 0;
+      drawn = key;
+    }
+    renderer.draw(frame, camera, reducedMotion ? 0 : now / 1000, resting);
+    if (!resting && elapsed < 200) {
+      slowFrames = elapsed > 24 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
+      if (slowFrames > 14 && quality > 0.5) {
+        quality = Math.max(0.5, quality * 0.82);
+        slowFrames = 0;
+        resize(false);
+      }
+    }
+  };
+
+  const run = () => {
+    const active = visible && !document.hidden && !disposed;
+    sound?.setAudible(active);
+    if (active && !request) {
+      last = performance.now();
+      request = requestAnimationFrame(tick);
+    } else if (!active && request) {
+      cancelAnimationFrame(request);
+      request = 0;
+    }
+  };
+
+  /* Selecting the phrase with a pointer or the keyboard. */
+  let press: { at: number; x: number; selected: boolean } | null = null;
+  const along = (event: PointerEvent) => {
+    const box = phrase.getBoundingClientRect();
+    return clamp((event.clientX - box.left) / (box.width || 1));
+  };
+  const finish = (selected: boolean) => {
+    releasePhrase(demo, selected);
+    if (selected) sound?.chime();
+  };
+  const release = (event: PointerEvent) => {
+    if (!press) return;
+    const tapped = Math.abs(event.clientX - press.x) < 6;
+    finish(tapped ? !press.selected : demo.goal > 0.45);
+    press = null;
+  };
+  listen(phrase, 'pointerdown', (event: PointerEvent) => {
+    event.preventDefault();
+    phrase.setPointerCapture?.(event.pointerId);
+    grabPhrase(demo);
+    press = { at: along(event), x: event.clientX, selected: demo.selection > 0.5 };
+  });
+  listen(phrase, 'pointermove', (event: PointerEvent) => {
+    if (press && Math.abs(event.clientX - press.x) > 4) demo.goal = clamp(Math.abs(along(event) - press.at) / 0.8);
+  });
+  listen(phrase, 'pointerup', release);
+  listen(phrase, 'pointercancel', release);
+  listen(phrase, 'click', (event: MouseEvent) => {
+    if (event.detail !== 0) return; // Pointer presses are handled above; this is Enter, Space or a screen reader.
+    const selected = demo.selection > 0.5;
+    grabPhrase(demo);
+    finish(!selected);
+  });
+
+  /* Turning the sculpture by hand. */
+  listen(canvas, 'pointerdown', (event: PointerEvent) => {
+    dragFrom = { x: event.clientX, orbit };
+    canvas.setPointerCapture?.(event.pointerId);
+  });
+  listen(canvas, 'pointermove', (event: PointerEvent) => {
+    if (dragFrom) orbit = dragFrom.orbit - (event.clientX - dragFrom.x) / Math.min(width, 900) * 2.6;
+  });
+  const drop = () => { dragFrom = null; };
+  listen(canvas, 'pointerup', drop);
+  listen(canvas, 'pointercancel', drop);
+  listen(window, 'pointermove', (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') pointer = { x: event.clientX / width * 2 - 1, y: event.clientY / height * 2 - 1 };
+  });
+
+  listen(document, 'visibilitychange', run);
+  listen(window, 'resize', measure);
+  const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+  sizes?.observe(stage);
+  const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting;
+    run();
+  });
+  inView?.observe(root);
+
+  const build = async () => {
+    try {
+      const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+      if (!gl) throw new Error('WebGL 2 is unavailable');
+      const sides: Array<readonly [string, string]> = [];
+      PHRASES.forEach((item, i) => sides.push(item.lines, (options.meanings[i] || MEANINGS.en[i]).lines));
+      await loadSceneFonts(sides.map(side => side.join('')).join(''));
+      const built = await createRenderer(gl, sides, () => disposed);
+      if (!built) return;
+      if (disposed) { built.dispose(); return; }
+      renderer = built;
+      measure();
+      options.onReady(true);
+    } catch {
+      // No WebGL 2 or a driver refused the shader: the page keeps the same phrases as plain text.
+      if (!disposed) options.onReady(false);
+    }
+  };
+  listen(canvas, 'webglcontextlost', () => { renderer = null; options.onReady(false); });
+
+  measure();
+  scroll = window.scrollY - origin;
+  build();
+  run();
+
+  return {
+    select(index) {
+      selectPhrase(demo, index, reducedMotion);
+      options.onPhrase(index);
+    },
+    setPaused(paused) { demo.paused = paused; },
+    setSound(on) {
+      if (on && !sound) sound = createSound();
+      sound?.setOn(on);
+    },
+    dispose() {
+      disposed = true;
+      run();
+      listeners.forEach(remove => remove());
+      sizes?.disconnect();
+      inView?.disconnect();
+      renderer?.dispose();
+      sound?.dispose();
+      delete page.dataset.homeScene;
+      delete page.dataset.homeTone;
+      page.style.removeProperty('--home-room');
+    },
+  };
+}

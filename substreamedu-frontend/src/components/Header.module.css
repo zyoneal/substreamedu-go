@@ -33,6 +33,28 @@
     gap: var(--spacing-xs);
 }
 
+/* Over the homepage scene the header sits on the room itself (Spec 195). */
+:global(html[data-home-scene='clear']) .unauthenticatedLanding,
+:global(html[data-home-scene='busy']) .unauthenticatedLanding {
+    --color-ink: var(--home-ink);
+    --color-body: var(--home-ink);
+    --color-mute: var(--home-ink);
+    --color-primary: var(--home-ink);
+    --color-primary-hover: var(--home-ink);
+    --color-on-primary: var(--home-room);
+    --color-focus-ring: var(--home-ink);
+    padding-inline: clamp(18px, 2.6vw, 40px);
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: none;
+}
+
+:global(html[data-home-scene='busy']) .unauthenticatedLanding {
+    background-color: var(--home-room);
+}
+
 .guestBrand {
     display: inline-flex;
     align-items: center;

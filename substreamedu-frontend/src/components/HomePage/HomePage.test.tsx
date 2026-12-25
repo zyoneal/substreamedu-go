@@ -1,6 +1,4 @@
 import React from 'react';
-import fs from 'fs';
-import path from 'path';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { Link, MemoryRouter } from 'react-router-dom';
@@ -58,40 +56,16 @@ describe('HomePage', () => {
     expect(links).toHaveLength(2);
     links.forEach(link => expect(link).toHaveAttribute('href', '/youtube-demo?onboarding=true'));
     expect(document.querySelectorAll('h1')).toHaveLength(1);
-    expect(screen.getByText(/been rehearsing/)).toHaveTextContent('call it a day');
+    expect(document.querySelector('#try-phrase')).toHaveTextContent('call it a day');
     expect(screen.getByRole('link', { name: 'Books' })).toHaveAttribute('href', '/books');
   });
 
-  it('renders vertical promo walkthrough hero with interactive chapter controls', () => {
+  it('keeps the promise, the demo link, the formats and a phrase to select on the first screen', () => {
     renderHomePage();
-    const promoHero = screen.getByTestId('home-promo-section');
-    expect(promoHero).toBeInTheDocument();
-
-    const video = within(promoHero).getByLabelText(/product promo video/i) as HTMLVideoElement;
-    expect(video.getAttribute('src')).toBe('/promo_en.mp4');
-
-    const smartPlayerBtn = within(promoHero).getByRole('button', { name: /Smart Listening Controls/i });
-    act(() => {
-      fireEvent.click(smartPlayerBtn);
-    });
-    expect(video.currentTime).toBeCloseTo(4.5);
-  });
-
-  it('leaves the lesson and demo link usable when the promo fails', () => {
-    renderHomePage();
-    const section = screen.getByTestId('home-promo-section');
-    fireEvent.error(section.querySelector('video')!);
-    expect(section.querySelector('video')).not.toBeVisible();
-    expect(within(section).getByRole('link')).toHaveAttribute('href', '/youtube-demo?onboarding=true');
-    expect(screen.getByText(/been rehearsing/)).toBeVisible();
-  });
-
-  it('reserves space for the portrait promo before the video loads', () => {
-    renderHomePage();
-    const video = screen.getByLabelText(/product promo video/i);
-    expect(video.parentElement).toHaveClass('videoViewport');
-    const css = fs.readFileSync(path.join(__dirname, 'HomePromoSection.module.css'), 'utf8');
-    expect(css).toMatch(/\.videoViewport\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*16/);
+    const hero = within(screen.getByTestId('home-hero'));
+    expect(hero.getByRole('link', { name: 'Try for free' })).toHaveAttribute('href', '/youtube-demo?onboarding=true');
+    ['Movies', 'YouTube', 'Books', 'Songs'].forEach(name => expect(hero.getByRole('button', { name })).toBeVisible());
+    expect(hero.getByRole('button', { name: 'let’s call it a day.' })).toBeVisible();
   });
 
   it('answers the price question first and matches the search markup', () => {
@@ -116,6 +90,7 @@ describe('HomePage', () => {
   it.each([
     ['hides', 'hero', 200, 900, 3000], ['hides', 'phrase', -500, 100, 2400],
     ['shows', 'materials', -900, -500, 1900], ['hides', 'final button', -3000, -2400, 300],
+    ['hides', 'scene', -200, 1900, 5000],
   ])(
     '%s the mobile demo button on the %s', (state, _name, hero, phrase, final) => {
       const original = global.IntersectionObserver;

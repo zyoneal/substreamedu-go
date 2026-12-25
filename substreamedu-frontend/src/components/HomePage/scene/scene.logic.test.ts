@@ -1,0 +1,117 @@
+import { createDemo, CYCLE, grabPhrase, MORPH, READ, releasePhrase, selectPhrase, stepDemo, SWEEP } from './demo.logic';
+import { MEANINGS, meaningsFor, PHRASES } from './phrases';
+import { Chapter, chapterOpacity, frameAt, memoryAt, World, WorldName } from './timeline.logic';
+import { getLocaleMessages, HomeLocale } from '../../../locales/homeTranslations';
+
+const run = (demo: ReturnType<typeof createDemo>, seconds: number) => {
+  let moved = 0;
+  for (let t = 0; t < seconds; t += 0.02) if (stepDemo(demo, 0.02, PHRASES.length)) moved += 1;
+  return moved;
+};
+
+describe('phrase demo', () => {
+  it('selects the phrase by itself, turns to the meaning and moves on', () => {
+    const demo = createDemo(false);
+    expect(demo.selection).toBe(0);
+    run(demo, READ + SWEEP + 0.1);
+    expect(demo.selection).toBe(1);
+    expect(demo.angle).toBe(1);
+    expect(run(demo, CYCLE - MORPH)).toBe(1);
+    expect(demo.index).toBe(1);
+  });
+
+  it('does not move while paused, but still finishes a phrase the visitor picked', () => {
+    const demo = createDemo(true);
+    run(demo, 20);
+    expect(demo.index).toBe(0);
+    expect(demo.selection).toBe(0);
+    selectPhrase(demo, 2);
+    run(demo, 20);
+    expect(demo.index).toBe(2);
+    expect(demo.morph).toBe(1);
+  });
+
+  it('follows the visitor, then finishes or returns when they let go', () => {
+    const demo = createDemo(true);
+    grabPhrase(demo);
+    demo.goal = 0.4;
+    run(demo, 2);
+    expect(demo.selection).toBeCloseTo(0.4);
+    releasePhrase(demo, true);
+    run(demo, 2);
+    expect(demo.selection).toBe(1);
+    expect(demo.manual).toBeNull();
+    grabPhrase(demo);
+    releasePhrase(demo, false);
+    run(demo, 2);
+    expect(demo.selection).toBe(0);
+  });
+
+  it('keeps a finished selection while the visitor still holds the phrase', () => {
+    const demo = createDemo(false);
+    grabPhrase(demo);
+    demo.goal = 1;
+    run(demo, 20);
+    expect(demo.index).toBe(0);
+    expect(demo.selection).toBe(1);
+  });
+});
+
+describe('phrases', () => {
+  it('has a two-line meaning for every phrase in every interface language', () => {
+    expect(Object.keys(MEANINGS).sort()).toEqual(['de', 'en', 'es', 'pl', 'pt', 'ru', 'tr', 'uk']);
+    Object.keys(MEANINGS).forEach(locale => {
+      expect(getLocaleMessages(locale as HomeLocale)['homePage.scene.day']).toContain('{day}');
+      expect(MEANINGS[locale]).toHaveLength(PHRASES.length);
+      MEANINGS[locale].forEach(({ text, lines }) => {
+        expect(lines.every(line => line.trim().length > 1)).toBe(true);
+        const letters = (value: string) => value.toLocaleLowerCase(locale).replace(/[\s!¡\-]/g, '');
+        expect(letters(text)).toContain(letters(lines[1]));
+      });
+    });
+    expect(meaningsFor('uk-UA')).toBe(MEANINGS.uk);
+    expect(meaningsFor('ja')).toBe(MEANINGS.en);
+  });
+});
+
+describe('scroll timeline', () => {
+  const world: World = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const worlds: Record<WorldName, World> = { film: world, video: world, book: world, song: world, memory: world, city: world };
+  const chapters: Chapter[] = [
+    { kind: 'hero', top: 0, height: 1400 }, { kind: 'memory', top: 1400, height: 3400 }, { kind: 'city', top: 4800, height: 2400 },
+  ];
+  const at = (scroll: number, demo = createDemo(true)) =>
+    frameAt(scroll, chapters, { width: 1440, height: 1000 }, { x: 0.6, y: 0, zoom: 0.6 }, demo, worlds, ['film', 'video', 'book', 'song']);
+
+  it('faces the visitor exactly when one language is on show', () => {
+    const demo = createDemo(true);
+    expect(at(0, demo).between).toBe(0);
+    Object.assign(demo, { selection: 0.5, angle: 0.5 });
+    expect(at(0, demo).between).toBeCloseTo(1);
+    Object.assign(demo, { selection: 1, angle: 1 });
+    expect(at(0, demo).between).toBeCloseTo(0);
+  });
+
+  it('has no jumps between chapters', () => {
+    [1400, 4800].forEach(edge => {
+      const before = at(edge - 0.01);
+      const after = at(edge + 0.01);
+      expect(after.zoom).toBeCloseTo(before.zoom, 1);
+      expect(after.offset[0]).toBeCloseTo(before.offset[0], 1);
+      expect(after.erosion).toBeCloseTo(before.erosion, 1);
+    });
+  });
+
+  it('erodes the phrase between reviews and restores it at the end', () => {
+    expect(memoryAt(0.1).erosion).toBe(0);
+    expect(memoryAt(0.29).erosion).toBeGreaterThan(0.4);
+    expect(memoryAt(0.95)).toEqual({ day: 38, erosion: 0, review: 0 });
+    const days = Array.from({ length: 50 }, (_, i) => memoryAt(0.16 + i * 0.0145).day);
+    expect(days.slice().sort((a, b) => a - b)).toEqual(days);
+  });
+
+  it('shows the first screen text at the top of the page', () => {
+    expect(chapterOpacity('hero', 0, 1400, 1000)).toBe(1);
+    expect(chapterOpacity('hero', 0.3, 1400, 1000)).toBe(0);
+  });
+});
