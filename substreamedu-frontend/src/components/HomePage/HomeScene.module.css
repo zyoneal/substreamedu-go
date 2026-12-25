@@ -45,7 +45,7 @@
 .hero, .memory, .city { position: relative; pointer-events: none; }
 /* A chapter lasts for its height minus one screen: it starts on the very pixel where the previous one ends. */
 .hero { height: 130vh; height: 130lvh; }
-.memory { height: 320vh; height: 320lvh; }
+.memory { height: 270vh; height: 270lvh; }
 .city { height: 230vh; height: 230lvh; }
 .memory, .city { margin-top: -100vh; margin-top: -100lvh; }
 

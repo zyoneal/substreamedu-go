@@ -36,27 +36,23 @@ export interface Frame {
   review: number;
 }
 
-/** Illustrative FSRS schedule: each review adds a longer gap. */
-const REVIEW_DAYS = [1, 2, 5, 14];
-const REVIEW_GAPS = [1, 3, 9, 24];
-const EROSION = [0.68, 0.55, 0.4, 0.2];
-const LAST_DAY = REVIEW_DAYS[3] + REVIEW_GAPS[3];
+/** Illustrative FSRS schedule: the phrase fades by the day of the review and then holds much longer. */
+const REVIEW_DAY = 5;
+const LAST_DAY = 38;
 
 const mixPoint = (a: Point, b: Point, t: number): Point => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 export const mixWorld = (a: World, b: World, t: number): World =>
   [mixRgb(a[0], b[0], t), mixRgb(a[1], b[1], t), mixRgb(a[2], b[2], t), mixRgb(a[3], b[3], t)];
 
+/** One story without repeats: the phrase crumbles once, a review puts it back together, and it stays whole. */
 export function memoryAt(progress: number): { day: number; erosion: number; review: number } {
-  const cycles = clamp((progress - 0.16) / 0.74) * 4;
-  if (cycles >= 4) return { day: LAST_DAY, erosion: 0, review: 0 };
-  const n = Math.floor(cycles);
-  const local = cycles - n;
-  const faded = clamp(local / 0.82);
+  const fading = clamp((progress - 0.18) / 0.34);
+  const holding = easeInOut(0.7, 0.92, progress);
   return {
-    day: Math.round(REVIEW_DAYS[n] + REVIEW_GAPS[n] * faded),
-    erosion: progress < 0.16 ? 0 : EROSION[n] * Math.pow(clamp(local / 0.8), 1.25) * (1 - smooth(0.84, 0.97, local)),
-    review: smooth(0.8, 0.86, local),
+    day: Math.round(mix(mix(1, REVIEW_DAY, fading), LAST_DAY, holding)),
+    erosion: 0.68 * Math.pow(fading, 1.25) * (1 - easeInOut(0.56, 0.72, progress)),
+    review: smooth(0.5, 0.54, progress) * (1 - smooth(0.7, 0.74, progress)),
   };
 }
 
@@ -84,10 +80,9 @@ export function frameAt(
 
   if (kind === 'memory') {
     const t = easeInOut(0, 0.13, p);
-    const cycles = clamp((p - 0.16) / 0.74) * 4;
     Object.assign(frame, memoryAt(p), {
       phrases: [demo.index, 0], morph: t, world: mixWorld(hero.world, worlds.memory, t),
-      angle: mix(hero.angle, 0.2, t) + cycles * 0.04 * t,
+      angle: mix(hero.angle, 0.2, t) + clamp((p - 0.16) / 0.74) * 0.16 * t,
       zoom: mix(slot.zoom, zoom, t), offset: mixPoint(hero.offset, beside, t),
     });
   } else if (kind === 'city') {
@@ -122,7 +117,7 @@ export function frameAt(
 export function chapterOpacity(kind: ChapterKind, progress: number): number {
   if (kind === 'hero') return 1 - smooth(0.2, 0.9, progress);
   if (kind === 'city') return smooth(0.2, 0.42, progress);
-  return smooth(0.08, 0.17, progress) * (1 - smooth(0.92, 0.99, progress));
+  return smooth(0.08, 0.17, progress) * (1 - smooth(0.94, 0.99, progress));
 }
 
 export function chapterAt(scroll: number, chapters: readonly Chapter[]): number {

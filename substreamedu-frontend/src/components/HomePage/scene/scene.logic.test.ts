@@ -78,7 +78,7 @@ describe('scroll timeline', () => {
   const world: World = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const worlds: Record<WorldName, World> = { film: world, video: world, book: world, song: world, memory: world, city: world };
   const chapters: Chapter[] = [
-    { kind: 'hero', top: 0, height: 300 }, { kind: 'memory', top: 300, height: 2200 }, { kind: 'city', top: 2500, height: 1300 },
+    { kind: 'hero', top: 0, height: 300 }, { kind: 'memory', top: 300, height: 1700 }, { kind: 'city', top: 2000, height: 1300 },
   ];
   const at = (scroll: number, demo = createDemo(true)) =>
     frameAt(scroll, chapters, { width: 1440, height: 1000 }, { x: 0.6, y: 0, zoom: 0.6 }, demo, worlds, ['film', 'video', 'book', 'song']);
@@ -93,7 +93,7 @@ describe('scroll timeline', () => {
   });
 
   it('has no jumps between chapters', () => {
-    [300, 2500].forEach(edge => {
+    [300, 2000].forEach(edge => {
       const before = at(edge - 0.01);
       const after = at(edge + 0.01);
       expect(after.zoom).toBeCloseTo(before.zoom, 1);
@@ -102,11 +102,17 @@ describe('scroll timeline', () => {
     });
   });
 
-  it('erodes the phrase between reviews and restores it at the end', () => {
-    expect(memoryAt(0.1).erosion).toBe(0);
-    expect(memoryAt(0.29).erosion).toBeGreaterThan(0.4);
+  it('crumbles the phrase once, restores it at the review and keeps it whole', () => {
+    const steps = Array.from({ length: 201 }, (_, i) => memoryAt(i / 200));
+    const turns = steps.filter((step, i) => i > 1 &&
+      (step.erosion - steps[i - 1].erosion) * (steps[i - 1].erosion - steps[i - 2].erosion) < 0).length;
+    expect(Math.max(...steps.map(step => step.erosion))).toBeGreaterThan(0.6);
+    expect(turns).toBeLessThanOrEqual(1);
+    expect(memoryAt(0.1)).toEqual({ day: 1, erosion: 0, review: 0 });
+    expect(memoryAt(0.55)).toMatchObject({ day: 5, review: 1 });
+    expect(memoryAt(0.75).erosion).toBe(0);
     expect(memoryAt(0.95)).toEqual({ day: 38, erosion: 0, review: 0 });
-    const days = Array.from({ length: 50 }, (_, i) => memoryAt(0.16 + i * 0.0145).day);
+    const days = steps.map(step => step.day);
     expect(days.slice().sort((a, b) => a - b)).toEqual(days);
   });
 
@@ -120,15 +126,15 @@ describe('scroll timeline', () => {
       return chapterOpacity(kind, (scroll - top) / height);
     };
     expect(textAt(299)).toBe(0);
-    expect(textAt(2499)).toBe(0);
+    expect(textAt(1999)).toBe(0);
     let empty = 0;
     let longest = 0;
-    for (let scroll = 0; scroll <= 3800; scroll += 10) {
+    for (let scroll = 0; scroll <= 3300; scroll += 10) {
       empty = textAt(scroll) < 0.1 ? empty + 10 : 0;
       longest = Math.max(longest, empty);
     }
     expect(longest).toBeLessThan(500); // Half a screen.
-    expect(textAt(3100)).toBe(1); // The last text stays readable for most of its chapter.
+    expect(textAt(2600)).toBe(1); // The last text stays readable for most of its chapter.
     expect(textAt(5000)).toBe(1);
   });
 
