@@ -1,6 +1,6 @@
 import { createDemo, CYCLE, grabPhrase, MORPH, READ, releasePhrase, selectPhrase, stepDemo, SWEEP } from './demo.logic';
 import { MEANINGS, meaningsFor, PHRASES } from './phrases';
-import { Chapter, chapterAt, chapterOpacity, followScroll, frameAt, memoryAt, World, WorldName } from './timeline.logic';
+import { Chapter, chapterAt, chapterOpacity, followScroll, frameAt, memoryAt, memorySlot, World, WorldName } from './timeline.logic';
 import { getLocaleMessages, HomeLocale } from '../../../locales/homeTranslations';
 
 const run = (demo: ReturnType<typeof createDemo>, seconds: number) => {
@@ -81,7 +81,7 @@ describe('scroll timeline', () => {
     { kind: 'hero', top: 0, height: 300 }, { kind: 'memory', top: 300, height: 1700 }, { kind: 'city', top: 2000, height: 1300 },
   ];
   const at = (scroll: number, demo = createDemo(true)) =>
-    frameAt(scroll, chapters, { width: 1440, height: 1000 }, { x: 0.6, y: 0, zoom: 0.6 }, demo, worlds, ['film', 'video', 'book', 'song']);
+    frameAt(scroll, chapters, { width: 1440, height: 1000 }, { x: 0.6, y: 0, zoom: 0.6 }, { x: 0.2, y: 0, zoom: 0.62 }, demo, worlds, ['film', 'video', 'book', 'song']);
 
   it('faces the visitor exactly when one language is on show', () => {
     const demo = createDemo(true);
@@ -136,6 +136,22 @@ describe('scroll timeline', () => {
     expect(longest).toBeLessThan(500); // Half a screen.
     expect(textAt(2600)).toBe(1); // The last text stays readable for most of its chapter.
     expect(textAt(5000)).toBe(1);
+  });
+
+  it('keeps the memory sculpture clear of both captions', () => {
+    [[320, 568], [390, 700], [500, 707], [740, 500]].forEach(([width, height]) => {
+      const text = { left: 18, top: height - 160, right: width - 18, bottom: height - 30 };
+      const slot = memorySlot({ width, height }, text, { left: 18, top: 76, right: 160, bottom: 148 });
+      const unit = Math.min(width, height);
+      const middle = height / 2 - slot.y * unit / 2;
+      const half = slot.zoom * unit * 0.57;
+      expect(middle - half).toBeGreaterThanOrEqual(148);
+      expect(middle + half).toBeLessThanOrEqual(text.top);
+    });
+    const wide = memorySlot({ width: 1100, height: 620 },
+      { left: 28, top: 400, right: 370, bottom: 560 }, { left: 780, top: 460, right: 1070, bottom: 570 });
+    expect(550 + wide.x * 310).toBeCloseTo(575);
+    expect(memorySlot({ width: 1, height: 1 }, { left: 0, top: 0, right: 0, bottom: 0 }, { left: 0, top: 0, right: 0, bottom: 0 }).zoom).toBe(0.7);
   });
 
   it('keeps the camera close to the page even after a flick', () => {

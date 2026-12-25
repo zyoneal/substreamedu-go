@@ -11,7 +11,7 @@ export type ChapterKind = 'hero' | 'memory' | 'city';
 /** `height` is the scroll distance during which the chapter stays on screen. */
 export interface Chapter { kind: ChapterKind; top: number; height: number }
 export interface View { width: number; height: number }
-/** Where the first screen leaves room for the sculpture, in shader units. */
+/** Where the page leaves room for the sculpture, in shader units. */
 export interface Slot { x: number; y: number; zoom: number }
 
 export interface Frame {
@@ -56,17 +56,38 @@ export function memoryAt(progress: number): { day: number; erosion: number; revi
   };
 }
 
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+/** Half of the sculpture, turned to its corner, at zoom 1 and relative to the shorter side of the screen. */
+const HALF = { width: 0.56, height: 0.62 };
+export const isNarrow = (view: View): boolean => view.width < 760;
+
+/** Puts the memory sculpture between its two captions: below the day on a phone, to the left of it on a wide screen. */
+export function memorySlot(view: View, text: Box, day: Box): Slot {
+  const unit = Math.min(view.width, view.height);
+  const narrow = isNarrow(view);
+  const zoom = narrow ? 0.7 : 0.62;
+  const free = narrow ? text.top - day.bottom : day.left - text.right;
+  if (free <= 0) return { x: 0, y: 0, zoom }; // Not laid out yet.
+  const fit = free / 2 / unit / (narrow ? HALF.height : HALF.width);
+  return {
+    x: narrow ? 0 : (text.right + day.left - view.width) / unit,
+    y: narrow ? (view.height - text.top - day.bottom) / unit : 0,
+    zoom: Math.min(zoom, Math.max(0.28, fit)),
+  };
+}
+
 export function frameAt(
-  scroll: number, chapters: readonly Chapter[], view: View, slot: Slot,
+  scroll: number, chapters: readonly Chapter[], view: View, slot: Slot, rest: Slot,
   demo: DemoState, worlds: Readonly<Record<WorldName, World>>, order: readonly WorldName[],
 ): Frame {
   const chapter = chapterAt(scroll, chapters);
   const { kind, top, height } = chapters[chapter];
   const p = clamp((scroll - top) / height);
 
-  const narrow = view.width < 760;
-  const zoom = narrow ? 0.7 : 0.62;
-  const beside: Point = narrow ? [0, 0.34] : [Math.min(0.62, (view.width / view.height - 1) * 0.62), 0];
+  const narrow = isNarrow(view);
+  const { zoom } = rest;
+  const beside: Point = [rest.x, rest.y];
   const hero = {
     angle: demo.angle, offset: [slot.x, slot.y] as Point,
     world: mixWorld(worlds[order[demo.previous]], worlds[order[demo.index]], demo.morph),
