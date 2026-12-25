@@ -1,5 +1,5 @@
 import { stitchSubtitleSentences } from './subtitleSentenceStitcher';
-import { allowedLanguage, nativeLanguage } from './ukraine';
+import { nativeLanguage, translationLanguage } from './ukraine';
 
 export interface GrammarMiniQuiz {
   question: string;
@@ -172,7 +172,7 @@ export function getNativeExplanation(tag: string, langCode?: string | null): str
     turkish: 'tr',
     tr: 'tr'
   };
-  const resolved = allowedLanguage(langMap[normalized] || normalized);
+  const resolved = translationLanguage(langMap[normalized] || normalized);
   if (GRAMMAR_EXPLANATIONS_BY_LANG[resolved] && GRAMMAR_EXPLANATIONS_BY_LANG[resolved][tag]) {
     return GRAMMAR_EXPLANATIONS_BY_LANG[resolved][tag];
   }

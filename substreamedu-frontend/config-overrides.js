@@ -37,6 +37,8 @@ function overrideWebpack(config) {
 }
 
 function overrideJest(config) {
+    // The interface language depends on the device time zone (Spec 193), so tests must not depend on the machine.
+    process.env.TZ = 'UTC';
     config.moduleNameMapper = Object.assign({}, config.moduleNameMapper, {
         '^axios$': require.resolve('axios'),
     });

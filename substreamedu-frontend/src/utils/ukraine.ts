@@ -2,6 +2,11 @@ const UKRAINE_TIME_ZONES = [
     'Europe/Kyiv', 'Europe/Kiev', 'Europe/Uzhgorod', 'Europe/Zaporozhye', 'Europe/Simferopol',
 ];
 
+const CHOSEN_LANGUAGE_KEY = 'chosenFluentLanguage';
+
+const browserLanguages = (): string[] =>
+    typeof navigator === 'undefined' ? [] : [...(navigator.languages || []), navigator.language || ''];
+
 /**
  * Tells whether the person is from Ukraine, by the device time zone or the browser languages.
  * Synchronous on purpose: a network lookup would flash Russian before it answers.
@@ -12,17 +17,32 @@ export function isFromUkraine(): boolean {
     } catch {
         // Fall through to the browser languages.
     }
-    if (typeof navigator === 'undefined') return false;
-    return [...(navigator.languages || []), navigator.language || '']
-        .some(tag => /^uk\b|[-_]UA\b/i.test(tag));
+    return browserLanguages().some(tag => /^uk\b|[-_]UA\b/i.test(tag));
 }
 
 export const isRussian = (code?: string | null): boolean => /^ru(\b|_|ssian)/i.test(code || '');
 
-/** Russian is never shown to people from Ukraine: they get Ukrainian instead. */
+export const browserHasRussian = (): boolean => browserLanguages().some(isRussian);
+
+/** The interface and the defaults are never Russian for people from Ukraine: they get Ukrainian instead. */
 export function allowedLanguage(code: string): string {
     return isRussian(code) && isFromUkraine() ? 'uk' : code;
 }
 
-/** The language for hints and explanations when the person has not chosen one. */
-export const nativeLanguage = (code?: string | null): string => allowedLanguage(code || 'ru');
+/** A translation language the person picked. In Ukraine Russian needs a browser that lists it. */
+export const translationLanguage = (code: string): string => browserHasRussian() ? code : allowedLanguage(code);
+
+/** Marks the language as picked by hand: earlier versions saved the browser language without asking. */
+export function rememberChosenLanguage(code: string): void {
+    try {
+        localStorage.setItem(CHOSEN_LANGUAGE_KEY, code);
+    } catch { /* The choice still applies to this visit. */ }
+}
+
+/** The saved translation language, with Russian kept in Ukraine only if the person picked it. */
+export const savedTranslationLanguage = (saved: string): string =>
+    localStorage.getItem(CHOSEN_LANGUAGE_KEY) === saved ? translationLanguage(saved) : allowedLanguage(saved);
+
+/** The language for hints and explanations, also when the person has not chosen one. */
+export const nativeLanguage = (code?: string | null): string =>
+    code ? translationLanguage(code) : allowedLanguage('ru');
