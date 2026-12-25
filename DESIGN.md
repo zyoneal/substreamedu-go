@@ -315,7 +315,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -336,5 +336,7 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - `/videos` before a video is opened (Spec 201): the source chooses the room (`video` for YouTube, `film` for a file and Google Drive),
   every video is a solid screen and its subtitle is a bar that rolls to the translation. CSS 3D without WebGL. In the player (Spec 202) the light is
   out while the video plays and comes on when it is stopped; nothing is ever drawn over the video. Full screen keeps §2.3.
+- `/songs` (Spec 203): an equalizer in the `song` room, every key is a song. It rises like a wave under the hand; the wave repeats only while a
+  search runs. The chosen song stands beside its words as a solid screen. CSS 3D without WebGL.
 - A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
 - Nothing of this may be used on other product pages.

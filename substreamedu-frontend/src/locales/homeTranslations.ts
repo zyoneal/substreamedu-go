@@ -6,6 +6,7 @@ import { DICTIONARY_TRANSLATIONS } from './dictionaryTranslations';
 import { LOGIN_TRANSLATIONS } from './loginTranslations';
 import { PRACTICE_TRANSLATIONS } from './practiceTranslations';
 import { HALL_TRANSLATIONS } from './hallTranslations';
+import { KEYS_TRANSLATIONS } from './keysTranslations';
 import { ROOM_TRANSLATIONS } from './roomTranslations';
 import { WALL_TRANSLATIONS } from './wallTranslations';
 import { allowedLanguage } from '../utils/ukraine';
@@ -1644,7 +1645,7 @@ const PRACTICE: Partial<Record<HomeLocale, Record<string, string>>> = PRACTICE_T
 
 export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
   if (locale === 'en') {
-    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...WALL_TRANSLATIONS.en, ...HALL_TRANSLATIONS.en, ...ROOM_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
+    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...WALL_TRANSLATIONS.en, ...HALL_TRANSLATIONS.en, ...ROOM_TRANSLATIONS.en, ...KEYS_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
   }
   return {
     ...enMessages,
@@ -1654,6 +1655,7 @@ export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
     ...WALL_TRANSLATIONS[locale],
     ...HALL_TRANSLATIONS[locale],
     ...ROOM_TRANSLATIONS[locale],
+    ...KEYS_TRANSLATIONS[locale],
     ...PRACTICE[locale],
     ...APP_TRANSLATIONS[locale],
     ...HOME_TRANSLATIONS[locale],
