@@ -206,10 +206,12 @@ body.pixzen,
   --scene-film-front: #fff4e6;
   --scene-film-side: #1a1030;
   --scene-film-top: #ff9d6b;
+  --scene-film-night: #1b0a09;
   --scene-video-room: #1238d6;
   --scene-video-front: #ffe14a;
   --scene-video-side: #f7f4ff;
   --scene-video-top: #ff6a3d;
+  --scene-video-night: #070c24;
   --scene-book-room: #0b6b4a;
   --scene-book-front: #ffc2d4;
   --scene-book-side: #f4ffe9;

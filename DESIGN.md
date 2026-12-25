@@ -78,7 +78,7 @@ video, your vocabulary) supplies the visual interest. The UI's job is to stay ou
 | `--color-danger` | `#c2342c` | Errors and destructive actions (5.5:1) |
 | `--color-warning` | `#a34d0a` | Same as accent: only for real warnings |
 
-### 2.3 Dark surface ("Cinema": `/videos` player, `/books/:bookId` reader, embedded players)
+### 2.3 Dark surface ("Cinema": the full-screen `/videos` player, `/books/:bookId` reader, embedded players)
 
 | Token | Value |
 |---|---|
@@ -315,7 +315,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, choosing a video on `/videos`)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -334,6 +334,7 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - `/dictionary/resources/:name` (Spec 200): a collection is a wall of four-sided bars in the room of its format, English on one side
   and the meaning on the next. It is CSS 3D over plain text, scrolled by the page itself. A bar rolls only when pressed or turned.
 - `/videos` before a video is opened (Spec 201): the source chooses the room (`video` for YouTube, `film` for a file and Google Drive),
-  every video is a solid screen and its subtitle is a bar that rolls to the translation. CSS 3D without WebGL. The player keeps §2.3.
+  every video is a solid screen and its subtitle is a bar that rolls to the translation. CSS 3D without WebGL. In the player (Spec 202) the light is
+  out while the video plays and comes on when it is stopped; nothing is ever drawn over the video. Full screen keeps §2.3.
 - A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
 - Nothing of this may be used on other product pages.

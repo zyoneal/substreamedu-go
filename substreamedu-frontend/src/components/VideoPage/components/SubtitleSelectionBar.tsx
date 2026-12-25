@@ -2,7 +2,7 @@ import React from 'react';
 import { useIntl } from 'react-intl';
 import { Search, Upload } from 'lucide-react';
 import { SearchableSelect } from '../../shared/SearchableSelect';
-import styles from '../css/VideoPlayerPopover.module.css';
+import styles from '../room/PlayerRoom.module.css';
 
 export interface SubtitleSelectionBarProps {
     subtitles?: { name: string }[];
@@ -29,12 +29,10 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
     return (
         <div
             data-surface="pixzen"
-            className={styles.subtitleSelectionBarContainer}
-            style={{ backgroundColor: 'transparent' }}
+            className={styles.panel}
         >
-            <div className={`${styles.subtitleSelectionRow} ${styles.subtitleTrackBarCard}`}>
                 {hasSubtitles && (
-                    <div className={styles.subtitleSelectWrapper}>
+                    <div className={styles.panelSelect}>
                         <SearchableSelect
                             options={subtitles || []}
                             value={fileName || ''}
@@ -44,24 +42,24 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
                         />
                     </div>
                 )}
-                <p className={styles.subtitleSectionDescription}>
+                <p className={styles.panelText}>
                     {hasSubtitles
                         ? intl.formatMessage({ id: 'subs.barHint', defaultMessage: 'If you haven\'t selected subtitles for this video yet, you can search for suitable ones or upload your own.' })
                         : intl.formatMessage({ id: 'subs.barAuto', defaultMessage: 'Automatic subtitle search available! Click \'Search Subtitles\' or upload your own .srt file.' })
                     }
                 </p>
-                <div className={styles.subtitleTrackActions}>
+                <div className={styles.panelActions}>
                     <button
                         type="button"
                         onClick={onSearchSubtitles}
-                        className={styles.minimalistButton}
+                        className={styles.panelButton}
                         disabled={isSearchingSubtitles}
                         aria-label={isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searchingLabel', defaultMessage: 'Searching subtitles' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}
                     >
                         <Search size={14} aria-hidden="true" />
                         <span>{isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searching', defaultMessage: 'Searching...' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}</span>
                     </button>
-                    <label htmlFor="subtitle-upload-player" className={styles.minimalistSecondaryButton}>
+                    <label htmlFor="subtitle-upload-player" className={styles.panelButton}>
                         <Upload size={14} aria-hidden="true" />
                         <span>{intl.formatMessage({ id: 'subs.uploadOwn', defaultMessage: 'Upload Subtitles' })}</span>
                     </label>
@@ -74,7 +72,6 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
                     onChange={onUploadSubtitles}
                     className="sr-only"
                 />
-            </div>
         </div>
     );
 };

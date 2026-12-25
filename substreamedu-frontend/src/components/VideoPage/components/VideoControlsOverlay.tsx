@@ -14,7 +14,8 @@ import Minimize from 'lucide-react/dist/esm/icons/minimize';
 import Play from 'lucide-react/dist/esm/icons/play';
 import Pause from 'lucide-react/dist/esm/icons/pause';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
-import styles from '../css/VideoPlayerPopover.module.css';
+import player from '../css/VideoPlayerPopover.module.css';
+import room from '../room/PlayerRoom.module.css';
 
 export interface VideoControlsOverlayProps {
     showControls: boolean;
@@ -47,6 +48,10 @@ export interface VideoControlsOverlayProps {
     onSeekTo?: (seconds: number) => void;
     onToggleFullscreen: () => void;
     studyBar?: HTMLElement | null;
+    /** The place under the video for the buttons and the timeline. Without it (full screen) they lie over the video. */
+    deck?: HTMLElement | null;
+    /** Where the phrases with saved words sound, in percent of the timeline. */
+    marks?: readonly number[];
     hideTopControls?: boolean;
 }
 
@@ -88,8 +93,11 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
     onSeekTo,
     onToggleFullscreen,
     studyBar,
+    deck,
+    marks = [],
     hideTopControls = false,
 }) => {
+    const styles = deck ? room : player;
     const intl = useIntl();
     const [isVolumeOpen, setIsVolumeOpen] = useState(false);
     const volumeControlRef = useRef<HTMLDivElement>(null);
@@ -196,6 +204,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     aria-label={intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
                 >
                     <Lightbulb size={20} />
+                    {deck && <span>{intl.formatMessage({ id: 'room.grammar', defaultMessage: 'Grammar' })}</span>}
                 </button>
                 {!isMobile && (
                     <button
@@ -206,6 +215,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                         aria-label={intl.formatMessage({ id: 'player.lesson', defaultMessage: 'Teacher Studio / Lesson Builder' })}
                     >
                         <GraduationCap size={20} />
+                        {deck && <span>{intl.formatMessage({ id: 'room.lesson', defaultMessage: 'Make a lesson' })}</span>}
                     </button>
                 )}
                 <button
@@ -217,6 +227,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     title={showSubtitles ? intl.formatMessage({ id: 'player.hideSubtitles', defaultMessage: 'Hide subtitles' }) : intl.formatMessage({ id: 'player.showSubtitles', defaultMessage: 'Show subtitles' })}
                 >
                     {showSubtitles ? <EyeOff size={20} /> : <Eye size={20} />}
+                    {deck && <span>{intl.formatMessage({ id: 'room.subtitles', defaultMessage: 'Subtitles' })}</span>}
                 </button>
 
                 <div className={styles.featureTogglesGroup}>
@@ -224,7 +235,9 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     <ToggleSwitch
                         checked={blurSubtitles}
                         onChange={onToggleBlur}
-                        label={intl.formatMessage({ id: 'player.blur', defaultMessage: 'Blur' })}
+                        label={deck
+                            ? intl.formatMessage({ id: 'room.hide', defaultMessage: 'Hide phrases' })
+                            : intl.formatMessage({ id: 'player.blur', defaultMessage: 'Blur' })}
                         size="sm"
                         title={blurSubtitles ? intl.formatMessage({ id: 'player.blurOn', defaultMessage: 'Subtitles blurred (Listening practice active) — click to show plain' }) : intl.formatMessage({ id: 'player.blurOff', defaultMessage: 'Blur subtitles (Listening practice)' })}
                         ariaLabel={intl.formatMessage({ id: 'player.blurLabel', defaultMessage: 'Toggle blur subtitles' })}
@@ -234,7 +247,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     <ToggleSwitch
                         checked={delay === -2}
                         onChange={() => onDelayChange(delay === -2 ? 0 : -2)}
-                        label={delay === -2 ? intl.formatMessage({ id: 'player.delayShort', defaultMessage: '-2s' }) : intl.formatMessage({ id: 'player.delay', defaultMessage: 'Delay' })}
+                        label={deck ? intl.formatMessage({ id: 'room.delay', defaultMessage: '2 s later' }) : delay === -2 ? intl.formatMessage({ id: 'player.delayShort', defaultMessage: '-2s' }) : intl.formatMessage({ id: 'player.delay', defaultMessage: 'Delay' })}
                         size="sm"
                         title={delay === -2 ? intl.formatMessage({ id: 'player.delayOn', defaultMessage: 'Subtitle delay: -2s active — click for 0s' }) : intl.formatMessage({ id: 'player.delayOff', defaultMessage: 'Delay subtitles by 2s (Listening practice)' })}
                         ariaLabel={intl.formatMessage({ id: 'player.delayLabel', defaultMessage: 'Toggle subtitle delay -2s' })}
@@ -245,7 +258,9 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                         <ToggleSwitch
                             checked={skipSilence}
                             onChange={onToggleSkipSilence}
-                            label={intl.formatMessage({ id: 'player.gap', defaultMessage: '2x Gap' })}
+                            label={deck
+                                ? intl.formatMessage({ id: 'room.gap', defaultMessage: 'Pauses 2x' })
+                                : intl.formatMessage({ id: 'player.gap', defaultMessage: '2x Gap' })}
                             size="sm"
                             title={skipSilence ? intl.formatMessage({ id: 'player.gapOn', defaultMessage: '2x silence speed-up active — click to disable' }) : intl.formatMessage({ id: 'player.gapOff', defaultMessage: 'Speed up to 2x during gaps without subtitles' })}
                             ariaLabel={intl.formatMessage({ id: 'player.gapLabel', defaultMessage: 'Toggle 2x speed during silent gaps' })}
@@ -261,12 +276,156 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     title={intl.formatMessage({ id: 'player.repeat', defaultMessage: 'Repeat current subtitle 3 times' })}
                     aria-label={intl.formatMessage({ id: 'player.repeatLabel', defaultMessage: 'Repeat subtitle 3 times' })}
                 >
-                    <RotateCcw size={13} />
-                    <span>3x</span>
+                    <RotateCcw size={deck ? 20 : 13} />
+                    <span>{deck ? intl.formatMessage({ id: 'room.repeat', defaultMessage: 'Phrase 3 times' }) : '3x'}</span>
                 </button>
             </div>
         </div>
     );
+    const playLabel = isPlaying ? intl.formatMessage({ id: 'player.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'player.play', defaultMessage: 'Play' });
+    const playTitle = isPlaying ? intl.formatMessage({ id: 'player.pauseKey', defaultMessage: 'Pause (Space)' }) : intl.formatMessage({ id: 'player.playKey', defaultMessage: 'Play (Space)' });
+    const volumeControl = !isMobile && (
+            <div
+                className={`${styles.volumeControl} ${styles.desktopOnlyControl}`}
+                ref={volumeControlRef}
+            >
+                <button
+                    type="button"
+                    className={`${styles.controlButton} ${isVolumeOpen ? styles.activeControlButton : ''}`}
+                    onClick={() => setIsVolumeOpen((prev) => !prev)}
+                    aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
+                    title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
+                >
+                    {isMuted || volume === 0 ? (
+                        <VolumeX size={21} />
+                    ) : volume > 0.5 ? (
+                        <Volume2 size={21} />
+                    ) : (
+                        <Volume1 size={21} />
+                    )}
+                </button>
+
+                {isVolumeOpen && (
+                    <div
+                        className={styles.horizontalVolumeDrawer}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <input
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.05"
+                            value={isMuted ? 0 : volume}
+                            onChange={onVolumeChange}
+                            className={styles.horizontalVolumeSlider}
+                            aria-label={intl.formatMessage({ id: 'player.volumeSlider', defaultMessage: 'Volume slider' })}
+                        />
+                        <span className={styles.volumePercentageText}>
+                            {isMuted || volume === 0 ? '0%' : `${Math.round(volume * 100)}%`}
+                        </span>
+                        <button
+                            type="button"
+                            className={styles.volumeMuteMiniButton}
+                            onClick={onToggleMute}
+                            aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
+                            title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
+                        >
+                            {isMuted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                        </button>
+                    </div>
+                )}
+            </div>
+        );
+    const fullscreenButton = (
+        <button
+            type="button"
+            className={styles.controlButton}
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
+            title={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
+        >
+            {isFullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
+        </button>
+    );
+    const timeline = (
+        <div className={styles.timelineRow}>
+            <div className={styles.timeCurrent}>
+                {formatTime(currentTime)}
+            </div>
+            <div
+                ref={seekBarWrapperRef}
+                className={`${styles.seekBarWrapper} ${isScrubbing ? styles.scrubbing : ''}`}
+                role="slider"
+                tabIndex={0}
+                aria-label={intl.formatMessage({ id: 'player.seek', defaultMessage: 'Seek video timeline' })}
+                aria-valuemin={0}
+                aria-valuemax={Math.round(duration || 100)}
+                aria-valuenow={Math.round(currentTime || 0)}
+                onKeyDown={(e) => {
+                    if (!onSeekTo || !duration) return;
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        onSeekTo(Math.min(duration, (currentTime || 0) + 5));
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        onSeekTo(Math.max(0, (currentTime || 0) - 5));
+                    }
+                }}
+                onClick={onSeek}
+                onTouchStart={onTouchSeek}
+                onTouchMove={onTouchSeek}
+                onTouchEnd={onTouchSeek}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerCancel}
+            >
+                {isScrubbing && (
+                    <div
+                        className={styles.scrubBadge}
+                        style={{ left: `${scrubPercent}%` }}
+                    >
+                        {formatTime(scrubTime)}
+                    </div>
+                )}
+                <div className={styles.seekBar}>
+                    <div
+                        className={styles.seekBarProgress}
+                        style={{ width: `${isScrubbing ? scrubPercent : progress}%` }}
+                    />
+                    {marks.map(place => <span key={place} className={styles.mark} style={{ left: `${place}%` }} aria-hidden="true" />)}
+                </div>
+            </div>
+            <div className={styles.timeDuration}>
+                {formatTime(duration)}
+            </div>
+            {deck && volumeControl}
+            {deck && fullscreenButton}
+        </div>
+    );
+
+    if (deck) {
+        return (
+            <>
+                {studyBar && createPortal(tools, studyBar)}
+                {createPortal(
+                    <>
+                        <button type="button" className={room.cube} data-playing={isPlaying} aria-label={playLabel} title={playTitle}
+                            onClick={(e) => { e.stopPropagation(); onTogglePlayPause(); }}>
+                            <span className={room.solid}>
+                                <span className={room.front}><Play fill="currentColor" strokeWidth={0} /></span>
+                                <span className={room.hidden}><Pause fill="currentColor" strokeWidth={0} /></span>
+                                <span className={room.back} />
+                                <span className={room.rear} />
+                                <span className={room.cap} />
+                            </span>
+                        </button>
+                        <div className={room.time} onClick={(e) => e.stopPropagation()}>{timeline}</div>
+                    </>, deck)}
+            </>
+        );
+    }
+
     return (
         <div
             className={`${styles.controlsOverlay} ${showControls ? styles.visible : ''}`}
@@ -276,135 +435,17 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
 
             {/* 3. BOTTOM CONTROLS (Netflix-style edge-to-edge two-row layout) */}
             <div className={styles.bottomControls} onClick={(e) => e.stopPropagation()}>
-                <div className={styles.timelineRow}>
-                    <div className={styles.timeCurrent}>
-                        {formatTime(currentTime)}
-                    </div>
-                    <div
-                        ref={seekBarWrapperRef}
-                        className={`${styles.seekBarWrapper} ${isScrubbing ? styles.scrubbing : ''}`}
-                        role="slider"
-                        tabIndex={0}
-                        aria-label={intl.formatMessage({ id: 'player.seek', defaultMessage: 'Seek video timeline' })}
-                        aria-valuemin={0}
-                        aria-valuemax={Math.round(duration || 100)}
-                        aria-valuenow={Math.round(currentTime || 0)}
-                        onKeyDown={(e) => {
-                            if (!onSeekTo || !duration) return;
-                            if (e.key === 'ArrowRight') {
-                                e.preventDefault();
-                                onSeekTo(Math.min(duration, (currentTime || 0) + 5));
-                            } else if (e.key === 'ArrowLeft') {
-                                e.preventDefault();
-                                onSeekTo(Math.max(0, (currentTime || 0) - 5));
-                            }
-                        }}
-                        onClick={onSeek}
-                        onTouchStart={onTouchSeek}
-                        onTouchMove={onTouchSeek}
-                        onTouchEnd={onTouchSeek}
-                        onPointerDown={handlePointerDown}
-                        onPointerMove={handlePointerMove}
-                        onPointerUp={handlePointerUp}
-                        onPointerCancel={handlePointerCancel}
-                    >
-                        {isScrubbing && (
-                            <div
-                                className={styles.scrubBadge}
-                                style={{ left: `${scrubPercent}%` }}
-                            >
-                                {formatTime(scrubTime)}
-                            </div>
-                        )}
-                        <div className={styles.seekBar}>
-                            <div
-                                className={styles.seekBarProgress}
-                                style={{ width: `${isScrubbing ? scrubPercent : progress}%` }}
-                            />
-                        </div>
-                    </div>
-                    <div className={styles.timeDuration}>
-                        {formatTime(duration)}
-                    </div>
-                </div>
+                {timeline}
 
                 <div className={styles.transportRow}>
                     <div className={styles.transportLeft}>
-                        <button
-                            type="button"
-                            className={styles.controlButton}
-                            onClick={onTogglePlayPause}
-                            aria-label={isPlaying ? intl.formatMessage({ id: 'player.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'player.play', defaultMessage: 'Play' })}
-                            title={isPlaying ? intl.formatMessage({ id: 'player.pauseKey', defaultMessage: 'Pause (Space)' }) : intl.formatMessage({ id: 'player.playKey', defaultMessage: 'Play (Space)' })}
-                        >
+                        <button type="button" className={styles.controlButton} onClick={onTogglePlayPause} aria-label={playLabel} title={playTitle}>
                             {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
                         </button>
-
-                        {!isMobile && (
-                            <div
-                                className={`${styles.volumeControl} ${styles.desktopOnlyControl}`}
-                                ref={volumeControlRef}
-                            >
-                                <button
-                                    type="button"
-                                    className={`${styles.controlButton} ${isVolumeOpen ? styles.activeControlButton : ''}`}
-                                    onClick={() => setIsVolumeOpen((prev) => !prev)}
-                                    aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
-                                    title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
-                                >
-                                    {isMuted || volume === 0 ? (
-                                        <VolumeX size={21} />
-                                    ) : volume > 0.5 ? (
-                                        <Volume2 size={21} />
-                                    ) : (
-                                        <Volume1 size={21} />
-                                    )}
-                                </button>
-
-                                {isVolumeOpen && (
-                                    <div
-                                        className={styles.horizontalVolumeDrawer}
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="1"
-                                            step="0.05"
-                                            value={isMuted ? 0 : volume}
-                                            onChange={onVolumeChange}
-                                            className={styles.horizontalVolumeSlider}
-                                            aria-label={intl.formatMessage({ id: 'player.volumeSlider', defaultMessage: 'Volume slider' })}
-                                        />
-                                        <span className={styles.volumePercentageText}>
-                                            {isMuted || volume === 0 ? '0%' : `${Math.round(volume * 100)}%`}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            className={styles.volumeMuteMiniButton}
-                                            onClick={onToggleMute}
-                                            aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
-                                            title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
-                                        >
-                                            {isMuted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                        {volumeControl}
                     </div>
 
-                    <div className={styles.transportRight}>
-                        <button
-                            type="button"
-                            className={styles.controlButton}
-                            onClick={onToggleFullscreen}
-                            aria-label={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
-                            title={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
-                        >
-                            {isFullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
-                        </button>
-                    </div>
+                    <div className={styles.transportRight}>{fullscreenButton}</div>
                 </div>
             </div>
         </div>

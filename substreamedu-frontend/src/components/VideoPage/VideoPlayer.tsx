@@ -15,7 +15,6 @@ import { useSubtitleSearch } from './hooks/useSubtitleSearch';
 import { useVideoKeyboardShortcuts } from './hooks/useVideoKeyboardShortcuts';
 import { useSubtitleTranslation } from './hooks/useSubtitleTranslation';
 import { useVideoDimensions } from './hooks/useVideoDimensions';
-import { DEFAULT_VERTICAL_OVERHEAD, SUBTITLE_BAR_VERTICAL_OVERHEAD } from './utils/videoDimensionUtils';
 import { useVideoPlayer } from './hooks/useVideoPlayer';
 import { useWordTooltip } from './hooks/useWordTooltip';
 import { useEnglishLexicon } from '../../utils/englishLexicon';
@@ -28,11 +27,15 @@ import {
 } from './utils/subtitleHighlightUtils';
 import { evaluateSilenceSpeedup } from './utils/subtitlePlaybackModes';
 import { getExtendedSubtitleContext } from './utils/subtitleTranslationUtils';
+import { phraseSize, roomFrame, savedMoments } from './room/room.logic';
+import { usePhraseTurn } from './room/usePhraseTurn';
+import { useRoomLight } from './room/useRoomLight';
 import styles from './css/VideoPlayerPopover.module.css';
+import room from './room/PlayerRoom.module.css';
 import { LanguageContext } from '../LanguageContext';
 import { AuthContext } from '../../store/AuthContext';
 import { useIntl, FormattedMessage } from 'react-intl';
-import { Zap, ArrowLeft, ArrowRight, AlertTriangle, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AlertTriangle, Languages, Play } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import { createPortal } from 'react-dom';
@@ -45,6 +48,9 @@ import {
     Subtitle,
     DictionaryItem,
 } from './types';
+
+/** The line about the class above the room. */
+const GROUP_LINE = 48;
 
 interface VideoPlayerProps {
     videoUrl: string;
@@ -264,12 +270,20 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const lexiconReady = useEnglishLexicon();
 
     // 7. Video Dimensions hook
+    const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+    useEffect(() => {
+        const resize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+        window.addEventListener('resize', resize);
+        return () => window.removeEventListener('resize', resize);
+    }, []);
+    const frame = roomFrame(viewport.width, viewport.height, targetGroupId ? GROUP_LINE : 0);
     const { playerWidth, toggleMaxFit, handleVideoMetadataWithAspect } = useVideoDimensions({
         videoUrl,
         videoId,
         videoRef,
         handleVideoMetadata,
-        verticalOverhead: selectedSubtitle || videoId ? DEFAULT_VERTICAL_OVERHEAD : SUBTITLE_BAR_VERTICAL_OVERHEAD,
+        verticalOverhead: frame.vertical,
+        horizontalPadding: frame.horizontal,
     });
 
     // 8. Subtitle Search hook
@@ -541,14 +555,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         },
     }), [intl.locale]);
 
-    const [narrow, setNarrow] = useState(() => window.innerWidth <= 768);
-    useEffect(() => {
-        const resize = () => setNarrow(window.innerWidth <= 768);
-        window.addEventListener('resize', resize);
-        return () => window.removeEventListener('resize', resize);
-    }, []);
-    const compactPlayer = isMobile || narrow;
+    const compactPlayer = isMobile || viewport.width <= 768;
     const [studyBar, setStudyBar] = useState<HTMLDivElement | null>(null);
+    const [deck, setDeck] = useState<HTMLDivElement | null>(null);
     const renderedSubtitleNode = useMemo(
         () =>
             renderHighlightedSubtitle(
@@ -561,35 +570,115 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         [currentSubtitle, highlightedWords, onboardingUnderlineWords, lexiconReady]
     );
 
+    const phrase = formatSubtitleForDisplay(currentSubtitle || '');
+    const { turned, busy: isTurning, back, turn } = usePhraseTurn({
+        phrase: showSubtitles ? phrase.replace(/\s+/g, ' ') : '',
+        resourceName: getResourceName,
+        extendedContext: () => getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle, currentCueStartMs) || undefined,
+        learningLanguage,
+        fluentLanguage,
+        onAsk: pauseVideo,
+        onNoLanguage: () => setShowLanguageOverlay(true),
+        onFail: showNotification,
+    });
+
+    // A look at the phrase only stops the video for a moment: it goes on by itself, and the room stays dark.
+    const [isPeeking, setIsPeeking] = useState(false);
+    const startPeek = () => {
+        if (isPlaying) setIsPeeking(true);
+        pauseVideo();
+    };
+    const endPeek = () => {
+        if (!isPeeking || turned) return;
+        setIsPeeking(false);
+        playVideo();
+    };
+    useEffect(() => { if (isPlaying) setIsPeeking(false); }, [isPlaying]);
+
+    const roomColor = videoId ? 'video' : 'film';
+    const { isLit, isIdle, wake } = useRoomLight(roomColor, !isPlaying && (!isPeeking || isPopoverOpen || turned), isPlaying);
+    const marks = useMemo(() => savedMoments(subtitlesForVideo, dictionaryItems, duration), [subtitlesForVideo, dictionaryItems, duration]);
+    // A narrow video keeps a readable phrase under it.
+    const deckWidth = Math.max(playerWidth, Math.min(640, viewport.width - 38));
+    const phraseWidth = viewport.width <= 768 ? deckWidth - 32 : deckWidth - 2 * (frame.bar + 10) - 48;
+    const bar = {
+        text: phrase,
+        size: phraseSize(phrase, phraseWidth, frame.bar - 14),
+        back,
+        backLanguage: fluentLanguage || undefined,
+        turned,
+    };
+    const hasPhrases = Boolean(selectedSubtitle || videoId);
+    const turnLabel = turned
+        ? intl.formatMessage({ id: 'room.turnBack', defaultMessage: 'Turn the phrase back to English' })
+        : intl.formatMessage({ id: 'room.turn', defaultMessage: 'Turn the phrase to its translation' });
+    const subtitleLine = (
+        <SubtitleOverlay
+            isFullscreen={isFullscreen}
+            showSubtitles={showSubtitles}
+            currentSubtitle={currentSubtitle}
+            isLoadingSubtitles={isYoutubeSubsLoading || isSearchingSubtitles}
+            hasNoSubtitlesForVideo={Boolean(videoId && (!subtitlesForVideo || subtitlesForVideo.length === 0))}
+            subtitleLoadStatus={videoId ? youtubeSubsStatus : undefined}
+            subtitleLoadMessage={videoId ? youtubeSubsMessage : undefined}
+            onRetrySubtitles={videoId ? retryYoutubeSubtitles : undefined}
+            onUploadSubtitles={() => subtitleInputRef.current?.click()}
+            activeGrammarPoint={activeGrammarPoint}
+            blurSubtitles={effectiveBlur}
+            isMobile={isMobile}
+            isPopoverOpen={isPopoverOpen}
+            isLoadingTranslation={isLoading}
+            containerRef={videoWrapperRef}
+            onTextSelection={handleTextSelection}
+            onTouchSelection={processSelection}
+            onExploreGrammar={(point, sentence) => {
+                pauseVideo();
+                setSelectedGrammarPoint(point);
+                setSelectedGrammarSentence(sentence);
+                setIsGrammarModalOpen(true);
+            }}
+            onPauseVideo={isFullscreen ? pauseVideo : startPeek}
+            onPlayVideo={isFullscreen ? playVideo : endPeek}
+            bar={isFullscreen ? undefined : bar}
+            renderedSubtitle={renderedSubtitleNode}
+            showOnboardingPointer={false}
+            isOnboardingMode={isOnboardingMode}
+            hasSelectedText={isPopoverOpen}
+        />
+    );
+
     return (
-        <div className={styles.container} style={{ position: 'relative' }}>
+        <div
+            className={isFullscreen ? styles.container : room.room}
+            data-room={roomColor}
+            data-lit={isLit}
+            data-idle={isIdle}
+            data-wide={frame.wide}
+            onMouseMove={wake}
+            style={{ '--screen-w': `${playerWidth}px`, '--deck-w': `${deckWidth}px`, '--b': `${frame.bar}px` } as React.CSSProperties}
+        >
             {isTemporarySubtitles && temporarySubtitleInfo && (
-                <div data-surface="espresso" className={styles.syncCheckBanner}>
-                    <div className={styles.syncCheckBannerContent}>
-                        <div className={styles.syncCheckBannerIconWrapper}>
-                            <Zap className="w-4 h-4" style={{ color: '#EAB308', flexShrink: 0 }} />
-                        </div>
-                        <div>
-                            <p className={styles.syncCheckBannerTitle}>
-                                {intl.formatMessage({ id: 'video.testing', defaultMessage: 'Testing: {name}' }, { name: temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name })}
-                            </p>
-                            <p className={styles.syncCheckBannerSubtext}>
-                                {intl.formatMessage({ id: 'video.testingHint', defaultMessage: 'Watch video to check sync. Keep if good or discard to try another.' })}
-                            </p>
-                        </div>
+                <div className={room.check} role="status">
+                    <div>
+                        <p>
+                            {intl.formatMessage({ id: 'video.testing', defaultMessage: 'Testing: {name}' }, { name: temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name })}
+                        </p>
+                        <p>
+                            {intl.formatMessage({ id: 'video.testingHint', defaultMessage: 'Watch video to check sync. Keep if good or discard to try another.' })}
+                        </p>
                     </div>
-                    <div className={styles.syncCheckBannerActions}>
+                    <div className={room.checkActions}>
                         <button
                             onClick={handleKeepTemporarySubtitles}
                             aria-label={intl.formatMessage({ id: 'video.keepLabel', defaultMessage: 'Keep temporary subtitles' })}
-                            className={styles.syncCheckKeepButton}
+                            className={room.boxButton}
                         >
                             {intl.formatMessage({ id: 'video.keep', defaultMessage: 'Keep' })}
                         </button>
                         <button
                             onClick={handleDiscardTemporarySubtitles}
                             aria-label={intl.formatMessage({ id: 'video.discardLabel', defaultMessage: 'Discard and try another subtitle' })}
-                            className={styles.syncCheckDiscardButton}
+                            className={room.textButton}
                         >
                             {intl.formatMessage({ id: 'video.tryAnother', defaultMessage: 'Try Another' })}
                         </button>
@@ -597,9 +686,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 </div>
             )}
 
-            <div className={styles.expandedVideo}>
+            <div className={isFullscreen ? styles.expandedVideo : room.view}>
                 <div
-                    className={isFullscreen ? `${styles.videoWrapper} ${styles.expandedPlayer}` : styles.videoWrapper}
+                    className={isFullscreen ? `${styles.videoWrapper} ${styles.expandedPlayer}` : room.wrapper}
                     ref={videoContainerRef}
                     style={isFullscreen ? {
                         width: '100%',
@@ -610,21 +699,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         flexDirection: 'column',
                         justifyContent: 'center',
                         backgroundColor: 'var(--color-canvas)',
-                    } : {
-                        marginTop: '0',
-                        maxWidth: `${playerWidth}px`,
-                        width: '100%',
-                        transition: 'max-width 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                        ['--player-custom-width' as any]: `${playerWidth}px`,
-                    }}
+                    } : undefined}
                 >
                     {!isFullscreen && (
                         isGuestDemoMode ? (
-                            <div className={styles.demoPlayerHeader} data-testid="demo-player-header">
+                            <div className={room.top} data-testid="demo-player-header">
                                 <Link
                                     to="/"
                                     onClick={handleDismissOnboarding}
-                                    className={styles.demoBackHomeButton}
+                                    className={room.textButton}
                                     aria-label={intl.formatMessage({ id: 'videoPage.backToHome', defaultMessage: 'Back to Home' })}
                                 >
                                     <ArrowLeft size={16} strokeWidth={2.5} />
@@ -633,7 +716,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                     </span>
                                 </Link>
 
-                                <Link to="/login" className={styles.demoCtaButton}>
+                                <Link to="/login" className={room.boxButton}>
                                     <span>
                                         <FormattedMessage id="videoPage.startFreeCta" defaultMessage="Start Free" />
                                     </span>
@@ -641,12 +724,12 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 </Link>
                             </div>
                         ) : (
-                            <div className={styles.registeredPlayerHeader}>
+                            <div className={room.top}>
                                 {isOnboardingActive ? (
                                     <Link
                                         to={isLoggedIn ? '/dashboard' : '/'}
                                         onClick={handleDismissOnboarding}
-                                        className={styles.backButton}
+                                        className={room.textButton}
                                         aria-label={intl.formatMessage({ id: 'exit', defaultMessage: 'Exit' })}
                                     >
                                         <ArrowLeft size={18} strokeWidth={2.5} />
@@ -658,7 +741,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                     onSelectAnotherVideo && (
                                         <button
                                             onClick={onSelectAnotherVideo}
-                                            className={styles.backButton}
+                                            className={room.textButton}
                                             aria-label={intl.formatMessage({ id: 'videoPage.selectAnotherVideo', defaultMessage: 'Replace' })}
                                         >
                                             <ArrowLeft size={18} strokeWidth={2.5} />
@@ -682,7 +765,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
                     <div
                         data-surface="espresso"
-                        className={`${styles.videoWithSubtitles} ${isFullscreen ? styles.fullscreenContainer : ''} ${videoId ? styles.hasYoutube : ''}`}
+                        className={isFullscreen ? `${styles.videoWithSubtitles} ${styles.fullscreenContainer}` : room.scene}
                         style={isFullscreen ? {
                             position: 'relative',
                             width: '100%',
@@ -691,7 +774,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         } : undefined}
                     >
                         <div
-                            className={styles.videoPlayerContainer}
+                            className={isFullscreen ? styles.videoPlayerContainer : room.screen}
                             onPointerDown={event => {
                                 if (event.pointerType === 'touch') setShowControls(true);
                             }}
@@ -713,7 +796,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             } : undefined}
                         >
                             {videoId ? (
-                                <div className={styles.youtubePlayerWrapper}>
+                                <div className={isFullscreen ? styles.youtubePlayerWrapper : room.youtube}>
                                     <YouTube
                                         videoId={videoId}
                                         onReady={handlePlayerReady}
@@ -784,7 +867,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 </div>
                             )}
 
-                            {!isPlaying && (
+                            {isFullscreen && !isPlaying && (
                                 <button
                                     type="button"
                                     className={styles.centerBigPlayButton}
@@ -801,6 +884,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
                             <VideoControlsOverlay
                                 studyBar={studyBar}
+                                deck={deck}
+                                marks={marks}
                                 showControls={showControls || (compactPlayer && !isPlaying)}
                                 isPlaying={isPlaying}
                                 currentTime={currentTime}
@@ -839,67 +924,47 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             />
                         </div>
 
-                        {(selectedSubtitle || videoId) && (
-                            <SubtitleOverlay
-                                isFullscreen={isFullscreen}
-                                showSubtitles={showSubtitles}
-                                currentSubtitle={currentSubtitle}
-                                isLoadingSubtitles={isYoutubeSubsLoading || isSearchingSubtitles}
-                                hasNoSubtitlesForVideo={Boolean(videoId && (!subtitlesForVideo || subtitlesForVideo.length === 0))}
-                                subtitleLoadStatus={videoId ? youtubeSubsStatus : undefined}
-                                subtitleLoadMessage={videoId ? youtubeSubsMessage : undefined}
-                                onRetrySubtitles={videoId ? retryYoutubeSubtitles : undefined}
-                                onUploadSubtitles={() => subtitleInputRef.current?.click()}
-                                activeGrammarPoint={activeGrammarPoint}
-                                blurSubtitles={effectiveBlur}
-                                isMobile={isMobile}
-                                isPopoverOpen={isPopoverOpen}
-                                isLoadingTranslation={isLoading}
-                                containerRef={videoWrapperRef}
-                                onTextSelection={handleTextSelection}
-                                onTouchSelection={processSelection}
-                                onExploreGrammar={(point, sentence) => {
-                                    pauseVideo();
-                                    setSelectedGrammarPoint(point);
-                                    setSelectedGrammarSentence(sentence);
-                                    setIsGrammarModalOpen(true);
-                                }}
-                                onPauseVideo={pauseVideo}
-                                onPlayVideo={playVideo}
-                                renderedSubtitle={renderedSubtitleNode}
-                                showOnboardingPointer={false}
-                                isOnboardingMode={isOnboardingMode}
-                                hasSelectedText={isPopoverOpen}
-                            />
-                        )}
-
-                        {compactPlayer && !isFullscreen && <div ref={setStudyBar} className={styles.mobileStudyBar} />}
-
-                        {isExtractingSubtitles && (
-                            <div className={styles.subtitleContainer}>
-                                <div className={styles.innerSubtitlesContainer}>
-                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '16px' }}>
-                                        <div className={styles.loadingPulse}></div>
-                                        <span style={{ color: '#ffffff', fontSize: '16px' }}>{intl.formatMessage({ id: 'video.extracting', defaultMessage: 'Extracting internal subtitles...' })}</span>
-                                    </div>
+                        {isFullscreen ? hasPhrases && subtitleLine : (
+                            <>
+                                <span className={room.lid} aria-hidden="true" />
+                                <span className={room.edge} aria-hidden="true" />
+                                <div ref={setDeck} className={room.deck}>
+                                    {hasPhrases ? subtitleLine : isExtractingSubtitles ? (
+                                        <div className={room.panel} role="status">
+                                            {intl.formatMessage({ id: 'video.extracting', defaultMessage: 'Extracting internal subtitles...' })}
+                                        </div>
+                                    ) : (
+                                        <SubtitleSelectionBar
+                                            subtitles={subtitles}
+                                            fileName={fileName || ''}
+                                            isSearchingSubtitles={isSearchingSubtitles}
+                                            subtitleInputRef={subtitleInputRef}
+                                            onSelectSubtitle={handleSubtitleClick}
+                                            onSearchSubtitles={() => searchSubtitlesForVideo()}
+                                            onUploadSubtitles={handleSubtitleUploadEvent}
+                                        />
+                                    )}
+                                    {hasPhrases && (
+                                        <button
+                                            type="button"
+                                            className={room.turn}
+                                            onClick={turn}
+                                            disabled={!turned && (!phrase || !showSubtitles || isTurning)}
+                                            aria-pressed={turned}
+                                            aria-busy={isTurning}
+                                            aria-label={turnLabel}
+                                            title={turnLabel}
+                                        >
+                                            <Languages strokeWidth={1.75} aria-hidden="true" />
+                                        </button>
+                                    )}
                                 </div>
-                            </div>
-                        )}
-
-                        {!selectedSubtitle && !videoId && !isExtractingSubtitles && (
-                            <SubtitleSelectionBar
-                                subtitles={subtitles}
-                                fileName={fileName || ''}
-                                isSearchingSubtitles={isSearchingSubtitles}
-                                subtitleInputRef={subtitleInputRef}
-                                onSelectSubtitle={handleSubtitleClick}
-                                onSearchSubtitles={() => searchSubtitlesForVideo()}
-                                onUploadSubtitles={handleSubtitleUploadEvent}
-                            />
+                                <div ref={setStudyBar} className={room.tools} />
+                            </>
                         )}
                     </div>
                 </div>
-                {notification && <div className={styles.notification}>{translateKnown(intl, notification)}</div>}
+                {notification && <div className={isFullscreen ? styles.notification : room.notification} role="status">{translateKnown(intl, notification)}</div>}
             </div>
 
             <VideoTranslationPopover

@@ -91,6 +91,7 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
+                        data-sheet
                         className={`${styles.dropdown} ${placement === 'top' ? styles.dropdownTop : ''}`.trim()}
                         role="listbox"
                         initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: placement === 'top' ? 6 : -6 }}

@@ -1,0 +1,227 @@
+/* Watching a video (Spec 202, DESIGN.md §12): the light is out while it plays and comes on when the visitor stops to study.
+   Everything seen from the same place, up and to the left. The screen itself is never tilted, covered or cut. */
+.room {
+  --dx: 26px;
+  --dy: 16px;
+  --light: 700ms;
+  --paper: var(--home-ink);
+  --on-paper: var(--home-ink-inverse);
+  --color-focus-ring: var(--paper);
+  --font-scene: 'Sofia Sans', var(--font-display);
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--room-height, 100svh);
+  margin-top: calc(-1 * var(--app-header-height));
+  padding: calc(var(--app-header-height) + var(--dy) + 6px) 0 8px;
+  background-color: var(--night);
+  color: var(--paper);
+  font: 600 17px/1.3 var(--font-scene);
+  overflow: clip;
+  transition: background-color var(--light) ease;
+}
+.room[data-room='video'] { --lit: var(--scene-video-room); --night: var(--scene-video-night); --bright: var(--scene-video-front); --on-bright: var(--home-ink-inverse); --glow: var(--scene-video-front); --side: var(--scene-video-top); --top: var(--scene-video-side); --saved: var(--scene-video-top); --saved-lit: var(--scene-video-room); }
+.room[data-room='film'] { --lit: var(--scene-film-room); --night: var(--scene-film-night); --bright: var(--scene-film-side); --on-bright: var(--scene-film-front); --glow: var(--scene-film-front); --side: var(--scene-film-top); --top: var(--scene-film-front); --saved: var(--scene-film-top); --saved-lit: var(--scene-film-top); }
+/* In the dark the solids keep their colours, only far less of them. */
+.room {
+  --edge: color-mix(in srgb, var(--side) 34%, var(--night));
+  --lid: color-mix(in srgb, var(--top) 26%, var(--night));
+  --face: color-mix(in srgb, var(--lit) 26%, var(--night));
+  --text: var(--glow);
+  --cube: var(--face);
+  --on-cube: var(--paper);
+  --word: var(--saved);
+}
+.room[data-lit='true'] { background-color: var(--lit); --edge: var(--side); --lid: var(--top); --face: var(--bright); --text: var(--on-bright); --cube: var(--paper); --on-cube: var(--on-paper); --word: var(--saved-lit); }
+/* The wall behind the screen: the floor is a little lighter. */
+.room::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: min(64vh, 44vw); background: linear-gradient(to top, transparent, color-mix(in srgb, var(--home-ink-inverse) 16%, transparent) 26px); pointer-events: none; }
+.room :where(p, h2) { margin: 0; }
+.room button, .room a { font-family: inherit; }
+.room :focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 3px; }
+
+.view { display: flex; justify-content: center; }
+.wrapper { display: grid; grid-template: 'top' auto 'screen' auto 'deck' auto 'tools' auto / var(--deck-w); justify-content: center; }
+.room[data-wide='true'] .wrapper { grid-template: 'screen top' auto 'screen tools' 1fr 'deck tools' auto / var(--deck-w) 200px; column-gap: 32px; }
+.scene { display: contents; }
+
+/* --- The screen --- */
+.screen { position: relative; grid-area: screen; align-self: start; justify-self: center; width: var(--screen-w); max-width: 100%; background: var(--home-ink-inverse); cursor: pointer; animation: arrive 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.screen video { display: block; width: 100%; height: auto; border-radius: 0; }
+.youtube { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.youtube > div, .youtube iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; pointer-events: none; }
+.lid, .edge { grid-area: screen; justify-self: center; pointer-events: none; transition: background-color var(--light) ease; animation: arrive-side 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.lid { align-self: start; width: calc(var(--screen-w) + var(--dx)); height: var(--dy); background-color: var(--lid); clip-path: polygon(0 0, calc(100% - 2 * var(--dx)) 0, 100% 100%, var(--dx) 100%); transform: translate(calc(var(--dx) / -2), -100%); }
+.edge { width: var(--dx); height: calc(100% + var(--dy)); background-color: var(--edge); clip-path: polygon(0 0, 100% var(--dy), 100% 100%, 0 calc(100% - var(--dy))); transform: translate(calc((var(--screen-w) + var(--dx)) / -2 + 1px), calc(-1 * var(--dy))); }
+/* The visitor has just flown into this screen: it moves back to its place, already solid. */
+@keyframes arrive { from { transform: translateY(24px); } }
+@keyframes arrive-side { from { translate: 0 24px; } }
+
+/* --- Under the screen: play, the phrase, its translation, the timeline --- */
+.deck { position: relative; z-index: 1; grid-area: deck; display: grid; grid-template: 'cube bar turn' minmax(var(--b), auto) 'time time time' 46px / var(--b) minmax(0, 1fr) var(--b); gap: 6px 10px; margin-top: 16px; }
+/* A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d. */
+.currentSubtitleContainer, .cube { --h: var(--b); position: relative; perspective: 1400px; perspective-origin: -260px -240px; }
+.solid { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transform: translateZ(calc(var(--h) / -2)); transition: transform 460ms cubic-bezier(0.4, -0.1, 0.2, 1.08); }
+.solid > * { position: absolute; inset: 0; box-sizing: border-box; backface-visibility: hidden; background-color: var(--lid); transition: background-color var(--light) ease, color 240ms ease; }
+.front { transform: translateZ(calc(var(--h) / 2)); }
+.hidden { transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); }
+.back { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
+.rear { transform: rotateX(180deg) translateZ(calc(var(--h) / 2)); }
+.solid > .cap { inset: 0 auto 0 0; width: var(--h); background-color: var(--edge); transform: translateX(-50%) rotateY(-90deg); }
+
+.currentSubtitleContainer { grid-area: bar; min-width: 0; animation: stand-up 640ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms backwards; transition: transform 520ms cubic-bezier(0.5, 0, 0.7, 0.4), visibility 0s; }
+@keyframes stand-up { from { transform: translateY(60vh); } }
+/* Without subtitles the bar leaves through the floor. */
+.currentSubtitleContainer[data-off='true'] { transform: translateY(70vh); visibility: hidden; transition-delay: 0s, 520ms; }
+.currentSubtitleContainer[data-face='hidden'] .solid { transform: translateZ(calc(var(--h) / -2)) rotateX(-90deg); }
+.currentSubtitleContainer[data-face='back'] .solid { transform: translateZ(calc(var(--h) / -2)) rotateX(90deg); }
+.currentSubtitleContainer[data-face='front'] .front, .currentSubtitleContainer[data-face='hidden'] .hidden { background-color: var(--face); color: var(--text); }
+.currentSubtitleContainer[data-face='back'] .back { background-color: var(--side); color: var(--on-paper); }
+.currentSubtitleContainer :is(.front, .hidden, .back) { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 24px; color: transparent; font-size: var(--size); line-height: 1.2; text-align: center; }
+/* What is written on a side is seen only while that side looks at the visitor. */
+.currentSubtitleContainer .back { font-size: calc(var(--size) * 0.94); font-weight: 700; }
+.back > span { max-height: 100%; overflow-y: auto; }
+.currentSubtitle { max-height: 100%; margin: 0; color: inherit; font-size: inherit; line-height: inherit; overflow-y: auto; overflow-wrap: break-word; font-weight: 700; text-wrap: balance; cursor: text; user-select: text; animation: phrase 120ms ease-out; }
+@keyframes phrase { from { opacity: 0; } }
+.currentSubtitle ::selection { background: var(--text); color: var(--face); }
+/* A saved word: known by its line, not by a colour alone. */
+.currentSubtitle [data-srs-tier] { padding: 0; border: 0; border-radius: 0; background: none; color: inherit !important; font-weight: inherit; font-style: normal; text-decoration: underline 0.11em var(--word); text-underline-offset: 0.16em; text-decoration-skip-ink: none; cursor: pointer; animation: none; }
+.currentSubtitleContainer:not([data-face='front']) .currentSubtitle [data-srs-tier] { text-decoration-color: transparent; }
+.currentSubtitle [data-srs-tier='new'] { text-decoration-style: dashed; }
+.currentSubtitle [data-srs-tier='mastered'] { text-decoration-thickness: 0.05em; }
+@media (hover: hover) { .currentSubtitle [data-srs-tier]:hover { background: color-mix(in srgb, var(--word) 26%, transparent); } }
+
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.42em 0.3em; padding: 0.2em 0; }
+.row i { height: 0.78em; background-color: currentColor; opacity: 0.42; }
+
+.youtubeLoading, .youtubeLoadingPremium { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; font-weight: 700; font-size: 18px; }
+.loadingPulse { width: 12px; height: 12px; background: currentColor; }
+.statusButton { min-height: 40px; padding: 0 14px; border: 0; background: var(--text); color: var(--face); font-weight: 700; font-size: 16px; cursor: pointer; }
+
+.grammarBadgeContainer { flex: none; }
+.grammarBadge { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 0; background: color-mix(in srgb, var(--text) 16%, transparent); color: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.grammarBadgeIconWrapper { display: grid; }
+.grammarBadgeCefr { opacity: 0.8; }
+@media (hover: hover) { .grammarBadge:hover { background: color-mix(in srgb, var(--text) 28%, transparent); } }
+
+/* How a word is chosen, shown to a newcomer twice. */
+.selectionDemoOverlay { position: absolute; inset: 0; pointer-events: none; }
+.demoSelectionHighlight { position: absolute; top: 24%; bottom: 24%; left: 32%; width: 0; background: color-mix(in srgb, var(--text) 26%, transparent); animation: choose 3.2s ease-in-out 2; }
+.demoSelectionCursor { position: absolute; top: 58%; left: 32%; opacity: 0; animation: point 3.2s ease-in-out 2; }
+@keyframes choose { 0%, 20% { width: 0; } 50%, 85% { width: 24%; } 100% { width: 0; } }
+@keyframes point { 0% { opacity: 0; left: 28%; } 20% { opacity: 1; left: 32%; } 50%, 85% { opacity: 1; left: 56%; } 100% { opacity: 0; left: 56%; } }
+
+.cube { grid-area: cube; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.cube .solid { transition-duration: 380ms; }
+.cube[data-playing='true'] .solid { transform: translateZ(calc(var(--h) / -2)) rotateX(-90deg); }
+.cube :is(.front, .hidden) { display: grid; place-items: center; color: transparent; }
+.cube[data-playing='false'] .front, .cube[data-playing='true'] .hidden { background-color: var(--cube); color: var(--on-cube); }
+.cube svg { width: 42%; height: 42%; }
+.turn { grid-area: turn; display: grid; place-items: center; padding: 0; border: 0; background: none; box-shadow: inset 0 0 0 2px currentColor; color: var(--paper); cursor: pointer; }
+.turn svg { width: 34%; height: 34%; }
+.turn:disabled { cursor: default; }
+.turn:disabled:not([aria-busy='true']) { opacity: 0.45; }
+.turn[aria-pressed='true'] { background: var(--paper); color: var(--on-paper); }
+.turn[aria-busy='true'] svg { transform: rotateX(180deg); transition: transform 500ms ease; }
+@media (hover: hover) {
+  .turn:not(:disabled):hover { background: color-mix(in srgb, var(--paper) 16%, transparent); }
+  .turn[aria-pressed='true']:hover { background: var(--paper); }
+  .cube[data-playing='false']:hover .solid { transform: translateZ(calc(var(--h) / -2)) rotateX(-12deg); }
+  .cube[data-playing='true']:hover .solid { transform: translateZ(calc(var(--h) / -2)) rotateX(-78deg); }
+}
+
+/* --- The timeline --- */
+.time { grid-area: time; min-width: 0; }
+.timelineRow { display: flex; align-items: center; gap: 14px; height: 100%; }
+.timeCurrent, .timeDuration { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.seekBarWrapper { position: relative; display: flex; flex: 1; align-items: center; min-width: 0; height: 44px; cursor: pointer; touch-action: none; }
+.seekBar { position: relative; width: 100%; height: 8px; background: color-mix(in srgb, var(--paper) 28%, transparent); }
+.seekBarProgress { position: absolute; inset: 0 auto 0 0; background: var(--paper); }
+.seekBarProgress::after { content: ''; position: absolute; top: 50%; right: -6px; width: 12px; height: 24px; background: var(--paper); transform: translateY(-50%); transition: transform var(--duration-fast) var(--ease-out); }
+.scrubbing .seekBarProgress::after { transform: translateY(-50%) scaleY(1.3); }
+.scrubBadge { position: absolute; z-index: 2; bottom: 100%; padding: 4px 8px; background: var(--paper); color: var(--on-paper); font-weight: 700; font-variant-numeric: tabular-nums; transform: translateX(-50%); pointer-events: none; }
+/* A phrase with a saved word stands on the timeline. */
+.mark { position: absolute; bottom: 100%; width: 6px; height: 12px; margin-left: -3px; background: var(--side); transform-origin: 50% 100%; animation: grow 480ms cubic-bezier(0.3, 0.7, 0.25, 1.3) backwards; pointer-events: none; }
+@keyframes grow { from { transform: scaleY(0); } }
+.volumeControl { display: flex; align-items: center; }
+.horizontalVolumeDrawer { display: flex; align-items: center; gap: 8px; }
+.horizontalVolumeSlider { width: 96px; accent-color: var(--paper); cursor: pointer; }
+.volumePercentageText { min-width: 2.6em; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.controlButton, .volumeMuteMiniButton { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--paper); cursor: pointer; }
+.volumeMuteMiniButton { min-width: 32px; }
+
+/* --- Beside the screen --- */
+.top { grid-area: top; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.top > div { margin: 0; }
+.textButton, .top button, .panelButton { display: inline-flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 44px; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 17px/1.2 var(--font-scene); letter-spacing: 0; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.top :is(button, a) svg { flex: none; width: 20px; height: 20px; }
+.boxButton { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 0; background: var(--paper); color: var(--on-paper); font: 700 17px/1.2 var(--font-scene); text-decoration: none; cursor: pointer; }
+.room[data-wide='true'] .top .boxButton svg { display: none; }
+.tools { grid-area: tools; min-width: 0; padding-top: 18px; }
+.topControlsLeft { display: none; }
+.topControlsRight { display: flex; flex-direction: column; align-items: stretch; }
+.featureTogglesGroup { display: contents; }
+.tools button { order: 3; display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 17px/1.15 var(--font-scene); letter-spacing: 0; text-align: left; white-space: normal; cursor: pointer; }
+.tools button > span { font: inherit; text-shadow: none; }
+/* What is not an option but an action keeps its icon in front. */
+.tools button:not([aria-pressed], [role='switch']) { flex-direction: row; justify-content: flex-start; }
+.tools .quickPillButton { order: 2; }
+.tools button:is([aria-pressed], [role='switch']) { order: 1; }
+/* A square that is filled when the option is on. */
+.tools button svg, .tools button[aria-pressed]::after, .tools button[role='switch']::after { flex: none; width: 20px; height: 20px; }
+.tools button[aria-pressed] svg, .tools button[role='switch'] > span:last-child { display: none; }
+.tools button:is([aria-pressed], [role='switch'])::after { content: ''; box-sizing: border-box; border: 2px solid currentColor; background-color: currentColor; background-clip: content-box; transition: padding var(--duration-fast) var(--ease-out); }
+.tools button:is([aria-pressed='true'], [aria-checked='true'])::after { padding: 3px; }
+.tools button:is([aria-pressed='false'], [aria-checked='false'])::after { padding: 8px; }
+@media (hover: hover) { :is(.tools, .top) :is(button, a):hover:not(.boxButton) { text-decoration: underline 2px; text-underline-offset: 0.24em; } }
+
+/* The film goes on and nobody touches anything: only the screen and the phrase are left. */
+.top, .tools, .time, .cube, .turn { transition: opacity 400ms ease; }
+.room[data-idle='true'] :is(.top, .tools, .turn, .time):not(:hover, :focus-within) { opacity: 0.35; }
+
+/* --- No subtitles yet --- */
+.panel { grid-column: 2 / -1; grid-row: 1; z-index: 1; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 24px; min-height: var(--b); padding: 8px 24px; background: var(--face); color: var(--text); --color-focus-ring: var(--text); transition: background-color var(--light) ease; }
+.room .panelText { flex: 1 1 260px; max-width: 34em; font-size: 15px; line-height: 1.25; }
+.panelSelect { flex: 0 1 240px; }
+.panelActions { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.panelButton { text-decoration: underline 2px; text-underline-offset: 0.24em; }
+.panelButton:disabled { opacity: 0.55; cursor: default; }
+
+.check { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 24px; margin: 0 20px 26px; padding: 8px 16px; background: var(--paper); color: var(--on-paper); --color-focus-ring: var(--on-paper); }
+.check p + p { font-weight: 500; font-size: 15px; }
+.checkActions { display: flex; gap: 16px; }
+.check .boxButton { background: var(--on-paper); color: var(--paper); }
+.notification { position: fixed; z-index: var(--z-toast); right: 20px; bottom: 20px; max-width: min(24em, calc(100vw - 40px)); padding: 12px 18px; background: var(--paper); color: var(--on-paper); font-weight: 700; animation: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes rise { from { transform: translateY(80px); } }
+
+/* --- The tools under the screen --- */
+.room[data-wide='false'] .top { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 22px; }
+.room[data-wide='false'] .tools { padding-top: 6px; }
+.room[data-wide='true'] .notification { max-width: min(300px, 22vw); }
+.room[data-wide='false'] .topControlsRight { flex-flow: row wrap; gap: 0 22px; }
+@media (max-width: 768px) {
+  .room { --dx: 12px; --dy: 9px; }
+  .deck { grid-template: 'bar bar bar' minmax(var(--b), auto) 'cube time turn' 56px / 56px minmax(0, 1fr) 56px; gap: 14px 12px; margin-top: 12px; }
+  .cube { --h: 56px; }
+  .panel { grid-column: 1 / -1; }
+  .currentSubtitleContainer :is(.front, .hidden, .back) { flex-direction: column; gap: 2px; padding: 6px 16px; }
+  .grammarBadge { min-height: 26px; padding: 0 8px; font-size: 13px; }
+  .timelineRow { gap: 8px; }
+  .timeDuration { display: none; }
+  .room[data-wide='false'] .top { margin-bottom: 14px; }
+  .room[data-wide='false'] .topControlsRight { display: grid; grid-template-columns: fit-content(62%) 1fr; gap: 0 20px; }
+  .tools button { min-height: 44px; }
+}
+/* On a phone the timeline needs the whole width and the thumbs need large buttons. */
+@media (max-width: 480px) {
+  .deck { grid-template: 'bar bar' minmax(var(--b), auto) 'time time' 44px 'cube turn' 56px / 1fr 1fr; gap: 6px 14px; }
+  .cube svg, .turn svg { width: 24px; height: 24px; }
+}
+
+/* The translation of a chosen word is shared with other pages; here it is a flat sheet like everything else. */
+:global(html[data-lights] #popover-id) { border: 0 !important; border-radius: 0 !important; font-family: 'Sofia Sans', var(--font-display); }
+:global(html[data-lights] #popover-id :is(button, img)) { border-radius: 0; font-family: inherit; letter-spacing: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .room, .room *, .room *::after { animation: none; transition: none; }
+}
