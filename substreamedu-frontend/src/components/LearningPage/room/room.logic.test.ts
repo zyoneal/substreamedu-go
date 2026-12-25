@@ -24,6 +24,13 @@ describe('rooms of a practice session', () => {
     expect(phrase.pair).toMatchObject({ front: ['ODD', ''], side: ['ODD', ''] });
   });
 
+  it('shows the answer in place of a phrase that is too long to carve', () => {
+    const word = 'The meeting was postponed until further notice';
+    expect(roomPhrase({ ...card, word, translation: 'Зустріч відклали до подальшого повідомлення' }, 'uk')).toMatchObject({ pair: null, turns: [0, 1] });
+    expect(roomPhrase({ ...card, word, translation: 'довго '.repeat(40) }, 'uk').turns).toEqual([0, 0]);
+    expect(roomPhrase({ ...card, word, translation: '', definition: '' }, 'uk').turns).toEqual([0, 0]);
+  });
+
   it('never shows the meaning of a production card on a word-only sculpture', () => {
     expect(roomPhrase({ ...card, production: true, translation: 'x'.repeat(80) }, 'uk').pair).toBeNull();
   });
@@ -31,6 +38,11 @@ describe('rooms of a practice session', () => {
   it('leaves a phrase without any letters to the page', () => {
     expect(roomPhrase({ ...card, word: '…', translation: '' }, 'uk').pair).toBeNull();
     expect(flatText('…', 'en').text).toBe('…');
+  });
+
+  it('never cuts the phrase or its flat answer at a comma', () => {
+    expect(roomPhrase({ ...card, word: 'Well, I never' }, 'uk')).toMatchObject({ pair: null, turns: [0, 1] });
+    expect(flatText('Якщо хочеш, їдь зараз.', 'uk').text).toBe('ЯКЩО ХОЧЕШ, ЇДЬ ЗАРАЗ');
   });
 
   it('has a saying for the start and the finish in the language of the visitor', () => {

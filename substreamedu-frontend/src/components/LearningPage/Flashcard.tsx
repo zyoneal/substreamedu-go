@@ -59,7 +59,13 @@ const Flashcard: React.FC<FlashcardProps> = ({
         &ldquo;
         {decoded.split(new RegExp(`(${escapedWord})`, 'gi')).map((part, idx) =>
           part.toLowerCase() === word.toLowerCase()
-            ? <button type="button" key={idx} className={styles.contextWord} onClick={onWordClick}>{part}</button>
+            // Not a <button>: it would wrap as one box and leave the quotes alone on their own lines.
+            ? <span role="button" tabIndex={0} key={idx} className={styles.contextWord} onClick={onWordClick}
+                onKeyDown={event => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return;
+                  event.preventDefault();
+                  onWordClick();
+                }}>{part}</span>
             : <React.Fragment key={idx}>{part}</React.Fragment>
         )}
         &rdquo;

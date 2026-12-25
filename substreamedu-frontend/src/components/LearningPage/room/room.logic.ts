@@ -1,4 +1,4 @@
-import { carve, composePair, composeWord } from '../../PhraseStage/compose';
+import { composePair, composeWord } from '../../PhraseStage/compose';
 import type { StageRoom } from '../../PhraseStage/stage';
 import { meaningsFor, PHRASES } from '../../HomePage/scene/phrases';
 
@@ -32,6 +32,9 @@ export interface RoomPhrase {
   readonly turns: readonly [number, number];
 }
 
+/** Longer flat text would be too small to read. */
+const FLAT_LIMIT = 140;
+
 interface CardTexts {
   readonly key: string;
   readonly room: RoomColor;
@@ -44,9 +47,14 @@ interface CardTexts {
 
 export function roomPhrase({ key, room, word, translation, definition, production }: CardTexts, language: string): RoomPhrase {
   const answer = translation.trim() || definition.trim();
-  const both = composePair(word, answer, translation.trim() ? language : 'en');
+  // Carving keeps the text before the first comma: right for a list of meanings, wrong for the phrase to learn.
+  const carvable = !/[,;]/.test(word);
+  const both = carvable ? composePair(word, answer, translation.trim() ? language : 'en') : null;
   if (production) return { key, room, question: answer, answer: word, pair: both, turns: [1, 0] };
-  return { key, room, question: word, answer, pair: both || composeWord(word), turns: [0, both ? 1 : 0] };
+  const pair = both || (carvable ? composeWord(word) : null);
+  // A flat phrase gives its place to the answer: under a long phrase the text with it can be below the window.
+  const turns = both || (!pair && answer && answer.length <= FLAT_LIMIT) ? 1 : 0;
+  return { key, room, question: word, answer, pair, turns: [0, turns] };
 }
 
 /** A phrase of the homepage that says what this screen is about. */
@@ -60,9 +68,9 @@ export function sayingPhrase(key: string, room: RoomColor, id: 'film' | 'video',
 
 export interface FlatText { readonly text: string; readonly width: number; readonly height: number }
 
-/** Size of a text set in condensed capitals, in percent of the width and the height of its box. */
+/** The whole text, so half a sentence never passes for the answer. Size of a text set in condensed capitals, in percent of the width and the height of its box. */
 export function flatText(text: string, language: string): FlatText {
-  const capitals = carve(text, language) || text;
+  const capitals = text.trim().replace(/\s+/g, ' ').replace(/(?!^)[.…]+$/, '').toLocaleUpperCase(language === 'tr' ? 'tr' : undefined);
   const letters = Array.from(capitals).length;
   const rows = letters <= 12 ? 1 : letters <= 40 ? 2 : 3;
   const longest = Math.max(...capitals.split(' ').map(word => Array.from(word).length));
