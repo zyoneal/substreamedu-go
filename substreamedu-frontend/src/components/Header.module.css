@@ -72,6 +72,37 @@
 :global(html[data-today-scene]) .header_container[data-scrolled='true'] { background-color: color-mix(in srgb, var(--scene-open-room) 97%, transparent); }
 :global(html[data-today-scene='past']) .header_container[data-scrolled='true'] { background-color: var(--color-canvas); }
 
+/* Practice: the header stands in the room of the current phrase (Spec 198). */
+:global(html[data-practice-room]) .header_container {
+    --practice-ink: var(--home-ink-inverse);
+    --color-ink: var(--practice-ink);
+    --color-body: var(--practice-ink);
+    --color-mute: var(--practice-ink);
+    --color-primary: var(--practice-ink);
+    --color-primary-hover: var(--practice-ink);
+    --color-on-primary: var(--practice-room);
+    --color-surface-hover: color-mix(in srgb, var(--practice-ink) 14%, transparent);
+    --color-hairline: color-mix(in srgb, var(--practice-ink) 40%, transparent);
+    --color-focus-ring: var(--practice-ink);
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: none;
+}
+:global(html[data-practice-room='dark']) .header_container { --practice-ink: var(--home-ink); }
+:global(html[data-practice-room]) .header_container[data-scrolled='true'] { background-color: color-mix(in srgb, var(--practice-room) 97%, transparent); }
+/* The menus open on their own light sheet. */
+:global(html[data-practice-room]) .header_container :is(.dropdownContent, .bottomSheet) {
+    --color-ink: var(--home-ink-inverse);
+    --color-body: var(--home-ink-inverse);
+    --color-mute: var(--home-ink-inverse);
+    --color-surface-hover: var(--color-surface-soft);
+    --color-hairline: color-mix(in srgb, var(--home-ink-inverse) 12%, transparent);
+    --color-focus-ring: var(--home-ink-inverse);
+    color: var(--home-ink-inverse);
+}
+
 .guestBrand {
     display: inline-flex;
     align-items: center;

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
+import SlidersHorizontal from 'lucide-react/dist/esm/icons/sliders-horizontal';
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 import { DictionaryService, SRSItemKind, SRSSessionFilters } from '../../../services/DictionaryService';
 import { YouTubeService } from '../../../services/YouTubeService';
@@ -48,6 +49,8 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
     onResetFilters,
 }) => {
     const intl = useIntl();
+    /** Narrow windows hide the filters behind a button, so the phrase keeps the room. */
+    const [open, setOpen] = useState(hasActiveFilters);
     const [failed, setFailed] = useState(false);
     const [retry, setRetry] = useState(0);
     const [resources, setResources] = useState<NormalizedResourceOption[]>([]);
@@ -105,8 +108,15 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
     }));
 
     return (
+        <>
+        <button type="button" className={styles.filterToggle} aria-expanded={open} aria-controls="session-filters" onClick={() => setOpen(value => !value)}>
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            {intl.formatMessage({ id: 'flashcards.filter.toggle', defaultMessage: 'Filters' })}
+        </button>
         <div
+            id="session-filters"
             className={styles.filterBar}
+            data-open={open}
             role="region"
             aria-label={intl.formatMessage({ id: 'flashcards.filter.regionLabel', defaultMessage: 'Session filters' })}
         >
@@ -174,5 +184,6 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
                 </button>
             )}
         </div>
+        </>
     );
 };

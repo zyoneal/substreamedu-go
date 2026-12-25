@@ -99,7 +99,7 @@
   "practice.completedDesc": "Ви виконали всі вправи цього заняття.",
   "practice.restart": "Повторити ще раз",
   "practice.backToFlashcards": "До карток",
-  "flashcards.tapToReveal": "Натисніть, щоб побачити відповідь",
+  "flashcards.tapToReveal": "Показати відповідь",
   "flashcards.mode.swipe": "Картки",
   "flashcards.mode.sentencePair": "Речення з 2 слів",
   "flashcards.mode.voiceRecall": "Уголос",
@@ -109,11 +109,10 @@
   "flashcards.checkpointContinue": "Продовжити",
   "flashcards.checkpointFinish": "На сьогодні досить",
   "flashcards.progressLabel": "Прогрес заняття",
-  "flashcards.halfway": "Половина позаду. Так тримати!",
   "flashcards.good": "Пам’ятаю",
   "flashcards.again": "Ще раз",
-  "flashcards.dragInstruction": "← Тягніть картку ліворуч, якщо забули · праворуч, якщо пам’ятаєте →",
-  "flashcards.swipeInstruction": "← Проведіть ліворуч, якщо забули · праворуч, якщо пам’ятаєте →",
+  "flashcards.dragInstruction": "Тягніть фразу ліворуч, якщо забули, праворуч, якщо пам’ятаєте. Клавіші: 1 і 2",
+  "flashcards.swipeInstruction": "Проведіть ліворуч, якщо забули, праворуч, якщо пам’ятаєте",
   "flashcards.filter.emptyTitle": "Немає карток за цим фільтром",
   "flashcards.filter.emptyDescription": "Виберіть інше джерело чи категорію або скиньте фільтри, щоб повернутися до карток на сьогодні.",
   "flashcards.filter.resetAction": "Скинути фільтри",
@@ -1169,5 +1168,7 @@
   "known.label.pronoun": "займ.",
   "known.label.interjection": "вигук",
   "known.label.phrase": "фраза",
-  "known.label.idiom": "ідіома"
+  "known.label.idiom": "ідіома",
+  "flashcards.room": "Практика",
+  "flashcards.filter.toggle": "Фільтри"
 }

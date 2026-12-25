@@ -8,6 +8,8 @@ type Uniform = typeof UNIFORMS[number];
 export interface Camera { angle: number; elevation: number; distance: number; zoom: number }
 
 export interface SceneRenderer {
+  /** Replaces one text of the sculpture. */
+  write(layer: number, lines: readonly [string, string], height?: number): void;
   resize(width: number, height: number): void;
   draw(frame: Frame, camera: Camera, seconds: number, refined: boolean): void;
   dispose(): void;
@@ -39,10 +41,13 @@ export async function createRenderer(
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const write: SceneRenderer['write'] = (layer, lines, height) => {
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, FIELD_SIZE, FIELD_SIZE, 1, gl.RED, gl.FLOAT, textField(lines, height));
+  };
   for (let i = 0; i < sides.length; i += 1) {
     await pause();
     if (cancelled()) return null;
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, FIELD_SIZE, FIELD_SIZE, 1, gl.RED, gl.FLOAT, textField(sides[i], heights[i]));
+    write(i, sides[i], heights[i]);
   }
 
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
@@ -64,6 +69,7 @@ export async function createRenderer(
   UNIFORMS.forEach(name => { at[name] = gl.getUniformLocation(program, name); });
 
   return {
+    write,
     resize(width, height) {
       const { canvas } = gl;
       const size = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];

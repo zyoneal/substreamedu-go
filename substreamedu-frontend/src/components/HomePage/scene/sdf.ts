@@ -116,6 +116,7 @@ function soften(field: Float32Array): void {
 
 /** Signed distance to the letters in units of the square's side, bottom row first as WebGL expects. */
 export function textField(lines: readonly [string, string], height = 1): Float32Array {
+  if (!lines[0]) return new Float32Array(N * N).fill(1); // No letters anywhere.
   const canvas = document.createElement('canvas');
   canvas.width = N;
   canvas.height = N;

@@ -99,7 +99,7 @@
   "practice.completedDesc": "Вы выполнили все упражнения этого занятия.",
   "practice.restart": "Повторить ещё раз",
   "practice.backToFlashcards": "К карточкам",
-  "flashcards.tapToReveal": "Нажмите, чтобы увидеть ответ",
+  "flashcards.tapToReveal": "Показать ответ",
   "flashcards.mode.swipe": "Карточки",
   "flashcards.mode.sentencePair": "Предложение из 2 слов",
   "flashcards.mode.voiceRecall": "Вслух",
@@ -109,11 +109,10 @@
   "flashcards.checkpointContinue": "Продолжить",
   "flashcards.checkpointFinish": "На сегодня хватит",
   "flashcards.progressLabel": "Прогресс занятия",
-  "flashcards.halfway": "Половина позади. Так держать!",
   "flashcards.good": "Помню",
   "flashcards.again": "Ещё раз",
-  "flashcards.dragInstruction": "← Тяните карточку влево, если забыли · вправо, если помните →",
-  "flashcards.swipeInstruction": "← Смахните влево, если забыли · вправо, если помните →",
+  "flashcards.dragInstruction": "Тяните фразу влево, если забыли, вправо, если помните. Клавиши: 1 и 2",
+  "flashcards.swipeInstruction": "Проведите влево, если забыли, вправо, если помните",
   "flashcards.filter.emptyTitle": "Нет карточек по этому фильтру",
   "flashcards.filter.emptyDescription": "Выберите другой источник или категорию либо сбросьте фильтры, чтобы вернуться к карточкам на сегодня.",
   "flashcards.filter.resetAction": "Сбросить фильтры",
@@ -1169,5 +1168,7 @@
   "known.label.pronoun": "мест.",
   "known.label.interjection": "межд.",
   "known.label.phrase": "фраза",
-  "known.label.idiom": "идиома"
+  "known.label.idiom": "идиома",
+  "flashcards.room": "Практика",
+  "flashcards.filter.toggle": "Фильтры"
 }

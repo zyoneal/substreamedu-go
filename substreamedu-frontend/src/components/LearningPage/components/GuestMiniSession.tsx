@@ -1,9 +1,17 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { SceneReplay } from './SceneReplay';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 import { GuestLimitService } from '../../../services/GuestLimitService';
+import type { Exit } from '../../PhraseStage/journey';
+import { useFlashcardsKeyboard } from '../hooks/useFlashcardsKeyboard';
+import { AnswerBar } from '../room/AnswerBar';
+import { PhraseRoom } from '../room/PhraseRoom';
+import { createRoomPlan, roomPhrase, sayingPhrase } from '../room/room.logic';
+import { useSelfTurn } from '../room/SayingRoom';
+import room from '../room/Room.module.css';
 import {
+    GuestMiniCard,
     GuestMiniSessionState,
     clearGuestMiniSession,
     demoCardId,
@@ -61,296 +69,97 @@ export const GuestMiniSession: React.FC = () => {
         navigate('/login', { state: { from: '/learning' } });
     }, [navigate, session, deck]);
 
-    useEffect(() => {
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (isFinished || !currentCard) return;
-            if (e.key === ' ' || e.key === 'Enter') {
-                if (!revealed) {
-                    e.preventDefault();
-                    setRevealed(true);
-                }
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isFinished, currentCard, revealed]);
+    const [roomOf] = useState(createRoomPlan);
+    const [way, setWay] = useState<Exit | null>(null);
+    const saying = useSelfTurn(isFinished);
+    const phraseOf = (card: GuestMiniCard, attempts: number) => roomPhrase({
+        key: `${card.id}:${attempts}`,
+        room: roomOf(card.id),
+        word: card.word,
+        translation: card.translation,
+        definition: card.definition,
+        production: false,
+    }, intl.locale);
+    const finish = sayingPhrase('finish', 'open', 'film', intl.locale);
+    const upcoming = deck.find(card => card.id === session.queueIds[1]);
+
+    const reveal = () => setRevealed(true);
+    const rate = (direction: -1 | 1) => {
+        setWay(direction === 1 ? 'door' : 'dust');
+        handleRate(direction === 1 ? 'remember' : 'forgot');
+    };
+    useFlashcardsKeyboard({
+        enabled: !isFinished, currentIndex: 0, totalCards: 1, revealLevel: revealed ? 1 : 0,
+        currentCard: currentCard && { id: 0 }, isInFlight: false,
+        onPrevCard: () => undefined, onNextCard: () => undefined, onRevealNext: reveal,
+        onRateAgain: () => rate(-1), onRateGood: () => rate(1),
+    });
 
     return (
-        <section
-            aria-label={message('session')}
-            style={{
-                maxWidth: '640px',
-                margin: '0 auto',
-                padding: '24px 16px',
-                color: 'var(--color-ink, var(--color-text))',
-            }}
+        <PhraseRoom
+            phrase={currentCard ? phraseOf(currentCard, session.attempts) : finish}
+            next={upcoming ? phraseOf(upcoming, session.attempts + 1) : finish}
+            answered={isFinished ? saying : revealed}
+            way={way}
+            onReveal={isFinished ? undefined : reveal}
+            onRate={isFinished ? undefined : rate}
+            label={message('session')}
+            toolbar={(
+                <div className={room.toolbar} role="status">
+                    <span>{message('notice')}</span>
+                    <span className={room.count}>{message('recalled', { count: recalledCount, total: totalCount })}</span>
+                </div>
+            )}
+            bar={isFinished ? undefined : (
+                <AnswerBar answered={revealed} onReveal={reveal} onRate={rate}
+                    reveal={message('reveal')} forgot={message('forgot')} remember={message('remember')} />
+            )}
         >
-            {/* Temporary local storage notice */}
-            <div
-                role="status"
-                style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    padding: '10px 14px',
-                    marginBottom: '20px',
-                    borderRadius: 'var(--radius-sm, 8px)',
-                    border: '1px solid var(--color-line, var(--color-border))',
-                    background: 'var(--color-surface)',
-                    fontSize: '0.84rem',
-                    color: 'var(--color-mute)',
-                }}
-            >
-                <span>
-                    {message('notice')}
-                </span>
-                <span style={{ fontWeight: 600, color: 'var(--color-ink, var(--color-text))' }}>
-                    {message('recalled', { count: recalledCount, total: totalCount })}
-                </span>
-            </div>
-
-            {!isFinished && currentCard ? (
-                <div
-                    style={{
-                        padding: '28px 24px',
-                        borderRadius: 'var(--radius-md, 12px)',
-                        border: '1px solid var(--color-line, var(--color-border))',
-                        background: 'var(--color-surface)',
-                    }}
-                >
-                    <div
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: '16px',
-                            fontSize: '0.78rem',
-                            color: 'var(--color-mute)',
-                        }}
-                    >
-                        <span>
-                            {currentCard.isFromGuestSelection
-                                ? message('selected')
-                                : message('scene')}
-                            {currentCard.isFromGuestSelection && currentCard.sourceLabel &&
-                                !['Your Selected Scene', 'Curated Demo Scene'].includes(currentCard.sourceLabel) &&
-                                <> · {currentCard.sourceLabel}</>}
-                        </span>
-                        <span>{message('remaining', { count: session.queueIds.length })}</span>
-                    </div>
-
-                    <h2 lang="en"
-                        style={{
-                            fontSize: '1.6rem',
-                            fontWeight: 600,
-                            margin: '0 0 12px 0',
-                            color: 'var(--color-ink, var(--color-text))',
-                        }}
-                    >
-                        {currentCard.word}
-                    </h2>
-
-                    <p lang="en"
-                        style={{
-                            fontSize: '0.95rem',
-                            lineHeight: 1.55,
-                            margin: '0 0 20px 0',
-                            color: 'var(--color-mute)',
-                            fontStyle: 'italic',
-                        }}
-                    >
-                        "{currentCard.context}"
+            {currentCard ? (
+                <>
+                    <p className={room.kicker}>
+                        {currentCard.isFromGuestSelection ? message('selected') : message('scene')}
+                        {currentCard.isFromGuestSelection && currentCard.sourceLabel &&
+                            !['Your Selected Scene', 'Curated Demo Scene'].includes(currentCard.sourceLabel) &&
+                            <> · {currentCard.sourceLabel}</>}
                     </p>
-
+                    <h1 className={room.word} lang="en">{currentCard.word}</h1>
+                    <p className={room.context} lang="en">&ldquo;{currentCard.context}&rdquo;</p>
+                    <div className={room.answer} aria-live="polite">
+                        {revealed && (
+                            <>
+                                {currentCard.translation && currentCard.translation !== currentCard.definition && (
+                                    <h2 className={room.meaning} data-long={currentCard.translation.length > 60}>{currentCard.translation}</h2>
+                                )}
+                                <p className={room.definition} lang="en">{currentCard.definition}</p>
+                            </>
+                        )}
+                    </div>
                     {revealed && (
                         <SceneReplay key={currentCard.id} context={currentCard.context}
                             resourceName={currentCard.sourceLabel} sourceUrl={currentCard.videoUrl}
                             timestampSec={currentCard.timecode} />
                     )}
-                    {!revealed ? (
-                        <button
-                            type="button"
-                            onClick={() => setRevealed(true)}
-                            style={{
-                                width: '100%',
-                                padding: '12px 16px',
-                                borderRadius: 'var(--radius-sm, 8px)',
-                                border: '1px solid var(--color-ink, var(--color-text))',
-                                background: 'var(--color-ink, var(--color-text))',
-                                color: 'var(--color-canvas, var(--color-surface))',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                            }}
-                        >
-                            {message('reveal')}
-                        </button>
-                    ) : (
-                        <div>
-                            <div
-                                style={{
-                                    padding: '14px 16px',
-                                    marginBottom: '18px',
-                                    borderRadius: 'var(--radius-sm, 8px)',
-                                    border: '1px solid var(--color-line, var(--color-border))',
-                                    background: 'var(--color-canvas)',
-                                }}
-                            >
-                                {currentCard.translation && currentCard.translation !== currentCard.definition && (
-                                    <div style={{ fontWeight: 600, marginBottom: '6px' }}>
-                                        {currentCard.translation}
-                                    </div>
-                                )}
-                                <div lang="en" style={{ fontSize: '0.9rem', color: 'var(--color-mute)' }}>
-                                    {currentCard.definition}
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'flex', gap: '12px' }}>
-                                <button
-                                    type="button"
-                                    onClick={() => handleRate('forgot')}
-                                    style={{
-                                        flex: 1,
-                                        padding: '11px 14px',
-                                        borderRadius: 'var(--radius-sm, 8px)',
-                                        border: '1px solid var(--color-line, var(--color-border))',
-                                        background: 'transparent',
-                                        color: 'var(--color-ink, var(--color-text))',
-                                        fontWeight: 500,
-                                        cursor: 'pointer',
-                                    }}
-                                >
-                                    {message('forgot')}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleRate('remember')}
-                                    style={{
-                                        flex: 1,
-                                        padding: '11px 14px',
-                                        borderRadius: 'var(--radius-sm, 8px)',
-                                        border: '1px solid var(--color-ink, var(--color-text))',
-                                        background: 'var(--color-ink, var(--color-text))',
-                                        color: 'var(--color-canvas, var(--color-surface))',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                    }}
-                                >
-                                    {message('remember')}
-                                </button>
-                            </div>
+                    {/* Offer to keep the progress right after the first remembered phrase. */}
+                    {recalledCount >= 1 && !revealed && (
+                        <div role="region" aria-label={message('saveRegion')} className={room.offer}>
+                            <p><strong>{message('nice')}</strong> {message('prompt')}</p>
+                            <button type="button" className={room.lineButton} onClick={handleSaveToAccount}>{message('save')}</button>
                         </div>
                     )}
-                </div>
+                </>
             ) : (
-                <div
-                    style={{
-                        padding: '28px 24px',
-                        borderRadius: 'var(--radius-md, 12px)',
-                        border: '1px solid var(--color-line, var(--color-border))',
-                        background: 'var(--color-surface)',
-                        textAlign: 'center',
-                    }}
-                >
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 600, margin: '0 0 10px 0' }}>
-                        {message('done')}
-                    </h2>
-                    <p style={{ fontSize: '0.92rem', color: 'var(--color-mute)', margin: '0 0 20px 0' }}>
-                        {message('summary', { total: totalCount })}
-                    </p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
-                        <button
-                            type="button"
-                            onClick={handleSaveToAccount}
-                            style={{
-                                padding: '10px 18px',
-                                borderRadius: 'var(--radius-sm, 8px)',
-                                border: '1px solid var(--color-ink, var(--color-text))',
-                                background: 'var(--color-ink, var(--color-text))',
-                                color: 'var(--color-canvas, var(--color-surface))',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                            }}
-                        >
-                            {message('save')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleRestart}
-                            style={{
-                                padding: '10px 16px',
-                                borderRadius: 'var(--radius-sm, 8px)',
-                                border: '1px solid var(--color-line, var(--color-border))',
-                                background: 'transparent',
-                                color: 'var(--color-ink, var(--color-text))',
-                                cursor: 'pointer',
-                            }}
-                        >
-                            {message('again')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/demo')}
-                            style={{
-                                padding: '10px 16px',
-                                borderRadius: 'var(--radius-sm, 8px)',
-                                border: '1px solid var(--color-line, var(--color-border))',
-                                background: 'transparent',
-                                color: 'var(--color-ink, var(--color-text))',
-                                cursor: 'pointer',
-                            }}
-                        >
-                            {message('video')}
-                        </button>
+                <>
+                    <h1 className={room.title}>{message('done')}</h1>
+                    <p className={room.lead}>{message('summary', { total: totalCount })}</p>
+                    <div className={room.actions}>
+                        <button type="button" className={room.boxButton} onClick={handleSaveToAccount}>{message('save')}</button>
+                        <button type="button" className={room.lineButton} onClick={handleRestart}>{message('again')}</button>
+                        <button type="button" className={room.lineButton} onClick={() => navigate('/demo')}>{message('video')}</button>
                     </div>
-                </div>
+                </>
             )}
-
-            {/* Offer account save immediately after the first successful recall */}
-            {!isFinished && recalledCount >= 1 && (
-                <div
-                    role="region"
-                    aria-label={message('saveRegion')}
-                    style={{
-                        marginTop: '16px',
-                        padding: '14px 16px',
-                        borderRadius: 'var(--radius-sm, 8px)',
-                        border: '1px solid var(--color-line, var(--color-border))',
-                        background: 'var(--color-surface)',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                    }}
-                >
-                    <div style={{ fontSize: '0.86rem', color: 'var(--color-mute)', flex: '1 1 240px' }}>
-                        <strong style={{ color: 'var(--color-ink, var(--color-text))' }}>
-                            {message('nice')}
-                        </strong>{' '}
-                        {message('prompt')}
-                    </div>
-                    <button
-                        type="button"
-                        onClick={handleSaveToAccount}
-                        style={{
-                            padding: '8px 14px',
-                            borderRadius: 'var(--radius-sm, 8px)',
-                            border: '1px solid var(--color-ink, var(--color-text))',
-                            background: 'var(--color-ink, var(--color-text))',
-                            color: 'var(--color-canvas, var(--color-surface))',
-                            fontSize: '0.84rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                        }}
-                    >
-                        {message('save')}
-                    </button>
-                </div>
-            )}
-        </section>
+        </PhraseRoom>
     );
 };
 

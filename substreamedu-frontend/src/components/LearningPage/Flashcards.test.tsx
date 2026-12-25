@@ -25,6 +25,7 @@ jest.mock('lucide-react/dist/esm/icons/eye', () => () => <span data-testid="icon
 jest.mock('lucide-react/dist/esm/icons/eye-off', () => () => <span data-testid="icon-eye-off" />);
 jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x" />);
 jest.mock('lucide-react/dist/esm/icons/arrow-right', () => () => <span data-testid="icon-arrow-right" />);
+jest.mock('lucide-react/dist/esm/icons/sliders-horizontal', () => () => <span data-testid="icon-sliders" />);
 jest.mock('lucide-react/dist/esm/icons/pen-line', () => () => <span data-testid="icon-pen-line" />);
 
 jest.mock('../../services/DictionaryService', () => ({
@@ -139,7 +140,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     renderComponent();
     await screen.findByRole('heading', { name: 'tenure' });
     expect(screen.queryByText(/Replay scene/)).toBeNull();
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     const trigger = screen.getByRole('button', { name: /Replay scene.*1:05/ });
     expect(document.querySelector('video')).toBeNull();
     fireEvent.click(trigger);
@@ -165,7 +166,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await screen.findByRole('heading', { name: 'tenure' });
     const online = jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     try {
-      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.click(screen.getByText(/show answer/i));
       fireEvent.keyDown(window, { key: '2' });
       await screen.findByText(/offline.*saved on this device/i);
       expect(send).not.toHaveBeenCalled();
@@ -185,7 +186,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await screen.findByRole('heading', { name: 'tenure' });
     const connection = jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     try {
-      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.click(screen.getByText(/show answer/i));
       fireEvent.keyDown(window, { key: '2' });
       connection.mockReturnValue(true);
       fireEvent(window, new Event('online'));
@@ -199,7 +200,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     send.mockRejectedValueOnce(Error('timeout')).mockResolvedValueOnce({ repeatInSession: true });
     const page = renderComponent();
     await screen.findByRole('heading', { name: 'tenure' });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
     await screen.findByRole('button', { name: 'Retry' });
     page.unmount();
@@ -207,7 +208,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     (DictionaryService.fetchReviewRepeat as jest.Mock).mockResolvedValue({ ...mockCards[0], totalReviews: 1 });
     renderComponent();
     await screen.findByRole('heading', { name: 'tenure' });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
     await waitFor(() => expect(send).toHaveBeenCalledTimes(3));
     expect(send.mock.calls[2][3].expectedReviews).toEqual(1);
@@ -219,7 +220,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     const page = renderComponent();
     for (const name of ['tenure', 'serendipity']) {
       await screen.findByRole('heading', { name });
-      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.click(screen.getByText(/show answer/i));
       fireEvent.keyDown(window, { key: '2' });
     }
     await screen.findByRole('button', { name: 'Retry' });
@@ -254,7 +255,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     send.mockRejectedValueOnce(Error('timeout')).mockRejectedValueOnce({ response: { status: 409, data: { code: 'review_conflict' } } });
     const page = renderComponent();
     await screen.findByRole('heading', { name: 'tenure' });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
     await screen.findByRole('button', { name: 'Retry' });
     page.unmount();
@@ -296,7 +297,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     // --- ROUND 1 ---
     // Card 1: 'tenure'
     expect(screen.getByRole('heading', { level: 1, name: 'tenure' })).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
@@ -307,7 +308,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'serendipity' })).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
@@ -319,14 +320,14 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'tenure' })).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     // Card 2: 'serendipity' appears again for round 2
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'serendipity' })).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     // Total review calls must be exactly 4 (2 rounds for each of the 2 cards)
@@ -377,7 +378,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     // --- ROUND 1 ---
     // Card 1 ('tenure'): Rate "Again" (Don't know)
     expect(screen.getByRole('heading', { level: 1, name: 'tenure' })).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '1' });
 
     await waitFor(() => {
@@ -388,7 +389,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'serendipity' })).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
@@ -399,9 +400,9 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     // Card 1 ('tenure') reappears: Rate "Good" (Step 1 -> repeats in session)
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'tenure' })).toBeInTheDocument();
-      expect(screen.getByText(/tap to reveal/i)).toBeInTheDocument();
+      expect(screen.getByText(/show answer/i)).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     await waitFor(() => {
@@ -412,9 +413,9 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     // Card 1 ('tenure') reappears for the 3rd time: Rate "Good" (Step 2 -> graduates)
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'tenure' })).toBeInTheDocument();
-      expect(screen.getByText(/tap to reveal/i)).toBeInTheDocument();
+      expect(screen.getByText(/show answer/i)).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     // Total review calls: 4 (101: forgot, 102: remember, 101: remember, 101: remember)
@@ -440,17 +441,41 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     renderComponent();
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
 
-    expect(
-      screen.getByText(/Grab & drag the card left if you forgot · right if you remember/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Swipe left if you forgot · Swipe right if you remember/i)
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/if you remember/i)).toBeNull(); // Nothing to rate before the answer is shown.
+    fireEvent.click(screen.getByText(/show answer/i));
+    expect(screen.getByText(enMessages['flashcards.dragInstruction'])).toBeInTheDocument();
+    expect(screen.getByText(enMessages['flashcards.swipeInstruction'])).toBeInTheDocument();
 
     const cssContent = fs.readFileSync(path.resolve(__dirname, 'Flashcards.module.css'), 'utf-8');
     expect(cssContent).toMatch(/\.swipeInstructionDesktop\s*\{[^}]*display:\s*inline/);
     expect(cssContent).toMatch(/\.swipeInstructionMobile\s*\{[^}]*display:\s*none/);
     expect(cssContent).toMatch(/@media\s*\(hover:\s*none\),\s*\(pointer:\s*coarse\),\s*\(max-width:\s*768px\)/);
+  });
+
+  it('answers the very first key press', async () => {
+    renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(screen.getByRole('button', { name: enMessages['flashcards.good'] })).toBeInTheDocument();
+  });
+
+  it('leaves Enter and Space to a focused button', async () => {
+    renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+    fireEvent.keyDown(screen.getByRole('button', { name: /listen/i }), { key: ' ' });
+    expect(screen.getByText(/show answer/i)).toBeInTheDocument();
+  });
+
+  it('rates with the two buttons and gives every phrase its own room', async () => {
+    const { container } = renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+    const first = container.querySelector('[data-room]')!.getAttribute('data-room');
+    expect(document.documentElement).toHaveAttribute('data-practice-room');
+    fireEvent.click(screen.getByText(/show answer/i));
+    fireEvent.click(screen.getByRole('button', { name: enMessages['flashcards.good'] }));
+    await screen.findByRole('heading', { level: 1, name: 'serendipity' });
+    expect((DictionaryService.reviewCard2Button as jest.Mock).mock.calls[0]).toContain('remember');
+    expect(container.querySelector('[data-room]')!.getAttribute('data-room')).not.toBe(first);
   });
 
   it('progress only advances on Good and never decreases', async () => {
@@ -462,13 +487,13 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(bar).toHaveAttribute('aria-valuemax', '2');
 
     // Again on card 1: no progress
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '1' });
     await screen.findByRole('heading', { level: 1, name: 'serendipity' });
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
 
     // Good on card 2: progress 1
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
@@ -488,7 +513,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
 
     const rateGood = async (index: number) => {
       await screen.findByRole('heading', { level: 1, name: `word${index}` });
-      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.click(screen.getByText(/show answer/i));
       fireEvent.keyDown(window, { key: '2' });
     };
 
@@ -525,31 +550,6 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(20);
       expect(localStorage.getItem('srs_session_state')).toBeNull();
     });
-
-    it('renders checkpoint action buttons with matching sizing classes and CSS rules', async () => {
-      renderComponent();
-      for (let i = 0; i < 20; i++) {
-        await rateGood(i);
-      }
-
-      await screen.findByText('20 cards done');
-      const keepGoingBtn = screen.getByRole('button', { name: /keep going/i });
-      const finishBtn = screen.getByRole('button', { name: /finish for today/i });
-
-      expect(keepGoingBtn).toHaveClass('activePracticeButton');
-      expect(finishBtn).toHaveClass('refreshButton');
-
-      const cssContent = fs.readFileSync(path.resolve(__dirname, 'Flashcards.module.css'), 'utf-8');
-      const primaryRule = cssContent.match(/\.activePracticeButton\s*\{([^}]*)\}/)?.[1] ?? '';
-      const secondaryRule = cssContent.match(/\.refreshButton\s*\{([^}]*)\}/)?.[1] ?? '';
-
-      for (const rule of [primaryRule, secondaryRule]) {
-        expect(rule).toMatch(/width:\s*100%/);
-        expect(rule).toMatch(/max-width:\s*340px/);
-        expect(rule).toMatch(/padding:\s*0\.85rem\s+1\.75rem/);
-        expect(rule).toMatch(/border:\s*1px\s+solid/);
-      }
-    });
   });
 
   it('lets the user skip the story stage and shows localized finish copy', async () => {
@@ -557,10 +557,10 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     renderComponent();
 
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
     await screen.findByRole('heading', { level: 1, name: 'serendipity' });
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     fireEvent.click(await screen.findByRole('button', { name: /skip/i }));
@@ -573,30 +573,6 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.click(screen.getByRole('button', { name: /back to summary/i }));
     expect(screen.getByText('All cards have been studied!')).toBeVisible();
     expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(2);
-  });
-
-  it('defines all required CSS classes for completion stage in Flashcards.module.css', () => {
-    const cssContent = fs.readFileSync(path.resolve(__dirname, 'Flashcards.module.css'), 'utf-8');
-
-    const requiredClasses = [
-      'completionContent',
-      'completionIcon',
-      'checkIcon',
-      'completionTitle',
-      'completionDescription',
-      'completionActions',
-      'activePracticeButton',
-      'refreshButton',
-      'refreshIcon',
-      'spinning',
-      'progressTrack',
-      'progressFill',
-      'checkpointContent',
-    ];
-
-    for (const className of requiredClasses) {
-      expect(cssContent).toMatch(new RegExp(`\\.${className}\\b`));
-    }
   });
 
   it('disables progress animation for prefers-reduced-motion', () => {
@@ -614,7 +590,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
 
       // User thinks for 4,500ms before flipping the card
       fakeNow += 4500;
-      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.click(screen.getByText(/show answer/i));
 
       // User confirms the translation on the back and clicks Good 700ms later
       fakeNow += 700;
@@ -651,7 +627,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
 
       // User takes 4,500ms total to read the 140-char card and recall the idiom
       fakeNow += 4500;
-      fireEvent.click(screen.getByText(/tap to reveal/i));
+      fireEvent.click(screen.getByText(/show answer/i));
 
       fakeNow += 600;
       fireEvent.keyDown(window, { key: '2' });
@@ -670,7 +646,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
 
     // Rate card 101 ('tenure') as "Again" -> moves to end of session queue, backend marks last_reviewed = today
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '1' });
 
     await screen.findByRole('heading', { level: 1, name: 'serendipity' });
@@ -687,7 +663,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await screen.findByRole('heading', { level: 1, name: 'serendipity' });
 
     // Finish card 102 ('serendipity') with "Good"
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     // Card 101 ('tenure') rated "Again" earlier today MUST still be in the session queue!
@@ -906,7 +882,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     renderComponent();
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
 
-    fireEvent.click(screen.getByText(/tap to reveal/i));
+    fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.keyDown(window, { key: '2' });
 
     // While saving is in flight, progress bar and study mode switcher stay mounted (no full-screen unmount)

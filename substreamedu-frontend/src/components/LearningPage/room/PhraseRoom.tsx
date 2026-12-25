@@ -1,0 +1,100 @@
+import React, { useEffect, useRef } from 'react';
+import { useIntl } from 'react-intl';
+import type { Exit } from '../../PhraseStage/journey';
+import { prefersReducedMotion } from '../../PhraseStage/usePhraseStage';
+import { PhraseStageEngine, startStage, StageRoom } from '../../PhraseStage/stage';
+import { flatText, RoomPhrase, toneOf } from './room.logic';
+import { usePull } from './usePull';
+import { useRoomHeader } from './useRoomHeader';
+import styles from './Room.module.css';
+
+interface Props {
+  phrase: RoomPhrase;
+  /** The phrase that will most likely come next: its room colours the way out. */
+  next?: RoomPhrase;
+  /** The question is answered and the sculpture shows its other side. */
+  answered: boolean;
+  /** The visitor rated the phrase and is on the way out of its room. */
+  leaving?: Exit | null;
+  /** How the last phrase was left, when the next one comes at once. */
+  way?: Exit | null;
+  /** Modes, filters and progress above the sculpture. */
+  toolbar?: React.ReactNode;
+  /** The answers, always at the bottom of the window. */
+  bar?: React.ReactNode;
+  /** Press or drag the phrase to see the answer. */
+  onReveal?: () => void;
+  onRate?: (direction: -1 | 1) => void;
+  label: string;
+  children: React.ReactNode;
+}
+
+const toStage = ({ key, pair, room }: RoomPhrase): StageRoom => ({ key, pair, world: room });
+
+function Flat({ text, language }: { text: string; language: string }) {
+  const { text: capitals, width, height } = flatText(text, language);
+  return <span style={{ fontSize: `min(${width.toFixed(1)}cqw, ${height.toFixed(1)}cqh)` }}>{capitals}</span>;
+}
+
+/** One phrase as a sculpture in its own coloured room (Spec 198). The canvas stays while the phrases change. */
+export function PhraseRoom({ phrase, next, answered, leaving = null, way = null, toolbar, bar, onReveal, onRate, label, children }: Props) {
+  const { locale } = useIntl();
+  const page = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const place = useRef<HTMLDivElement>(null);
+  const engine = useRef<PhraseStageEngine | null>(null);
+  /** null: still loading; false: this browser shows plain text instead. */
+  const [drawing, setDrawing] = React.useState<boolean | null>(null);
+  useRoomHeader(phrase.room);
+
+  useEffect(() => {
+    if (!page.current || !canvas.current || !place.current) return;
+    const stage = startStage(
+      { page: page.current, canvas: canvas.current, place: place.current },
+      { pairs: [], intro: 'gather', world: 'open', openWorld: 'open', reducedMotion: prefersReducedMotion(), onReady: setDrawing },
+    );
+    engine.current = stage;
+    return () => {
+      stage.dispose();
+      engine.current = null;
+    };
+  }, []);
+
+  // The keys stand for the whole phrase: a new object with the same key is the same phrase.
+  const turn = phrase.turns[answered ? 1 : 0];
+  /* eslint-disable react-hooks/exhaustive-deps */
+  useEffect(() => { if (leaving) engine.current?.leave(leaving); }, [leaving]);
+  useEffect(() => {
+    if (way) engine.current?.leave(way);
+    engine.current?.enter(toStage(phrase));
+  }, [phrase.key]);
+  useEffect(() => { if (next) engine.current?.prepare(toStage(next)); }, [next?.key]);
+  /* eslint-enable react-hooks/exhaustive-deps */
+  useEffect(() => { engine.current?.turnTo(turn); }, [turn, phrase.key]);
+
+  const pull = usePull({
+    page, engine,
+    enabled: !leaving && Boolean(answered ? onRate : onReveal),
+    onTap: answered ? undefined : onReveal,
+    onPull: direction => (answered ? onRate?.(direction) : onReveal?.()),
+  });
+  const pullable = Boolean(answered ? onRate : onReveal);
+
+  return (
+    <section ref={page} className={styles.room} data-room={phrase.room} data-tone={toneOf(phrase.room)} data-leaving={Boolean(leaving)} aria-label={label}>
+      <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} data-pullable={pullable} aria-hidden="true" {...pull} />
+      <div className={styles.content}>
+        {toolbar}
+        <div ref={place} className={styles.place} aria-hidden="true">
+          {(drawing === false || (drawing && !phrase.pair)) && (
+            <div key={phrase.key} className={styles.flat}>
+              <Flat text={answered && phrase.turns[0] !== phrase.turns[1] ? phrase.answer : phrase.question} language={locale} />
+            </div>
+          )}
+        </div>
+        <div key={phrase.key} className={styles.text}>{children}</div>
+        {bar}
+      </div>
+    </section>
+  );
+}

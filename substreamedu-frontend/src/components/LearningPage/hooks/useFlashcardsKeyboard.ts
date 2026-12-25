@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export interface UseFlashcardsKeyboardOptions {
     enabled: boolean;
@@ -22,28 +22,28 @@ export interface UseFlashcardsKeyboardOptions {
  * Encapsulates keyboard shortcuts for reviewing flashcards.
  * Supports Left/Right navigation, Space/Enter reveal progression, and 1/2 SRS ratings.
  */
-export const useFlashcardsKeyboard = ({
-    enabled,
-    currentIndex,
-    totalCards,
-    revealLevel,
-    currentCard,
-    isInFlight,
-    onPrevCard,
-    onNextCard,
-    onRevealNext,
-    onRateAgain,
-    onRateGood,
-}: UseFlashcardsKeyboardOptions): void => {
+export const useFlashcardsKeyboard = (options: UseFlashcardsKeyboardOptions): void => {
+    // One listener for the whole session. Adding it again on every render lost the first key press:
+    // another listener for that press re-rendered the page before this one was called.
+    const latest = useRef(options);
+    useLayoutEffect(() => { latest.current = options; });
+
     useEffect(() => {
-        if (!enabled || isInFlight || !currentCard) return;
-
-        const hasDef = Boolean(currentCard.definition && currentCard.definition.trim());
-        const hasTrans = Boolean(currentCard.translatedText && currentCard.translatedText.trim());
-        const maxLevel = hasDef ? (hasTrans ? 3 : 2) : (hasTrans ? 2 : 1);
-
         const handleKeyPress = (event: KeyboardEvent) => {
+            const {
+                enabled, currentIndex, totalCards, revealLevel, currentCard, isInFlight,
+                onPrevCard, onNextCard, onRevealNext, onRateAgain, onRateGood,
+            } = latest.current;
+            if (!enabled || isInFlight || !currentCard) return;
+
+            const hasDef = Boolean(currentCard.definition && currentCard.definition.trim());
+            const hasTrans = Boolean(currentCard.translatedText && currentCard.translatedText.trim());
+            const maxLevel = hasDef ? (hasTrans ? 3 : 2) : (hasTrans ? 2 : 1);
+
             if (event.repeat || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+            // A focused control keeps its own keys: Enter presses a button, arrows change a list.
+            const control = event.target instanceof Element ? event.target.closest('button, a, input, select, textarea') : null;
+            if (control && (event.key === ' ' || event.key === 'Enter' || control.matches('input, select, textarea'))) return;
 
             switch (event.key) {
                 case 'ArrowLeft':
@@ -78,17 +78,5 @@ export const useFlashcardsKeyboard = ({
 
         window.addEventListener('keydown', handleKeyPress);
         return () => window.removeEventListener('keydown', handleKeyPress);
-    }, [
-        enabled,
-        currentIndex,
-        totalCards,
-        revealLevel,
-        currentCard,
-        isInFlight,
-        onPrevCard,
-        onNextCard,
-        onRevealNext,
-        onRateAgain,
-        onRateGood,
-    ]);
+    }, []);
 };
