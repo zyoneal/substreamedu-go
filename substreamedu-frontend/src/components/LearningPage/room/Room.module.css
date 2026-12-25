@@ -1,0 +1,132 @@
+/* Practice (Spec 198, DESIGN.md §12): every phrase stands in its own room; the controls take the ink of that room. */
+.room {
+  --pad: clamp(16px, 2.6vw, 40px);
+  --font-scene: 'Sofia Sans', var(--font-display-base);
+  --font-display-base: 'Geist', system-ui, sans-serif;
+  --room: var(--scene-memory-room);
+  --ink: var(--home-ink);
+  /* The shared controls inside a room are square and take its two colours. */
+  --color-ink: var(--ink);
+  --color-body: var(--ink);
+  --color-mute: var(--ink);
+  --color-canvas: var(--room);
+  --color-surface: var(--room);
+  --color-surface-elevated: color-mix(in srgb, var(--ink) 9%, var(--room));
+  --color-surface-soft: color-mix(in srgb, var(--ink) 9%, var(--room));
+  --color-surface-hover: color-mix(in srgb, var(--ink) 16%, var(--room));
+  --color-primary: var(--ink);
+  --color-on-primary: var(--room);
+  --color-primary-hover: color-mix(in srgb, var(--ink) 86%, var(--room));
+  --color-hairline: color-mix(in srgb, var(--ink) 26%, transparent);
+  --color-hairline-strong: color-mix(in srgb, var(--ink) 64%, transparent);
+  --color-accent: var(--ink);
+  --color-on-accent: var(--room);
+  --color-focus-ring: var(--ink);
+  --color-word-highlight-bg: transparent;
+  --color-word-highlight-border: var(--ink);
+  --rounded-sm: 0px;
+  --rounded-md: 0px;
+  --rounded-lg: 0px;
+  --rounded-xl: 0px;
+  --rounded-2xl: 0px;
+  --font-display: var(--font-scene);
+  --font-body: var(--font-scene);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--app-header-height));
+  background: var(--stage-room, var(--room));
+  color: var(--ink);
+  font: 500 clamp(17px, 1.25vw, 20px)/1.4 var(--font-scene);
+}
+.room[data-tone='light'] { --ink: var(--home-ink-inverse); }
+.room[data-room='film'] { --room: var(--scene-film-room); }
+.room[data-room='video'] { --room: var(--scene-video-room); }
+.room[data-room='book'] { --room: var(--scene-book-room); }
+.room[data-room='song'] { --room: var(--scene-song-room); }
+.room[data-room='city'] { --room: var(--scene-city-room); }
+.room[data-room='open'] { --room: var(--scene-open-room); }
+:where(.room) :is(p, h1, h2, ul, ol) { margin: 0; padding: 0; list-style: none; }
+
+.canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; visibility: hidden; }
+.canvas[data-ready='true'] { visibility: visible; }
+.canvas[data-pullable='true'] { cursor: grab; }
+.canvas[data-pullable='true']:active { cursor: grabbing; }
+
+/* The text lies over the canvas but lets it be pressed and dragged. */
+.content { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding-top: calc(var(--app-header-height) + 8px); pointer-events: none; user-select: none; }
+.content a, .content button, .content select { pointer-events: auto; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 0 var(--pad); }
+.count { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.place { container-type: size; display: grid; place-items: center; flex: none; height: clamp(150px, calc(64vh - 230px), 520px); height: clamp(150px, calc(64svh - 230px), 520px); margin: 0 var(--pad); }
+.flat { display: grid; place-items: center; width: 100%; font: 900 1em/0.92 'Sofia Sans Condensed', var(--font-scene); letter-spacing: -0.01em; text-align: center; overflow-wrap: anywhere; animation: appear 0.4s 0.15s var(--ease-out) both; }
+
+.text { flex: 1; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 900px; margin: 0 auto; padding: 4px var(--pad) 20px; text-align: center; animation: appear 0.35s 0.1s var(--ease-out) both; transition: opacity var(--duration-fast) var(--ease-out); }
+.room[data-leaving='true'] .text, .room[data-leaving='true'] .flat { opacity: 0; animation: none; }
+@keyframes appear { from { opacity: 0; } }
+
+/* --- The phrase --- */
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
+.word { color: inherit; font: 700 clamp(24px, 2.2vw, 34px)/1.25 var(--font-scene); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.word button { padding: 0.08em 0.3em; border: 0; background: none; box-shadow: inset 0 -2px 0 currentColor; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.listen { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; background: none; color: inherit; cursor: pointer; }
+.listen[data-playing='true'] { opacity: 0.6; }
+.sound { font: 500 0.84em/1.2 var(--font-mono); }
+.kicker { font-size: 0.84em; font-weight: 600; }
+.offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; margin-top: 8px; }
+.context { max-width: 40em; margin-top: 0.5em; text-wrap: balance; }
+.contextWord { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; cursor: pointer; }
+.answer { display: flex; flex-direction: column; align-items: center; gap: 0.5em; width: 100%; margin-top: 0.7em; }
+.meaning { color: inherit; font: 900 clamp(26px, 3vw, 48px)/1.08 var(--font-scene); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.meaning[data-long='true'] { font-size: clamp(20px, 1.9vw, 28px); font-weight: 700; line-height: 1.25; letter-spacing: 0; }
+.definition { max-width: 40em; text-wrap: balance; }
+.note { max-width: 40em; padding: 0.3em 0.7em; box-shadow: inset 0 0 0 2px var(--ink); overflow-wrap: anywhere; }
+.image { max-width: 100%; max-height: 260px; }
+.hint { margin-top: auto; padding-top: 14px; font-size: 0.84em; font-weight: 600; }
+
+/* --- Two doors at the bottom --- */
+.bar { position: sticky; bottom: 0; z-index: var(--z-raised); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); pointer-events: auto; }
+.bar button { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 80px; padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom, 0px)); border: 0; font: 800 clamp(20px, 1.9vw, 28px)/1.15 var(--font-scene); cursor: pointer; }
+.bar svg { flex: none; transition: transform var(--duration-fast) var(--ease-out); }
+.bar button:focus-visible { outline: 3px solid var(--room); outline-offset: -8px; }
+.bar button:disabled { cursor: default; }
+.strong { background: var(--ink); color: var(--room); }
+.strong svg { transform: translateX(calc(max(var(--pull, 0), 0) * 40px)); }
+.forgot { background: color-mix(in srgb, var(--ink) 14%, var(--room)); color: var(--ink); box-shadow: inset 0 3px 0 var(--ink); }
+.bar .forgot:focus-visible { outline-color: var(--ink); }
+.forgot svg { transform: translateX(calc(min(var(--pull, 0), 0) * 40px)); }
+/* While the phrase is dragged, the other door goes dim. */
+.strong span { opacity: calc(1 + min(var(--pull, 0), 0) * 0.7); }
+.forgot span { opacity: calc(1 - max(var(--pull, 0), 0) * 0.7); }
+@media (hover: hover) {
+  .strong:hover svg { transform: translateX(6px); }
+  .forgot:hover svg { transform: translateX(-6px); }
+}
+
+/* --- Start, pause and finish --- */
+.title { color: inherit; font: 900 clamp(32px, 4.4vw, 72px)/0.98 var(--font-scene); letter-spacing: -0.025em; text-wrap: balance; }
+.lead { max-width: 34em; margin-top: 0.7em; text-wrap: balance; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 1.4em; }
+.boxButton, .lineButton { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 0.5em 1.2em; border: 0; background: none; box-shadow: inset 0 0 0 2px currentColor; color: inherit; font: 700 clamp(17px, 1.4vw, 21px)/1.2 var(--font-scene); cursor: pointer; transition: transform var(--duration-press) var(--ease-out); }
+.boxButton { background: var(--ink); box-shadow: none; color: var(--room); }
+.boxButton:active, .lineButton:active { transform: scale(0.98); }
+.boxButton:disabled, .lineButton:disabled { opacity: 0.6; cursor: default; }
+
+/* --- Rooms for reading and writing --- */
+.plain { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 48px; }
+.plain[data-center='true'] { justify-content: center; padding-inline: var(--pad); text-align: center; }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .place { height: clamp(110px, 32vh, 420px); height: clamp(110px, 32svh, 420px); }
+  .bar button { min-height: 68px; gap: 10px; }
+  .text { padding-bottom: 12px; }
+}
+@media (max-height: 560px) {
+  .place { height: 34vh; min-height: 90px; }
+  .bar button { min-height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room *, .room { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}

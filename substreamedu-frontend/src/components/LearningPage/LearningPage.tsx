@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import Flashcards from './Flashcards';
 import { ActivePractice } from './ActivePractice';
 import { GuestMiniSession } from './components/GuestMiniSession';
+import { PlainRoom } from './room/PlainRoom';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { AuthContext } from '../../store/AuthContext';
 import { AuthService } from '../../services/AuthService';
@@ -26,19 +27,20 @@ const LearningPage: React.FC = () => {
     };
 
     return (
-        <div className="w-full min-h-[calc(100dvh-56px)] bg-canvas text-ink pt-4 sm:pt-6 pb-8 sm:pb-16 relative">
-            <div className="pixzenGrain" aria-hidden="true" />
+        <>
             {!isAuthenticated ? (
                 <GuestMiniSession />
             ) : activeTab === 'flashcards' ? (
                 <Flashcards onStartActivePractice={handleStartActivePractice} />
             ) : (
-                <ActivePractice
-                    initialWords={practiceWords}
-                    onBackToFlashcards={() => setActiveTab('flashcards')}
-                />
+                <PlainRoom>
+                    <ActivePractice
+                        initialWords={practiceWords}
+                        onBackToFlashcards={() => setActiveTab('flashcards')}
+                    />
+                </PlainRoom>
             )}
-        </div>
+        </>
     );
 };
 

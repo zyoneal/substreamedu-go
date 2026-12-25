@@ -1075,3 +1075,7 @@
 - **Status**: Accepted
 - **Decision**: Aligned local `golangci-lint` v2 (`--config=../.golangci.yml`), built zero-dependency `.harness/e2e/browser-smoke.mjs` (desktop + mobile live route checks), synced `context/` docs, and filtered Jaeger-off timeouts in `./local.sh diag`.
 - **Consequences**: 1:1 local/CI Go lint parity and fast real-browser smoke validation.
+
+## Moved from the tracker (Spec 98)
+
+- **Spec 98 (ADR-174)**: Design System Unification, Dual-Surface UI Kit & Visual E2E Loop — unified Espresso/Pixzen tokens in `src/styles/tokens.css`, rebuilt `src/components/ui/` primitives + `/ui-kit` showcase, upgraded `StudentLessonPage` & `NotFoundPage`, added `substreamedu-design-scaling` skill, diff-scoped `check-design-tokens.sh`, and `CAPTURE_SCREENSHOTS=true` CDP captures.

@@ -1,15 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import BookOpen from 'lucide-react/dist/esm/icons/book-open';
 import Layout from 'lucide-react/dist/esm/icons/layout';
-import Languages from 'lucide-react/dist/esm/icons/languages';
 import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import MessageSquare from 'lucide-react/dist/esm/icons/message-square';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 
 import { DictionaryService } from '../../services/DictionaryService';
@@ -18,7 +15,6 @@ import { useTTS } from '../../hooks/useTTS';
 import { SessionDialogue } from './components/SessionDialogue';
 import { SceneReplay } from './components/SceneReplay';
 import Flashcard from './Flashcard';
-import { SwipeDeck, SwipeDeckHandle } from '../ui/SwipeDeck';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SessionFilterBar } from './components/SessionFilterBar';
 import { SentencePairWorkspace } from './components/SentencePairWorkspace';
@@ -28,6 +24,13 @@ import { useFlashcardsSession, DictionaryItem, Rating } from './hooks/useFlashca
 import { useFlashcardsKeyboard } from './hooks/useFlashcardsKeyboard';
 import { highlightStoryText, decodeHtmlEntities } from './utils/storyHighlightUtils';
 import { selectCardPair } from './utils/pairSessionUtils';
+import type { Exit } from '../PhraseStage/journey';
+import { AnswerBar } from './room/AnswerBar';
+import { PhraseRoom } from './room/PhraseRoom';
+import { PlainRoom } from './room/PlainRoom';
+import { SayingRoom } from './room/SayingRoom';
+import { createRoomPlan, RoomColor, RoomPhrase, roomPhrase, sayingPhrase } from './room/room.logic';
+import room from './room/Room.module.css';
 import styles from './Flashcards.module.css';
 import { nativeLanguage } from '../../utils/ukraine';
 
@@ -44,7 +47,9 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     const navigate = useNavigate();
     const { play: playTTS, playingItemId } = useTTS();
     const { learningLanguage, fluentLanguage } = useContext(LanguageContext);
-    const swipeDeckRef = useRef<SwipeDeckHandle>(null);
+    const [roomOf] = useState(createRoomPlan);
+    /** The rated phrase and the way out of its room, until the next one arrives. */
+    const [exit, setExit] = useState<{ key: string; way: Exit } | null>(null);
     const [inDialogue, setInDialogue] = useState(false);
     const [studyMode, setStudyMode] = useState<StudyMode>('swipe');
 
@@ -79,8 +84,27 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         applyFilters,
         resetFilters,
         setCompletionStage,
-        setRevealLevel,
     } = useFlashcardsSession();
+
+    const nativeCode = nativeLanguage(fluentLanguage);
+    const toPhrase = useCallback((card: DictionaryItem): RoomPhrase => roomPhrase({
+        key: `${card.id}:${card.totalReviews ?? 0}`,
+        room: roomOf(card.id),
+        word: decodeHtmlEntities(card.highlightedText || ''),
+        translation: decodeHtmlEntities(card.translatedText || ''),
+        definition: decodeHtmlEntities(card.definition || ''),
+        production: card.cardType === 1,
+    }, nativeCode), [roomOf, nativeCode]);
+    const phrase = useMemo(() => currentWord && toPhrase(currentWord), [currentWord, toPhrase]);
+    /** A reload waits in the room of the last phrase instead of flashing another colour. */
+    const lastRoom = useRef<RoomColor>('open');
+    useEffect(() => { if (phrase) lastRoom.current = phrase.room; }, [phrase]);
+    const upcoming = reviewWords[currentIndex + 1];
+    const nextPhrase = useMemo(() => (upcoming ? toPhrase(upcoming) : sayingPhrase('finish', 'open', 'film', intl.locale)), [upcoming, toPhrase, intl.locale]);
+    const rate = (rating: Rating) => {
+        if (phrase) setExit({ key: phrase.key, way: rating === 'good' ? 'door' : 'dust' });
+        handleRating(rating);
+    };
 
     // 2. Keyboard Navigation Hook (disabled during sentence composition so typing never triggers card hotkeys)
     useFlashcardsKeyboard({
@@ -93,14 +117,8 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         onPrevCard: prevCard,
         onNextCard: nextCard,
         onRevealNext: revealNext,
-        onRateAgain: () => {
-            swipeDeckRef.current?.fling(-1);
-            handleRating('again');
-        },
-        onRateGood: () => {
-            swipeDeckRef.current?.fling(1);
-            handleRating('good');
-        },
+        onRateAgain: () => rate('again'),
+        onRateGood: () => rate('good'),
     });
 
     // 3. Audio & Gesture Auto-Unlock
@@ -162,7 +180,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             const summary = await DictionaryService.generateSessionSummary(
                 apiWords,
                 learningLanguage || 'en',
-                nativeLanguage(fluentLanguage)
+                nativeCode
             );
 
             if (summary && summary.originalStory) {
@@ -180,7 +198,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         } finally {
             setIsGeneratingText(false);
         }
-    }, [sessionWords, loading, isGeneratingText, learningLanguage, fluentLanguage]);
+    }, [sessionWords, loading, isGeneratingText, learningLanguage, nativeCode]);
 
     const handleRetryGeneration = useCallback(() => {
         hasTriggeredGeneration.current = false;
@@ -280,35 +298,35 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         const action = state === 'conflict' ? 'Dismiss outdated answer and refresh' :
             state === 'reload' ? 'Reload' : 'Retry';
         return (
-            <div className={styles.pageContainer}>
-                <div className={styles.ambientGlow} />
-                <div className={`${styles.ambientGlow} ${styles.ambientGlowSecond}`} />
-                <div className={styles.content}>
-                    <div className={styles.loadingContainer}>
-                        <div role="status" className={styles.loadingText}>
-                            {intl.formatMessage({ id: 'review.sync.' + state, defaultMessage: messages[state] })}
-                        </div>
-                        {state !== 'idle' && state !== 'sending' && (
-                            <button type="button" className={styles.primaryButton} onClick={sync.resume}>
-                                {intl.formatMessage({ id: 'review.sync.action.' + state, defaultMessage: action })}
-                            </button>
-                        )}
+            <PlainRoom room={lastRoom.current} center>
+                <p role="status" className={room.lead}>
+                    {intl.formatMessage({ id: 'review.sync.' + state, defaultMessage: messages[state] })}
+                </p>
+                {state !== 'idle' && state !== 'sending' && (
+                    <div className={room.actions}>
+                        <button type="button" className={room.boxButton} onClick={sync.resume}>
+                            {intl.formatMessage({ id: 'review.sync.action.' + state, defaultMessage: action })}
+                        </button>
                     </div>
-                </div>
-            </div>
+                )}
+            </PlainRoom>
         );
     }
 
     if (loadFailed) {
-        return <div role="alert">
-            <p>{intl.formatMessage({ id: 'flashcards.loadFailed', defaultMessage: 'Could not load practice cards. Check your connection and retry.' })}</p>
-            <button type="button" className={styles.primaryButton} onClick={() => applyFilters(filters)}>{intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}</button>
-        </div>;
+        return (
+            <PlainRoom room="open" center>
+                <div role="alert">
+                    <p className={room.lead}>{intl.formatMessage({ id: 'flashcards.loadFailed', defaultMessage: 'Could not load practice cards. Check your connection and retry.' })}</p>
+                    <div className={room.actions}>
+                        <button type="button" className={room.boxButton} onClick={() => applyFilters(filters)}>{intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}</button>
+                    </div>
+                </div>
+            </PlainRoom>
+        );
     }
 
     const progressPercent = sessionTotal > 0 ? Math.min(100, (goodIds.size / sessionTotal) * 100) : 0;
-    const upcomingCount = Math.min(2, Math.max(0, reviewWords.length - currentIndex - 1));
-    const canSwipeCurrent = Boolean(currentWord && revealLevel >= 1 && !isSyncingAnswer);
     const currentPair = selectCardPair(reviewWords, currentIndex);
 
     const studyModeOptions: { value: StudyMode; label: string }[] = [
@@ -333,422 +351,322 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             : []),
     ];
 
-    return (
-        <div className={styles.pageContainer}>
-            <div className={styles.ambientGlow} />
-            <div className={`${styles.ambientGlow} ${styles.ambientGlowSecond}`} />
+    const sceneLabel = intl.formatMessage({ id: 'flashcards.room', defaultMessage: 'Practice' });
+    const toolbar = (
+        <>
+            <div className={room.toolbar}>
+                <SegmentedControl
+                    options={studyModeOptions}
+                    value={studyMode}
+                    onChange={setStudyMode}
+                    ariaLabel={intl.formatMessage({ id: 'flashcards.mode.label', defaultMessage: 'Study mode' })}
+                    roleMode="group"
+                    variant="light"
+                    size="sm"
+                    disabled={loading || isSyncingAnswer}
+                />
+                <SessionFilterBar
+                    filters={filters}
+                    hasActiveFilters={hasActiveFilters}
+                    disabled={loading || isSyncingAnswer}
+                    onApplyFilters={applyFilters}
+                    onResetFilters={resetFilters}
+                />
+            </div>
+            {currentWord && (
+                <div className={styles.progress}>
+                    <div
+                        className={styles.progressTrack}
+                        role="progressbar"
+                        aria-label={intl.formatMessage({ id: 'flashcards.progressLabel', defaultMessage: 'Session progress' })}
+                        aria-valuemin={0}
+                        aria-valuemax={sessionTotal}
+                        aria-valuenow={goodIds.size}
+                    >
+                        <div className={styles.progressFill} style={{ width: `${progressPercent}%` }} />
+                    </div>
+                    <span className={room.count} aria-hidden="true">{goodIds.size} / {sessionTotal}</span>
+                </div>
+            )}
+        </>
+    );
 
-            <div className={styles.content}>
-                <div className="flex flex-col flex-1 items-center justify-start pt-8 sm:pt-[10vh] pb-8">
-                    {!showCheckpoint && completionStage === 'learning' && (
+    if (showCheckpoint) {
+        return (
+            <PhraseRoom key="scene" phrase={sayingPhrase('checkpoint', 'open', 'film', intl.locale)} next={phrase} answered={false} label={sceneLabel}>
+                <h2 className={room.title}>
+                    {intl.formatMessage({ id: 'flashcards.checkpointTitle', defaultMessage: '{count} cards done' }, { count: ratingsCount })}
+                </h2>
+                <p className={room.lead}>
+                    {intl.formatMessage({ id: 'flashcards.checkpointDescription', defaultMessage: 'Nice work. You can stop here and the rest will wait for you, or keep going.' })}
+                </p>
+                <div className={room.actions}>
+                    <button type="button" onClick={handleContinueCheckpoint} className={room.boxButton}>
+                        {intl.formatMessage({ id: 'flashcards.checkpointContinue', defaultMessage: 'Keep going' })}
+                    </button>
+                    <button type="button" onClick={handleFinishEarly} className={room.lineButton}>
+                        {intl.formatMessage({ id: 'flashcards.checkpointFinish', defaultMessage: 'Finish for today' })}
+                    </button>
+                </div>
+            </PhraseRoom>
+        );
+    }
+
+    if (currentWord && phrase && studyMode === 'swipe') {
+        const answered = revealLevel >= 1;
+        const pullRate = (direction: -1 | 1) => rate(direction === 1 ? 'good' : 'again');
+        return (
+            <PhraseRoom
+                key="scene"
+                phrase={phrase}
+                next={nextPhrase}
+                answered={answered}
+                leaving={isSyncingAnswer && exit?.key === phrase.key ? exit.way : null}
+                toolbar={toolbar}
+                onReveal={revealNext}
+                onRate={pullRate}
+                label={sceneLabel}
+                bar={(
+                    <AnswerBar
+                        answered={answered}
+                        pending={isSyncingAnswer}
+                        onReveal={revealNext}
+                        onRate={pullRate}
+                        reveal={intl.formatMessage({ id: 'flashcards.tapToReveal', defaultMessage: 'Tap to reveal' })}
+                        forgot={intl.formatMessage({ id: 'flashcards.again', defaultMessage: 'Again' })}
+                        remember={intl.formatMessage({ id: 'flashcards.good', defaultMessage: 'Good' })}
+                    />
+                )}
+            >
+                <Flashcard
+                    word={currentWord.highlightedText || ''}
+                    transcription={currentWord.transcription || ''}
+                    definition={currentWord.definition || ''}
+                    translatedText={currentWord.translatedText || ''}
+                    context={currentWord.context || ''}
+                    note={currentWord.note || ''}
+                    imageUrl={currentWord.imageUrl || ''}
+                    revealLevel={revealLevel}
+                    cardType={currentWord.cardType}
+                    isPlaying={playingItemId === currentWord.id}
+                    onPlayPronunciation={() => currentWord.highlightedText && playTTS(decodeHtmlEntities(currentWord.highlightedText), currentWord.id, learningLanguage || 'en')}
+                    onWordClick={() => currentWord.highlightedText && redirectToYouglish(currentWord.highlightedText)}
+                />
+                {answered && (
+                    <SceneReplay key={currentWord.id} context={currentWord.context}
+                        resourceName={currentWord.resourceName} sourceUrl={currentWord.sourceUrl}
+                        timestampSec={currentWord.timestampSec} />
+                )}
+                <p className={room.hint} aria-live="polite">
+                    {answered && (
                         <>
-                            <div className="mb-3 px-6 flex justify-center">
-                                <SegmentedControl
-                                    options={studyModeOptions}
-                                    value={studyMode}
-                                    onChange={setStudyMode}
-                                    ariaLabel={intl.formatMessage({ id: 'flashcards.mode.label', defaultMessage: 'Study mode' })}
-                                    roleMode="group"
-                                    variant="light"
-                                    size="sm"
-                                    disabled={loading || isSyncingAnswer}
-                                />
-                            </div>
-                            <SessionFilterBar
-                                filters={filters}
-                                hasActiveFilters={hasActiveFilters}
-                                disabled={loading || isSyncingAnswer}
-                                onApplyFilters={applyFilters}
-                                onResetFilters={resetFilters}
-                            />
+                            <span className={styles.swipeInstructionDesktop}>
+                                {intl.formatMessage({
+                                    id: 'flashcards.dragInstruction',
+                                    defaultMessage: 'Drag the phrase left if you forgot it, right if you remember. Keys: 1 and 2',
+                                })}
+                            </span>
+                            <span className={styles.swipeInstructionMobile}>
+                                {intl.formatMessage({
+                                    id: 'flashcards.swipeInstruction',
+                                    defaultMessage: 'Swipe left if you forgot, right if you remember',
+                                })}
+                            </span>
                         </>
                     )}
-                    {showCheckpoint ? (
-                        <div className={styles.completionContainer}>
-                            <div className={styles.checkpointContent}>
-                                <h2 className={styles.checkpointTitle}>
-                                    {intl.formatMessage({ id: 'flashcards.checkpointTitle', defaultMessage: '{count} cards done' }, { count: ratingsCount })}
-                                </h2>
-                                <p className={styles.checkpointDescription}>
-                                    {intl.formatMessage({ id: 'flashcards.checkpointDescription', defaultMessage: 'Nice work. You can stop here and the rest will wait for you, or keep going.' })}
-                                </p>
-                                <div className={styles.checkpointActions}>
-                                    <button
-                                        type="button"
-                                        onClick={handleContinueCheckpoint}
-                                        className={styles.activePracticeButton}
-                                    >
-                                        <span>{intl.formatMessage({ id: 'flashcards.checkpointContinue', defaultMessage: 'Keep going' })}</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={handleFinishEarly}
-                                        className={styles.refreshButton}
-                                    >
-                                        <span>{intl.formatMessage({ id: 'flashcards.checkpointFinish', defaultMessage: 'Finish for today' })}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ) : currentWord ? (
-                        <div className={`w-full ${studyMode === 'sentence_pair' || studyMode === 'voice_recall' ? 'max-w-3xl' : 'max-w-2xl'} mx-auto px-6 relative perspective-1000 z-0`}>
-                            <div className={styles.progressWrap}>
-                                <div
-                                    className={styles.progressTrack}
-                                    role="progressbar"
-                                    aria-label={intl.formatMessage({ id: 'flashcards.progressLabel', defaultMessage: 'Session progress' })}
-                                    aria-valuemin={0}
-                                    aria-valuemax={sessionTotal}
-                                    aria-valuenow={goodIds.size}
-                                >
-                                    <div className={styles.progressFill} style={{ width: `${progressPercent}%` }}>
-                                        {goodIds.size > 0 && <span key={goodIds.size} className={styles.progressSpark} />}
-                                    </div>
-                                </div>
-                                {progressPercent >= 50 && progressPercent < 100 && (
-                                    <p className={styles.milestone}>
-                                        {intl.formatMessage({ id: 'flashcards.halfway', defaultMessage: 'Halfway there. Keep it up!' })}
-                                    </p>
-                                )}
-                            </div>
+                </p>
+            </PhraseRoom>
+        );
+    }
 
-                            {studyMode === 'voice_recall' ? (
-                                <VoiceRecallWorkspace
-                                    cards={currentPair}
-                                    learningLanguage={learningLanguage || 'en'}
-                                    fluentLanguage={nativeLanguage(fluentLanguage)}
-                                    playingItemId={playingItemId}
-                                    onPlayPronunciation={(text, id) =>
-                                        playTTS(text, id, learningLanguage || 'en')
-                                    }
-                                    onWordClick={redirectToYouglish}
-                                    onCompletePair={(cardIds, rating, elapsedMs) =>
-                                        handleBatchRating(cardIds, rating, elapsedMs)
-                                    }
-                                />
-                            ) : studyMode === 'sentence_pair' ? (
-                                <SentencePairWorkspace
-                                    cards={currentPair}
-                                    learningLanguage={learningLanguage || 'en'}
-                                    fluentLanguage={nativeLanguage(fluentLanguage)}
-                                    playingItemId={playingItemId}
-                                    onPlayPronunciation={(text, id) =>
-                                        playTTS(text, id, learningLanguage || 'en')
-                                    }
-                                    onWordClick={redirectToYouglish}
-                                    onCompletePair={(cardIds, rating, elapsedMs) =>
-                                        handleBatchRating(cardIds, rating, elapsedMs)
-                                    }
-                                />
-                            ) : (
-                                <>
-                                    <div className="w-full">
-                                        <SwipeDeck
-                                            ref={swipeDeckRef}
-                                            cardKey={currentWord.id}
-                                            upcomingCount={upcomingCount}
-                                            canSwipe={canSwipeCurrent}
-                                            pending={isSyncingAnswer}
-                                            rightLabel={intl.formatMessage({ id: 'flashcards.good', defaultMessage: 'Good' })}
-                                            leftLabel={intl.formatMessage({ id: 'flashcards.again', defaultMessage: 'Again' })}
-                                            onSwipeRight={() => handleRating('good')}
-                                            onSwipeLeft={() => handleRating('again')}
-                                        >
-                                            <Flashcard
-                                                word={currentWord.highlightedText || ''}
-                                                transcription={currentWord.transcription || ''}
-                                                definition={currentWord.definition || ''}
-                                                translatedText={currentWord.translatedText || ''}
-                                                context={currentWord.context || ''}
-                                                note={currentWord.note || ''}
-                                                imageUrl={currentWord.imageUrl || ''}
-                                                revealLevel={revealLevel}
-                                                cardType={currentWord.cardType}
-                                                isPlaying={playingItemId === currentWord.id}
-                                                onRevealNext={revealNext}
-                                                onPlayPronunciation={() => currentWord.highlightedText && playTTS(decodeHtmlEntities(currentWord.highlightedText), currentWord.id, learningLanguage || 'en')}
-                                                onWordClick={() => currentWord.highlightedText && redirectToYouglish(currentWord.highlightedText)}
-                                            />
-                                        </SwipeDeck>
-                                        {revealLevel >= 1 && (
-                                            <SceneReplay key={currentWord.id} context={currentWord.context}
-                                                resourceName={currentWord.resourceName} sourceUrl={currentWord.sourceUrl}
-                                                timestampSec={currentWord.timestampSec} />
-                                        )}
-                                    </div>
-
-                                    <div className="mt-3 z-10">
-                                        <p
-                                            className={`${styles.swipeInstruction} ${canSwipeCurrent ? styles.swipeInstructionReady : ''}`}
-                                            aria-live="polite"
-                                        >
-                                            <span className={styles.swipeInstructionDesktop}>
-                                                {intl.formatMessage({
-                                                    id: 'flashcards.dragInstruction',
-                                                    defaultMessage: '← Grab & drag the card left if you forgot · right if you remember →',
-                                                })}
-                                            </span>
-                                            <span className={styles.swipeInstructionMobile}>
-                                                {intl.formatMessage({
-                                                    id: 'flashcards.swipeInstruction',
-                                                    defaultMessage: '← Swipe left if you forgot · Swipe right if you remember →',
-                                                })}
-                                            </span>
-                                        </p>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    ) : reviewWords.length === 0 && answeredIds.size === 0 && hasActiveFilters ? (
-                        <div className={styles.emptyContainer}>
-                            <div className={styles.emptyContent}>
-                                <div className={styles.emptyIconWrapper}>
-                                    <BookOpen size={48} className={styles.emptyIcon} />
-                                </div>
-                                <h2 className={styles.emptyTitle}>
-                                    {intl.formatMessage({ id: 'flashcards.filter.emptyTitle', defaultMessage: 'No cards match this filter' })}
-                                </h2>
-                                <p className={styles.emptyDescription}>
-                                    {intl.formatMessage({ id: 'flashcards.filter.emptyDescription', defaultMessage: 'Try switching to another source, category, or reset filters to return to your daily queue.' })}
-                                </p>
-                                <div className={styles.emptyActions}>
-                                    <button
-                                        type="button"
-                                        onClick={resetFilters}
-                                        className={styles.primaryButton}
-                                    >
-                                        <RotateCcw size={18} />
-                                        <span>{intl.formatMessage({ id: 'flashcards.filter.resetAction', defaultMessage: 'Reset filters' })}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ) : reviewWords.length === 0 && answeredIds.size === 0 && totalDictionarySize === 0 ? (
-                        <div className={styles.emptyContainer}>
-                            <div className={styles.emptyContent}>
-                                <div className={styles.emptyIconWrapper}>
-                                    <BookOpen size={48} className={styles.emptyIcon} />
-                                </div>
-                                <h2 className={styles.emptyTitle}>
-                                    {intl.formatMessage({ id: 'flashcards.emptyDictionaryTitle' })}
-                                </h2>
-                                <p className={styles.emptyDescription}>
-                                    {intl.formatMessage({ id: 'flashcards.emptyDictionaryDescription' })}
-                                </p>
-                                <div className={styles.emptyActions}>
-                                    <button
-                                        onClick={() => navigate('/')}
-                                        className={styles.primaryButton}
-                                    >
-                                        <Layout size={20} />
-                                        <span>{intl.formatMessage({ id: 'flashcards.backToDashboard' })}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ) : completionStage === 'story' ? (
-                        <div className={styles.completionContainer}>
-                            <div className={styles.storyContent}>
-                                <div className={styles.storyBlock}>
-                                    <div className={styles.storyHeaderWrapper}>
-                                        <div className={styles.storyTabs} role="tablist">
-                                            <button
-                                                onClick={() => setActiveStoryTab('original')}
-                                                className={`${styles.storyTab} ${activeStoryTab === 'original' ? styles.storyTabActive : ''}`}
-                                                title={intl.formatMessage({ id: 'flashcards.originalStory' })}
-                                                aria-label={intl.formatMessage({ id: 'flashcards.originalStory', defaultMessage: 'Native Integration' })}
-                                                role="tab"
-                                                aria-selected={activeStoryTab === 'original'}
-                                            >
-                                                <Languages size={18} />
-                                            </button>
-                                            <button
-                                                onClick={() => setActiveStoryTab('fluent')}
-                                                className={`${styles.storyTab} ${activeStoryTab === 'fluent' ? styles.storyTabActive : ''}`}
-                                                title={intl.formatMessage({ id: 'flashcards.fluentStory' })}
-                                                aria-label={intl.formatMessage({ id: 'flashcards.fluentStory', defaultMessage: 'Dual-Language Mastery' })}
-                                                role="tab"
-                                                aria-selected={activeStoryTab === 'fluent'}
-                                            >
-                                                <Lightbulb size={18} />
-                                            </button>
-                                            <button
-                                                onClick={() => setActiveStoryTab('questions')}
-                                                className={`${styles.storyTab} ${activeStoryTab === 'questions' ? styles.storyTabActive : ''}`}
-                                                title={intl.formatMessage({ id: 'flashcards.sessionQuestions' })}
-                                                aria-label={intl.formatMessage({ id: 'flashcards.sessionQuestions', defaultMessage: 'Speaking Practice' })}
-                                                role="tab"
-                                                aria-selected={activeStoryTab === 'questions'}
-                                            >
-                                                <MessageSquare size={18} />
-                                            </button>
-                                        </div>
-                                        {generatedText && !isGeneratingText && (
-                                            <button
-                                                onClick={handleRetryGeneration}
-                                                className={styles.storyActionBtn}
-                                                title={intl.formatMessage({ id: 'flashcards.regenerate', defaultMessage: 'Regenerate' })}
-                                                aria-label={intl.formatMessage({ id: 'flashcards.regenerateStory', defaultMessage: 'Regenerate story' })}
-                                            >
-                                                <RotateCcw size={16} />
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    {isGeneratingText ? (
-                                        <div className={styles.storyLoadingContainer}>
-                                            <div className={styles.storyLoadingHeader}>
-                                                <Lightbulb size={18} className={styles.spinningIcon} />
-                                                <span>
-                                                    {intl.formatMessage({ id: 'flashcards.generatingStory', defaultMessage: "Generating story..." })}
-                                                </span>
-                                            </div>
-                                            <div className={styles.pulseContainer}>
-                                                <div className={styles.pulseLine} style={{ width: '100%' }}></div>
-                                                <div className={styles.pulseLine} style={{ width: '88%' }}></div>
-                                                <div className={styles.pulseLine} style={{ width: '92%' }}></div>
-                                                <div className={styles.pulseLine} style={{ width: '65%' }}></div>
-                                            </div>
-                                        </div>
-                                    ) : generationError && !generatedText ? (
-                                        <div className={styles.storyErrorContainer}>
-                                            <div className={styles.storyErrorIconWrapper}>
-                                                <AlertCircle size={24} className={styles.storyErrorIcon} />
-                                            </div>
-                                            <h3 className={styles.storyErrorTitle}>
-                                                {intl.formatMessage({ id: 'flashcards.generationErrorTitle', defaultMessage: 'Story generation unavailable' })}
-                                            </h3>
-                                            <p className={styles.storyErrorText}>
-                                                {intl.formatMessage({ id: 'flashcards.generationError', defaultMessage: 'Could not generate story with current AI providers. You can try again or proceed.' })}
-                                            </p>
-                                            <div style={{ display: 'flex', gap: '10px', marginTop: '12px', justifyContent: 'center' }}>
-                                                <button
-                                                    onClick={handleRetryGeneration}
-                                                    className={styles.storyRetryButton}
-                                                >
-                                                    <RotateCcw size={16} />
-                                                    <span>{intl.formatMessage({ id: 'flashcards.retry', defaultMessage: 'Try again' })}</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => setCompletionStage('finished')}
-                                                    className={styles.storyRetryButton}
-                                                    style={{ background: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.15)' }}
-                                                >
-                                                    <span>{intl.formatMessage({ id: 'flashcards.continue', defaultMessage: 'Continue' })}</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className={styles.storyText}>
-                                            {activeStoryTab === 'original' && (
-                                                <div dangerouslySetInnerHTML={{
-                                                    __html: highlightText(generatedText) || ''
-                                                }} />
-                                            )}
-                                            {activeStoryTab === 'fluent' && (
-                                                <div dangerouslySetInnerHTML={{
-                                                    __html: highlightText(fluentStory || generatedText) || ''
-                                                }} />
-                                            )}
-                                            {activeStoryTab === 'questions' && (
-                                                <div className={styles.questionsList}>
-                                                    {sessionQuestions ? sessionQuestions.split('\n').filter(q => q.trim()).map((q, i) => (
-                                                        <div
-                                                            key={i}
-                                                            className={styles.questionItem}
-                                                            dangerouslySetInnerHTML={{ __html: highlightText(q.trim()) }}
-                                                        />
-                                                    )) : (
-                                                        <div className={styles.emptyQuestionsHint}>
-                                                            {intl.formatMessage({ id: 'flashcards.noQuestions', defaultMessage: 'No practice questions available for this session.' })}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <button
-                                    onClick={() => setCompletionStage('finished')}
-                                    className={styles.primaryButton}
-                                    style={{ marginTop: '1rem' }}
-                                >
-                                    <span>{generatedText ? intl.formatMessage({ id: 'flashcards.iNotedIt' }) : intl.formatMessage({ id: 'flashcards.skip', defaultMessage: 'Skip' })}</span>
-                                </button>
-                            </div>
-                        </div>
-                    ) : inDialogue && sessionWords.length > 0 ? (
-                        <SessionDialogue words={sessionWords} language={learningLanguage || 'en'} onExit={() => setInDialogue(false)} />
-                    ) : (
-                        <div className={styles.completionContainer}>
-                            <div className={styles.completionContent}>
-                                <div className={styles.completionIcon}>
-                                    <svg className={styles.checkIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <h2 className={styles.completionTitle}>
-                                    {intl.formatMessage({ id: 'flashcards.allCardsReviewed' })}
-                                </h2>
-                                <p className={styles.completionDescription}>
-                                    {Math.max(initialCardsCount, answeredIds.size) > 0 && sessionWords.length > 0
-                                        ? intl.formatMessage({ id: 'flashcards.sessionSummary', defaultMessage: "Great job today! You've reviewed {cards} cards across {words} unique words." }, { cards: Math.max(initialCardsCount, answeredIds.size), words: sessionWords.length })
-                                        : intl.formatMessage({ id: 'flashcards.greatJob' })}
-                                </p>
-
-                                <div className={styles.completionActions}>
-                                    {sessionWords.length > 0 && (
-                                        <button type="button" className={styles.activePracticeButton} onClick={() => setInDialogue(true)}>
-                                            <MessageSquare size={16} aria-hidden="true" />
-                                            {intl.formatMessage({ id: 'dialogue.title', defaultMessage: 'Short dialogue' })}
-                                        </button>
-                                    )}
-                                    {onStartActivePractice && sessionWords.length > 0 && (
-                                        <button
-                                            onClick={() => onStartActivePractice(sessionWords)}
-                                            className={styles.refreshButton}
-                                        >
-                                            <Lightbulb size={16} />
-                                            <span>{intl.formatMessage({ id: 'flashcards.practiceActively', defaultMessage: 'Practice these {count} words actively' }, { count: sessionWords.length })}</span>
-                                        </button>
-                                    )}
-
-                                    <button
-                                        onClick={() => navigate('/')}
-                                        className={onStartActivePractice && sessionWords.length > 0 ? styles.refreshButton : styles.activePracticeButton}
-                                    >
-                                        <Layout size={16} />
-                                        <span>{intl.formatMessage({ id: 'flashcards.backToDashboard', defaultMessage: 'Back to Dashboard' })}</span>
-                                    </button>
-
-                                    <button
-                                        onClick={handleRefresh}
-                                        disabled={loading}
-                                        className={styles.refreshButton}
-                                    >
-                                        <RefreshCw className={`${styles.refreshIcon} ${loading ? styles.spinning : ''}`} />
-                                        <span>{loading ? intl.formatMessage({ id: 'flashcards.studyingMore' }) : intl.formatMessage({ id: 'flashcards.studyMore' })}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {tooltipState && createPortal(
-                        <div
-                            className={styles.wordTooltip}
-                            style={{
-                                left: tooltipState.x,
-                                top: tooltipState.y
-                            }}
-                        >
-                            {tooltipState.text}
-                        </div>,
-                        document.body
-                    )}
+    if (currentWord) {
+        const Workspace = studyMode === 'voice_recall' ? VoiceRecallWorkspace : SentencePairWorkspace;
+        return (
+            <PlainRoom>
+                <div className="w-full">{toolbar}</div>
+                <div className={styles.workspace}>
+                    <Workspace
+                        cards={currentPair}
+                        learningLanguage={learningLanguage || 'en'}
+                        fluentLanguage={nativeCode}
+                        playingItemId={playingItemId}
+                        onPlayPronunciation={(text, id) => playTTS(text, id, learningLanguage || 'en')}
+                        onWordClick={redirectToYouglish}
+                        onCompletePair={handleBatchRating}
+                    />
                 </div>
+            </PlainRoom>
+        );
+    }
+
+    if (reviewWords.length === 0 && answeredIds.size === 0 && hasActiveFilters) {
+        return (
+            <PlainRoom center>
+                <h2 className={room.title}>
+                    {intl.formatMessage({ id: 'flashcards.filter.emptyTitle', defaultMessage: 'No cards match this filter' })}
+                </h2>
+                <p className={room.lead}>
+                    {intl.formatMessage({ id: 'flashcards.filter.emptyDescription', defaultMessage: 'Try switching to another source, category, or reset filters to return to your daily queue.' })}
+                </p>
+                <div className={room.actions}>
+                    <button type="button" onClick={resetFilters} className={room.boxButton}>
+                        <RotateCcw size={18} aria-hidden="true" />
+                        {intl.formatMessage({ id: 'flashcards.filter.resetAction', defaultMessage: 'Reset filters' })}
+                    </button>
+                </div>
+            </PlainRoom>
+        );
+    }
+
+    if (reviewWords.length === 0 && answeredIds.size === 0 && totalDictionarySize === 0) {
+        return (
+            <SayingRoom key="scene" phrase={sayingPhrase('start', 'video', 'video', intl.locale)} label={sceneLabel}>
+                <h2 className={room.title}>
+                    {intl.formatMessage({ id: 'flashcards.emptyDictionaryTitle', defaultMessage: 'Your learning journey starts here' })}
+                </h2>
+                <p className={room.lead}>
+                    {intl.formatMessage({ id: 'flashcards.emptyDictionaryDescription', defaultMessage: 'Your dictionary is currently empty. Add some words from movies, songs, or texts to start practicing with flashcards.' })}
+                </p>
+                <div className={room.actions}>
+                    <button type="button" onClick={() => navigate('/')} className={room.boxButton}>
+                        {intl.formatMessage({ id: 'flashcards.backToDashboard', defaultMessage: 'Back to Dashboard' })}
+                    </button>
+                </div>
+            </SayingRoom>
+        );
+    }
+
+    if (completionStage === 'story') {
+        const storyTabs = [
+            { id: 'original' as const, label: intl.formatMessage({ id: 'flashcards.originalStory', defaultMessage: 'Native Integration' }) },
+            { id: 'fluent' as const, label: intl.formatMessage({ id: 'flashcards.fluentStory', defaultMessage: 'Dual-Language Mastery' }) },
+            { id: 'questions' as const, label: intl.formatMessage({ id: 'flashcards.sessionQuestions', defaultMessage: 'Speaking Practice' }) },
+        ];
+        const questions = (sessionQuestions || '').split('\n').filter(q => q.trim());
+        return (
+            <PlainRoom room="open">
+                <div className={styles.story}>
+                    <div className={styles.storyHeader}>
+                        <div className={styles.storyTabs} role="tablist">
+                            {storyTabs.map(({ id, label }) => (
+                                <button key={id} type="button" role="tab" className={styles.storyTab}
+                                    aria-selected={activeStoryTab === id} onClick={() => setActiveStoryTab(id)}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        {generatedText && !isGeneratingText && (
+                            <button
+                                type="button"
+                                onClick={handleRetryGeneration}
+                                className={styles.storyAgain}
+                                title={intl.formatMessage({ id: 'flashcards.regenerate', defaultMessage: 'Regenerate' })}
+                                aria-label={intl.formatMessage({ id: 'flashcards.regenerateStory', defaultMessage: 'Regenerate story' })}
+                            >
+                                <RotateCcw size={20} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+
+                    {isGeneratingText ? (
+                        <p className={styles.storyNote} role="status">
+                            {intl.formatMessage({ id: 'flashcards.generatingStory', defaultMessage: 'Generating story...' })}
+                        </p>
+                    ) : generationError && !generatedText ? (
+                        <div role="alert">
+                            <h2 className={styles.storyNote}>
+                                {intl.formatMessage({ id: 'flashcards.generationErrorTitle', defaultMessage: 'Story generation unavailable' })}
+                            </h2>
+                            <p className={room.lead}>
+                                {intl.formatMessage({ id: 'flashcards.generationError', defaultMessage: 'Could not generate story with current AI providers. You can try again or proceed.' })}
+                            </p>
+                        </div>
+                    ) : activeStoryTab === 'questions' ? (
+                        questions.length > 0 ? (
+                            <ul className={styles.questions}>
+                                {questions.map((q, i) => <li key={i} dangerouslySetInnerHTML={{ __html: highlightText(q.trim()) }} />)}
+                            </ul>
+                        ) : (
+                            <p className={room.lead}>
+                                {intl.formatMessage({ id: 'flashcards.noQuestions', defaultMessage: 'No practice questions available for this session.' })}
+                            </p>
+                        )
+                    ) : (
+                        <div className={styles.storyText} dangerouslySetInnerHTML={{
+                            __html: highlightText(activeStoryTab === 'fluent' ? fluentStory || generatedText : generatedText) || ''
+                        }} />
+                    )}
+
+                    <div className={styles.storyActions}>
+                        {generationError && !generatedText && !isGeneratingText && (
+                            <button type="button" onClick={handleRetryGeneration} className={room.lineButton}>
+                                <RotateCcw size={18} aria-hidden="true" />
+                                {intl.formatMessage({ id: 'flashcards.retry', defaultMessage: 'Try again' })}
+                            </button>
+                        )}
+                        <button type="button" onClick={() => setCompletionStage('finished')} className={room.boxButton}>
+                            {generatedText ? intl.formatMessage({ id: 'flashcards.iNotedIt' }) : intl.formatMessage({ id: 'flashcards.skip', defaultMessage: 'Skip' })}
+                        </button>
+                    </div>
+                </div>
+            {tooltipState && createPortal(
+                <div
+                    className={styles.wordTooltip}
+                    style={{
+                        left: tooltipState.x,
+                        top: tooltipState.y
+                    }}
+                >
+                    {tooltipState.text}
+                </div>,
+                document.body
+            )}
+            </PlainRoom>
+        );
+    }
+
+    if (inDialogue && sessionWords.length > 0) {
+        return (
+            <PlainRoom>
+                <SessionDialogue words={sessionWords} language={learningLanguage || 'en'} onExit={() => setInDialogue(false)} />
+            </PlainRoom>
+        );
+    }
+
+    const canPractice = Boolean(onStartActivePractice && sessionWords.length > 0);
+    return (
+        <SayingRoom key="scene" phrase={sayingPhrase('finish', 'open', 'film', intl.locale)} label={sceneLabel}>
+            <h2 className={room.title}>
+                {intl.formatMessage({ id: 'flashcards.allCardsReviewed' })}
+            </h2>
+            <p className={room.lead}>
+                {Math.max(initialCardsCount, answeredIds.size) > 0 && sessionWords.length > 0
+                    ? intl.formatMessage({ id: 'flashcards.sessionSummary', defaultMessage: "Great job today! You've reviewed {cards} cards across {words} unique words." }, { cards: Math.max(initialCardsCount, answeredIds.size), words: sessionWords.length })
+                    : intl.formatMessage({ id: 'flashcards.greatJob' })}
+            </p>
+            <div className={room.actions}>
+                {sessionWords.length > 0 && (
+                    <button type="button" className={room.boxButton} onClick={() => setInDialogue(true)}>
+                        <MessageSquare size={18} aria-hidden="true" />
+                        {intl.formatMessage({ id: 'dialogue.title', defaultMessage: 'Short dialogue' })}
+                    </button>
+                )}
+                {canPractice && (
+                    <button type="button" onClick={() => onStartActivePractice?.(sessionWords)} className={room.lineButton}>
+                        <Lightbulb size={18} aria-hidden="true" />
+                        {intl.formatMessage({ id: 'flashcards.practiceActively', defaultMessage: 'Practice these {count} words actively' }, { count: sessionWords.length })}
+                    </button>
+                )}
+                <button type="button" onClick={() => navigate('/')} className={canPractice ? room.lineButton : room.boxButton}>
+                    <Layout size={18} aria-hidden="true" />
+                    {intl.formatMessage({ id: 'flashcards.backToDashboard', defaultMessage: 'Back to Dashboard' })}
+                </button>
+                <button type="button" onClick={handleRefresh} className={room.lineButton}>
+                    <RefreshCw size={18} aria-hidden="true" />
+                    {intl.formatMessage({ id: 'flashcards.studyMore' })}
+                </button>
             </div>
-        </div>
+        </SayingRoom>
     );
 };
 

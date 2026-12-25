@@ -315,7 +315,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login` and `/dashboard`)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard` and `/learning`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -327,4 +327,6 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   no loops. Motion there always answers the visitor: a digit, a wrong code, a successful sign-in.
 - `/dashboard` (Spec 197) stands in the `open` room, where the doors of `/login` lead. The first screen keeps one primary action;
   the sculpture shows the learner's own phrases and moves only when asked. Below it every material keeps the room color it has on `/`.
+- `/learning` and `/review-demo` (Spec 198): every phrase stands in its own room and turns to its answer. Motion only follows an
+  answer: a door for «Remember», dust for «Again». Reading and writing happens in a room without a sculpture (`PlainRoom`).
 - Nothing of this may be used on other product pages.

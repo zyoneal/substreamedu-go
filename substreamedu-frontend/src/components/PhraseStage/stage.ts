@@ -4,6 +4,7 @@ import { createRenderer, SceneRenderer } from '../HomePage/scene/renderer';
 import { loadSceneFonts } from '../HomePage/scene/sdf';
 import { Frame, mixWorld, turnedCamera, World } from '../HomePage/scene/timeline.logic';
 import type { StagePair } from './compose';
+import { Exit, journeyView, leave, plainWorld, startJourney, stepJourney } from './journey';
 import { createSpring, stepSpring } from './spring';
 
 export type Lines = readonly [string, string];
@@ -16,7 +17,11 @@ export interface StageElements {
   page: HTMLElement;
 }
 
+/** A phrase in its own room. `pair` is null when the phrase cannot be carved: the room stays empty and the page shows text. */
+export interface StageRoom { readonly key: string; readonly pair: StagePair | null; readonly world: string }
+
 export interface StageOptions {
+  /** Empty: the page brings the phrases one by one with enter(). */
   pairs: readonly StagePair[];
   /** 'side': the phrase is first met in the visitor's language. 'gather': it comes together from pieces, meaning hidden. */
   intro: 'side' | 'gather';
@@ -32,6 +37,14 @@ export interface PhraseStageEngine {
   turnTo(turn: number): void;
   /** Swaps the phrase, once the front faces the visitor again: the next meaning must not show by accident. */
   show(index: number): void;
+  /** Brings the next phrase in its own room, once the current one is out of sight. */
+  enter(room: StageRoom): void;
+  /** Carves a phrase ahead of time, so entering its room needs no wait. */
+  prepare(room: StageRoom): void;
+  /** Starts the way out before the next phrase is known. */
+  leave(exit: Exit): void;
+  /** Turns the sculpture together with a finger; null lets it swing back. */
+  lean(angle: number | null): void;
   /** A small push, for example for a key press. */
   nudge(): void;
   /** The phrase breaks into pieces and heals. */
@@ -41,6 +54,7 @@ export interface PhraseStageEngine {
   dispose(): void;
 }
 
+const BLANK: StagePair = { front: ['', ''], side: ['', ''], height: 1 };
 export const OPEN_SECONDS = 1.15;
 const CRUMBLE_SECONDS = 1.1;
 const INTRO_HOLD = 0.7;
@@ -105,6 +119,18 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   let slowFrames = 0;
   let still = 0;
   let drawn = '';
+  const rooms: boolean = !options.pairs.length;
+  const journey = startJourney();
+  /** Two places for phrases: one is on screen, the other gets the next phrase. */
+  const slots: Array<StageRoom | null> = [null, null];
+  let active = 0;
+  let nextRoom: StageRoom | null = null; // The room the page asked for.
+  let laterRoom: StageRoom | null = null; // The one it will probably ask for after that.
+  let carving = false;
+  let world = usual;
+  let cover = usual[0]; // The plain colour between two rooms.
+  let leaning = false;
+  let top = 0; // Where the layout had the box when it was measured.
   let stale = false; // The size changed. Resizing clears the picture, so it waits for the frame that draws a new one.
 
   const resize = (full: boolean) => {
@@ -124,8 +150,58 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
       width: box.width * 2 / unit,
       height: box.height * 2 / unit,
     };
+    top = place.offsetTop;
     drawn = '';
     stale = true;
+  };
+
+  /** Fills the free slot. The page may change its mind while a phrase is being carved. */
+  const carve = async () => {
+    const room = nextRoom || laterRoom;
+    if (!renderer || carving || !room || slots.some(slotRoom => slotRoom?.key === room.key)) return;
+    const free = 1 - active;
+    carving = true;
+    slots[free] = null;
+    const { front, side, height: share } = room.pair || BLANK;
+    try {
+      await loadSceneFonts([...front, ...side].join('')).catch(() => undefined); // Another font is better than no phrase.
+      for (let layer = 0; layer < 2; layer += 1) {
+        await new Promise<void>(resolve => { window.setTimeout(resolve, 0); });
+        if (disposed || !renderer) return;
+        renderer.write(free * 2 + layer, layer ? side : front, share);
+      }
+      slots[free] = room;
+    } finally {
+      carving = false;
+    }
+  };
+
+  /** Walks between the rooms and mixes their colours. */
+  const travel = (seconds: number) => {
+    if (journey.phase !== 'arriving') carve();
+    const ready = Boolean(nextRoom && (plain || slots[1 - active]?.key === nextRoom.key));
+    if (stepJourney(journey, seconds, ready, reducedMotion || plain) && nextRoom) {
+      active = 1 - active;
+      slots[active] = nextRoom;
+      nextRoom = null;
+      wanted = active;
+      shown = [active, active];
+      world = readWorld(slots[active]!.world);
+      turn.value = goal;
+      turn.speed = 0;
+    }
+    if (journey.phase === 'here' || journey.phase === 'arriving') {
+      turn.target = goal;
+      if (place.offsetTop !== top) measure(); // The controls above the box came or went: no observer reports a move.
+    }
+    return journeyView(journey);
+  };
+
+  const goOut = (exit: Exit) => {
+    if (journey.phase === 'leaving' || journey.phase === 'away') return;
+    const target = nextRoom || laterRoom;
+    cover = target ? readWorld(target.world)[0] : world[0];
+    leave(journey, exit);
   };
 
   const tick = (now: number) => {
@@ -137,47 +213,48 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     if (renderer) clock += seconds;
     crumbled += seconds;
     if (opening >= 0) opening += seconds;
+    const trip = rooms ? travel(seconds) : null;
     // The visitor first meets the phrase in their own language, then it turns to English.
-    turn.target = opening >= 0 ? 1 : !plain && meetSide && clock < INTRO_HOLD && goal === 0 ? 1 : wanted !== shown[1] ? 0 : goal;
+    if (!trip) turn.target = opening >= 0 ? 1 : !plain && meetSide && clock < INTRO_HOLD && goal === 0 ? 1 : wanted !== shown[1] ? 0 : goal;
     stepSpring(turn, seconds, reducedMotion || !renderer);
     if (wanted !== shown[1] && swap === 1 && (reducedMotion || Math.abs(turn.value) < 0.02)) {
       shown = [shown[1], wanted];
       swap = 0;
     }
     swap = reducedMotion ? 1 : Math.min(1, swap + seconds / SWAP_SECONDS);
-    if (!dragFrom) stepSpring(orbit, seconds, reducedMotion);
+    if (!dragFrom && !leaning) stepSpring(orbit, seconds, reducedMotion);
     const follow = reducedMotion ? 1 : 1 - Math.exp(-seconds * 4);
     eased.x += (pointer.x - eased.x) * follow;
     eased.y += (pointer.y - eased.y) * follow;
     if (Math.abs(pointer.x - eased.x) + Math.abs(pointer.y - eased.y) < 0.004) eased = { ...pointer };
 
     const doors = openAt(reducedMotion ? 0 : Math.max(0, opening));
-    const world = dawn(usual, opened, opening >= 0 && reducedMotion ? 1 : doors.light);
-    page.style.setProperty('--stage-room', cssColor(world[0]));
+    const colors = trip ? mixWorld(world, plainWorld(cover), trip.cover) : dawn(usual, opened, opening >= 0 && reducedMotion ? 1 : doors.light);
+    page.style.setProperty('--stage-room', cssColor(colors[0]));
     page.style.setProperty('--stage-turn', clamp(turn.value).toFixed(3));
     if (!renderer) return;
 
     const sway = reducedMotion || opening >= 0 ? 0 : 1;
     const camera = turnedCamera(turn.value);
     const turned = Math.min(1, Math.abs(orbit.value) * 1.6);
-    const gather = options.intro === 'gather' && !reducedMotion ? gatherAt(clock) : 0;
+    const gather = options.intro === 'gather' && !rooms && !reducedMotion ? gatherAt(clock) : 0;
     const morph = easeInOut(0, 1, swap);
-    const erosion = reducedMotion ? 0 : Math.max(crumbleAt(crumbled), gather * 0.68);
-    const block = mix(options.pairs[shown[0]].height, options.pairs[shown[1]].height, morph);
+    const erosion = reducedMotion ? 0 : Math.max(crumbleAt(crumbled), gather * 0.68, trip ? trip.erosion : 0);
+    const block = mix(blockAt(shown[0]), blockAt(shown[1]), morph);
     const zoom = Math.min(slot.width / 2.6, slot.height / (2 * block + 0.55));
     const frame: Frame = {
-      ...camera, chapter: 0, progress: 0, world, angle: turn.value, zoom, offset: [slot.x, slot.y],
+      ...camera, chapter: 0, progress: 0, world: colors, angle: turn.value, zoom, offset: [slot.x, slot.y],
       target: [0, block - 1, 0], phrases: [shown[0], shown[1]], morph, erosion, city: 0, wall: 3.4, day: 0, review: 0,
     };
     const view = {
       angle: turn.value * Math.PI / 2 + orbit.value + eased.x * 0.06 * sway,
       elevation: Math.max(0, camera.elevation + eased.y * 0.05 * camera.between * sway, 0.3 * turned, 0.55 * gather),
       distance: mix(camera.distance, Math.min(camera.distance, 6.6), Math.max(turned, Math.min(1, gather * 4))),
-      zoom: zoom * mix(1, 0.8, Math.max(camera.between, turned * 0.8, gather)) * doors.zoom,
+      zoom: zoom * mix(1, 0.8, Math.max(camera.between, turned * 0.8, gather)) * doors.zoom * (trip ? trip.zoom : 1),
     };
 
     // Moving: one fast frame. Resting: a single sharp antialiased frame, then the GPU idles.
-    const key = [view.angle, view.elevation, view.distance, view.zoom, erosion, morph, shown, world[0], slot.x, slot.y, width, height].join();
+    const key = [view.angle, view.elevation, view.distance, view.zoom, erosion, morph, shown, colors, slot.x, slot.y, width, height].join();
     const resting = key === drawn;
     if (resting) {
       still += 1;
@@ -211,8 +288,8 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     }
   };
 
-  /* Turning the sculpture by hand. */
-  listen(canvas, 'pointerdown', (event: PointerEvent) => {
+  /* Turning the sculpture by hand. In rooms the page decides what a drag means and calls lean(). */
+  if (!rooms) listen(canvas, 'pointerdown', (event: PointerEvent) => {
     dragFrom = { x: event.clientX, orbit: orbit.value };
     canvas.setPointerCapture?.(event.pointerId);
   });
@@ -239,6 +316,8 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   });
   inView?.observe(canvas);
 
+  const blockAt = (index: number) => (rooms ? slots[index]?.pair : options.pairs[index])?.height ?? 1;
+
   const showPlain = () => {
     renderer = null;
     plain = true;
@@ -249,7 +328,7 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     try {
       const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
       if (!gl) throw new Error('WebGL 2 is unavailable');
-      const sides = options.pairs.reduce<Lines[]>((all, pair) => all.concat([pair.front, pair.side]), []);
+      const sides = (rooms ? [BLANK, BLANK] : options.pairs).reduce<Lines[]>((all, pair) => all.concat([pair.front, pair.side]), []);
       const heights = options.pairs.reduce<number[]>((all, pair) => all.concat(pair.height, pair.height), []);
       await loadSceneFonts(sides.map(side => side.join('')).join(''));
       const built = await createRenderer(gl, sides, () => disposed, heights);
@@ -273,6 +352,17 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   return {
     turnTo(next) { goal = clamp(next); },
     show(index) { wanted = index; },
+    enter(room) {
+      if (room.key === (nextRoom || slots[active])?.key) return;
+      nextRoom = room;
+      goOut('step');
+    },
+    prepare(room) { laterRoom = room; },
+    leave: goOut,
+    lean(angle) {
+      leaning = angle !== null && !reducedMotion;
+      if (leaning) { orbit.value = angle || 0; orbit.speed = 0; }
+    },
     nudge() {
       if (reducedMotion) return;
       orbit.speed += push * 0.9;

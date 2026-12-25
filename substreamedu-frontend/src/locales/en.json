@@ -266,9 +266,9 @@
   "flashcards.easy": "Easy",
   "flashcards.forgot": "Forgot",
   "flashcards.remember": "Remember",
-  "flashcards.tapToReveal": "Tap to reveal",
-  "flashcards.swipeInstruction": "← Swipe left if you forgot · Swipe right if you remember →",
-  "flashcards.dragInstruction": "← Grab & drag the card left if you forgot · right if you remember →",
+  "flashcards.tapToReveal": "Show answer",
+  "flashcards.swipeInstruction": "Swipe left if you forgot, right if you remember",
+  "flashcards.dragInstruction": "Drag the phrase left if you forgot it, right if you remember. Keys: 1 and 2",
   "flashcards.allCardsReviewed": "All cards have been studied!",
   "flashcards.greatJob": "Great job today! You've reviewed all cards that were scheduled. Come back tomorrow or add more words to your dictionary.",
   "flashcards.emptyDictionaryTitle": "Your learning journey starts here",
@@ -298,7 +298,6 @@
   "flashcards.iNotedIt": "Got it!",
   "flashcards.skip": "Skip",
   "flashcards.progressLabel": "Session progress",
-  "flashcards.halfway": "Halfway there. Keep it up!",
   "flashcards.checkpointTitle": "{count} cards done",
   "flashcards.checkpointDescription": "Nice work. You can stop here and the rest will wait for you, or keep going.",
   "flashcards.checkpointFinish": "Finish for today",
@@ -560,5 +559,7 @@
   "books.startReadingBtn": "Open Chapter 1",
   "books.uploadOwnEpub": "Or upload EPUB / TXT",
   "books.wordSaved": "Word saved to your dictionary",
-  "books.saveFailed": "Failed to save word. Please try again."
+  "books.saveFailed": "Failed to save word. Please try again.",
+  "flashcards.room": "Practice",
+  "flashcards.filter.toggle": "Filters"
 }

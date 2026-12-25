@@ -28,12 +28,8 @@ function twoRows(text: string): Lines | null {
   return options.reduce((best, lines) => (longest(lines) < longest(best) ? lines : best));
 }
 
-/** Picks one row or two for both languages. Null: the letters would be too distorted to read. */
-export function composePair(word: string, answer: string, language: string): StagePair | null {
-  const front = carve(word, 'en');
-  const side = carve(answer, language);
-  if (!front || !side || front === side) return null;
-
+/** Picks one row or two for both texts. Null: the letters would be too distorted to read. */
+function layPair(front: string, side: string): StagePair | null {
   const height = Math.min(1, Math.max(0.42, 4 / Math.sqrt(width(front) * width(side))));
   const options = [{ pair: { front: [front, ''], side: [side, ''], height } as StagePair, strain: Math.max(strain(front, height), strain(side, height)) }];
   const rows = [front, side].map(twoRows);
@@ -46,4 +42,16 @@ export function composePair(word: string, answer: string, language: string): Sta
   }
   const best = options.reduce((a, b) => (b.strain < a.strain ? b : a));
   return best.strain <= LIMIT ? best.pair : null;
+}
+
+export function composePair(word: string, answer: string, language: string): StagePair | null {
+  const front = carve(word, 'en');
+  const side = carve(answer, language);
+  return front && side && front !== side ? layPair(front, side) : null;
+}
+
+/** The phrase on both sides, for an answer that is too long to carve. */
+export function composeWord(word: string): StagePair | null {
+  const front = carve(word, 'en');
+  return front ? layPair(front, front) : null;
 }

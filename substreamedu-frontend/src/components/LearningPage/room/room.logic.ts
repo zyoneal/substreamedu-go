@@ -1,0 +1,82 @@
+import { carve, composePair, composeWord } from '../../PhraseStage/compose';
+import type { StageRoom } from '../../PhraseStage/stage';
+import { meaningsFor, PHRASES } from '../../HomePage/scene/phrases';
+
+export type RoomColor = 'film' | 'video' | 'book' | 'song' | 'memory' | 'city' | 'open';
+
+/** The golden room is where a session starts and ends; every phrase stands in one of the others. */
+const PHRASE_ROOMS: readonly RoomColor[] = ['video', 'film', 'book', 'city', 'song', 'memory'];
+const PALE: readonly RoomColor[] = ['song', 'memory', 'open'];
+export const toneOf = (room: RoomColor): 'light' | 'dark' => (PALE.includes(room) ? 'light' : 'dark');
+
+/** A phrase keeps its room for the whole session, so a repeated one is met where it was left. */
+export function createRoomPlan(): (id: string | number) => RoomColor {
+  const rooms = new Map<string | number, RoomColor>();
+  return id => {
+    const known = rooms.get(id);
+    if (known) return known;
+    const room = PHRASE_ROOMS[rooms.size % PHRASE_ROOMS.length];
+    rooms.set(id, room);
+    return room;
+  };
+}
+
+export interface RoomPhrase {
+  readonly key: string;
+  readonly room: RoomColor;
+  /** Asked for and answered: the word and its meaning, or the other way round. */
+  readonly question: string;
+  readonly answer: string;
+  readonly pair: StageRoom['pair'];
+  /** Where the sculpture stands before and after the answer: 0 is the English side. */
+  readonly turns: readonly [number, number];
+}
+
+interface CardTexts {
+  readonly key: string;
+  readonly room: RoomColor;
+  readonly word: string;
+  readonly translation: string;
+  readonly definition: string;
+  /** The meaning is shown first and the word has to be recalled. */
+  readonly production: boolean;
+}
+
+export function roomPhrase({ key, room, word, translation, definition, production }: CardTexts, language: string): RoomPhrase {
+  const answer = translation.trim() || definition.trim();
+  const both = composePair(word, answer, translation.trim() ? language : 'en');
+  if (production) return { key, room, question: answer, answer: word, pair: both, turns: [1, 0] };
+  return { key, room, question: word, answer, pair: both || composeWord(word), turns: [0, both ? 1 : 0] };
+}
+
+/** A phrase of the homepage that says what this screen is about. */
+export function sayingPhrase(key: string, room: RoomColor, id: 'film' | 'video', locale: string): RoomPhrase {
+  const index = PHRASES.findIndex(phrase => phrase.id === id);
+  const { text, lines } = meaningsFor(locale)[index];
+  return {
+    key, room, question: PHRASES[index].lines.join(' '), answer: text, pair: { front: PHRASES[index].lines, side: lines, height: 1 }, turns: [0, 1],
+  };
+}
+
+export interface FlatText { readonly text: string; readonly width: number; readonly height: number }
+
+/** Size of a text set in condensed capitals, in percent of the width and the height of its box. */
+export function flatText(text: string, language: string): FlatText {
+  const capitals = carve(text, language) || text;
+  const letters = Array.from(capitals).length;
+  const rows = letters <= 12 ? 1 : letters <= 40 ? 2 : 3;
+  const longest = Math.max(...capitals.split(' ').map(word => Array.from(word).length));
+  const row = Math.max(longest, Math.ceil(letters / rows * 1.25));
+  return { text: capitals, width: Math.min(24, 190 / row), height: 100 / rows };
+}
+
+/** How far a dragged phrase has to go to count as an answer, in pixels. */
+export const PULL = 110;
+const FLICK = 700;
+
+/** -1 forgot, 1 remembered, 0 let go too early. `speed` in pixels per second. */
+export function pullAnswer(distance: number, speed: number): -1 | 0 | 1 {
+  if (Math.abs(distance) > PULL) return distance > 0 ? 1 : -1;
+  if (Math.abs(speed) > FLICK && Math.sign(speed) === Math.sign(distance)) return distance > 0 ? 1 : -1;
+  return 0;
+}
