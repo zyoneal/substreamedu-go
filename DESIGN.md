@@ -335,4 +335,5 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   and the meaning on the next. It is CSS 3D over plain text, scrolled by the page itself. A bar rolls only when pressed or turned.
 - `/videos` before a video is opened (Spec 201): the source chooses the room (`video` for YouTube, `film` for a file and Google Drive),
   every video is a solid screen and its subtitle is a bar that rolls to the translation. CSS 3D without WebGL. The player keeps §2.3.
+- A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
 - Nothing of this may be used on other product pages.
