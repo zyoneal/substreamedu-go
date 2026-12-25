@@ -16,6 +16,9 @@ import (
 // Setup registers the middleware and routes of the dictionary service on r.
 func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh *handler.GroupHandler, ah *handler.AdminHandler, hh *handler.HealthHandler, logger *zap.Logger, jwtSecret string, internalServiceKey string, rateLimiter *middleware.RateLimiter, guestQuota gin.HandlerFunc, idempotencyStore ...middleware.IdempotencyStore) {
 
+	// A collection may have a slash in its name ("AC/DC"): %2F must not split the path.
+	r.UseRawPath = true
+
 	const voiceRoute = "/practice/voice-evaluate"
 	jsonOnly := middleware.ValidateContentType()
 	voiceLimit := middleware.MaxBodySize(client.MaxAudioBytes + 64*1024)

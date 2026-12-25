@@ -63,20 +63,11 @@ func (h *ProxyHandler) initProxies() {
 		originalDirector := rp.Director
 		rp.Director = func(req *http.Request) {
 			originalDirector(req)
-			path := req.URL.Path
-
-			if currRoute.StripPrefix > 0 {
-				parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
-				if len(parts) >= currRoute.StripPrefix {
-					path = "/" + strings.Join(parts[currRoute.StripPrefix:], "/")
-				}
+			req.URL.Path = rewritePath(req.URL.Path, currRoute)
+			// Keeps an encoded slash inside a name. Go ignores RawPath when it does not match Path.
+			if req.URL.RawPath != "" {
+				req.URL.RawPath = rewritePath(req.URL.RawPath, currRoute)
 			}
-
-			if currRoute.PrefixPath != "" {
-				path = currRoute.PrefixPath + path
-			}
-
-			req.URL.Path = path
 			req.Host = targetURL.Host
 
 			for _, header := range []string{"X-Request-ID", "X-Correlation-ID", "traceparent"} {
@@ -113,6 +104,16 @@ func (h *ProxyHandler) initProxies() {
 
 		h.proxies[route.ID] = rp
 	}
+}
+
+func rewritePath(path string, route config.RouteConfig) string {
+	if route.StripPrefix > 0 {
+		parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+		if len(parts) >= route.StripPrefix {
+			path = "/" + strings.Join(parts[route.StripPrefix:], "/")
+		}
+	}
+	return route.PrefixPath + path
 }
 
 type bufferPool struct {

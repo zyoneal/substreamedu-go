@@ -107,6 +107,8 @@
 .row[data-open='true'] { --out: 130px; }
 /* The shadow stays on the wall behind the bar. */
 .row::before { content: ''; position: absolute; inset: 0; width: 60%; transform: translate3d(calc(var(--bar) * 0.5), calc(var(--bar) * 0.42), calc(var(--bar) * -1.2)); background: color-mix(in srgb, var(--room) 74%, var(--home-ink-inverse)); }
+/* As wide as the bar, so the press and its focus frame are too. */
+.block { position: relative; width: max-content; max-width: 100%; height: 100%; transform-style: preserve-3d; }
 .bar {
   position: relative;
   display: grid;
@@ -139,8 +141,11 @@
 /* Light falls on the side that faces the visitor. */
 .bar[data-turned='0'] > :is(.side, .under), .bar[data-turned='1'] > :is(.front, .back) { filter: brightness(0.72); }
 .row[data-blank='true'] .bar { width: 38%; height: 100%; background: color-mix(in srgb, var(--room) 74%, var(--home-ink-inverse)); }
-.press { position: absolute; inset: calc(var(--bar) * -0.13) 0; padding: 0; border: 0; background: none; transform: translateZ(calc(var(--bar) / 2 + 1px)); cursor: pointer; pointer-events: auto; }
-.press:focus-visible { outline: 3px solid var(--paper); outline-offset: -1px; }
+.press { position: absolute; inset: 0; padding: 0; border: 0; background: none; transform: translateZ(calc(var(--bar) / 2 + 1px)); cursor: pointer; pointer-events: auto; }
+/* Inside the side that faces the visitor: its neighbours would cover a frame around it. */
+.press:focus-visible { outline: 3px solid var(--on-face); outline-offset: -7px; }
+.bar[data-turned='1'] + .press:focus-visible { outline-color: var(--on-turned); }
+.wall[data-pointer='true'] .press:focus-visible { outline: none; }
 @media (hover: hover) {
   .row:hover:not([data-open='true']) { transform: rotateY(calc(24deg + var(--lean, 0) * 4deg)) translateZ(calc(var(--out, 0px) + 26px)); }
 }
