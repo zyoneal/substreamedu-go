@@ -261,14 +261,14 @@ func (r *pgWordSetRepository) ListGroupWordSets(ctx context.Context, groupID, re
 			SELECT
 				LOWER(TRIM(d.highlighted_text)) AS norm_word,
 				COUNT(DISTINCT d.user_id) AS adopted_count,
-				COUNT(DISTINCT d.user_id) FILTER (WHERE d.status = 'mastered') AS mastered_count,
+				COUNT(DISTINCT d.user_id) FILTER (WHERE d.status != 'new' AND (d.status = 'mastered' OR COALESCE(d.repetition_level, 0) >= $3)) AS mastered_count,
 				COUNT(DISTINCT d.user_id) FILTER (WHERE d.lapses >= 2 OR d.hard_count >= 2) AS struggling_count
 			FROM dictionary d
 			WHERE d.card_type = 0
 			  AND d.user_id IN (SELECT user_id FROM group_students)
 			  AND LOWER(TRIM(d.highlighted_text)) = ANY($2)
 			GROUP BY LOWER(TRIM(d.highlighted_text))
-		`, groupID, allTexts)
+		`, groupID, allTexts, masteredRepetitions)
 		if err == nil {
 			defer statRows.Close()
 			for statRows.Next() {
