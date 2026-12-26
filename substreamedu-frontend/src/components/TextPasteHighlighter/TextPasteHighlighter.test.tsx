@@ -91,6 +91,13 @@ describe('own texts on the typewriter', () => {
     expect(screen.getByRole('button', { name: 'Beginner (A1)' })).toBeEnabled();
   });
 
+  it('does not take an empty answer for a text', async () => {
+    (SubtitleService.generateTextByLevel as jest.Mock).mockResolvedValue('  ');
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Beginner (A1)' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to generate text');
+  });
+
   it('asks before a pasted text takes the place of another one', async () => {
     clipboard(async () => 'Second');
     show();

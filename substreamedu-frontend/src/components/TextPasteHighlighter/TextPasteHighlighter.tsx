@@ -181,6 +181,7 @@ const TextPasteHighlighter: React.FC = () => {
     try {
       const generated = await SubtitleService.generateTextByLevel(level, learningLanguage || 'en', topic.trim() || undefined);
       if (isGone.current) return;
+      if (typeof generated !== 'string' || !generated.trim()) throw new Error('Failed to generate text. Please try again.');
       print(generated.trim());
       say(intl.formatMessage({ id: 'textPasteHighlighter.generationSuccess', defaultMessage: 'Text generated successfully!' }));
     } catch (error) {
