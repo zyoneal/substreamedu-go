@@ -67,7 +67,7 @@ describe('VideoPlayer Header & Replace Button', () => {
         onSelectAnotherVideo: jest.fn(),
     };
 
-    const renderPlayer = ({ isLoggedIn, route, isOnboarding }: { isLoggedIn: boolean; route: string; isOnboarding?: boolean }) => {
+    const renderPlayer = ({ isLoggedIn, route, isOnboarding, messages }: { isLoggedIn: boolean; route: string; isOnboarding?: boolean; messages?: React.ReactNode }) => {
         delete (window as any).location;
         (window as any).location = new URL(`https://substreamedu.com${route}`);
 
@@ -85,7 +85,7 @@ describe('VideoPlayer Header & Replace Button', () => {
                 }}>
                     <IntlProvider locale="en" messages={enMessages}>
                         <MemoryRouter initialEntries={[route]}>
-                            <VideoPlayer {...defaultProps} isOnboarding={isOnboarding} />
+                            <VideoPlayer {...defaultProps} isOnboarding={isOnboarding} messages={messages} />
                         </MemoryRouter>
                     </IntlProvider>
                 </AuthContext.Provider>
@@ -103,6 +103,17 @@ describe('VideoPlayer Header & Replace Button', () => {
 
         fireEvent.click(replaceButton);
         expect(defaultProps.onSelectAnotherVideo).toHaveBeenCalled();
+    });
+
+    it('gives a message its own place between the controls and the settings', () => {
+        const { container, unmount } = renderPlayer({ isLoggedIn: true, route: '/videos', messages: <p>Sign in first</p> });
+        const place = screen.getByText('Sign in first').parentElement!;
+        expect(place).toHaveClass('messages');
+        // The wide layout keeps a cell for it next to the timeline.
+        expect(place.parentElement).toHaveAttribute('data-messages', 'true');
+        unmount();
+        renderPlayer({ isLoggedIn: true, route: '/videos' });
+        expect(container.ownerDocument.querySelector('.messages, [data-messages="true"]')).toBeNull();
     });
 
     it('opens the file choice for a YouTube video without subtitles', () => {

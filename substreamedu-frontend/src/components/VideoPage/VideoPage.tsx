@@ -230,6 +230,41 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
     }
   };
 
+  const messages = (videoState.uploadStatus || subtitleUploadStatus || videoState.error) ? (
+    <>
+      {videoState.uploadStatus && (
+        <StatusNotification
+          type="success"
+          message={videoState.uploadStatus}
+          onClose={() => { }}
+        />
+      )}
+
+      {subtitleUploadStatus && (
+        <StatusNotification
+          type={subtitleUploadStatus.type}
+          message={subtitleUploadStatus.text}
+          onClose={() => setSubtitleUploadStatus(null)}
+          autoClose={!subtitleUploadStatus.needsSignIn}
+          // Back to this film: its file is still open in the tab.
+          action={subtitleUploadStatus.needsSignIn && (
+            <Link to="/login" state={{ returnUrl: '/videos' }} className={styles.signIn}>
+              <FormattedMessage id="popup.signIn" defaultMessage="Sign in" />
+            </Link>
+          )}
+        />
+      )}
+
+      {videoState.error && (
+        <StatusNotification
+          type="error"
+          message={translateKnown(intl, videoState.error)}
+          onClose={videoActions.clearError}
+        />
+      )}
+    </>
+  ) : null;
+
   return (
     <div
       className={`${styles.dashboardContainer} ${!videoState.showInfoBlock ? styles.playerMode : ''} min-h-full flex flex-col`}
@@ -266,40 +301,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
         )}
         {flight && <Flight plan={flight} onEnd={() => setFlight(null)} />}
 
-        {(videoState.uploadStatus || subtitleUploadStatus || videoState.error) && (
-          <div className={styles.notifications}>
-            {videoState.uploadStatus && (
-              <StatusNotification
-                type="success"
-                message={videoState.uploadStatus}
-                onClose={() => { }}
-              />
-            )}
-
-            {subtitleUploadStatus && (
-              <StatusNotification
-                type={subtitleUploadStatus.type}
-                message={subtitleUploadStatus.text}
-                onClose={() => setSubtitleUploadStatus(null)}
-                autoClose={!subtitleUploadStatus.needsSignIn}
-                // Back to this film: its file is still open in the tab.
-                action={subtitleUploadStatus.needsSignIn && (
-                  <Link to="/login" state={{ returnUrl: '/videos' }} className={styles.signIn}>
-                    <FormattedMessage id="popup.signIn" defaultMessage="Sign in" />
-                  </Link>
-                )}
-              />
-            )}
-
-            {videoState.error && (
-              <StatusNotification
-                type="error"
-                message={translateKnown(intl, videoState.error)}
-                onClose={videoActions.clearError}
-              />
-            )}
-          </div>
-        )}
+        {messages && !videoState.videoUrl && <div className={styles.notifications}>{messages}</div>}
 
         {videoState.videoUrl && (
           <div className={`${styles.videoSection} ${isOnboarding ? styles.videoSectionOnboarding : ''}`}>
@@ -317,6 +319,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                   isOnboarding={isOnboarding}
                   targetGroupId={targetGroupId}
                   targetGroupName={targetGroupId ? targetGroupName : undefined}
+                  messages={messages}
                 />
               </ErrorBoundary>
             </div>

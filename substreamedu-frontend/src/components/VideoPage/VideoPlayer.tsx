@@ -64,6 +64,8 @@ interface VideoPlayerProps {
     isOnboarding?: boolean;
     targetGroupId?: string;
     targetGroupName?: string;
+    /** What the page has to say; it gets a place of its own in the room and covers nothing. */
+    messages?: React.ReactNode;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -76,6 +78,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     isOnboarding = false,
     targetGroupId,
     targetGroupName,
+    messages,
 }) => {
     const { learningLanguage: contextLearningLanguage, fluentLanguage, setIsPlayerActive } = useContext(LanguageContext);
     const learningLanguage = contextLearningLanguage || 'en';
@@ -647,6 +650,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         />
     );
 
+    const hasMessages = Boolean(messages || notification);
+    const allMessages = (
+        <>
+            {messages}
+            {notification && <div className={room.notification} role="status">{translateKnown(intl, notification)}</div>}
+        </>
+    );
+    const isChecking = Boolean(isTemporarySubtitles && temporarySubtitleInfo);
+
     return (
         <div
             className={isFullscreen ? styles.container : room.room}
@@ -672,6 +684,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 <div
                     className={isFullscreen ? `${styles.videoWrapper} ${styles.expandedPlayer}` : room.wrapper}
                     ref={videoContainerRef}
+                    data-messages={hasMessages && !isChecking}
                     style={isFullscreen ? {
                         width: '100%',
                         height: '100%',
@@ -684,14 +697,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     } : undefined}
                 >
                     {!isFullscreen && isTemporarySubtitles && temporarySubtitleInfo && (
-                        <div className={room.check} role="status">
+                        <div className={room.check} role="status" data-messages={hasMessages}>
                             <div>
                                 <p>
                                     {intl.formatMessage({ id: 'video.testing', defaultMessage: 'Testing: {name}' }, { name: temporarySubtitleInfo.releaseName || temporarySubtitleInfo.name })}
                                 </p>
-                                <p>
+                                {hasMessages ? allMessages : <p>
                                     {intl.formatMessage({ id: 'video.testingHint', defaultMessage: 'Watch video to check sync. Keep if good or discard to try another.' })}
-                                </p>
+                                </p>}
                             </div>
                             <div className={room.checkActions}>
                                 <button
@@ -711,6 +724,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             </div>
                         </div>
                     )}
+
+                    {!isFullscreen && hasMessages && !isChecking && <div className={room.messages}>{allMessages}</div>}
 
                     {!isFullscreen && (
                         isGuestDemoMode ? (
@@ -975,7 +990,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         )}
                     </div>
                 </div>
-                {notification && <div className={isFullscreen ? styles.notification : room.notification} role="status">{translateKnown(intl, notification)}</div>}
+                {isFullscreen && notification && <div className={styles.notification} role="status">{translateKnown(intl, notification)}</div>}
             </div>
 
             <VideoTranslationPopover
