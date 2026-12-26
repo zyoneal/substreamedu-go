@@ -19,6 +19,8 @@ const ROOMS: Record<string, RoomColor> = {
     '/profile': 'me',
     '/telegramBot': 'bot',
     '/tt': 'song',
+    '/admin': 'memory',
+    '/ui-kit': 'open',
 };
 
 /** The colour a page will have, known before its code has arrived. Null: the page is white or not known. */
