@@ -111,6 +111,23 @@ describe('BooksCatalogPage', () => {
         expect(await screen.findByText(/Put your first book here/)).toBeInTheDocument();
     });
 
+    it('preserves the search on import failure and clears it after retry', async () => {
+        const save = jest.spyOn(BookStorage, 'saveCustomBook')
+            .mockRejectedValueOnce(new Error('Storage unavailable'))
+            .mockResolvedValueOnce(undefined);
+        renderComponent();
+        const search = screen.getByPlaceholderText(/Search by title or author/i);
+        fireEvent.change(search, { target: { value: 'Gatsby' } });
+        upload(story());
+        expect(await screen.findByRole('alert')).toHaveTextContent('Failed to parse book file.');
+        expect(search).toHaveValue('Gatsby');
+        upload(story());
+        expect(await screen.findByRole('heading', { level: 2, name: /Story/ })).toBeInTheDocument();
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(search).toHaveValue('');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('says why a file is not taken', async () => {
         renderComponent();
         upload(new File(['x'], 'photo.png'));

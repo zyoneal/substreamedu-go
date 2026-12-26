@@ -85,7 +85,7 @@ it('waits for confirmation, guards rapid clicks and replaces the provisional ent
     expect(localStorage.getItem(completed)).toBeNull();
     expect(result.current.isSaving).toBe(true);
     expect(result.current.isPopoverOpen).toBe(true);
-    expect(result.current.highlights.map(i => i.highlightedText)).toContain('rain');
+    await waitFor(() => expect(result.current.highlights.map(i => i.highlightedText)).toContain('rain'));
     act(() => result.current.saveToDict());
     await act(async () => finish(saved));
     await waitFor(() => expect(result.current.isSaving).toBe(false));

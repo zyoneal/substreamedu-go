@@ -93,10 +93,7 @@ const SubscribePage: React.FC = () => {
     return (
         <section className={`${room.page} ${room.split}`} data-room="open" aria-labelledby="plans-title">
             <div className={room.panel}>
-                <h1 id="plans-title" className={styles.title}>{intl.formatMessage({ id: 'paymentPage.title', defaultMessage: 'Get full access to your learning potential.' })}</h1>
-                <p className={room.lead}>
-                    {intl.formatMessage({ id: 'paymentPage.description', defaultMessage: 'Experience the future of language learning with our advanced AI-driven tools. Choose a plan that matches your ambition.' })}
-                </p>
+                <h1 id="plans-title" className={styles.title}>{intl.formatMessage({ id: 'paymentPage.title', defaultMessage: 'Choose your plan' })}</h1>
                 <label className={styles.months}>
                     <span>
                         {intl.formatMessage({ id: 'plans.months', defaultMessage: '{count, plural, one {# month} other {# months}} of Premium' }, { count: months })}

@@ -159,8 +159,10 @@ describe('AdminDashboard users', () => {
     const row = (await screen.findByText('ann@example.com')).closest('li') as HTMLElement;
     expect(await within(row).findByText('1,386')).toBeInTheDocument();
 
+    expect(within(row).getByRole('checkbox', { name: 'Premium' })).not.toBeChecked();
     fireEvent.click(within(row).getByRole('checkbox', { name: 'Premium' }));
     await waitFor(() => expect(within(row).getByRole('checkbox', { name: 'Premium' })).toBeChecked());
+    expect(screen.getAllByRole('checkbox', { name: 'Premium', checked: true })).toHaveLength(1);
     expect(mocked.updateUser).toHaveBeenCalledWith('ann', { isPremium: true });
     await waitFor(() => expect(within(row).getByRole('combobox')).toBeEnabled());
   });

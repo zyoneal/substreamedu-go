@@ -7,6 +7,14 @@ import { AuthContext } from '../../store/AuthContext';
 import { getLocaleMessages } from '../../locales/homeTranslations';
 
 
+jest.mock('../../services/YouTubeService', () => ({
+  ...jest.requireActual('../../services/YouTubeService'),
+  YouTubeService: {
+    ...jest.requireActual('../../services/YouTubeService').YouTubeService,
+    getVideoInfo: jest.fn().mockResolvedValue({ title: 'Test video' }),
+  },
+}));
+
 jest.mock('../../services/SubtitleService', () => ({
   SubtitleService: {
     fetchAllSubtitles: jest.fn().mockResolvedValue([]),
@@ -222,14 +230,14 @@ describe('VideoPage Replace button from Resume Watching', () => {
     expect(localStorage.getItem('pickPlaces')).toBe('{"comprehensible":90}');
   });
 
-  it('keeps the places of the other videos when a new one is opened', () => {
+  it('keeps the places of the other videos when a new one is opened', async () => {
     remember(talk);
     renderVideoPage('/videos');
     const input = screen.getByRole('textbox', { name: 'YouTube video URL' });
     fireEvent.change(input, { target: { value: 'https://youtu.be/ccccccccccc' } });
     // Another tab has saved a later position meanwhile.
     remember({ ...talk, currentTime: 900 });
-    fireEvent.submit(input);
+    await act(async () => { fireEvent.submit(input); });
     const stored = JSON.parse(localStorage.getItem('recentVideos') || '');
     expect(stored.map(({ currentTime }: { currentTime?: number }) => currentTime)).toEqual([undefined, 900]);
   });
@@ -243,12 +251,12 @@ describe('VideoPage Replace button from Resume Watching', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
   });
 
-  it('puts the video of a pasted link first and opens it with Enter', () => {
+  it('puts the video of a pasted link first and opens it with Enter', async () => {
     renderVideoPage('/videos');
     const input = screen.getByRole('textbox', { name: 'YouTube video URL' });
     fireEvent.change(input, { target: { value: 'https://youtu.be/ccccccccccc' } });
     expect(screen.getByRole('heading', { level: 2, name: 'Your video' })).toBeInTheDocument();
-    fireEvent.submit(input);
+    await act(async () => { fireEvent.submit(input); });
     expect(player()).toHaveAttribute('data-video-url', 'https://youtu.be/ccccccccccc');
   });
 
