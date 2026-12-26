@@ -1,6 +1,6 @@
 /* The whiteboard of a class in its room (Spec 207): a solid board, its tools stand over it. */
 .wrapper { --d: 14px; display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.wrapperFullscreen { position: fixed; inset: 0; z-index: 60; padding: 0 0 0 var(--d); background: var(--scene-class-room); }
+.wrapperFullscreen { position: fixed; inset: 0; z-index: 60; background: var(--scene-class-room); }
 .toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-bottom: calc(var(--d) + 8px); }
 .toolbar { pointer-events: none; }
 .toolbar > * { pointer-events: auto; }
@@ -24,4 +24,8 @@
 @media (max-width: 760px) {
   .toolbarGroup { gap: 4px 16px; }
   .select { max-width: 150px; }
+}
+@media (max-width: 430px) {
+  .wrapper { --d: 10px; }
+  .toolbar { padding-inline: 14px; }
 }
