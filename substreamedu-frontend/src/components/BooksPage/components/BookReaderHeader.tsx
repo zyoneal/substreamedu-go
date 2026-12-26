@@ -24,6 +24,10 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
     const larger = intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' });
     const contents = intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' });
 
+    const light = isFocusMode
+        ? intl.formatMessage({ id: 'shelf.lightOn', defaultMessage: 'Switch on the light' })
+        : intl.formatMessage({ id: 'shelf.lightOff', defaultMessage: 'Switch off the light' });
+
     return (
         <header className={styles.tools}>
             <Link to="/books" className={styles.tool} aria-label={intl.formatMessage({ id: 'books.backToCatalog', defaultMessage: 'Back to catalog' })}>
@@ -35,11 +39,9 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
             </div>
             <button type="button" className={`${styles.tool} ${styles.smaller}`} onClick={() => onChangeFontSize(-2)} disabled={fontSize <= 14} data-tip={smaller} aria-label={smaller}>A</button>
             <button type="button" className={`${styles.tool} ${styles.larger}`} onClick={() => onChangeFontSize(2)} disabled={fontSize >= 26} data-tip={larger} aria-label={larger}>A</button>
-            <button type="button" className={styles.tool} aria-pressed={isFocusMode} onClick={onToggleFocusMode}>
+            <button type="button" className={styles.tool} onClick={onToggleFocusMode} aria-label={light}>
                 {isFocusMode ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
-                <span>{isFocusMode
-                    ? intl.formatMessage({ id: 'shelf.lightOn', defaultMessage: 'Switch on the light' })
-                    : intl.formatMessage({ id: 'shelf.lightOff', defaultMessage: 'Switch off the light' })}</span>
+                <span>{light}</span>
             </button>
             <button type="button" className={styles.tool} onClick={onToggleDrawer} aria-label={contents}>
                 <List size={22} aria-hidden="true" />

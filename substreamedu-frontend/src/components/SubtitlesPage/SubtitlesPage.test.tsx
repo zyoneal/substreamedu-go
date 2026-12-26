@@ -108,7 +108,9 @@ describe('SubtitlesPage', () => {
         fireEvent.change(screen.getByPlaceholderText(/search subtitle by name/i), { target: { value: 'zzz' } });
         service.uploadSubtitles.mockImplementation(() => new Promise<never>(() => {}));
         upload('New.srt');
-        expect(screen.getByText('Sending the file…')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Sending the file…');
+        // Not on the drum: it turns, and the words go out of sight with it.
+        expect(within(screen.getByRole('list', { name: 'Subtitle files' })).queryByText('Sending the file…')).not.toBeInTheDocument();
         expect(screen.queryByText('No results for “zzz”')).not.toBeInTheDocument();
     });
 

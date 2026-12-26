@@ -1,6 +1,7 @@
 /* Subtitle files on a drum (Spec 214, DESIGN.md §12): ten sides, one name on each, the chosen one in front.
    A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d: the drum only turns. */
 .view { --side: clamp(84px, 20.5svh, 210px); --radius: calc(var(--side) * 1.5389); display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 28px; }
+.view.notice { padding-right: var(--pad); }
 .stage { position: relative; height: calc(var(--side) * 3.5); container-type: inline-size; perspective: 1500px; perspective-origin: 40% 42%; }
 .place { position: absolute; top: 50%; left: calc(var(--side) * 0.86); width: 130cqi; height: 0; transform-style: preserve-3d; transform-origin: 0 0; transform: translateZ(calc(-1 * var(--radius))) rotateY(15deg); transition: transform 440ms cubic-bezier(0.4, 0, 0.3, 1); }
 .drum { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--turn)); transition: transform 620ms cubic-bezier(0.3, 0, 0.15, 1); }
@@ -18,7 +19,7 @@
   font: 900 min(calc(var(--side) * 0.62), max(var(--one), min(calc(var(--side) * 0.4), calc(var(--one) * 1.7))))/1 var(--font-wall);
   overflow-wrap: anywhere;
 }
-.side > p { padding-right: 0; max-width: none; }
+.side > p { max-width: none; padding-right: calc(30cqi + var(--side) * 1.1); }
 .side > button:focus-visible { outline: 4px solid var(--home-ink-inverse); outline-offset: -9px; }
 @media (hover: hover) { .side > button:not(:disabled):hover > span { text-decoration: underline 0.07em; text-underline-offset: 0.12em; } }
 
@@ -35,6 +36,7 @@
 
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .view { --side: clamp(72px, 14.5svh, 170px); min-height: 0; padding: 18px 0 28px; margin: 0 calc(-1 * var(--pad)); }
+  .view.notice { padding-left: var(--pad); }
   .place { left: calc(var(--side) * 0.62); }
   .side > button > span, .side > p { --fits: calc(100cqi - var(--side) * 1.12); }
   .side > button, .side > p { padding-left: calc(var(--side) * 0.16); }
