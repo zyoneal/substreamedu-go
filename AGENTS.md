@@ -11,6 +11,8 @@ Harness principle: **the environment enforces safety boundaries and DoD (`.harne
 - **Frontend SPA**: [`DESIGN.md`](file:///Users/test/Desktop/substreamedu-go/DESIGN.md), [`context/ui_context.md`](file:///Users/test/Desktop/substreamedu-go/context/ui_context.md), live `/ui-kit`, skill `substreamedu-design-scaling`
 - **Standards & tracker** (`<= 8 KiB` / `<= 180` lines): [`context/ai_workflow_rules.md`](file:///Users/test/Desktop/substreamedu-go/context/ai_workflow_rules.md), [`CONTEXT.md`](file:///Users/test/Desktop/substreamedu-go/CONTEXT.md), [`context/progress_tracker.md`](file:///Users/test/Desktop/substreamedu-go/context/progress_tracker.md) (archive: [`context/archive/progress_tracker_history.md`](file:///Users/test/Desktop/substreamedu-go/context/archive/progress_tracker_history.md))
 
+- **Agent tools**: `sse-coverage` (changed Go/React lines), `sse-checkpoint` (handoff/resume) in `.agents/skills/`. Claude also exposes `/sse-build-fix`, `/sse-review-diff` and `/sse-verify`.
+
 ## 2. Services & CLI Levers
 
 | Component | Role |
