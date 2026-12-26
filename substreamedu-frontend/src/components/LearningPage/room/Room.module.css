@@ -61,6 +61,7 @@
 .count { font-weight: 800; font-variant-numeric: tabular-nums; }
 
 .place { container-type: size; display: grid; place-items: center; flex: none; height: clamp(150px, calc(64vh - 230px), 520px); height: clamp(150px, calc(64svh - 230px), 520px); margin: 0 var(--pad); }
+.room[data-large='true'] .place { height: clamp(150px, calc(100vh - 400px), 620px); height: clamp(150px, calc(100svh - 400px), 620px); }
 .flat { display: grid; place-items: center; width: 100%; font: 900 1em/0.92 'Sofia Sans Condensed', var(--font-scene); letter-spacing: -0.01em; text-align: center; overflow-wrap: anywhere; animation: appear 0.4s 0.15s var(--ease-out) both; }
 
 .text { flex: 1; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 900px; margin: 0 auto; padding: 4px var(--pad) 20px; text-align: center; animation: appear 0.35s 0.1s var(--ease-out) both; transition: opacity var(--duration-fast) var(--ease-out); }

@@ -11,7 +11,7 @@
 /* What was written fades on its way up; hidden, it cannot be pressed either. */
 .content { display: flex; flex: 1; align-items: center; min-width: 0; height: 100%; box-sizing: border-box; }
 .side[data-front='false'] .content { opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s 260ms; }
-.cap { position: absolute; top: 0; left: 0; width: var(--h); height: 100%; background-color: color-mix(in srgb, var(--tone) 58%, black); transform: translateX(-50%) rotateY(-90deg); backface-visibility: hidden; transition: background-color 460ms ease; }
+.cap { position: absolute; top: 0; left: 0; width: var(--h); height: 100%; background-color: var(--solid-cap, color-mix(in srgb, var(--tone) 58%, black)); transform: translateX(-50%) rotateY(-90deg); backface-visibility: hidden; transition: background-color 460ms ease; }
 .solid[data-busy='true'] { animation: rock 620ms ease-in-out infinite alternate; }
 @keyframes rock { from { rotate: x -5deg; } to { rotate: x 7deg; } }
 .text { flex: 1; min-width: 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
