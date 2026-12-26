@@ -10,7 +10,9 @@ import { readWordSelection } from '../../utils/wordSelection';
 import styles from './css/SubtitleViewer.module.css';
 import { LanguageContext } from "../LanguageContext";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
-import { ArrowLeft } from 'lucide-react';
+import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
+import room from '../shared/RoomPage.module.css';
+import { ArrowLeft, RotateCw } from 'lucide-react';
 
 import { AxiosError } from 'axios';
 import { TranslationPopover } from '../shared/TranslationPopover';
@@ -66,6 +68,7 @@ interface MutationError {
 
 const SubtitleViewer: React.FC = () => {
     usePixzenTheme();
+    useRoomHeader('city');
     const lexiconReady = useEnglishLexicon();
     const intl = useIntl();
     const { learningLanguage: contextLearningLanguage, fluentLanguage } = useContext(LanguageContext);
@@ -199,43 +202,21 @@ const SubtitleViewer: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [wordMap, lexiconReady]);
 
-    const highlightedSubtitles = React.useMemo(() => {
-        if (!Array.isArray(subtitles) || subtitles.length === 0) return [];
-        if (!dictionaryMatchIndex) return subtitles;
-
-        const escapeHtmlAttribute = (str: string) => {
-            if (!str) return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#x27;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        };
-
-        return subtitles.map((text) => {
-            if (!text) return text;
-
-            const allMatches = findAllDictionaryMatches(text, dictionaryMatchIndex);
-            if (allMatches.length === 0) return text;
-
-            allMatches.sort((a, b) => b.start - a.start);
-
-            let result = text;
-            for (const match of allMatches) {
-                const escapedTranslation = escapeHtmlAttribute(match.translation);
-                const escapedOriginalText = match.originalText
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;');
-
-                const spanHtml = `<span class="${styles.highlightedText}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
-                result = result.slice(0, match.start) + spanHtml + result.slice(match.end);
-            }
-
-            return result;
-        });
-    }, [subtitles, dictionaryMatchIndex]);
+    // Lines are text, never markup: a file from the internet may hold tags of its own.
+    const highlightedSubtitles = React.useMemo((): React.ReactNode[] => subtitles.map((text) => {
+        if (!text || !dictionaryMatchIndex) return text;
+        const matches = findAllDictionaryMatches(text, dictionaryMatchIndex).sort((a, b) => a.start - b.start);
+        const parts: React.ReactNode[] = [];
+        let read = 0;
+        for (const { start, end, translation } of matches) {
+            if (start < read) continue;
+            parts.push(text.slice(read, start), (
+                <span key={start} className={styles.highlightedText} data-translation={translation}>{text.slice(start, end)}</span>
+            ));
+            read = end;
+        }
+        return matches.length ? [...parts, text.slice(read)] : text;
+    }), [subtitles, dictionaryMatchIndex]);
 
     const findSentenceForText = (text: string, selected: string) => {
         if (!selected || !text) return null;
@@ -336,7 +317,7 @@ const SubtitleViewer: React.FC = () => {
             if (axiosError.response?.status === 404) {
                 setTranslation('Try selecting a nearby phrase — we could not translate the selected word.');
             } else {
-                setTranslation('Error fetching translation.');
+                setTranslation(intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }));
             }
             return null;
         });
@@ -689,38 +670,16 @@ const SubtitleViewer: React.FC = () => {
     }, [translation, definition, imageUrl, activeSelection, showSelectionTooltip]);
 
     useEffect(() => {
-        const decodeHtmlEntities = (str: string): string => {
-            if (!str) return '';
-            const textarea = document.createElement('textarea');
-            textarea.innerHTML = str;
-            return textarea.value;
-        };
-
-        const handleMouseOver = (e: MouseEvent) => {
+        const showTranslation = (e: MouseEvent) => {
             const target = e.target as HTMLElement;
-            if (target.classList.contains(styles.highlightedText)) {
-                const translationRaw = target.getAttribute('data-translation');
-                const translation = translationRaw ? decodeHtmlEntities(translationRaw).trim() : '';
-                const word = target.textContent;
-
-                if (word) {
-                    let finalTranslation = translation || '';
-
-                    if (!finalTranslation && word.length > 2) {
-                        finalTranslation = intl.formatMessage({ id: 'common.clickToTranslate', defaultMessage: 'Click to translate "{word}"' }, { word });
-                    }
-
-                    if (finalTranslation) {
-                        const rect = target.getBoundingClientRect();
-
-                        setTooltipState({
-                            text: finalTranslation,
-                            x: rect.left + rect.width / 2,
-                            y: rect.top
-                        });
-                    }
-                }
-            }
+            if (!target?.classList?.contains(styles.highlightedText)) return;
+            const word = target.textContent;
+            if (!word) return;
+            const text = target.getAttribute('data-translation')?.trim()
+                || (word.length > 2 ? intl.formatMessage({ id: 'common.clickToTranslate', defaultMessage: 'Click to translate "{word}"' }, { word }) : '');
+            if (!text) return;
+            const rect = target.getBoundingClientRect();
+            setTooltipState({ text, x: rect.left + rect.width / 2, y: rect.top });
         };
         const handleMouseOut = (e: MouseEvent) => {
             const target = e.target as HTMLElement;
@@ -729,80 +688,60 @@ const SubtitleViewer: React.FC = () => {
             }
         };
         const handleMouseMove = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (target?.classList?.contains(styles.highlightedText) && tooltipState) {
-                const translationRaw = target.getAttribute('data-translation');
-                const translation = translationRaw ? decodeHtmlEntities(translationRaw).trim() : '';
-                const word = target.textContent;
-
-                if (word) {
-                    let finalTranslation = translation || '';
-
-                    if (!finalTranslation && word.length > 2) {
-                        finalTranslation = intl.formatMessage({ id: 'common.clickToTranslate', defaultMessage: 'Click to translate "{word}"' }, { word });
-                    }
-
-                    if (finalTranslation) {
-                        const rect = target.getBoundingClientRect();
-
-                        setTooltipState({
-                            text: finalTranslation,
-                            x: rect.left + rect.width / 2,
-                            y: rect.top
-                        });
-                    }
-                }
-            }
+            if (tooltipState) showTranslation(e);
         };
-        document.addEventListener('mouseover', handleMouseOver);
+        document.addEventListener('mouseover', showTranslation);
         document.addEventListener('mouseout', handleMouseOut);
         document.addEventListener('mousemove', handleMouseMove);
         return () => {
-            document.removeEventListener('mouseover', handleMouseOver);
+            document.removeEventListener('mouseover', showTranslation);
             document.removeEventListener('mouseout', handleMouseOut);
             document.removeEventListener('mousemove', handleMouseMove);
         };
     }, [dictionaryItems, highlightedWords, tooltipState, intl]);
 
+    const hasLines = !isLoadingSubtitles && !error && subtitles.length > 0;
+
     return (
-        <div className={styles.container}>
-            <div className="pixzenGrain" aria-hidden="true" />
+        <section className={`${room.page} ${hasLines ? `${room.split} ${styles.viewer}` : styles.state}`} data-room="city">
+            <WordTooltip tooltip={tooltipState} />
 
-            <div className={styles.content}>
-                <WordTooltip tooltip={tooltipState} />
-
-                <div className={styles.topBar}>
-                    <div className={styles.titleRow}>
-                        <Link to="/subtitles" className={styles.backLink}>
-                            <ArrowLeft size={15} aria-hidden="true" />
-                            <span>{intl.formatMessage({ id: 'subs.back', defaultMessage: 'Back to Subtitles' })}</span>
-                        </Link>
-                        <h1 className={styles.pageTitle}>{fileId ? decodeURIComponent(fileId) : intl.formatMessage({ id: 'subs.title', defaultMessage: 'Subtitles' })}</h1>
-                    </div>
-                    {!isLoadingSubtitles && subtitles.length > 0 && (
-                        <div className={styles.countBadge}>
-                            <span className={styles.counterDot} aria-hidden="true" />
-                            <span>{intl.formatMessage({ id: 'subs.lineCount', defaultMessage: '{count, plural, one {# line} other {# lines}}' }, { count: subtitles.length })}</span>
-                        </div>
-                    )}
-                </div>
-
+            <div className={hasLines ? styles.panel : room.message}>
+                <Link to="/subtitles" className={room.textButton}>
+                    <ArrowLeft size={18} aria-hidden="true" />
+                    {intl.formatMessage({ id: 'subs.back', defaultMessage: 'Back to Subtitles' })}
+                </Link>
+                <h1>{fileId?.match(/[^._-]+[._-]*|[._-]+/g)?.map((part, index) => <React.Fragment key={index}>{part}<wbr /></React.Fragment>)
+                    ?? intl.formatMessage({ id: 'subs.title', defaultMessage: 'Subtitles' })}</h1>
                 {isLoadingSubtitles ? (
-                    <div className={styles.loadingState}>
-                        <div className={styles.spinner} aria-hidden="true" />
-                        <p className={styles.loadingText}>{intl.formatMessage({ id: 'subs.loadingTranscript', defaultMessage: 'Loading transcript...' })}</p>
-                    </div>
+                    <p className={room.wait} role="status">{intl.formatMessage({ id: 'subs.loadingTranscript', defaultMessage: 'Loading transcript...' })}</p>
                 ) : error ? (
-                    <div className={styles.error}>{error}</div>
-                ) : subtitles.length > 0 ? (
                     <>
-                        <MobileHint
-                            isVisible={isMobile && showMobileHint}
-                            onClose={() => setShowMobileHint(false)}
-                            steps={MOBILE_HINT_STEPS.SONGS_AND_TEXT}
-                        />
+                        <p role="alert">{error}</p>
+                        <button type="button" className={room.boxButton} onClick={fetchSubtitles}>
+                            <RotateCw size={22} aria-hidden="true" />{intl.formatMessage({ id: 'reel.retry', defaultMessage: 'Load again' })}
+                        </button>
+                    </>
+                ) : hasLines ? (
+                    <>
+                        <p className={styles.count}>{intl.formatMessage({ id: 'subs.lineCount', defaultMessage: '{count, plural, one {# line} other {# lines}}' }, { count: subtitles.length })}</p>
+                        <p className={room.lead}>{intl.formatMessage({ id: 'reel.readHint', defaultMessage: 'Select a word or a phrase to see its translation and save it.' })}</p>
+                    </>
+                ) : (
+                    <p role="status">{intl.formatMessage({ id: 'subs.notFound', defaultMessage: 'No subtitles found.' })}</p>
+                )}
+            </div>
+
+            {hasLines && (
+                <>
+                    <MobileHint
+                        isVisible={isMobile && showMobileHint}
+                        onClose={() => setShowMobileHint(false)}
+                        steps={MOBILE_HINT_STEPS.SONGS_AND_TEXT}
+                    />
+                    <div className={styles.slab}>
                         <div
-                            className={styles.subtitlesList}
+                            className={styles.lines}
                             ref={subtitlesContainerRef}
                             onMouseUp={handleTextSelection}
                             onTouchEnd={handleTextSelection}
@@ -810,18 +749,14 @@ const SubtitleViewer: React.FC = () => {
                             onContextMenu={(e) => e.preventDefault()}
                         >
                             {highlightedSubtitles.map((subtitle, idx) => (
-                                <p key={idx} data-index={idx} className={styles.subtitleLine}>
-                                    <span dangerouslySetInnerHTML={{ __html: subtitle }} />
+                                <p key={idx} data-index={idx} data-number={idx === 0 || (idx + 1) % 10 === 0 ? idx + 1 : undefined}>
+                                    {subtitle}
                                 </p>
                             ))}
                         </div>
-                    </>
-                ) : (
-                    <div className={styles.emptyState}>
-                        <h3 className={styles.emptyTitle}>{intl.formatMessage({ id: 'subs.notFound', defaultMessage: 'No subtitles found.' })}</h3>
                     </div>
-                )}
-            </div>
+                </>
+            )}
 
             <TranslationPopover
                 selectionPosition={selectionPosition}
@@ -865,10 +800,10 @@ const SubtitleViewer: React.FC = () => {
                 onRemoveImage={() => setShowImage(false)}
             />
 
-            {notification && <div className={styles.notification}>{notification}</div>}
+            {notification && <div className={styles.notification} role="status">{notification}</div>}
 
             <SelectLanguageModal isOpen={showLanguageOverlay} onClose={() => setShowLanguageOverlay(false)} />
-        </div>
+        </section>
     );
 };
 

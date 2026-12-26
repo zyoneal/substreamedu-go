@@ -210,7 +210,7 @@ describe('BookReaderPage', () => {
 
         await waitFor(() => {
             expect(screen.getByTestId('page-flip-book')).toBeInTheDocument();
-            expect(screen.getByText(/Click or drag corner to open/i)).toBeInTheDocument();
+            expect(screen.getByLabelText(/Click or drag corner to open/i)).toBeInTheDocument();
         });
 
         const nextPageBtn = screen.getByRole('button', { name: 'Next page' });

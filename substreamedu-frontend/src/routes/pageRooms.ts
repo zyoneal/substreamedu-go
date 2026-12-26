@@ -11,6 +11,10 @@ const ROOMS: Record<string, RoomColor> = {
     '/demo': 'video',
     '/youtube-demo': 'video',
     '/movies': 'video',
+    '/books': 'book',
+    '/subtitles': 'city',
+    '/subtitles-demo': 'city',
+    '/subscribe': 'open',
     '/songs': 'song',
     '/songs-demo': 'song',
     '/text-paste': 'memory',
@@ -25,6 +29,9 @@ const ROOMS: Record<string, RoomColor> = {
     '/ui-kit': 'open',
 };
 
+/** Pages of one class, lesson, book or file. */
+const PREFIXES: readonly (readonly [string, RoomColor])[] = [['/groups/', 'class'], ['/lesson/', 'lesson'], ['/books/', 'book'], ['/subtitles/', 'city']];
+
 /** The colour a page will have, known before its code has arrived. Null: the page is white or not known. */
 export const roomOfPage = (pathname: string): RoomColor | null =>
-    ROOMS[pathname.replace(/(.)\/+$/, '$1')] ?? (pathname.startsWith('/groups/') ? 'class' : pathname.startsWith('/lesson/') ? 'lesson' : null);
+    ROOMS[pathname.replace(/(.)\/+$/, '$1')] ?? PREFIXES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? null;

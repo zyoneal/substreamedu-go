@@ -1,0 +1,13 @@
+/* The colors of a book: --a its boards, --b and --c what is drawn on them, --on the letters. */
+.shade[data-shade='0'] { --a: var(--scene-book-front); --b: var(--scene-book-top); --c: var(--scene-book-side); --on: var(--home-ink-inverse); }
+.shade[data-shade='1'] { --a: var(--scene-book-top); --b: var(--scene-book-front); --c: var(--scene-book-side); --on: var(--home-ink-inverse); }
+.shade[data-shade='2'] { --a: var(--scene-book-side); --b: var(--scene-book-top); --c: var(--scene-book-front); --on: var(--home-ink-inverse); }
+.shade[data-shade='3'] { --a: var(--scene-open-room); --b: var(--scene-book-room); --c: var(--scene-book-side); --on: var(--home-ink-inverse); }
+.shade[data-shade='4'] { --a: var(--home-ink-inverse); --b: var(--scene-book-top); --c: var(--scene-book-front); --on: var(--scene-book-side); }
+
+.cover { display: block; background: var(--a); color: var(--on); overflow: hidden; container-type: size; }
+.cover > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.title { position: absolute; inset: 5% 7% auto; font: 900 calc(100cqw * var(--letters))/0.92 'Sofia Sans Extra Condensed', 'Sofia Sans', var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
+.author { position: absolute; inset: auto 0 0; padding: 0.35em 7%; background: var(--on); color: var(--a); font: 700 6.6cqw/1.2 'Sofia Sans', var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A page of the reader is wider than a book on the shelf: the title leaves room for the picture. */
+@container (min-aspect-ratio: 7 / 10) { .title { font-size: calc(100cqh * var(--letters) * 0.56); } }

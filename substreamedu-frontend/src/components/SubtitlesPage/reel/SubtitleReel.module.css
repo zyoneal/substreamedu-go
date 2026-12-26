@@ -1,0 +1,43 @@
+/* Subtitle files on a drum (Spec 214, DESIGN.md §12): ten sides, one name on each, the chosen one in front.
+   A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d: the drum only turns. */
+.view { --side: clamp(84px, 20.5svh, 210px); --radius: calc(var(--side) * 1.5389); display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 28px; }
+.stage { position: relative; height: calc(var(--side) * 3.5); container-type: inline-size; perspective: 1500px; perspective-origin: 40% 42%; }
+.place { position: absolute; top: 50%; left: calc(var(--side) * 0.86); width: 130cqi; height: 0; transform-style: preserve-3d; transform-origin: 0 0; transform: translateZ(calc(-1 * var(--radius))) rotateY(15deg); transition: transform 440ms cubic-bezier(0.4, 0, 0.3, 1); }
+.drum { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--turn)); transition: transform 620ms cubic-bezier(0.3, 0, 0.15, 1); }
+
+.side { position: absolute; top: calc(var(--side) / -2 - 0.5px); left: 0; width: 100%; height: calc(var(--side) + 1px); background: var(--scene-city-front); color: var(--home-ink-inverse); backface-visibility: hidden; transform: rotateX(var(--angle)) translateZ(var(--radius)); }
+.side:nth-child(even) { background: var(--scene-city-top); }
+.side > button, .side > p { position: absolute; inset: 0; box-sizing: border-box; display: grid; align-content: center; justify-items: start; width: 100%; padding: 0 0 0 calc(var(--side) * 0.24); border: 0; background: none; text-align: left; }
+.side > button { cursor: pointer; }
+.side > button:disabled { cursor: default; }
+/* A name takes one line, a long one two, always inside the window. */
+.side > button > span, .side > p {
+  --fits: calc(100cqi - var(--side) * 1.4);
+  --one: calc(var(--fits) / var(--name) / 0.45);
+  max-width: var(--fits);
+  font: 900 min(calc(var(--side) * 0.62), max(var(--one), min(calc(var(--side) * 0.4), calc(var(--one) * 1.7))))/1 var(--font-wall);
+  overflow-wrap: anywhere;
+}
+.side > p { padding-right: 0; max-width: none; }
+.side > button:focus-visible { outline: 4px solid var(--home-ink-inverse); outline-offset: -9px; }
+@media (hover: hover) { .side > button:not(:disabled):hover > span { text-decoration: underline 0.07em; text-underline-offset: 0.12em; } }
+
+/* The end of the drum, with the hole for its axis. */
+.end { position: absolute; top: calc(var(--side) * -1.618); left: 0; width: calc(var(--side) * 3.236); height: calc(var(--side) * 3.236); background: var(--scene-city-side); clip-path: var(--end); transform-origin: 0 50%; transform: translateZ(calc(var(--side) * -1.618)) rotateY(-90deg); }
+.end::after { content: ''; position: absolute; inset: 32%; background: var(--scene-city-room); clip-path: var(--end); }
+
+.view[data-busy='true'] .drum { animation: roll 2.6s linear infinite; }
+@keyframes roll { from { transform: rotateX(var(--turn)); } to { transform: rotateX(calc(var(--turn) + 360deg)); } }
+.view[data-waiting='true'] .place { transform: translateZ(calc(-1 * var(--radius))) rotateY(26deg); }
+.view[data-leaving='true'] .place { transform: translateZ(calc(var(--side) * 2)) rotateY(4deg); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; box-sizing: border-box; min-height: 60px; margin-top: 20px; padding: 0 var(--pad) 0 calc(var(--side) * 0.86); }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .view { --side: clamp(72px, 14.5svh, 170px); min-height: 0; padding: 18px 0 28px; margin: 0 calc(-1 * var(--pad)); }
+  .place { left: calc(var(--side) * 0.62); }
+  .side > button > span, .side > p { --fits: calc(100cqi - var(--side) * 1.12); }
+  .side > button, .side > p { padding-left: calc(var(--side) * 0.16); }
+  .controls { gap: 4px 16px; margin-top: 12px; padding: 0 var(--pad); }
+}
+@media (prefers-reduced-motion: reduce) { .view * { animation: none !important; transition: none !important; } }

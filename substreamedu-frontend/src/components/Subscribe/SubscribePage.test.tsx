@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import SubscribePage from './SubscribePage';
@@ -83,5 +83,27 @@ describe('SubscribePage', () => {
         expect(await screen.findByRole('link', { name: /buy premium/i })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /buy for life/i })).toBeInTheDocument();
         expect(screen.queryByText(/already active/i)).not.toBeInTheDocument();
+    });
+
+    it('keeps the prices and lays a block for every chosen month', () => {
+        const { container } = renderPage(false);
+        ['$10', '$100'].forEach(price => expect(screen.getAllByText(price).length).toBeGreaterThan(0));
+        expect(screen.getByText('$156')).toBeInTheDocument();
+        expect(screen.getByText('-36%')).toBeInTheDocument();
+        expect(screen.getByText('/ mo')).toBeInTheDocument();
+        const off = () => container.querySelectorAll('.off').length;
+        expect(off()).toBe(6);
+        fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } });
+        expect(off()).toBe(2);
+        expect(screen.getByRole('slider').closest('label')).toHaveTextContent('10 months of Premium$100');
+    });
+
+    it('says that everything is free while the prices are off', () => {
+        process.env.REACT_APP_ENABLE_PRICING = 'false';
+        renderPage(false);
+        expect(screen.getByRole('heading', { level: 1, name: /free during beta/i })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /start learning/i })).toHaveAttribute('href', '/youtube-demo?onboarding=true');
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(screen.queryByText('$10')).not.toBeInTheDocument();
     });
 });

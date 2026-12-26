@@ -1,259 +1,241 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useIntl, FormattedMessage } from 'react-intl';
-import { Book as BookIcon, Upload, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Trash2, Upload, X } from 'lucide-react';
+import { translateKnown } from '../../locales/knownMessages';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
-import { Book, CEFRLevel, ReadingProgress } from './types/book.types';
+import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
+import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
+import { useFileDrop } from '../shared/useFileDrop';
+import { ConfirmModal } from '../ui/modal';
 import { CURATED_BOOKS } from './data/curatedBooks';
 import { BookStorage } from './services/bookStorage';
-import { parsePlainText } from './services/txtParser';
 import { parseEpubFile } from './services/epubParser';
-import { translateKnown } from '../../locales/knownMessages';
+import { parsePlainText } from './services/txtParser';
+import { BookShelf } from './shelf/BookShelf';
+import { chooseBooks, filterOf, firstChoice, percentRead, SHELF_FILTERS, ShelfFilter } from './shelf/shelf.logic';
+import { Book, ReadingProgress } from './types/book.types';
 import { bookLevelName } from './utils/bookLevelName';
-import { BookContinueDesk } from './components/BookContinueDesk';
-import { BookFolioCard } from './components/BookFolioCard';
-import { Button, EmptyState, FileDropZone, Input, PageHeader } from '../ui';
-import styles from './css/BooksCatalog.module.css';
+import room from '../shared/RoomPage.module.css';
+import styles from './shelf/BookShelf.module.css';
 
-type FilterTab = 'ALL' | CEFRLevel | 'MY_BOOKS';
+/** The pressed book comes forward, then it is opened. */
+const LEAVE_MS = 440;
 
-const FILTER_TABS: readonly FilterTab[] = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'MY_BOOKS'];
-
+/** Books as solid volumes on a shelf (Spec 214, DESIGN.md §12). */
 export const BooksCatalogPage: React.FC = () => {
-    usePixzenTheme();
-    const intl = useIntl();
-    const getLevelSubtitle = (level: CEFRLevel) => bookLevelName(intl, level);
+  usePixzenTheme();
+  useRoomHeader('book');
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const filter = filterOf(params.get('level'));
 
-    const [customBooks, setCustomBooks] = useState<Book[]>([]);
-    const [progressMap, setProgressMap] = useState<Record<string, ReadingProgress>>({});
-    const [activeFilter, setActiveFilter] = useState<FilterTab>('ALL');
-    const [searchQuery, setSearchQuery] = useState('');
-    const [isDragging, setIsDragging] = useState(false);
-    const [isUploadExpanded, setIsUploadExpanded] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [own, setOwn] = useState<Book[]>([]);
+  const [progress, setProgress] = useState<Record<string, ReadingProgress>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Book | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const leave = useRef(0);
 
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        let isMounted = true;
-        Promise.all([BookStorage.getCustomBooks(), BookStorage.getAllProgress()])
-            .then(([storedCustomBooks, storedProgress]) => {
-                if (isMounted) {
-                    if (storedCustomBooks.length > 0) setCustomBooks(storedCustomBooks);
-                    if (Object.keys(storedProgress).length > 0) setProgressMap(storedProgress);
-                }
-            })
-            .catch(() => {});
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    useEffect(() => {
-        const handleDragEnter = (e: DragEvent) => {
-            if (e.dataTransfer?.types.includes('Files')) setIsDragging(true);
-        };
-        window.addEventListener('dragenter', handleDragEnter);
-        return () => window.removeEventListener('dragenter', handleDragEnter);
-    }, []);
-
-    const allBooks = useMemo(() => [...CURATED_BOOKS, ...customBooks], [customBooks]);
-
-    const featuredDeskBook = useMemo(() => {
-        const inProgressBooks = allBooks
-            .filter((b) => (progressMap[b.id]?.scrollPercentage ?? 0) > 0)
-            .sort((a, b) => (progressMap[b.id]?.lastReadAt ?? 0) - (progressMap[a.id]?.lastReadAt ?? 0));
-        return inProgressBooks[0] || CURATED_BOOKS[0];
-    }, [allBooks, progressMap]);
-
-    const filteredBooks = useMemo(() => {
-        return allBooks.filter((book) => {
-            if (activeFilter === 'MY_BOOKS' && !book.isCustom) return false;
-            if (activeFilter !== 'ALL' && activeFilter !== 'MY_BOOKS' && book.level !== activeFilter) return false;
-            if (searchQuery.trim()) {
-                const query = searchQuery.toLowerCase();
-                return book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query);
-            }
-            return true;
-        });
-    }, [allBooks, activeFilter, searchQuery]);
-
-    const handleFileUpload = async (files: FileList | null) => {
-        if (!files || files.length === 0) return;
-        const file = files[0];
-        const lowerName = file.name.toLowerCase();
-        setIsUploading(true);
-        setErrorMessage(null);
-
-        try {
-            let parsedBook: Book;
-            if (lowerName.endsWith('.epub')) {
-                parsedBook = await parseEpubFile(file, file.name);
-            } else if (lowerName.endsWith('.txt')) {
-                parsedBook = parsePlainText(await file.text(), file.name);
-            } else {
-                throw new Error(intl.formatMessage({ id: 'books.unsupportedFormat', defaultMessage: 'Please upload an .epub or .txt file.' }));
-            }
-            await BookStorage.saveCustomBook(parsedBook);
-            setCustomBooks((prev) => [parsedBook, ...prev]);
-            setActiveFilter('MY_BOOKS');
-            setIsUploadExpanded(false);
-        } catch (err: unknown) {
-            setErrorMessage(err instanceof Error ? translateKnown(intl, err.message) : intl.formatMessage({ id: 'books.uploadFailed', defaultMessage: 'Failed to parse book file.' }));
-        } finally {
-            setIsUploading(false);
-            setIsDragging(false);
-            if (fileInputRef.current) fileInputRef.current.value = '';
-        }
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([BookStorage.getCustomBooks(), BookStorage.getAllProgress()])
+      .then(([books, saved]) => {
+        if (!mounted) return;
+        // A book can be put on the shelf before the saved ones are read.
+        setOwn(before => [...before, ...books.filter(({ id }) => !before.some(book => book.id === id))]);
+        setProgress(saved);
+      })
+      .catch(() => { /* The books of the site stay on the shelf. */ })
+      .finally(() => { if (mounted) setLoaded(true); });
+    return () => {
+      mounted = false;
+      window.clearTimeout(leave.current);
     };
+  }, []);
 
-    const handleDeleteCustomBook = useCallback(
-        async (e: React.MouseEvent, bookId: string) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (window.confirm(intl.formatMessage({ id: 'books.confirmDelete', defaultMessage: 'Are you sure you want to remove this book from your library?' }))) {
-                await BookStorage.deleteCustomBook(bookId);
-                setCustomBooks((prev) => prev.filter((b) => b.id !== bookId));
-            }
-        },
-        [intl]
-    );
+  const books = useMemo(() => [...own, ...CURATED_BOOKS], [own]);
+  const shown = useMemo(() => chooseBooks(books, filter, search), [books, filter, search]);
+  const chosen = shown.find(({ id }) => id === picked) ?? shown.find(({ id }) => id === firstChoice(shown, progress)) ?? null;
+  const at = chosen ? shown.indexOf(chosen) : -1;
 
-    return (
-        <div className={styles.catalogContainer}>
-            <div className={styles.contentWrapper}>
-                <PageHeader
-                    title={
-                        <>
-                            <FormattedMessage id="books.catalogTitle" defaultMessage="Learn with" />{' '}
-                            <span>
-                                <FormattedMessage id="books.catalogHighlight" defaultMessage="Books" />
-                            </span>
-                        </>
-                    }
-                    subtitle={
-                        <FormattedMessage
-                            id="books.catalogSubtitle"
-                            defaultMessage="Read adapted classics and modern stories curated by language proficiency, or upload your own e-books to read and save vocabulary in-context."
-                        />
-                    }
-                    actions={
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setIsUploadExpanded((prev) => !prev)}
-                        >
-                            <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
-                            <FormattedMessage id="books.uploadBtn" defaultMessage="Upload Book" />
-                        </Button>
-                    }
-                />
+  const setFilter = (next: ShelfFilter) => {
+    const query = new URLSearchParams(params);
+    if (next === 'ALL') query.delete('level');
+    else query.set('level', next);
+    setParams(query);
+  };
 
-                {activeFilter === 'ALL' && !searchQuery.trim() && featuredDeskBook && (
-                    <BookContinueDesk
-                        book={featuredDeskBook}
-                        progress={progressMap[featuredDeskBook.id]}
-                        levelSubtitle={getLevelSubtitle}
-                        onOpenUpload={() => setIsUploadExpanded((prev) => !prev)}
-                    />
-                )}
+  const upload = async (file: File | undefined) => {
+    if (!file || uploading) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const name = file.name.toLowerCase();
+      if (!/\.(epub|txt)$/.test(name)) {
+        throw new Error(intl.formatMessage({ id: 'books.unsupportedFormat', defaultMessage: 'Please upload an .epub or .txt file.' }));
+      }
+      const book = name.endsWith('.epub') ? await parseEpubFile(file, file.name) : parsePlainText(await file.text(), file.name);
+      await BookStorage.saveCustomBook(book);
+      setOwn(before => [book, ...before]);
+      setSearch('');
+      setFilter('MY_BOOKS');
+      setPicked(book.id);
+      setAdded(book.id);
+      window.scrollTo(0, 0);
+    } catch (reason) {
+      setError(reason instanceof Error && reason.message
+        ? translateKnown(intl, reason.message)
+        : intl.formatMessage({ id: 'books.uploadFailed', defaultMessage: 'Failed to parse book file.' }));
+    } finally {
+      setUploading(false);
+    }
+  };
+  const dragging = useFileDrop(upload);
 
-                {(isDragging || isUploadExpanded) && (
-                    <div className={styles.dropzoneWrap}>
-                        <FileDropZone
-                            accept=".epub,.txt"
-                            variant="light"
-                            forceActive={isDragging}
-                            isBusy={isUploading}
-                            busyTitle={<FormattedMessage id="books.uploading" defaultMessage="Parsing and importing book..." />}
-                            title={<FormattedMessage id="books.dropzonePrompt" defaultMessage="Drop your EPUB or TXT file here, or click to browse" />}
-                            hint={<FormattedMessage id="books.dropzoneSupported" defaultMessage="Supports .epub and .txt with automatic chapter separation" />}
-                            error={errorMessage}
-                            onFilesSelected={(files) => handleFileUpload(files)}
-                            onDragStateChange={setIsDragging}
-                        />
-                    </div>
-                )}
+  const remove = async () => {
+    if (!removing) return;
+    const { id } = removing;
+    setRemoving(null);
+    try {
+      await BookStorage.deleteCustomBook(id);
+      setOwn(before => before.filter(book => book.id !== id));
+    } catch {
+      setError(intl.formatMessage({ id: 'shelf.deleteFailed', defaultMessage: 'Could not delete the book. Please try again.' }));
+    }
+  };
 
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".epub,.txt"
-                    className={styles.uploadInputHidden}
-                    onChange={(e) => handleFileUpload(e.target.files)}
-                />
+  const open = (id: string) => {
+    if (leaving) return;
+    setLeaving(true);
+    leave.current = window.setTimeout(() => navigate(`/books/${id}`), prefersReducedMotion() ? 0 : LEAVE_MS);
+  };
 
-                <div className={styles.controlBar}>
-                    <div className={styles.levelFilters} role="group" aria-label={intl.formatMessage({ id: 'books.filterLabel', defaultMessage: 'Filter by level' })}>
-                        {FILTER_TABS.map((tab) => (
-                            <button
-                                key={tab}
-                                type="button"
-                                aria-pressed={activeFilter === tab}
-                                className={`${styles.filterTab} ${activeFilter === tab ? styles.filterTabActive : ''}`}
-                                onClick={() => setActiveFilter(tab)}
-                            >
-                                {tab === 'ALL' && <FormattedMessage id="books.filterAll" defaultMessage="All Books" />}
-                                {tab === 'MY_BOOKS' && (
-                                    <>
-                                        <FormattedMessage id="books.filterMyBooks" defaultMessage="My Uploads" />
-                                        {customBooks.length > 0 && ` (${customBooks.length})`}
-                                    </>
-                                )}
-                                {tab !== 'ALL' && tab !== 'MY_BOOKS' && tab}
-                            </button>
-                        ))}
-                    </div>
-                    <div className={styles.searchBox}>
-                        <Search size={16} strokeWidth={1.75} className={styles.searchIcon} aria-hidden="true" />
-                        <Input
-                            type="text"
-                            aria-label={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author' })}
-                            placeholder={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author...' })}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className={styles.searchInput}
-                        />
-                    </div>
-                </div>
+  const nameOf = (tab: ShelfFilter) => {
+    if (tab === 'ALL') return intl.formatMessage({ id: 'shelf.all', defaultMessage: 'All' });
+    if (tab === 'MY_BOOKS') return intl.formatMessage({ id: 'shelf.own', defaultMessage: 'My books' });
+    return tab;
+  };
+  const read = chosen ? percentRead(progress[chosen.id]) : 0;
+  const noMatches = search.trim()
+    ? intl.formatMessage({ id: 'books.emptySearch', defaultMessage: 'No titles or authors match your query.' })
+    : filter === 'MY_BOOKS'
+      ? intl.formatMessage({ id: 'shelf.noOwn', defaultMessage: 'Put your first book here: an EPUB or TXT file.' })
+      : intl.formatMessage({ id: 'books.emptyFilter', defaultMessage: 'No books available in this level.' });
 
-                {filteredBooks.length === 0 ? (
-                    <EmptyState
-                        icon={<BookIcon size={20} strokeWidth={1.75} />}
-                        title={<FormattedMessage id="books.emptyTitle" defaultMessage="No books found" />}
-                        description={
-                            searchQuery ? (
-                                <FormattedMessage id="books.emptySearch" defaultMessage="No titles or authors match your query." />
-                            ) : activeFilter === 'MY_BOOKS' ? (
-                                <FormattedMessage id="books.emptyCustom" defaultMessage="You haven't uploaded any custom books yet. Upload an EPUB or TXT file to start reading." />
-                            ) : (
-                                <FormattedMessage id="books.emptyFilter" defaultMessage="No books available in this level." />
-                            )
-                        }
-                        action={
-                            activeFilter === 'MY_BOOKS' ? (
-                                <Button type="button" variant="primary" size="sm" onClick={() => setIsUploadExpanded(true)}>
-                                    <FormattedMessage id="books.uploadBtn" defaultMessage="Upload Book" />
-                                </Button>
-                            ) : undefined
-                        }
-                    />
-                ) : (
-                    <div className={styles.bookGrid}>
-                        {filteredBooks.map((book) => (
-                            <BookFolioCard
-                                key={book.id}
-                                book={book}
-                                progress={progressMap[book.id]}
-                                levelSubtitle={getLevelSubtitle}
-                                onDeleteCustomBook={handleDeleteCustomBook}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
+  return (
+    <section className={`${room.page} ${room.split}`} data-room="book" aria-labelledby="books-title">
+      <div className={room.panel}>
+        <h1 id="books-title">{intl.formatMessage({ id: 'nav.Books', defaultMessage: 'Books' })}</h1>
+        <div className={room.tabs} role="group" aria-label={intl.formatMessage({ id: 'books.filterLabel', defaultMessage: 'Filter by level' })}>
+          {SHELF_FILTERS.map(tab => (
+            <button key={tab} type="button" aria-pressed={filter === tab} onClick={() => setFilter(tab)}>{nameOf(tab)}</button>
+          ))}
         </div>
-    );
+        <div className={room.field} role="search">
+          <input
+            ref={searchField}
+            type="text"
+            inputMode="search"
+            aria-label={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author...' })}
+            placeholder={intl.formatMessage({ id: 'books.searchPlaceholder', defaultMessage: 'Search by title or author...' })}
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            autoComplete="off"
+            spellCheck="false"
+          />
+          {search && (
+            <button type="button" className={room.clear} onClick={() => { setSearch(''); searchField.current?.focus(); }}
+              aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}>
+              <X size={22} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className={room.actions}>
+          <button type="button" className={room.textButton} disabled={uploading} aria-busy={uploading} onClick={() => picker.current?.click()}>
+            <Upload size={20} aria-hidden="true" />
+            {uploading
+              ? intl.formatMessage({ id: 'books.uploading', defaultMessage: 'Parsing and importing book...' })
+              : intl.formatMessage({ id: 'shelf.upload', defaultMessage: 'Your own book, EPUB or TXT' })}
+          </button>
+          <input ref={picker} type="file" hidden accept=".epub,.txt" aria-label={intl.formatMessage({ id: 'books.uploadBtn', defaultMessage: 'Upload Book' })}
+            onChange={event => { upload(event.target.files?.[0]); event.target.value = ''; }} />
+        </div>
+        {error && <p className={room.alert} role="alert">{error}</p>}
+      </div>
+
+      {!loaded ? <div className={styles.view} /> : chosen ? (
+        <BookShelf key={`${filter} ${search.trim()}`} books={shown} progress={progress} chosen={chosen.id} onChoose={setPicked} onOpen={open} leaving={leaving} waiting={dragging} added={added}
+          labelOf={book => (book.isCustom ? nameOf('MY_BOOKS') : book.level)}>
+          <div className={styles.caption}>
+            <h2 lang={chosen.isCustom ? undefined : 'en'}>{chosen.title}</h2>
+            <p className={styles.meta}>
+              {[
+                translateKnown(intl, chosen.author),
+                !chosen.isCustom && `${chosen.level} ${bookLevelName(intl, chosen.level)}`,
+                intl.formatMessage({ id: 'books.minutes', defaultMessage: '{count} min' }, { count: chosen.estimatedMinutes }),
+                read > 0 && intl.formatMessage({ id: 'books.percentDone', defaultMessage: '{percent}% completed' }, { percent: read }),
+              ].filter(Boolean).join(' · ')}
+            </p>
+            {!chosen.isCustom && <p lang="en">{chosen.description}</p>}
+            <div className={styles.controls}>
+              <Link to={`/books/${chosen.id}`} className={room.boxButton} onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                open(chosen.id);
+              }}>
+                {read > 0 ? intl.formatMessage({ id: 'books.continue', defaultMessage: 'Continue' }) : intl.formatMessage({ id: 'books.read', defaultMessage: 'Read' })}
+                <ArrowRight size={24} aria-hidden="true" />
+              </Link>
+              {shown.length > 1 && (
+                <span className={room.steps}>
+                  <button type="button" disabled={at === 0} onClick={() => setPicked(shown[at - 1].id)} aria-label={intl.formatMessage({ id: 'shelf.previous', defaultMessage: 'Previous book' })}><ArrowLeft size={24} aria-hidden="true" /></button>
+                  <span>{at + 1} / {shown.length}</span>
+                  <button type="button" disabled={at === shown.length - 1} onClick={() => setPicked(shown[at + 1].id)} aria-label={intl.formatMessage({ id: 'shelf.next', defaultMessage: 'Next book' })}><ArrowRight size={24} aria-hidden="true" /></button>
+                </span>
+              )}
+              {chosen.isCustom && (
+                <button type="button" className={room.textButton} onClick={() => setRemoving(chosen)}>
+                  <Trash2 size={18} aria-hidden="true" />{intl.formatMessage({ id: 'books.deleteTitle', defaultMessage: 'Delete book' })}
+                </button>
+              )}
+            </div>
+          </div>
+        </BookShelf>
+      ) : (
+        <div className={styles.view}>
+          <div className={room.message} role="status">
+            <h2>{noMatches}</h2>
+            {search.trim()
+              ? <button type="button" className={room.boxButton} onClick={() => { setSearch(''); searchField.current?.focus(); }}>{intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}</button>
+              : filter === 'MY_BOOKS' && (
+                <button type="button" className={room.boxButton} disabled={uploading} onClick={() => picker.current?.click()}>
+                  <Upload size={22} aria-hidden="true" />{intl.formatMessage({ id: 'books.uploadBtn', defaultMessage: 'Upload Book' })}
+                </button>
+              )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        isOpen={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        onConfirm={remove}
+        variant="danger"
+        title={intl.formatMessage({ id: 'books.deleteTitle', defaultMessage: 'Delete book' })}
+        message={intl.formatMessage({ id: 'books.confirmDelete', defaultMessage: 'Are you sure you want to remove this book from your library?' })}
+        confirmText={intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
+      />
+    </section>
+  );
 };
 
 export default BooksCatalogPage;

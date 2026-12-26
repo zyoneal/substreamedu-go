@@ -26,6 +26,8 @@ export interface ReadingProgress {
     bookId: string;
     currentChapterId: string;
     chapterPage?: number;
+    /** How many pages the chapter had then: it depends on the window and the letters. */
+    chapterPages?: number;
     fontSize?: number;
     scrollPercentage: number;
     lastReadAt: number;

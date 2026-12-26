@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, BookOpen, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { LanguageContext } from '../LanguageContext';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { Book, ReadingProgress } from './types/book.types';
@@ -10,7 +10,8 @@ import { BookStorage } from './services/bookStorage';
 import { BookReaderHeader } from './components/BookReaderHeader';
 import { BookContent, BookContentHandle } from './components/BookContent';
 import { ChapterDrawer } from './components/ChapterDrawer';
-import { FocusModeToggle } from '../ui/FocusModeToggle';
+import { useReadingLight } from './reader/useReadingLight';
+import room from '../shared/RoomPage.module.css';
 import styles from './css/BookReader.module.css';
 
 export const BookReaderPage: React.FC = () => {
@@ -25,11 +26,13 @@ export const BookReaderPage: React.FC = () => {
     const [book, setBook] = useState<Book | null>(null);
     const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
     const [chapterPage, setChapterPage] = useState(1);
+    const [chapterPages, setChapterPages] = useState<number>();
     const [startOnCover, setStartOnCover] = useState(true);
-    const [fontSize, setFontSize] = useState<number>(16);
+    const [fontSize, setFontSize] = useState<number>(18);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isFocusMode, setIsFocusMode] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    useReadingLight(isFocusMode);
 
     useEffect(() => {
         if (!isFocusMode) return undefined;
@@ -62,6 +65,7 @@ export const BookReaderPage: React.FC = () => {
                 const savedProgress = await BookStorage.getProgress(bookId);
                 setBook(activeBook);
                 setChapterPage(1);
+                setChapterPages(undefined);
                 if (savedProgress && savedProgress.currentChapterId) {
                     const chIndex = activeBook.chapters.findIndex(
                         (c) => c.id === savedProgress.currentChapterId
@@ -69,7 +73,8 @@ export const BookReaderPage: React.FC = () => {
                     if (chIndex >= 0) {
                         setCurrentChapterIndex(chIndex);
                         setChapterPage(savedProgress.chapterPage ?? 1);
-                        setFontSize(savedProgress.fontSize ?? 16);
+                        setChapterPages(savedProgress.chapterPages);
+                        setFontSize(savedProgress.fontSize ?? 18);
                         setStartOnCover(false);
                     } else {
                         setCurrentChapterIndex(0);
@@ -104,6 +109,7 @@ export const BookReaderPage: React.FC = () => {
                 bookId: book.id,
                 currentChapterId: chapter.id,
                 chapterPage,
+                chapterPages,
                 fontSize,
                 scrollPercentage: markCompleted ? 100 : Math.min(progressPercentage, 95),
                 lastReadAt: Date.now(),
@@ -112,7 +118,7 @@ export const BookReaderPage: React.FC = () => {
 
             await BookStorage.saveProgress(progress);
         },
-        [book, chapterPage, fontSize]
+        [book, chapterPage, chapterPages, fontSize]
     );
 
     useEffect(() => {
@@ -125,14 +131,16 @@ export const BookReaderPage: React.FC = () => {
         (index: number) => {
             if (!book || index < 0 || index >= book.chapters.length) return;
             setChapterPage(1);
+            setChapterPages(undefined);
             setCurrentChapterIndex(index);
             bookContentRef.current?.goToChapter(index, { animate: true });
         },
         [book]
     );
 
-    const handleActiveChapterChange = useCallback((chapterIdx: number, page: number) => {
+    const handleActiveChapterChange = useCallback((chapterIdx: number, page: number, pages: number) => {
         setChapterPage(page);
+        setChapterPages(pages);
         setCurrentChapterIndex(chapterIdx);
     }, []);
 
@@ -149,28 +157,24 @@ export const BookReaderPage: React.FC = () => {
 
     if (isLoading) {
         return (
-            <div className={styles.readerContainer}>
-                <div className={styles.readerStateBox}>
-                    <BookOpen size={32} className={styles.readerLoadingIcon} />
-                    <p className={styles.readerStateMono}>{intl.formatMessage({ id: 'books.opening', defaultMessage: 'Opening book...' })}</p>
-                </div>
-            </div>
+            <section className={`${room.page} ${styles.state}`} data-room="book">
+                <p className={room.wait} role="status">{intl.formatMessage({ id: 'books.opening', defaultMessage: 'Opening book...' })}</p>
+            </section>
         );
     }
 
     if (!book || book.chapters.length === 0) {
         return (
-            <div className={styles.readerContainer}>
-                <div className={styles.readerStateBox}>
-                    <h2 className={styles.readerStateHeading}>{intl.formatMessage({ id: 'books.notFound', defaultMessage: 'Book Not Found' })}</h2>
-                    <p className={styles.readerStateBody}>
-                        {intl.formatMessage({ id: 'books.notFoundHint', defaultMessage: 'The requested book could not be loaded.' })}
-                    </p>
-                    <Link to="/books" className={styles.navChapterBtn}>
+            <section className={`${room.page} ${styles.state}`} data-room="book">
+                <div className={room.message}>
+                    <h1>{intl.formatMessage({ id: 'books.notFound', defaultMessage: 'Book Not Found' })}</h1>
+                    <p>{intl.formatMessage({ id: 'books.notFoundHint', defaultMessage: 'The requested book could not be loaded.' })}</p>
+                    <Link to="/books" className={room.boxButton}>
+                        <ArrowLeft size={24} aria-hidden="true" />
                         {intl.formatMessage({ id: 'books.backToLibrary', defaultMessage: 'Back to Library' })}
                     </Link>
                 </div>
-            </div>
+            </section>
         );
     }
 
@@ -178,31 +182,20 @@ export const BookReaderPage: React.FC = () => {
     const totalChapters = book.chapters.length;
     const progressPercentage = Math.round(((currentChapterIndex + 1) / totalChapters) * 100);
 
+    const isLast = currentChapterIndex >= totalChapters - 1;
+
     return (
-        <div
-            className={`${styles.readerContainer} ${isFocusMode ? styles.focusModeActive : ''}`}
-        >
-            {!isFocusMode ? (
-                <BookReaderHeader
-                    bookTitle={book.title}
-                    chapterTitle={currentChapter.title}
-                    fontSize={fontSize}
-                    onChangeFontSize={handleChangeFontSize}
-                    onToggleDrawer={() => setIsDrawerOpen(true)}
-                    progressPercentage={progressPercentage}
-                    isFocusMode={isFocusMode}
-                    onToggleFocusMode={() => setIsFocusMode((prev) => !prev)}
-                />
-            ) : (
-                <div className={styles.focusExitFloating}>
-                    <FocusModeToggle
-                        active={isFocusMode}
-                        onToggle={() => setIsFocusMode(false)}
-                        activeLabel={intl.formatMessage({ id: 'books.focusOff', defaultMessage: 'Exit focus' })}
-                        inactiveLabel={intl.formatMessage({ id: 'books.focusOn', defaultMessage: 'Focus' })}
-                    />
-                </div>
-            )}
+        <section className={`${room.page} ${styles.reader}`} data-room="book" data-focus={isFocusMode}>
+            <BookReaderHeader
+                bookTitle={book.title}
+                chapterTitle={currentChapter.title}
+                chapterPosition={intl.formatMessage({ id: 'books.chapterPosition', defaultMessage: 'Chapter {current} of {total} ({percent}%)' }, { current: currentChapterIndex + 1, total: totalChapters, percent: progressPercentage })}
+                fontSize={fontSize}
+                onChangeFontSize={handleChangeFontSize}
+                onToggleDrawer={() => setIsDrawerOpen(true)}
+                isFocusMode={isFocusMode}
+                onToggleFocusMode={() => setIsFocusMode((prev) => !prev)}
+            />
 
             <BookContent
                 ref={bookContentRef}
@@ -210,6 +203,7 @@ export const BookReaderPage: React.FC = () => {
                 book={book}
                 initialChapterIndex={currentChapterIndex}
                 initialChapterPage={chapterPage}
+                initialChapterPages={chapterPages}
                 startOnCover={startOnCover}
                 fontSize={fontSize}
                 learningLanguage={learningLanguage || 'en'}
@@ -217,47 +211,22 @@ export const BookReaderPage: React.FC = () => {
                 isKeyboardNavDisabled={isDrawerOpen}
                 onActiveChapterChange={handleActiveChapterChange}
                 onFinishBook={handleFinishBook}
-            />
-
-            {/* Chapter Navigation Footer */}
-            <div className={styles.readerFooterWrapper}>
-                <footer className={styles.readerFooter}>
-                    <button
-                        type="button"
-                        className={styles.navChapterBtn}
-                        onClick={() => handleSelectChapter(currentChapterIndex - 1)}
-                        disabled={currentChapterIndex <= 0}
-                    >
-                        <ChevronLeft size={16} />
-                        <span>{intl.formatMessage({ id: 'books.previousChapter', defaultMessage: 'Previous Chapter' })}</span>
+                activeChapter={currentChapterIndex}
+                navStart={
+                    <button type="button" className={`${room.textButton} ${styles.chapterButton}`} onClick={() => handleSelectChapter(currentChapterIndex - 1)} disabled={currentChapterIndex <= 0}>
+                        <ArrowLeft size={18} aria-hidden="true" />
+                        {intl.formatMessage({ id: 'books.previousChapter', defaultMessage: 'Previous Chapter' })}
                     </button>
-
-                    <span className={styles.progressLabelCenter}>
-                        {intl.formatMessage({ id: 'books.chapterPosition', defaultMessage: 'Chapter {current} of {total} ({percent}%)' }, { current: currentChapterIndex + 1, total: totalChapters, percent: progressPercentage })}
-                    </span>
-
-                    {currentChapterIndex >= totalChapters - 1 ? (
-                        <button
-                            type="button"
-                            className={styles.navChapterBtn}
-                            onClick={handleFinishBook}
-                            data-tip={intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}
-                        >
-                            <span>{intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}</span>
-                            <Check size={16} />
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            className={styles.navChapterBtn}
-                            onClick={() => handleSelectChapter(currentChapterIndex + 1)}
-                        >
-                            <span>{intl.formatMessage({ id: 'books.nextChapter', defaultMessage: 'Next Chapter' })}</span>
-                            <ChevronRight size={16} />
-                        </button>
-                    )}
-                </footer>
-            </div>
+                }
+                navEnd={
+                    <button type="button" className={`${room.textButton} ${styles.chapterButton}`} onClick={() => (isLast ? handleFinishBook() : handleSelectChapter(currentChapterIndex + 1))}>
+                        {isLast
+                            ? intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })
+                            : intl.formatMessage({ id: 'books.nextChapter', defaultMessage: 'Next Chapter' })}
+                        {isLast ? <Check size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
+                    </button>
+                }
+            />
 
             {/* Table of Contents Drawer */}
             <ChapterDrawer
@@ -267,7 +236,7 @@ export const BookReaderPage: React.FC = () => {
                 currentChapterIndex={currentChapterIndex}
                 onSelectChapter={handleSelectChapter}
             />
-        </div>
+        </section>
     );
 };
 

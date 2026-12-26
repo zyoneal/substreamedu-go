@@ -51,6 +51,9 @@ describe('CSS solids', () => {
     'ProfilePage/ProfilePage.module.css',
     'LoadingPage/LoadingPage.module.css',
     'TiktokPage/css/TiktokPage.module.css',
+    'BooksPage/shelf/BookShelf.module.css',
+    'SubtitlesPage/reel/SubtitleReel.module.css',
+    'Subscribe/pile/Pile.module.css',
   ])('stay solid while they move: %s', file => {
     const css = readFileSync(join(COMPONENTS, file), 'utf8');
     expect(css).toContain('preserve-3d');

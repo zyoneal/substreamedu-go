@@ -1,0 +1,64 @@
+/* Books on a shelf (Spec 214, DESIGN.md §12). Every volume is a solid seen by its spine; the chosen one turns around the edge between the spine and the cover.
+   A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d: volumes only move. */
+.view { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 100svh; padding: calc(var(--app-header-height) + 12px) 0 28px; }
+.row { position: relative; box-sizing: content-box; height: var(--h); margin: calc(var(--h) * 0.1) 0 calc(var(--h) * 0.16); perspective: calc(var(--h) * 4.2); perspective-origin: 46% -22%; }
+.row > ul { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.row > ul + * { pointer-events: none; }
+
+/* The shelf goes on behind the edge of the window. */
+.top, .edge { position: absolute; top: 100%; left: 0; width: 130vw; background: var(--scene-book-side); }
+.top { height: calc(var(--h) * 0.86); background: color-mix(in srgb, var(--scene-book-room) 62%, var(--home-ink-inverse)); transform-origin: 50% 0; transform: translateZ(calc(var(--h) * 0.12)) rotateX(-90deg); }
+.edge { height: calc(var(--h) * 0.13); color: var(--home-ink-inverse); transform: translateZ(calc(var(--h) * 0.12)); }
+.edge > span { position: absolute; top: 0; left: calc(var(--h) * var(--left)); display: grid; align-items: center; height: 100%; font: 900 calc(var(--h) * 0.1)/1 var(--font-wall); white-space: nowrap; transition: transform 620ms cubic-bezier(0.3, 0, 0.15, 1), left 620ms cubic-bezier(0.3, 0, 0.15, 1); }
+
+.place { --t: calc(var(--h) * var(--thick)); --w: calc(var(--h) * var(--cover)); position: absolute; top: 0; left: 0; width: var(--t); height: 100%; transform-style: preserve-3d; transform: translateX(calc(var(--h) * var(--left))); transition: transform 620ms cubic-bezier(0.3, 0, 0.15, 1); }
+
+.arrival { position: absolute; inset: 0; transform-style: preserve-3d; animation: arrive 620ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 45ms) backwards; }
+@keyframes arrive { from { transform: translateX(110vw); } }
+.place[data-added='true'] .arrival { animation: fall 640ms cubic-bezier(0.5, 0, 0.7, 1) 160ms backwards; }
+@keyframes fall { from { transform: translateY(-130vh); } 72% { transform: translateY(0); animation-timing-function: ease-out; } 86% { transform: translateY(-3%); animation-timing-function: ease-in; } }
+
+/* It turns around the edge where the spine meets the cover. */
+.volume { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 100% 50% 0; transition: transform 620ms cubic-bezier(0.3, 0, 0.15, 1); }
+.place[data-chosen='true'] .volume { transform: translateX(calc(var(--h) * 0.06)) rotateY(-66deg); }
+.spine, .cover, .back, .pages, .ribbon, .press { position: absolute; display: block; }
+.spine { inset: 0; display: grid; place-items: center; background: var(--a); color: var(--on); box-shadow: inset 0 calc(var(--h) * 0.07) 0 var(--b), inset 0 calc(var(--h) * -0.07) 0 var(--b); }
+.spine > span { max-height: 84%; font: 900 min(calc(var(--t) * 0.6), calc(var(--h) * 0.8 / var(--name) / 0.42))/1 var(--font-wall); white-space: nowrap; writing-mode: vertical-rl; }
+.cover { top: 0; left: 100%; width: var(--w); height: 100%; transform-origin: 0 50%; transform: rotateY(90deg); }
+/* Between two books only the color of the board is seen, not slivers of its picture. */
+.place:not([data-chosen='true']) .cover > * { visibility: hidden; transition: visibility 0s 620ms; }
+.back { top: 0; right: 100%; width: var(--w); height: 100%; background: color-mix(in srgb, var(--a) 72%, var(--home-ink-inverse)); transform-origin: 100% 50%; transform: rotateY(-90deg); }
+/* The block of pages between the boards. */
+.pages { inset: 0 0 auto; height: var(--w); background: linear-gradient(to right, var(--a) 9%, var(--scene-book-side) 0 91%, var(--a) 0); transform-origin: 50% 0; transform: translateY(1px) rotateX(-90deg); }
+/* The bookmark stands between the pages as far as the book is read. */
+.ribbon { bottom: 100%; left: calc(var(--t) * (0.76 - 0.66 * var(--read))); width: calc(var(--t) * 0.16); height: calc(var(--h) * 0.075); background: var(--scene-open-room); transform: translateZ(calc(var(--w) * -0.3)) rotateY(24deg); }
+/* The whole visible volume is pressed, not only its spine. */
+.press { inset: 0; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }
+.place[data-chosen='true'] .press { left: 100%; width: var(--w); transform-origin: 0 50%; transform: rotateY(90deg) translateZ(1px); }
+.row .press:focus-visible { outline: 4px solid var(--on); outline-offset: -9px; }
+@media (hover: hover) {
+  .place:not([data-chosen='true']):hover .volume { transform: translateZ(calc(var(--h) * 0.1)) translateY(-2%); }
+  .place[data-chosen='true']:hover .volume { transform: translateX(calc(var(--h) * 0.06)) rotateY(-74deg); }
+}
+
+/* A held file: the books step aside. */
+.view[data-waiting='true'] .place { transform: translateX(calc(var(--h) * (var(--left) + 0.24))); }
+
+/* The chosen book comes to the visitor, the others leave. */
+.view[data-leaving='true'] .row > ul { z-index: 1; }
+.view[data-leaving='true'] .place:not([data-chosen='true']) { transform: translateX(calc(110vw + var(--h) * var(--left))); transition: transform 420ms cubic-bezier(0.5, 0, 0.9, 0.6); }
+.view[data-leaving='true'] .place[data-chosen='true'] .volume { transform: translateX(calc(var(--h) * 0.1)) translateZ(calc(var(--h) * 0.7)) rotateY(-90deg); transition: transform 440ms cubic-bezier(0.4, 0, 0.3, 1); }
+
+.caption { box-sizing: border-box; min-height: 184px; padding: 16px var(--pad) 0 calc(var(--h) * 0.07); }
+.caption h2 { font-weight: 900; font-size: clamp(24px, 2.5vw, 42px); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.caption p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 42em; margin-top: 4px; }
+.caption .meta { font-weight: 700; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 12px; }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .view { min-height: 0; padding: 14px 0 32px; margin: 0 calc(-1 * var(--pad)); }
+  .caption { min-height: 0; padding: 12px var(--pad) 0; }
+  .caption p { font-size: 16px; }
+  .controls { gap: 4px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .view * { animation: none !important; transition: none !important; } }
