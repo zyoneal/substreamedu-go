@@ -141,6 +141,7 @@
   .aside, .body[data-video='false'] .aside { --task: 200pt; display: block; margin-bottom: calc(8pt - var(--task)); padding-bottom: var(--task); break-inside: avoid; }
   .part:has(.mission) .aside { --task: 50pt; }
   .page .answer { border-color: currentColor; }
+  .page textarea { border: 1px solid; }
   .words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .blank, .blank[data-full='true'] { background: none; color: inherit; }
 }

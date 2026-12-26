@@ -28,6 +28,7 @@ import { LessonStack, Layer } from './room/LessonStack';
 import { LessonNotice } from './room/LessonNotice';
 import { share } from './room/lessonRoom.logic';
 import room from './room/LessonRoom.module.css';
+import { usePrintWithoutHeader } from './usePrintWithoutHeader';
 import styles from './StudentLessonPage.module.css';
 
 type Clip = ReturnType<typeof listeningTasks>[number];
@@ -192,6 +193,7 @@ type SectionTab = 'listening' | 'all' | 'vocab' | 'quiz' | 'grammar' | 'speaking
 export const StudentLessonView: React.FC<{ preview?: LessonResponse; onBack?: () => void }> = ({ preview, onBack }) => {
   const intl = useIntl();
   useRoomHeader('lesson');
+  usePrintWithoutHeader();
   const { shareToken } = useParams<{ shareToken: string }>();
   const [searchParams] = useSearchParams();
   const assignmentId = preview ? null : searchParams.get('assignmentId');
