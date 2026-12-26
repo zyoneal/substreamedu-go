@@ -365,11 +365,11 @@ const DictionaryPage: React.FC = () => {
                 onSave={data.handleSaveWord}
             />
 
-            {isImportModalOpen && <DictionaryImportModal
+            <DictionaryImportModal
                 isOpen={isImportModalOpen}
                 onClose={() => setIsImportModalOpen(false)}
                 onImportComplete={data.reloadDictionary}
-            />}
+            />
         </div>
     );
 };

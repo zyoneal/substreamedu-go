@@ -6,6 +6,17 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, iframe, video[contr
 const opened: HTMLElement[] = [];
 let unlockPage = () => {};
 
+/** What was clicked last. Safari does not focus a button on a mouse click, so the focus alone does not tell what opened a window. */
+let clicked: Element | null = null;
+document.addEventListener('click', event => {
+    clicked = event.target instanceof Element ? event.target.closest(FOCUSABLE) : null;
+}, true);
+
+const findOpener = () => {
+    const active = document.activeElement;
+    return clicked?.isConnected && active?.contains(clicked) ? clicked : active;
+};
+
 const lockPage = () => {
     const { style } = document.body;
     const { overflow, paddingRight } = style;
@@ -45,7 +56,7 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(isOpen: boolea
     // Read while rendering: autoFocus inside the window moves the focus before any effect runs.
     const wasOpen = useRef(false);
     const opener = useRef<Element | null>(null);
-    if (isOpen && !wasOpen.current) opener.current = document.activeElement;
+    if (isOpen && !wasOpen.current) opener.current = findOpener();
     wasOpen.current = isOpen;
 
     useEffect(() => {

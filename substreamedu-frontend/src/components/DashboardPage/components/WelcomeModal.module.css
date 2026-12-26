@@ -1,0 +1,5 @@
+.steps { counter-reset: step; }
+.steps li { display: flex; align-items: center; gap: 18px; min-height: 72px; border-top: 2px solid var(--color-ink); font-weight: 700; font-size: 20px; line-height: 1.2; counter-increment: step; }
+.steps li:last-child { border-bottom: 2px solid var(--color-ink); }
+/* The numbers are as thick as the letters on the dashboard. */
+.steps li::before { content: counter(step); flex: none; width: 48px; color: var(--scene-film-room); font: 900 64px/1 'Sofia Sans Extra Condensed', var(--font-body); text-align: center; text-shadow: 1px 1px 0 var(--scene-video-room), 2px 2px 0 var(--scene-video-room), 3px 3px 0 var(--scene-video-room), 4px 4px 0 var(--scene-video-room); }

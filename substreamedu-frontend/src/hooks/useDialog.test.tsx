@@ -88,4 +88,22 @@ describe('useDialog', () => {
         rerender(<></>);
         expect(document.body.style.overflow).toBe('');
     });
+
+    it('gives the focus back to the clicked button in Safari, which does not focus it', () => {
+        const Page = () => {
+            const [open, setOpen] = React.useState(false);
+            return (
+                <>
+                    <button type="button" onClick={() => setOpen(true)}><span>Open</span></button>
+                    {open && <Window name="One" onClose={() => setOpen(false)} />}
+                </>
+            );
+        };
+        render(<Page />);
+        expect(document.body).toHaveFocus();
+        fireEvent.click(screen.getByText('Open'));
+        expect(screen.getByRole('dialog')).toHaveFocus();
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+    });
 });
