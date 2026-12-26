@@ -89,6 +89,8 @@
 .currentSubtitleContainer:not([data-face='front']) .currentSubtitle [data-srs-tier] { text-decoration-color: transparent; }
 .currentSubtitle [data-srs-tier='new'] { text-decoration-style: dashed; }
 .currentSubtitle [data-srs-tier='mastered'] { text-decoration-thickness: 0.05em; }
+/* On the upper side the mark would be a grey patch. */
+.currentSubtitleContainer:not([data-face='front']) .grammarBadge { background: none; }
 @media (hover: hover) { .currentSubtitle [data-srs-tier]:hover { background: color-mix(in srgb, var(--word) 26%, transparent); } }
 
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.42em 0.3em; padding: 0.2em 0; }
