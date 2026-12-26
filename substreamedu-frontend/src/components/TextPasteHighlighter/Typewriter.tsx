@@ -49,7 +49,6 @@ export function Typewriter({ topic, onTopic, onLevel, printing, notice, canLower
   return (
     <div className={styles.machine} data-lowered={isLowered} data-printing={Boolean(printing)}>
       <div className={styles.body}>
-        <span className={styles.roller} />
         <span className={styles.lid} />
         <span className={styles.bodyEnd} />
         <div className={styles.front}>
