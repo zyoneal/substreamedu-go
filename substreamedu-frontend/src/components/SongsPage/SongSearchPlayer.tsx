@@ -1,6 +1,5 @@
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StatusNotification } from '../VideoPage/components/StatusNotification';
-import { AxiosError } from 'axios';
 import { SubtitleService } from '../../services/SubtitleService';
 import { LanguageContext } from "../LanguageContext";
 import { useIntl } from 'react-intl';
@@ -14,6 +13,7 @@ import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
 import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
+import { failureText } from '../shared/translationPopover.logic';
 import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItems } from '../../hooks/useDictionary';
@@ -623,12 +623,7 @@ export default function SongSearchPlayer() {
                 return null;
             }
             debugError('Error in original translation:', error);
-            const axiosError = error as AxiosError;
-            if (axiosError.response?.status === 404) {
-                setTranslation('Try selecting a nearby phrase — we could not translate the selected word.');
-            } else {
-                setTranslation('Error fetching translation.');
-            }
+            setTranslation(failureText(error));
             return null;
         });
 

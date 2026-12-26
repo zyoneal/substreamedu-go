@@ -1,13 +1,13 @@
 import { readWordSelection } from '../../../utils/wordSelection';
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { persistentVideoUrl, videoSeconds } from '../../../utils/videoTimestampUtils';
-import { AxiosError } from 'axios';
 import { useIntl } from 'react-intl';
 import { confirmWordSave } from '../../../hooks/confirmWordSave';
 import { SubtitleService } from '../../../services/SubtitleService';
 import { useSaveWord, SaveWordData } from '../../../hooks/useDictionary';
 import { AnalyticsService } from '../../../services/AnalyticsService';
 import { debugLog, debugError } from '../../../utils/debug';
+import { failureText } from '../../shared/translationPopover.logic';
 import {
     TranslationData,
     TranslationOption,
@@ -416,18 +416,7 @@ export const useSubtitleTranslation = ({
                     return;
                 }
                 debugError('Error in translation fetch:', error);
-                const axiosError = error as AxiosError;
-                if (axiosError.response?.status === 404) {
-                    setTranslationData(prev => ({
-                        ...prev,
-                        translation: 'Try selecting a nearby phrase — we could not translate the selected word.',
-                    }));
-                } else {
-                    setTranslationData(prev => ({
-                        ...prev,
-                        translation: 'Error fetching translation.',
-                    }));
-                }
+                setTranslationData(prev => ({ ...prev, translation: failureText(error) }));
                 setShowSubmitButton(false);
             } finally {
                 if (request === translationRequest.current) setIsLoading(false);

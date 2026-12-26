@@ -58,6 +58,9 @@ describe('the other side of the phrase', () => {
     translate.mockRejectedValueOnce(new Error('GUEST_LIMIT_REACHED'));
     await press();
     expect(onFail).toHaveBeenCalledTimes(2);
+    translate.mockRejectedValueOnce({ response: { status: 429, data: { code: 'guest_quota_exceeded' } } });
+    await press();
+    expect(onFail).toHaveBeenLastCalledWith('Переклади для гостей на сьогодні вичерпано. Увійдіть, щоб продовжити.');
     expect(screen.getByText('Take your time.')).toBeInTheDocument();
   });
 

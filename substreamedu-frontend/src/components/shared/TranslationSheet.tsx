@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { RotateCcw, Smartphone, Volume2, X } from 'lucide-react';
 import { useIntl } from 'react-intl';
+import { Link } from 'react-router-dom';
 import { useTTS } from '../../hooks/useTTS';
 import { translateWordLabel } from '../../locales/knownMessages';
 import { LanguageContext } from '../LanguageContext';
@@ -122,6 +123,11 @@ export function TranslationSheet(props: Props) {
                     <button type="button" className={styles.box} onClick={() => onTranslate(word)}>
                         <RotateCcw size={18} aria-hidden="true" />{intl.formatMessage({ id: 'popup.retry', defaultMessage: 'Try again' })}
                     </button>
+                )}
+                {!isLoading && outcome === 'guest' && (
+                    <Link className={styles.box} to="/login" state={{ returnUrl: window.location.pathname + window.location.search }}>
+                        {intl.formatMessage({ id: 'popup.signIn', defaultMessage: 'Sign in' })}
+                    </Link>
                 )}
                 {!isLoading && props.showSubscribe && (
                     <a className={styles.box} href="/subscribe">{intl.formatMessage({ id: 'subscribeNow', defaultMessage: 'Subscribe' })}</a>
