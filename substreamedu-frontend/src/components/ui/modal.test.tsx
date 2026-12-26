@@ -200,4 +200,12 @@ describe('ConfirmModal Component', () => {
         fireEvent.click(confirmBtn);
         expect(onConfirm).toHaveBeenCalledTimes(1);
     });
+
+    it('is red only when the action cannot be undone', () => {
+        const props = { isOpen: true, onClose: jest.fn(), onConfirm: jest.fn(), title: 'Sure?', message: 'Text' };
+        const { rerender } = render(<ConfirmModal {...props} variant="danger" />);
+        expect(screen.getByTestId('modal-container')).toHaveAttribute('data-tone', 'danger');
+        rerender(<ConfirmModal {...props} />);
+        expect(screen.getByTestId('modal-container')).toHaveAttribute('data-tone', 'word');
+    });
 });
