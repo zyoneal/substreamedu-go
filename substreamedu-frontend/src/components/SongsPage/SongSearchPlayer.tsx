@@ -12,9 +12,9 @@ import styles from "./Songs.module.css";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
 import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
-import { createPortal } from 'react-dom';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
+import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItems } from '../../hooks/useDictionary';
 import { useQueryClient } from '@tanstack/react-query';
@@ -772,13 +772,11 @@ export default function SongSearchPlayer() {
             if (!finalTranslation) return;
 
             const rect = target.getBoundingClientRect();
-            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
 
             setTooltipState({
                 text: finalTranslation,
-                x: rect.left + scrollLeft + rect.width / 2,
-                y: rect.top + scrollTop - 6
+                x: rect.left + rect.width / 2,
+                y: rect.top
             });
         };
 
@@ -878,12 +876,7 @@ export default function SongSearchPlayer() {
                 </section>
             )}
 
-            {tooltipState && createPortal(
-                <div className={styles.wordTooltip} style={{ left: tooltipState.x, top: tooltipState.y }} role="tooltip">
-                    {tooltipState.text}
-                </div>,
-                document.body
-            )}
+            <WordTooltip tooltip={tooltipState} />
 
             <TranslationPopover
                 selectionPosition={selectionPosition}

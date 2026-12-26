@@ -3092,19 +3092,6 @@ padding: 0.4em 0.85em !important;
     border-bottom-color: var(--color-success);
 }
 
-.wordTooltip {
-    position: fixed;
-    background-color: var(--color-ink);
-    color: var(--color-canvas);
-    padding: 6px 12px;
-    border-radius: var(--rounded-sm);
-    font-size: 14px;
-    z-index: var(--z-popover);
-    transform: translateX(-50%);
-    pointer-events: none;
-    white-space: nowrap;
-}
-
 .subtitleSelect {
     background: var(--color-surface);
     color: var(--color-ink);

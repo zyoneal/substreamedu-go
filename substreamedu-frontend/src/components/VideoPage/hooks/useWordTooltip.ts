@@ -1,11 +1,7 @@
 import { useState, useEffect } from 'react';
+import type { WordTooltipState } from '../../shared/WordTooltip';
+import { subtitleBlock } from '../utils/subtitleTranslationUtils';
 import styles from '../css/VideoPlayerPopover.module.css';
-
-export interface TooltipState {
-    text: string;
-    x: number;
-    y: number;
-}
 
 const HTML_ENTITY_MAP: Record<string, string> = {
     '&amp;': '&',
@@ -22,7 +18,7 @@ const decodeHtmlEntities = (str: string): string => {
 };
 
 export const useWordTooltip = () => {
-    const [tooltipState, setTooltipState] = useState<TooltipState | null>(null);
+    const [tooltipState, setTooltipState] = useState<WordTooltipState | null>(null);
 
     useEffect(() => {
         let activeTarget: HTMLElement | null = null;
@@ -51,7 +47,7 @@ export const useWordTooltip = () => {
                 setTooltipState({
                     text: translation,
                     x: rect.left + rect.width / 2,
-                    y: rect.top - 30,
+                    y: subtitleBlock(target)?.top ?? rect.top,
                 });
             }
         };

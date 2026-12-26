@@ -100,13 +100,15 @@ export const findSentenceForSubtitle = (
     }
 };
 
+/** The whole subtitle around a word: what stands next to the word must not cover the sentence. */
+export const subtitleBlock = (element: Element | null) => {
+    const subtitle = element?.closest('[class*="currentSubtitleContainer"]')?.getBoundingClientRect();
+    return subtitle && { top: subtitle.top - SUBTITLE_DEPTH, bottom: subtitle.bottom };
+};
+
 /** Stands above or below the whole subtitle, so that the sentence stays in sight. */
 export const calculatePopoverPosition = (range: Range, showBelow?: boolean): SelectionPosition | null => {
     const node = range.commonAncestorContainer;
     const element = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement;
-    const subtitle = element?.closest('[class*="currentSubtitleContainer"]')?.getBoundingClientRect();
-    return popoverPosition(range.getBoundingClientRect(), {
-        block: subtitle && { top: subtitle.top - SUBTITLE_DEPTH, bottom: subtitle.bottom },
-        showBelow,
-    });
+    return popoverPosition(range.getBoundingClientRect(), { block: subtitleBlock(element), showBelow });
 };

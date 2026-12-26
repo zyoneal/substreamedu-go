@@ -16,11 +16,14 @@
 6. Escape и крестик закрывают только попап, а не режим чтения или фильм за ним. Окна (вход, лимит) выше попапа.
 7. Брусок объёмный с первого кадра (`solids.test.ts`). `prefers-reduced-motion`: без движения.
 8. Одинаков в плеере, песнях, книгах, `/text-paste` и просмотре субтитров; в песнях цвета розовой комнаты. Тексты на 8 языках.
-9. Проверяются 1440×744, 844×390, 500×707, 390×844, 360×640.
+9. Подсказка при наведении на сохранённое слово (`WordTooltip`) одна на всех страницах: переносится по строкам, не выходит за окно, в плеере
+   стоит над всем субтитром.
+10. Проверяются 1440×744, 844×390, 500×707, 390×844, 360×640.
 
 ## Устройство
 - `shared/`: `TranslationPopover.tsx`, `TranslationSheet.tsx` (лист и страницы), `TurningSolid.tsx` (брусок и куб), `popoverPosition.ts`
-  (одно место для всех экранов), `translationPopover.logic.ts`, `useSavedMoment.ts`.
+  (одно место для всех экранов), `translationPopover.logic.ts`, `useSavedMoment.ts`,
+  `WordTooltip.tsx`.
 - CSS 3D без WebGL. Бэкенд, контракты и `package.json` не меняются. Стили старого попапа удалены.
 
 ## Allowed files
@@ -29,9 +32,9 @@
 - `DESIGN.md`
 - `PROJECT_OVERVIEW.md`
 - `substreamedu-frontend/src/components/shared/**`
-- `substreamedu-frontend/src/components/BooksPage/components/BookContent.tsx`
+- `substreamedu-frontend/src/components/BooksPage/**`
 - `substreamedu-frontend/src/components/SongsPage/**`
-- `substreamedu-frontend/src/components/SubtitleViewer/SubtitleViewer.tsx`
-- `substreamedu-frontend/src/components/TextPasteHighlighter/TextPasteHighlighter.tsx`
+- `substreamedu-frontend/src/components/SubtitleViewer/**`
+- `substreamedu-frontend/src/components/TextPasteHighlighter/**`
 - `substreamedu-frontend/src/components/VideoPage/**`
 - `substreamedu-frontend/src/locales/**`
