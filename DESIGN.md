@@ -221,7 +221,7 @@ Honor `prefers-reduced-transparency` by making them solid.
 | **Row** (new) | 48 to 56px min height, 16px horizontal padding, hairline bottom, hover `surface-hover`, whole row is the hit target. |
 | **Modal** | Radius `lg`, `--shadow-overlay`, max 560px, 24px padding, title `title-3`. Enter: opacity 0→1 + scale .98→1, 200ms. Exit 150ms. Solid scrim. Prefer inline or slide-over for simple tasks. |
 | **Header** | 56px, logo left, text nav (`label`, `mute` → `ink` active with no pill), actions right. Hairline appears only after scroll. |
-| **Word popover** (subtitle/book) | Level 2 elevation, radius `lg`, anchored to the word (`transform-origin` = trigger), word in `title-3`, IPA in `mono mute`, translation in `body`. A single action row. |
+| **Word popover** (`TranslationPopover`) | A solid bar at the word that rolls to the translation, a cube that saves, and a sheet with the details (§12). Never scrolls, never covers the word. |
 | **Empty / Loading / Error** | Skeletons mirror the final layout. Empty state = one sentence + one action, no illustration by default. Errors are specific and active-voice ("Couldn't load subtitles. Retry."). |
 | **Floating buttons** | None. The Telegram entry moves into the header menu or footer. |
 
@@ -339,4 +339,7 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - `/songs` (Spec 203): an equalizer in the `song` room, every key is a song. It rises like a wave under the hand; the wave repeats only while a
   search runs. The chosen song stands beside its words as a solid screen. CSS 3D without WebGL.
 - A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
-- Nothing of this may be used on other product pages.
+- The translation popover (Spec 204) is a solid on every page where words are translated: a bar at the word rocks while it waits and rolls to the
+  translation, the cube beside it rolls to «Saved». Its sheet shows whole parts only and turns pages instead of scrolling. In `/songs` it takes
+  the colors of the `song` room.
+- Nothing of this may be used on other product pages, except the translation popover.

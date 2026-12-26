@@ -7,11 +7,6 @@ import { getLocaleMessages } from '../../locales/homeTranslations';
 import { TranslationPopover } from './TranslationPopover';
 import { INITIAL_TRANSLATION_DATA, TranslationData } from '../VideoPage/types';
 
-jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x" />);
-jest.mock('lucide-react/dist/esm/icons/smartphone', () => () => <span data-testid="icon-smartphone" />);
-jest.mock('lucide-react/dist/esm/icons/lightbulb', () => () => <span data-testid="icon-lightbulb" />);
-jest.mock('lucide-react/dist/esm/icons/book-open', () => () => <span data-testid="icon-book-open" />);
-jest.mock('lucide-react/dist/esm/icons/layers', () => () => <span data-testid="icon-layers" />);
 
 describe('TranslationPopover Component', () => {
     const defaultPosition = { x: 100, y: 150 };
@@ -111,7 +106,7 @@ describe('TranslationPopover Component', () => {
         );
 
         expect(screen.getByText('world')).toBeInTheDocument();
-        expect(screen.getByText('мир')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('мир');
         expect(screen.getByText('[wɜːrld]')).toBeInTheDocument();
         expect(screen.getByText('the earth or globe')).toBeInTheDocument();
     });
@@ -120,7 +115,7 @@ describe('TranslationPopover Component', () => {
         renderPopover();
 
         expect(screen.getByText('hello')).toBeInTheDocument();
-        expect(screen.getByText('привет')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('привет');
         expect(screen.getByText('[həˈloʊ]')).toBeInTheDocument();
         expect(screen.getByText('used as a greeting')).toBeInTheDocument();
     });
@@ -143,7 +138,7 @@ describe('TranslationPopover Component', () => {
         const onSaveToDict = jest.fn();
         renderPopover({ onSaveToDict, showSubmitButton: true });
 
-        const saveButton = screen.getByText('SAVE').closest('button');
+        const saveButton = screen.getByRole('button', { name: 'Save' });
         expect(saveButton).toBeInTheDocument();
         fireEvent.click(saveButton!);
         expect(onSaveToDict).toHaveBeenCalledTimes(1);
@@ -169,35 +164,82 @@ describe('TranslationPopover Component', () => {
         expect(onOpenReelModal).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps action buttons pinned outside the scrollable popoverContent container', () => {
-        renderPopover({
-            selectionPosition: { x: 100, y: 150, maxHeight: 320, isConstrained: true },
-            showSubmitButton: true,
-            translationData: {
-                ...defaultTranslationData,
-                chunks: ['welcome back to', 'welcome back everyone'],
-                typicalContexts: ['YouTube videos', 'podcasts', 'casual greetings'],
-            },
-            translationOptions: [
-                { text: 'С возвращением', source: 'contextual' },
-                { text: 'Добро пожаловать обратно', source: 'also' },
-            ],
+    it('shows the word on the bar while it is translated and can be closed', () => {
+        const onClose = jest.fn();
+        renderPopover({ isLoading: true, translationData: INITIAL_TRANSLATION_DATA, onClose });
+        expect(screen.getByText('hello')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Translating…');
+        expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: /close translation/i }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes on Escape and leaves the page behind it alone', () => {
+        const onClose = jest.fn();
+        const page = jest.fn();
+        window.addEventListener('keydown', page);
+        renderPopover({ onClose });
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        window.removeEventListener('keydown', page);
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(page).not.toHaveBeenCalled();
+    });
+
+    it('offers to repeat a failed translation instead of saving it', () => {
+        const onChunkClick = jest.fn();
+        renderPopover({ onChunkClick, translationData: { ...INITIAL_TRANSLATION_DATA, translation: 'Error fetching translation.' } });
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(onChunkClick).toHaveBeenCalledWith('hello');
+    });
+
+    it('leads to the subscription when the free translations are over', () => {
+        renderPopover({ translationData: { ...INITIAL_TRANSLATION_DATA, translation: 'You have reached your free limit of 100 translations' } });
+        expect(screen.getByRole('link', { name: 'Subscribe' })).toHaveAttribute('href', '/subscribe');
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+
+    it('returns to the first translation after another meaning', () => {
+        function Page() {
+            const [translation, setTranslation] = React.useState('бежать');
+            return <TranslationPopover selectionPosition={defaultPosition} isPopoverOpen isLoading={false} selectedText="run"
+                translation={translation} otherMeanings={['управлять (бизнесом)']} onSelectMeaning={setTranslation} onClose={jest.fn()} />;
+        }
+        render(<IntlProvider locale="en" messages={{}}><Page /></IntlProvider>);
+        fireEvent.click(screen.getByRole('button', { name: 'управлять' }));
+        expect(screen.getByRole('button', { name: 'управлять' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('status')).toHaveTextContent('управлять');
+        fireEvent.click(screen.getByRole('button', { name: 'бежать' }));
+        expect(screen.getByRole('status')).toHaveTextContent('бежать');
+    });
+
+    describe('when the page closes it', () => {
+        const page = (props: object) => (
+            <IntlProvider locale="en" messages={{}}>
+                <TranslationPopover selectionPosition={defaultPosition} isPopoverOpen isLoading={false} selectedText="hello" translation="привет"
+                    onSaveToDict={jest.fn()} onClose={jest.fn()} {...props} />
+            </IntlProvider>
+        );
+        const closed = { isPopoverOpen: false, selectionPosition: null, selectedText: null, translation: null };
+
+        it('says that the word is saved', () => {
+            const { rerender } = render(page({ isSaving: true }));
+            rerender(page(closed));
+            expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
         });
 
-        const popoverEl = document.getElementById('popover-id');
-        expect(popoverEl).not.toBeNull();
+        it('says nothing if the visitor left before the answer', () => {
+            const { rerender } = render(page({ isSaving: true }));
+            fireEvent.mouseDown(document.body);
+            rerender(page(closed));
+            expect(screen.queryByRole('button', { name: 'Saved' })).toBeNull();
+        });
+    });
 
-        const contentEl = popoverEl!.querySelector('.popoverContent');
-        const actionsEl = popoverEl!.querySelector('.popoverActions');
-        const saveButton = screen.getByText('SAVE').closest('button');
-        const closeButton = screen.getByRole('button', { name: /close translation/i });
-
-        expect(contentEl).not.toBeNull();
-        expect(actionsEl).not.toBeNull();
-        expect(actionsEl!.parentElement).toBe(popoverEl);
-        expect(contentEl!.contains(actionsEl)).toBe(false);
-        expect(actionsEl!.contains(saveButton)).toBe(true);
-        expect(actionsEl!.contains(closeButton)).toBe(true);
+    it('shows synonyms, collocations, an example and contexts', () => {
+        renderPopover({ translationData: { ...defaultTranslationData, synonyms: ['hi', 'hey'], collocations: ['say hello'],
+            examples: ['She said hello.'], typicalContexts: ['Daily life'] } });
+        ['hi, hey', 'say hello', 'She said hello.', 'Daily life'].forEach(text => expect(screen.getByText(text)).toBeInTheDocument());
     });
 });
 
@@ -230,13 +272,13 @@ it('shows history only for a selection with saved encounters', async () => {
         expect(screen.getByText('Put up with it.')).toBeVisible();
         expect(screen.getByText(/Film/)).toHaveTextContent('02.05.2026');
         expect(fetch).toHaveBeenCalledWith('put up with');
-        fireEvent.click(screen.getByText('Сохранить'));
+        fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
         expect(saved).toHaveBeenCalledWith('put up with');
         fetch.mockRejectedValueOnce(new Error('offline'));
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'put' })); });
         expect(screen.queryByRole('button', { name: /История сохранений/ })).toBeNull();
         expect(screen.queryByText('I put up with rain.')).toBeNull();
-        fireEvent.click(screen.getByText('Сохранить'));
+        fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
         expect(saved).toHaveBeenLastCalledWith('put');
     } finally { fetch.mockRestore(); }
 });

@@ -114,7 +114,6 @@ export interface SelectionPosition {
     x: number;
     y: number;
     showBelow?: boolean; 
-    isConstrained?: boolean; 
     maxHeight?: number; 
 }
 

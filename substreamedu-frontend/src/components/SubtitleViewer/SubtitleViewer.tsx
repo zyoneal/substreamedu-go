@@ -15,6 +15,8 @@ import { ArrowLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { AxiosError } from 'axios';
 import { TranslationPopover } from '../shared/TranslationPopover';
+import { popoverPosition } from '../shared/popoverPosition';
+import type { SelectionPosition } from '../VideoPage/types';
 import { Modal } from '../ui/modal';
 
 import { useIntl } from 'react-intl';
@@ -60,12 +62,6 @@ interface MutationError {
             message?: string;
         };
     };
-}
-
-interface SelectionPosition {
-    x: number;
-    y: number;
-    showBelow?: boolean;
 }
 
 const SubtitleViewer: React.FC = () => {
@@ -410,63 +406,23 @@ const SubtitleViewer: React.FC = () => {
         };
     }, []);
 
-    const getPopoverPosition = useCallback((range: Range) => {
-        const rect = range.getBoundingClientRect();
-        if (!rect || rect.width === 0) return null;
-
-        let x = rect.left + (rect.width / 2);
-        let y: number;
-        let transform: string;
-
-        const popoverWidth = 300;
-        const margin = 10;
-        const windowHeight = window.innerHeight;
-        const screenMiddle = windowHeight / 2;
-
-        if (x < popoverWidth / 2) {
-            x = popoverWidth / 2;
-        } else if (x > window.innerWidth - popoverWidth / 2) {
-            x = window.innerWidth - popoverWidth / 2;
-        }
-
-        let showBelow = false;
-        if (rect.top >= screenMiddle) {
-            y = rect.top - margin;
-            transform = 'translate(-50%, -100%)';
-            if (y < 0) y = margin;
-            showBelow = false;
-        } else {
-            y = rect.bottom + margin;
-            transform = 'translateX(-50%)';
-            showBelow = true;
-        }
-
-        return { x, y, transform, showBelow };
-    }, []);
-
     const showSelectionTooltip = useCallback((range: Range) => {
         try {
-            const position = getPopoverPosition(range);
+            const position = popoverPosition(range.getBoundingClientRect());
             if (position) {
-                setSelectionPosition({ x: position.x + window.pageXOffset, y: position.y + window.pageYOffset, showBelow: position.showBelow });
+                setSelectionPosition(position);
                 setIsPopoverOpen(true);
             }
         } catch (err) {
             debugError('Error showing selection tooltip:', err);
         }
-    }, [getPopoverPosition]);
+    }, []);
 
     useEffect(() => {
         const handleScroll = () => {
             if (activeSelection) {
-                const position = getPopoverPosition(activeSelection.range);
-                if (position) {
-                    setSelectionPosition({
-                        x: position.x + window.pageXOffset,
-                        y: position.y + window.pageYOffset,
-                        showBelow: position.showBelow
-                    });
-                }
+                const word = activeSelection.range.getBoundingClientRect();
+                setSelectionPosition(previous => popoverPosition(word, { showBelow: previous?.showBelow }) ?? previous);
             }
         };
 
@@ -479,7 +435,7 @@ const SubtitleViewer: React.FC = () => {
             window.removeEventListener('scroll', handleScroll, true);
             window.removeEventListener('touchmove', handleScroll, true);
         };
-    }, [isPopoverOpen, activeSelection, getPopoverPosition]);
+    }, [isPopoverOpen, activeSelection]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -626,12 +582,14 @@ const SubtitleViewer: React.FC = () => {
             setDictionaryItems(prev => [...prev, optimisticItem]);
             setHighlightedWords(prev => [...prev, optimisticItem.normalizedText!]);
 
-            // Close UI immediately
+            return { previousItems, previousHighlightedWords };
+        },
+        onSuccess: (_saved: unknown, word: SaveWordData) => {
             showNotification(intl.formatMessage({ id: 'common.wordAdded', defaultMessage: 'The word has been added to the dictionary' }));
+            // Another word may have been chosen while this one was being saved.
+            if (word.highlightedText !== selectedText) return;
             setIsPopoverOpen(false);
             resetPopoverState();
-
-            return { previousItems, previousHighlightedWords };
         },
         onError: (err: unknown, _variables: SaveWordData, context: SaveWordContext | undefined) => {
             if (context?.previousItems) {

@@ -4,11 +4,6 @@ import { IntlProvider } from 'react-intl';
 import { VideoTranslationPopover } from './VideoTranslationPopover';
 import { INITIAL_TRANSLATION_DATA, TranslationData } from '../types';
 
-jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x" />);
-jest.mock('lucide-react/dist/esm/icons/smartphone', () => () => <span data-testid="icon-smartphone" />);
-jest.mock('lucide-react/dist/esm/icons/lightbulb', () => () => <span data-testid="icon-lightbulb" />);
-jest.mock('lucide-react/dist/esm/icons/book-open', () => () => <span data-testid="icon-book-open" />);
-jest.mock('lucide-react/dist/esm/icons/layers', () => () => <span data-testid="icon-layers" />);
 
 describe('VideoTranslationPopover Component', () => {
     const defaultPosition = { x: 100, y: 150 };
@@ -97,7 +92,7 @@ describe('VideoTranslationPopover Component', () => {
         renderPopover();
 
         expect(screen.getByText('hello')).toBeInTheDocument();
-        expect(screen.getByText('привет')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('привет');
         expect(screen.getByText('[həˈloʊ]')).toBeInTheDocument();
         expect(screen.getByText('used as a greeting')).toBeInTheDocument();
     });
@@ -106,7 +101,7 @@ describe('VideoTranslationPopover Component', () => {
         const onSaveToDict = jest.fn();
         renderPopover({ onSaveToDict, showSubmitButton: true });
 
-        const saveButton = screen.getByText('SAVE').closest('button');
+        const saveButton = screen.getByRole('button', { name: 'Save' });
         expect(saveButton).toBeInTheDocument();
         fireEvent.click(saveButton!);
         expect(onSaveToDict).toHaveBeenCalledTimes(1);
