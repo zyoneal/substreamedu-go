@@ -19,9 +19,18 @@ const lockPage = () => {
     };
 };
 
+/** Tab stops only at the chosen radio button of a group. */
+const isInChosenGroup = (dialog: HTMLElement, { name }: HTMLInputElement) =>
+    Array.from(dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')).some(other => other.name === name && other.checked);
+
+/** Tab first goes through the day, the month and the year of these fields. */
+const hasParts = (element: Element | null) =>
+    element instanceof HTMLInputElement && ['date', 'time', 'datetime-local', 'month', 'week'].includes(element.type);
+
 const focusableIn = (dialog: HTMLElement) =>
     Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(element =>
         element.tabIndex >= 0 && !element.matches(':disabled') && getComputedStyle(element).visibility !== 'hidden'
+        && !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked && isInChosenGroup(dialog, element))
         && (element.getClientRects().length > 0 || process.env.NODE_ENV === 'test'));
 
 /**
@@ -56,15 +65,29 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(isOpen: boolea
             if (event.key !== 'Tab') return;
             const items = focusableIn(dialog);
             const active = document.activeElement;
-            const edge = event.shiftKey ? items[0] : items[items.length - 1];
-            if (items.length > 0 && active !== edge && active !== dialog && dialog.contains(active)) return;
+            const index = items.indexOf(active as HTMLElement);
+            const next = event.shiftKey
+                ? items[index > 0 ? index - 1 : items.length - 1]
+                : items[index + 1] ?? items[0];
+            if (hasParts(active) && dialog.contains(active)) {
+                returnTo = next;
+                return;
+            }
+            // Every step is ours, not only the last one: Safari passes over buttons and leaves the window from its middle.
             event.preventDefault();
-            (event.shiftKey ? items[items.length - 1] : items[0])?.focus();
+            next?.focus();
+        };
+        let returnTo: HTMLElement | undefined;
+        const arrive = (event: FocusEvent) => {
+            if (returnTo && !dialog.contains(event.target as Node)) returnTo.focus();
+            returnTo = undefined;
         };
         window.addEventListener('keydown', press);
+        document.addEventListener('focusin', arrive);
 
         return () => {
             window.removeEventListener('keydown', press);
+            document.removeEventListener('focusin', arrive);
             opened.splice(opened.indexOf(dialog), 1);
             if (opened.length === 0) unlockPage();
             const active = document.activeElement;

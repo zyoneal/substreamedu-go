@@ -91,6 +91,8 @@
 .currentSubtitle [data-srs-tier='mastered'] { text-decoration-thickness: 0.05em; }
 /* On the upper side the mark would be a grey patch. */
 .currentSubtitleContainer:not([data-face='front']) .grammarBadge { background: none; }
+/* The old player paints a pointed word in the page's ink with !important, white on this bar. */
+.currentSubtitle [data-srs-tier]:hover { border-radius: 0; background: none; color: inherit !important; }
 @media (hover: hover) { .currentSubtitle [data-srs-tier]:hover { background: color-mix(in srgb, var(--word) 26%, transparent); } }
 
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.42em 0.3em; padding: 0.2em 0; }

@@ -33,6 +33,44 @@ describe('useDialog', () => {
         expect(screen.getByText('First')).toHaveFocus();
     });
 
+    it('makes every step itself: Safari passes over buttons and would leave from the middle', () => {
+        render(
+            <Window name="One" onClose={jest.fn()}>
+                <button type="button">Close</button>
+                <input type="radio" name="answer" aria-label="A" />
+                <input type="radio" name="answer" aria-label="B" defaultChecked />
+                <input aria-label="Field" />
+                <button type="button">Save</button>
+            </Window>
+        );
+        screen.getByLabelText('Field').focus();
+        tab(true);
+        expect(screen.getByLabelText('B')).toHaveFocus();
+        tab(true);
+        expect(screen.getByText('Close')).toHaveFocus();
+        screen.getByLabelText('Field').focus();
+        tab();
+        expect(screen.getByText('Save')).toHaveFocus();
+    });
+
+    it('lets Tab go through the parts of a date and brings the focus back if it leaves', () => {
+        render(
+            <>
+                <button type="button">Outside</button>
+                <Window name="One" onClose={jest.fn()}>
+                    <button type="button">Close</button>
+                    <input type="date" aria-label="Due" />
+                </Window>
+            </>
+        );
+        const due = screen.getByLabelText('Due');
+        due.focus();
+        expect(tab()).toBe(true);
+        expect(due).toHaveFocus();
+        screen.getByText('Outside').focus();
+        expect(screen.getByText('Close')).toHaveFocus();
+    });
+
     it('closes only the upper window and unlocks the page after the last one', () => {
         const closeLower = jest.fn();
         const closeUpper = jest.fn();
