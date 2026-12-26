@@ -1,4 +1,4 @@
-import { countTerms, countWords, findKnownWords, isMarked, markedText, placeCaret, readCaret, sentenceOf } from './text.logic';
+import { changeEnd, countTerms, countWords, createHistory, findKnownWords, isMarked, markedText, placeCaret, sentenceOf, splitAtCaret } from './text.logic';
 
 const page = (text: string, items: Parameters<typeof findKnownWords>[1]) => {
   const known = findKnownWords(text, items);
@@ -45,8 +45,39 @@ describe('own texts', () => {
     expect(isMarked(box, known)).toBe(true);
     expect(isMarked(box, [])).toBe(false);
     placeCaret(box, 9);
-    expect(readCaret(box)).toBe(9);
+    expect(splitAtCaret(box, true)).toEqual(['A flat he', 're']);
     window.getSelection()?.collapse(document.body, 0);
-    expect(readCaret(box)).toBeNull();
+    expect(splitAtCaret(box)).toBeNull();
+  });
+
+  it('takes the selected part out where a text is pasted', () => {
+    const { box } = page('one two three', []);
+    window.getSelection()?.setBaseAndExtent(box.firstChild as Text, 4, box.firstChild as Text, 7);
+    expect(splitAtCaret(box)).toEqual(['one ', ' three']);
+  });
+
+  it('puts the caret at the end of a change', () => {
+    expect(changeEnd('We set off now', 'We set off quietly now')).toBe(19);
+    expect(changeEnd('aaa', 'aa')).toBe(2);
+    expect(changeEnd('', 'new')).toBe(3);
+    expect(changeEnd('same', 'same')).toBe(4);
+  });
+
+  it('goes back over typing without a pause in one step', () => {
+    let time = 0;
+    const history = createHistory(() => time);
+    history.add('', true);
+    time = 300;
+    history.add('a', true);
+    time = 2000;
+    history.add('ab', true);
+    history.add('abc');
+    expect(history.step('abc pasted', true)).toBe('abc');
+    expect(history.step('abc', true)).toBe('ab');
+    expect(history.step('ab', true)).toBe('');
+    expect(history.step('', true)).toBeNull();
+    expect(history.step('', false)).toBe('ab');
+    history.add('ab', true);
+    expect(history.step('abx', false)).toBeNull();
   });
 });

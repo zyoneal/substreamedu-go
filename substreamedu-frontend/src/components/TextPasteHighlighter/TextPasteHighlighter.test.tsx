@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IntlProvider } from 'react-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import TextPasteHighlighter from './TextPasteHighlighter';
+import { placeCaret, splitAtCaret } from './text.logic';
 import { LanguageContext } from '../LanguageContext';
 import { getLocaleMessages } from '../../locales/homeTranslations';
 import { AuthService } from '../../services/AuthService';
@@ -109,6 +110,21 @@ describe('own texts on the typewriter', () => {
     expect(paper().textContent).toBe('Second\n\nThird');
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(paper().textContent).toBe('');
+  });
+
+  it('keeps the caret after pasted lines when known words are marked, and takes the paste back', async () => {
+    show();
+    type('We set off quiet now');
+    placeCaret(paper(), 16);
+    fireEvent.paste(paper(), { clipboardData: { getData: () => 'one\r\nflat\nriver' } });
+    const pasted = 'We set off quietone\nflat\nriver now';
+    await waitFor(() => expect(paper().querySelector('[data-translation]')).toHaveTextContent('flat'));
+    expect(paper().textContent).toBe(pasted);
+    expect(splitAtCaret(paper(), true)).toEqual(['We set off quietone\nflat\nriver', ' now']);
+    fireEvent.keyDown(paper(), { key: 'я', code: 'KeyZ', ctrlKey: true });
+    expect(paper().textContent).toBe('We set off quiet now');
+    fireEvent.keyDown(paper(), { key: 'Z', code: 'KeyZ', metaKey: true, shiftKey: true });
+    expect(paper().textContent).toBe(pasted);
   });
 
   it('says so when the clipboard is closed or empty', async () => {
