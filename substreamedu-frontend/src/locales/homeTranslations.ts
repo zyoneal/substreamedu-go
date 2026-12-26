@@ -7,6 +7,7 @@ import { LOGIN_TRANSLATIONS } from './loginTranslations';
 import { PRACTICE_TRANSLATIONS } from './practiceTranslations';
 import { HALL_TRANSLATIONS } from './hallTranslations';
 import { ACCOUNT_TRANSLATIONS } from './accountTranslations';
+import { ADMIN_TRANSLATIONS } from './adminTranslations';
 import { CLASS_TRANSLATIONS } from './classTranslations';
 import { LESSON_TRANSLATIONS } from './lessonTranslations';
 import { KEYS_TRANSLATIONS } from './keysTranslations';
@@ -1650,7 +1651,7 @@ const PRACTICE: Partial<Record<HomeLocale, Record<string, string>>> = PRACTICE_T
 
 export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
   if (locale === 'en') {
-    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...WALL_TRANSLATIONS.en, ...HALL_TRANSLATIONS.en, ...ROOM_TRANSLATIONS.en, ...KEYS_TRANSLATIONS.en, ...POPUP_TRANSLATIONS.en, ...CLASS_TRANSLATIONS.en, ...LESSON_TRANSLATIONS.en, ...ACCOUNT_TRANSLATIONS.en, ...TEXT_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
+    return { ...enMessages, ...DASHBOARD_TRANSLATIONS.en, ...DICTIONARY_TRANSLATIONS.en, ...WALL_TRANSLATIONS.en, ...HALL_TRANSLATIONS.en, ...ROOM_TRANSLATIONS.en, ...KEYS_TRANSLATIONS.en, ...POPUP_TRANSLATIONS.en, ...CLASS_TRANSLATIONS.en, ...LESSON_TRANSLATIONS.en, ...ACCOUNT_TRANSLATIONS.en, ...ADMIN_TRANSLATIONS.en, ...TEXT_TRANSLATIONS.en, ...HOME_TRANSLATIONS.en };
   }
   return {
     ...enMessages,
@@ -1666,6 +1667,7 @@ export function getLocaleMessages(locale: HomeLocale): Record<string, string> {
     ...LESSON_TRANSLATIONS[locale],
     ...TEXT_TRANSLATIONS[locale],
     ...ACCOUNT_TRANSLATIONS[locale],
+    ...ADMIN_TRANSLATIONS[locale],
     ...PRACTICE[locale],
     ...APP_TRANSLATIONS[locale],
     ...HOME_TRANSLATIONS[locale],
