@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ArrowRight, Bookmark, Check } from 'lucide-react';
+import { translateKnown } from '../../locales/knownMessages';
+import { GUEST_LIMIT } from '../shared/translationPopover.logic';
 import { Button, Card } from '../ui';
 import { scene, useLessonSelection } from './useLessonSelection';
 import { GuestLimitService } from '../../services/GuestLimitService';
@@ -14,7 +16,7 @@ export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
   const [blocked, setBlocked] = useState(false);
   const meaning = intl.formatMessage({ id: 'homePage.intro.meaning', defaultMessage: scene.definition });
 
-  const { line, result, pending, failed, showExample } = useLessonSelection(intl.locale, meaning);
+  const { line, result, pending, failure, showExample } = useLessonSelection(intl.locale, meaning);
 
   useEffect(() => {
     setBlocked(false);
@@ -65,12 +67,17 @@ export function FirstLesson({ embedded = false }: { embedded?: boolean }) {
             <p ref={line} tabIndex={0} className={styles.line} lang="en" aria-describedby="intro-hint">{scene.context}</p>
             <div aria-busy={pending}>
               {pending && <span role="status"><FormattedMessage id="common.loading" defaultMessage="Loading…" /></span>}
-              {failed && <p role="alert"><FormattedMessage id="homePage.intro.failed"
-                defaultMessage="Translation unavailable. Try selecting “call it a day”." /></p>}
+              {failure && <p role="alert">{failure === GUEST_LIMIT ? translateKnown(intl, failure) : <FormattedMessage id="homePage.intro.failed"
+                defaultMessage="Translation unavailable. Try selecting “call it a day”." />}</p>}
               {!result && !pending && (
-                <Button type="button" variant="secondary" size="lg" onClick={showExample}>
-                  <FormattedMessage id="homePage.intro.example" defaultMessage="Show an example" />
-                </Button>
+                <div className={styles.actions}>
+                  {failure === GUEST_LIMIT && (
+                    <Button asChild size="lg"><Link to="/login"><FormattedMessage id="popup.signIn" defaultMessage="Sign in" /></Link></Button>
+                  )}
+                  <Button type="button" variant="secondary" size="lg" onClick={showExample}>
+                    <FormattedMessage id="homePage.intro.example" defaultMessage="Show an example" />
+                  </Button>
+                </div>
               )}
               {result && <>
                 <p className={styles.selected} lang="en">{result.text}</p>

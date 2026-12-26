@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SubtitleService } from '../../services/SubtitleService';
+import { failureText } from '../shared/translationPopover.logic';
 import { CURATED_GUEST_CARDS } from '../LearningPage/utils/guestMiniSession';
 
 export const scene = CURATED_GUEST_CARDS[0];
@@ -15,7 +16,7 @@ export function useLessonSelection(language: string, meaning: string) {
   const line = useRef<HTMLParagraphElement>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const exampleRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -36,8 +37,9 @@ export function useLessonSelection(language: string, meaning: string) {
       selected = text;
       const request = ++version;
       setPending(false);
-      setFailed(false);
+      // Pressing a button may drop the selection; the answer and its buttons must not go away under the finger.
       if (!text) return;
+      setFailure(null);
       setResult(null);
 
       if (text.toLowerCase() === scene.word) {
@@ -58,8 +60,8 @@ export function useLessonSelection(language: string, meaning: string) {
             response.translation?.trim();
           if (!translation || translation.startsWith('You have reached')) throw new Error('No translation');
           setResult({ text, translation, definition: response.definition || '' });
-        } catch {
-          if (request === version) setFailed(true);
+        } catch (error) {
+          if (request === version) setFailure(failureText(error));
         } finally {
           if (request === version) setPending(false);
         }
@@ -76,7 +78,7 @@ export function useLessonSelection(language: string, meaning: string) {
         window.getSelection()?.setBaseAndExtent(node, start, node, start + scene.word.length);
       }
       setPending(false);
-      setFailed(false);
+      setFailure(null);
       setResult({ text: scene.word, translation: meaning, definition: scene.definition, example: true });
     };
 
@@ -124,5 +126,5 @@ export function useLessonSelection(language: string, meaning: string) {
     };
   }, [language, meaning]);
 
-  return { line, result, pending, failed, showExample: () => exampleRef.current() };
+  return { line, result, pending, failure, showExample: () => exampleRef.current() };
 }
