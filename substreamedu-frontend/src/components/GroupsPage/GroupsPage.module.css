@@ -141,7 +141,7 @@
 }
 /* They come up out of the bench, so nobody ever crosses another class. */
 @keyframes stand {
-  from { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(100% + var(--p) * 0.7)) scaleY(0.6); }
+  from { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.95)) scaleY(0.35); }
   70% { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(-16%) scaleY(1.04); animation-timing-function: ease-in-out; }
 }
 .place:nth-of-type(3n) { --hair: var(--scene-class-person); }
@@ -153,6 +153,8 @@
 .head { --w3: calc(var(--p) * 0.62); bottom: calc(100% + 2px); left: 19%; width: var(--w3); height: var(--w3); transform: translateZ(calc(var(--p) * -0.05)); }
 /* Hair and two eyes. */
 .head { background: linear-gradient(var(--hair) 26%, transparent 0), linear-gradient(to right, transparent 24%, var(--scene-class-side) 0 38%, transparent 0 62%, var(--scene-class-side) 0 76%, transparent 0) 0 58% / 100% 16% no-repeat, var(--scene-class-front); }
+/* Closed eyes. */
+.place[data-asleep='true'] .head { background: linear-gradient(var(--hair) 26%, transparent 0), linear-gradient(to right, transparent 18%, var(--scene-class-side) 0 42%, transparent 0 58%, var(--scene-class-side) 0 82%, transparent 0) 0 62% / 100% 5% no-repeat, var(--scene-class-front); }
 .person::before, .person::after, .head::before, .head::after { content: ''; position: absolute; }
 .person::before, .head::before { inset: 0 0 auto; height: calc(var(--w3) * 0.7); background: var(--light); transform-origin: 50% 0; transform: rotateX(-90deg); }
 .person::after { background: var(--dark); }
@@ -161,6 +163,13 @@
 .more { position: absolute; right: calc(var(--w) * 0.02); bottom: calc(100% + var(--p) * 0.1); font: 900 calc(var(--p) * 1.5)/1 var(--font-wall); transform: translateZ(calc(var(--p) * -0.6)); }
 
 @keyframes hop { 40% { transform: translateY(-42%); animation-timing-function: ease-in; } 80% { transform: translateY(0); } }
+/* A pressed member of the class steps to the edge of the bench. */
+.place { transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.place[data-chosen='true'] { transform: translateZ(calc(var(--p) * 0.12)); }
+.place[data-chosen='true']:not([data-who='you']) { --body: var(--home-ink); --light: var(--scene-class-front); }
+.place[data-chosen='true'] .person { animation: hop 420ms ease-out; }
+@media (hover: hover) { .place:has(button:hover) .person { animation: hop 420ms ease-out; } }
+[data-opening='true'] .place { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.95)) scaleY(0.35); }
 @media (hover: hover) { a.bench:hover .person { animation: hop 420ms ease-out calc(var(--i) * 22ms); } }
 .page .bench:focus-visible { outline: none; }
 .bench:focus-visible .front { outline: 5px solid var(--scene-class-person); outline-offset: -5px; }

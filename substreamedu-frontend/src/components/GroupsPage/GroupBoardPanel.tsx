@@ -1,7 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import {
-    AlertCircle,
     BookOpen,
     Layers,
     Maximize2,
@@ -15,7 +14,6 @@ import {
     WordSet,
 } from '../../services/GroupService';
 import { translateKnown, translateMediaSource } from '../../locales/knownMessages';
-import { Button, EmptyState, Skeleton } from '../ui';
 import {
     buildLessonCardElements,
     buildWordSetElements,
@@ -48,6 +46,8 @@ interface GroupBoardPanelProps {
     isTeacher: boolean;
     assignments: AssignmentItem[];
     wordSets: WordSet[];
+    /** What is on the board when it is left. */
+    onClose?: (elements: readonly Record<string, unknown>[]) => void;
 }
 
 const EXCALIDRAW_LANGUAGES: Record<string, string> = { ru: 'ru-RU', uk: 'uk-UA' };
@@ -66,6 +66,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
     isTeacher,
     assignments,
     wordSets,
+    onClose,
 }) => {
     const intl = useIntl();
     const [board, setBoard] = useState<GroupBoard | null>(null);
@@ -136,15 +137,26 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [fullscreen]);
 
-    // Cleanup autosave timer on unmount
+    const leaveRef = useRef({ onClose, board });
+    leaveRef.current = { onClose, board };
+
+    // The last strokes are saved when the board is left before the autosave
     useEffect(() => {
         return () => {
             if (autosaveTimerRef.current) {
                 clearTimeout(autosaveTimerRef.current);
             }
+            const pending = pendingSceneRef.current;
+            const { onClose: close, board: last } = leaveRef.current;
+            if (pending && sceneFingerprint(pending) !== lastSavedFingerprintRef.current) {
+                GroupService.saveGroupBoard(groupId, pending).catch(() => {});
+            }
+            const elements = pending?.elements ?? last?.scene.elements;
+            if (elements) close?.(elements);
         };
-    }, []);
+    }, [groupId]);
 
+    const persistRef = useRef<((scene: GroupBoardScene) => void) | null>(null);
     const persistScene = useCallback(
         async (sceneToSave?: GroupBoardScene) => {
             if (!canEdit || isSavingRef.current) return;
@@ -158,10 +170,12 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
 
             isSavingRef.current = true;
             setSaveError(false);
+            let saved = false;
             try {
                 const updated = await GroupService.saveGroupBoard(groupId, targetScene);
                 lastSavedFingerprintRef.current = fp;
                 versionRef.current = updated.version;
+                saved = true;
                 setBoard((prev) =>
                     prev
                         ? {
@@ -177,9 +191,14 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
             } finally {
                 isSavingRef.current = false;
             }
+            // What was drawn while the request was on its way
+            const pending = pendingSceneRef.current;
+            if (saved && pending && pending !== targetScene) persistRef.current?.(pending);
         },
         [canEdit, groupId]
     );
+
+    persistRef.current = persistScene;
 
     const handleCanvasChange = useCallback(
         (
@@ -314,7 +333,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
             <div className={styles.wrapper} aria-busy="true" aria-label={intl.formatMessage({ id: 'board.loading', defaultMessage: 'Loading group whiteboard' })}>
                 <div className={styles.canvasHost}>
                     <div className={styles.loadingHost}>
-                        <Skeleton variant="card" />
+                        <span>{intl.formatMessage({ id: 'board.canvasLoading', defaultMessage: 'Loading whiteboard canvas...' })}</span>
                     </div>
                 </div>
             </div>
@@ -325,16 +344,10 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
         return (
             <div className={styles.wrapper}>
                 <div className={styles.errorBox}>
-                    <EmptyState
-                        icon={<AlertCircle size={20} strokeWidth={1.75} />}
-                        title={intl.formatMessage({ id: 'board.unavailable', defaultMessage: 'Whiteboard unavailable' })}
-                        description={intl.formatMessage({ id: 'board.loadFailed', defaultMessage: 'Could not load the whiteboard for this group.' })}
-                        action={
-                            <Button variant="secondary" size="sm" onClick={loadBoard}>
-                                {intl.formatMessage({ id: 'common.tryAgain', defaultMessage: 'Try again' })}
-                            </Button>
-                        }
-                    />
+                    <p role="alert">{intl.formatMessage({ id: 'board.loadFailed', defaultMessage: 'Could not load the whiteboard for this group.' })}</p>
+                    <button type="button" className={styles.retry} onClick={loadBoard}>
+                        {intl.formatMessage({ id: 'common.tryAgain', defaultMessage: 'Try again' })}
+                    </button>
                 </div>
             </div>
         );
@@ -344,12 +357,13 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
         <div
             className={`${styles.wrapper} ${fullscreen ? styles.wrapperFullscreen : ''}`}
             role="region"
+            data-fullscreen={fullscreen}
             aria-label={intl.formatMessage({ id: 'board.label', defaultMessage: '{name} whiteboard' }, { name: groupName })}
         >
             <div className={styles.toolbar}>
                 <div className={styles.toolbarGroup}>
                     {saveError && (
-                        <span className={`${styles.statusText} ${styles.statusError}`} role="alert">
+                        <span className={`${styles.statusText}`} role="alert">
                             {intl.formatMessage({ id: 'board.saveFailed', defaultMessage: 'Failed to save whiteboard' })}
                         </span>
                     )}
@@ -370,10 +384,10 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                                     </option>
                                 ))}
                             </select>
-                            <Button variant="secondary" size="sm" onClick={handleInsertWordSet}>
+                            <button type="button" className={styles.tool} onClick={handleInsertWordSet}>
                                 <Layers size={14} strokeWidth={1.75} aria-hidden="true" />
                                 {intl.formatMessage({ id: 'board.insertWords', defaultMessage: 'Insert words' })}
-                            </Button>
+                            </button>
                         </div>
                     )}
 
@@ -391,16 +405,16 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                                     </option>
                                 ))}
                             </select>
-                            <Button variant="secondary" size="sm" onClick={handleInsertLesson}>
+                            <button type="button" className={styles.tool} onClick={handleInsertLesson}>
                                 <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" />
                                 {intl.formatMessage({ id: 'board.insertLesson', defaultMessage: 'Insert lesson' })}
-                            </Button>
+                            </button>
                         </div>
                     )}
 
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                    <button
+                        type="button"
+                        className={styles.tool}
                         onClick={() => setFullscreen((prev) => !prev)}
                         aria-label={fullscreen ? intl.formatMessage({ id: 'board.exitFullscreenLabel', defaultMessage: 'Exit fullscreen whiteboard' }) : intl.formatMessage({ id: 'board.fullscreenLabel', defaultMessage: 'Open fullscreen whiteboard' })}
                     >
@@ -410,7 +424,7 @@ export const GroupBoardPanel: React.FC<GroupBoardPanelProps> = ({
                             <Maximize2 size={15} strokeWidth={1.75} aria-hidden="true" />
                         )}
                         {fullscreen ? intl.formatMessage({ id: 'board.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'board.fullscreen', defaultMessage: 'Fullscreen' })}
-                    </Button>
+                    </button>
                 </div>
             </div>
 

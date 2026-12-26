@@ -3,21 +3,26 @@ import { fireEvent, render, screen, within, waitFor } from '@testing-library/rea
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { getLocaleMessages } from '../../locales/homeTranslations';
-import { GroupService, WordSet } from '../../services/GroupService';
+import { DictionaryService } from '../../services/DictionaryService';
+import { LessonService } from '../../services/LessonService';
+import { GroupMemberProgress, GroupRole, GroupService, WordSet } from '../../services/GroupService';
 import GroupDetailPage from './GroupDetailPage';
 
 jest.mock('../../services/DictionaryService', () => ({
-    DictionaryService: { fetchDictionaryItemsByUser: async () => [] },
+    DictionaryService: { fetchDictionaryItemsByUser: jest.fn(), importDictionaryWords: jest.fn(), deleteDictionaryItem: jest.fn() },
 }));
 
-function openClass(completedCount = 0, openedCount = 0, locale: 'en' | 'ru' | 'uk' = 'en', wordSets: WordSet[] = []) {
+function openClass(completedCount = 0, openedCount = 0, locale: 'en' | 'ru' | 'uk' = 'en', wordSets: WordSet[] = [], role: GroupRole = 'teacher', members: GroupMemberProgress[] = []) {
+    localStorage.setItem('userId', 'me');
+    (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockResolvedValue([]);
+    jest.spyOn(GroupService, 'getGroupBoard').mockResolvedValue({ groupId: 'g', scene: { elements: [] }, version: 1, canEdit: true });
     jest.spyOn(GroupService, 'getGroupDetail').mockResolvedValue({
         group: {
             id: 'g', name: 'English B2', ownerId: 't', ownerEmail: '', description: '',
-            targetLevel: 'B2', inviteCode: '', memberCount: 1, lessonCount: 1,
+            targetLevel: 'B2', inviteCode: role === 'teacher' ? '7K3F-9QWX' : '', memberCount: 1, lessonCount: 1,
             createdAt: '', updatedAt: '',
         },
-        members: [], lessons: [], myRole: 'teacher',
+        members, lessons: [], myRole: role,
     });
     jest.spyOn(GroupService, 'listGroupWordSets').mockResolvedValue(wordSets);
     jest.spyOn(GroupService, 'listGroupAssignments').mockResolvedValue([
@@ -107,7 +112,111 @@ it.each([
 ] as const)('shows the class in %s and keeps user titles', async (locale, submitted, defaultSet, words) => {
     openClass(2, 0, locale, [wordSet('1', 'Class vocabulary'), wordSet('2', 'My own set')]);
     expect(await screen.findByText(submitted)).toBeInTheDocument();
-    expect(screen.getByText(defaultSet)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: defaultSet })).toBeInTheDocument();
     expect(screen.getByText('My own set')).toBeInTheDocument();
     expect(screen.getAllByText(words)).toHaveLength(2);
+});
+
+const member = (userId: string, more: Partial<GroupMemberProgress> = {}): GroupMemberProgress => ({
+    userId, email: `${userId}@example.com`, role: 'student', joinedAt: '2026-12-01T00:00:00Z',
+    totalWords: 0, masteredWords: 0, learningWords: 0, reviewsLast7Days: 0, ...more,
+});
+
+it('writes on the bench who the pressed figure is', async () => {
+    openClass(0, 0, 'en', [], 'teacher', [member('me', { role: 'teacher' }), member('a', { displayName: 'Anna', totalWords: 12 }), member('b', { totalWords: 30 })]);
+    const plaque = (await screen.findByText('The class has saved them together')).parentElement as HTMLElement;
+    expect(plaque).toHaveTextContent('42 words');
+    const figure = screen.getByRole('button', { name: 'Anna' });
+    fireEvent.click(figure);
+    expect(figure).toHaveAttribute('aria-pressed', 'true');
+    expect(plaque).toHaveTextContent('Anna12 words');
+    fireEvent.click(figure);
+    expect(plaque).toHaveTextContent('42 words');
+});
+
+it('walks over the figures with the arrow keys', async () => {
+    openClass(0, 0, 'en', [], 'teacher', [member('me', { role: 'teacher' }), member('a', { displayName: 'Anna' })]);
+    const [first, second] = [await screen.findByRole('button', { name: 'me@example.com' }), screen.getByRole('button', { name: 'Anna' })];
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(second).toHaveFocus();
+    expect(first).toHaveAttribute('tabindex', '-1');
+});
+
+it('shows a student the homework to do and neither the code nor the numbers of others', async () => {
+    openClass(0, 0, 'en', [], 'student', [member('t', { role: 'teacher' }), member('me', { totalWords: 5 }), member('b')]);
+    expect(await screen.findByRole('link', { name: 'Open homework' })).toHaveAttribute('href', '/lesson/lesson?assignmentId=a');
+    expect(screen.queryByText('7K3F-9QWX')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Remove|Delete)/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'b@example.com' }));
+    expect(screen.getAllByText(/^Joined/)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Leave group' })).toBeInTheDocument();
+});
+
+it('adds a word by one press and removes it only by its own button', async () => {
+    openClass(0, 0, 'en', [wordSet('1', 'Set')], 'student');
+    const brick = await screen.findByRole('button', { name: 'resilient' });
+    (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockResolvedValue([{ id: 7, highlightedText: 'Resilient', resourceName: 'Class: English B2' }]);
+    fireEvent.click(brick);
+    fireEvent.click(brick);
+    const remove = await screen.findByRole('button', { name: 'Remove resilient from your dictionary' });
+    expect(DictionaryService.importDictionaryWords).toHaveBeenCalledTimes(1);
+    expect(DictionaryService.importDictionaryWords).toHaveBeenCalledWith('Class: English B2', [expect.objectContaining({ word: 'resilient' })]);
+    expect(screen.queryByRole('button', { name: 'resilient' })).toBeNull();
+    fireEvent.click(remove);
+    expect(await screen.findByRole('button', { name: 'resilient' })).toBeInTheDocument();
+    expect(DictionaryService.deleteDictionaryItem).toHaveBeenCalledWith('Class: English B2', 7);
+});
+
+it('says that a word was not added', async () => {
+    openClass(0, 0, 'en', [wordSet('1', 'Set')], 'student');
+    (DictionaryService.importDictionaryWords as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(await screen.findByRole('button', { name: 'resilient' }));
+    expect(await screen.findByText('It did not work. Please try again.')).toBeInTheDocument();
+});
+
+it('asks before a set disappears from the class', async () => {
+    openClass(0, 0, 'en', [wordSet('1', 'Set')]);
+    jest.spyOn(GroupService, 'deleteWordSet').mockResolvedValue(undefined);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Set' }));
+    expect(GroupService.deleteWordSet).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Remove'));
+    await waitFor(() => expect(GroupService.deleteWordSet).toHaveBeenCalledWith('g', '1'));
+});
+
+it('shows new words on the wall while they are written and keeps them after an error', async () => {
+    openClass();
+    jest.spyOn(LessonService, 'getMyLessons').mockResolvedValue([]);
+    jest.spyOn(GroupService, 'createWordSet').mockRejectedValueOnce(new Error('offline')).mockResolvedValue(wordSet('9', 'New'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add word set' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish word set' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter at least one word');
+    fireEvent.change(screen.getByLabelText(/^Words \(one/), { target: { value: 'brew - make tea' } });
+    expect(screen.getByText('brew')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish word set' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create word set.');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish word set' }));
+    await waitFor(() => expect(screen.queryByLabelText(/^Words \(one/)).toBeNull());
+    expect(GroupService.createWordSet).toHaveBeenLastCalledWith('g', { title: 'Class vocabulary', items: [{ text: 'brew', translation: 'make tea' }] });
+});
+
+it('assigns a saved lesson and keeps the form after an error', async () => {
+    openClass();
+    jest.spyOn(LessonService, 'getMyLessons').mockResolvedValue([{ id: 'l1', title: 'Coffee', target_level: 'A2' }] as never);
+    jest.spyOn(GroupService, 'createAssignment').mockRejectedValueOnce(new Error('offline')).mockResolvedValue({} as never);
+    fireEvent.click(await screen.findByRole('button', { name: 'Assign homework' }));
+    fireEvent.change(await screen.findByLabelText('Custom title (optional)'), { target: { value: 'My coffee' } });
+    expect(screen.getByText('My coffee')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Assign homework' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not assign the lesson');
+    fireEvent.click(screen.getByRole('button', { name: 'Assign homework' }));
+    await waitFor(() => expect(screen.queryByLabelText('Lesson')).toBeNull());
+    expect(GroupService.createAssignment).toHaveBeenLastCalledWith('g', { lessonId: 'l1', title: 'My coffee', instructions: undefined, dueAt: undefined });
+});
+
+it('offers to load the class again', async () => {
+    jest.spyOn(GroupService, 'getGroupDetail').mockRejectedValueOnce(new Error('offline'));
+    openClass();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'English B2' })).toBeInTheDocument();
 });
