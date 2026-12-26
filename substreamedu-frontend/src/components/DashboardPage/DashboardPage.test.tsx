@@ -34,7 +34,7 @@ jest.mock('./components/StreakShareModal', () => ({
 
 beforeEach(() => {
     HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue(null); // The page shows plain text instead of the sculpture.
-    jest.mocked(DictionaryService.fetchRecallPhrases).mockResolvedValue([]);
+    jest.mocked(DictionaryService.fetchRecallPhrases).mockResolvedValue({ phrases: [], nextCursor: null });
 });
 
 describe('DashboardPage', () => {
@@ -279,7 +279,11 @@ describe('Daily plan', () => {
 
     it('gives a beginner an offline example without staging a dictionary save', async () => {
         show(0, 0);
-        expect(await screen.findByText('call it a day')).toBeInTheDocument();
+        const examples = /^(let’s call it a day|break a leg|piece of cake|i’m all ears)$/;
+        const first = (await screen.findByText(examples)).textContent;
+        fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next phrase' }));
+        expect(screen.getByText(examples).textContent).not.toBe(first);
         expect(screen.getByText(/Example/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Choose a video' })).toHaveAttribute('href', '/videos');
         expect(DictionaryService.fetchRecallPhrases).not.toHaveBeenCalled();
@@ -287,9 +291,9 @@ describe('Daily plan', () => {
     });
 
     it('hides the meaning until it is asked for and then moves to the next phrase', async () => {
-        jest.mocked(DictionaryService.fetchRecallPhrases).mockResolvedValue([
+        jest.mocked(DictionaryService.fetchRecallPhrases).mockResolvedValue({ nextCursor: null, phrases: [
             { word: 'notice', answer: 'to observe' }, { word: 'odd', answer: 'strange' },
-        ]);
+        ] });
         const answers: Record<string, string> = { notice: 'to observe', odd: 'strange' };
         show();
         const first = (await screen.findByText(/^(notice|odd)$/)).textContent || '';
@@ -301,13 +305,53 @@ describe('Daily plan', () => {
         expect(screen.getByText(second)).toBeInTheDocument();
         expect(screen.queryByText(answers[second])).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
-        expect(screen.queryByRole('button', { name: 'Next phrase' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Next phrase' }));
+        expect(screen.getByText(first)).toBeInTheDocument();
+        expect(screen.queryByText(answers[first])).toBeNull();
         expect(DictionaryService.fetchRecallPhrases).toHaveBeenCalledTimes(1);
+    });
+
+    it('continues past five, skips duplicate pages and reshuffles the full deck', async () => {
+        const phrases = ['odd', 'even', 'slow', 'fast', 'cold', 'warm'].map(word => ({ word, answer: 'meaning' }));
+        const fetch = jest.mocked(DictionaryService.fetchRecallPhrases);
+        fetch.mockResolvedValueOnce({ phrases, nextCursor: 24 })
+            .mockResolvedValueOnce({ phrases: [{ word: 'ODD', answer: 'other' }], nextCursor: 48 })
+            .mockResolvedValueOnce({ phrases: [{ word: 'late', answer: 'later' }], nextCursor: null });
+        show();
+        const words = /^(odd|even|slow|fast|cold|warm|late)$/;
+        const seen = new Set<string>();
+        for (let i = 0; i < 14; i++) {
+            const word = (await screen.findByText(words)).textContent || '';
+            if (i === 6) expect(word).toBe('late');
+            if (i === 7) {
+                expect(word).not.toBe('late');
+                seen.clear();
+            }
+            expect(seen.has(word)).toBe(false);
+            seen.add(word);
+            fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Next phrase' }));
+        }
+        expect(fetch.mock.calls).toEqual([[0], [24], [48]]);
+    });
+
+    it('retries a failed continuation without starting over', async () => {
+        const fetch = jest.mocked(DictionaryService.fetchRecallPhrases);
+        fetch.mockResolvedValueOnce({ phrases: [{ word: 'odd', answer: 'strange' }], nextCursor: 24 })
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce({ phrases: [{ word: 'warm', answer: 'hot' }], nextCursor: null });
+        show();
+        await screen.findByText('odd');
+        fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next phrase' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('warm')).toBeInTheDocument();
+        expect(fetch.mock.calls).toEqual([[0], [24], [24]]);
     });
 
     it('keeps the meaning open when the button is pressed the moment it appears', async () => {
         jest.mocked(DictionaryService.fetchRecallPhrases).mockImplementation(() => new Promise(resolve => {
-            setTimeout(() => resolve([{ word: 'notice', answer: 'to observe' }]), 30);
+            setTimeout(() => resolve({ phrases: [{ word: 'notice', answer: 'to observe' }], nextCursor: null }), 30);
         }));
         // After a render longer than 5 ms React lets the browser handle a press before it runs the effects.
         const slowMessages = Object.defineProperty({ ...enMessages }, 'plan.show', {
@@ -344,7 +388,7 @@ describe('Daily plan', () => {
 
     it('lets the learner retry when the phrases did not load', async () => {
         jest.mocked(DictionaryService.fetchRecallPhrases)
-            .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([{ word: 'notice', answer: 'to observe' }]);
+            .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ phrases: [{ word: 'notice', answer: 'to observe' }], nextCursor: null });
         show();
         expect(await screen.findByText('Could not load a phrase')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));

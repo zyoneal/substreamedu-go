@@ -1,18 +1,25 @@
 import { buildCity } from './city.logic';
-import { exampleCard, pickCards } from './recall.logic';
+import { exampleCards, pickCards, shuffleCards } from './recall.logic';
 
 describe('recall cards', () => {
-  it('drops repeats and phrases that are too long, and keeps at most five', () => {
+  it('drops repeats and phrases that are too long, without truncating the deck', () => {
     const long = { word: 'it goes without saying that this never ends', answer: 'само собою зрозуміло, що це ніколи не закінчиться' };
     const words = ['odd', 'Odd', 'notice', 'reluctant', 'acknowledge', 'despite', 'hardly'].map(word => ({ word, answer: 'слово' }));
-    const cards = pickCards([long, ...words], 'uk', () => 0);
-    expect(cards).toHaveLength(5);
-    expect(new Set(cards.map(card => card.word.toLowerCase())).size).toBe(5);
+    const cards = pickCards([long, ...words], 'uk');
+    expect(cards).toHaveLength(6);
+    expect(new Set(cards.map(card => card.word.toLowerCase())).size).toBe(6);
     expect(cards.some(card => card.word === long.word)).toBe(false);
   });
 
   it('has an example in the language of the visitor', () => {
-    expect(exampleCard('uk')).toMatchObject({ word: 'call it a day', answer: 'на сьогодні досить' });
+    expect(exampleCards('uk')).toContainEqual(expect.objectContaining({ answer: 'на сьогодні досить' }));
+  });
+
+  it('avoids the previous card even if the shuffle leaves it first', () => {
+    const cards = exampleCards('en');
+    const next = shuffleCards(cards, cards[0], () => 0.99);
+    expect(next[0]).not.toBe(cards[0]);
+    expect(new Set(next)).toEqual(new Set(cards));
   });
 });
 

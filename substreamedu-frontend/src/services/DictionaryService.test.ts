@@ -34,13 +34,19 @@ describe('DictionaryService & SRS Session Invariants', () => {
   });
 
   it('loads a bounded sample for the recall warm-up without fetching a whole dictionary', async () => {
-    jest.mocked(axiosService.get).mockResolvedValueOnce({ data: { hasMore: true, items: [
+    jest.mocked(axiosService.get).mockResolvedValueOnce({ data: { hasMore: true, nextCursor: 42, items: [
       { highlightedText: ' ', translatedText: 'empty' },
       { highlightedText: 'notice', translatedText: '', definition: 'to observe' },
     ] } });
-    await expect(DictionaryService.fetchRecallPhrases()).resolves.toEqual([{ word: 'notice', answer: 'to observe' }]);
+    await expect(DictionaryService.fetchRecallPhrases()).resolves.toEqual({ phrases: [{ word: 'notice', answer: 'to observe' }], nextCursor: 42 });
     expect(axiosService.get).toHaveBeenCalledTimes(1);
     expect(axiosService.get).toHaveBeenCalledWith(expect.stringMatching(/items\/light\?limit=24$/));
+  });
+
+  it('uses the next cursor and rejects a page that would loop forever', async () => {
+    jest.mocked(axiosService.get).mockResolvedValueOnce({ data: { items: [], hasMore: true, nextCursor: 42 } });
+    await expect(DictionaryService.fetchRecallPhrases(42)).rejects.toThrow('Invalid recall cursor');
+    expect(axiosService.get).toHaveBeenCalledWith(expect.stringMatching(/limit=24&cursor=42$/));
   });
 
   describe('review receipts', () => {

@@ -1,30 +1,50 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DictionaryService } from '../../services/DictionaryService';
-import { exampleCard, pickCards, RecallCard } from './recall.logic';
+import { exampleCards, pickCards, RecallCard, shuffleCards } from './recall.logic';
 
-export type Recall =
-  | { readonly state: 'loading' | 'failed' }
-  | { readonly state: 'ready'; readonly cards: readonly RecallCard[]; readonly example: boolean };
+type Recall =
+  | { state: 'loading' }
+  | { state: 'failed'; retry: () => void }
+  | { state: 'ready'; cards: RecallCard[]; example: boolean; more?: () => void };
 
-/** Phrases for the sculpture. `beginner` is undefined until the dashboard numbers have loaded. */
-export function useRecall(beginner: boolean | undefined, locale: string): { recall: Recall; retry: () => void } {
+/** Keep the visited pages for subsequent shuffles, without downloading the whole dictionary on mount. */
+export function useRecall(beginner: boolean | undefined, locale: string): Recall {
   const [recall, setRecall] = useState<Recall>({ state: 'loading' });
-  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (beginner === undefined) return;
-    if (beginner) {
-      setRecall({ state: 'ready', cards: [exampleCard(locale)], example: true });
-      return;
-    }
-    let active = true;
     setRecall({ state: 'loading' });
-    DictionaryService.fetchRecallPhrases().then(phrases => {
-      if (!active) return;
-      const cards = pickCards(phrases, locale);
-      setRecall({ state: 'ready', cards: cards.length ? cards : [exampleCard(locale)], example: !cards.length });
-    }).catch(() => { if (active) setRecall({ state: 'failed' }); });
+    if (beginner === undefined) return;
+    let active = true;
+    let cursor: number | null = beginner ? null : 0;
+    const seen = new Set<string>();
+    const pool: RecallCard[] = [];
+    let example = false;
+    let previous: RecallCard | undefined;
+
+    const load = async () => {
+      try {
+        let cards: RecallCard[] = [];
+        while (cursor !== null && !cards.length) {
+          setRecall({ state: 'loading' });
+          const page = await DictionaryService.fetchRecallPhrases(cursor);
+          if (!active) return;
+          cursor = page.nextCursor;
+          cards = pickCards(page.phrases, locale, seen);
+          pool.push(...cards);
+        }
+        if (!pool.length) {
+          example = true;
+          pool.push(...exampleCards(locale));
+        }
+        if (!cards.length) cards = shuffleCards(pool, previous);
+        previous = cards[cards.length - 1];
+        const more = cursor !== null || pool.length > 1 ? load : undefined;
+        setRecall({ state: 'ready', cards, example, more });
+      } catch {
+        if (active) setRecall({ state: 'failed', retry: load });
+      }
+    };
+    void load();
     return () => { active = false; };
-  }, [beginner, locale, attempt]);
-  const retry = useCallback(() => setAttempt(value => value + 1), []);
-  return { recall, retry };
+  }, [beginner, locale]);
+  return recall;
 }

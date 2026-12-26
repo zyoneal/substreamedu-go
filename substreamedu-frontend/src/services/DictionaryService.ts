@@ -569,16 +569,22 @@ const DictionaryService = {
     }
   },
 
-  /** A few of the latest saved words with their meanings, for the warm-up on the dashboard. */
-  async fetchRecallPhrases(): Promise<RecallPhrase[]> {
-    const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/items/light?limit=24`);
-    const items = response.data?.items;
-    if (!Array.isArray(items)) throw new Error('Invalid recall sample');
-    return items.flatMap(item => {
+  /** Load one warm-up page at a time, including when filtering leaves it empty. */
+  async fetchRecallPhrases(cursor = 0): Promise<{ phrases: RecallPhrase[]; nextCursor: number | null }> {
+    const url = `${baseURL}${urls.dictionaryResources}/items/light?limit=24`;
+    const { data } = await axiosService.get(cursor ? `${url}&cursor=${cursor}` : url);
+    const items = data?.items;
+    if (items !== null && !Array.isArray(items)) throw new Error('Invalid recall sample');
+    const nextCursor = data.hasMore ? data.nextCursor : null;
+    if (data.hasMore && (!Number.isSafeInteger(nextCursor) || nextCursor <= cursor)) {
+      throw new Error('Invalid recall cursor');
+    }
+    const phrases = (items ?? []).flatMap((item: { highlightedText?: string; translatedText?: string; definition?: string }) => {
       const word = item?.highlightedText?.trim();
       const answer = item?.translatedText?.trim() || item?.definition?.trim();
       return word && answer && word !== answer ? [{ word, answer }] : [];
     });
+    return { phrases, nextCursor };
   },
 
   async fetchDashboardStats(): Promise<{
