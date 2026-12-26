@@ -3,20 +3,14 @@ package handler
 import (
 	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"net/textproto"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/service"
 	"go.uber.org/zap"
 )
 
@@ -254,128 +248,5 @@ func TestCheckLimit_FeatureFlag(t *testing.T) {
 		c2.Request, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, "/add-word", nil)
 		assert.False(t, h.checkLimit(c2, userID, "save"))
 		assert.Equal(t, http.StatusForbidden, w2.Code)
-	})
-}
-
-func buildVoiceMultipartRequest(t *testing.T, audio []byte, filename, contentType string, fields map[string]string) (*http.Request, string) {
-	t.Helper()
-	var buf bytes.Buffer
-	writer := multipart.NewWriter(&buf)
-	if audio != nil {
-		h := make(textproto.MIMEHeader)
-		h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="audio"; filename="%s"`, filename))
-		h.Set("Content-Type", contentType)
-		part, err := writer.CreatePart(h)
-		require.NoError(t, err)
-		_, err = part.Write(audio)
-		require.NoError(t, err)
-	}
-	for k, v := range fields {
-		require.NoError(t, writer.WriteField(k, v))
-	}
-	require.NoError(t, writer.Close())
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "/practice/voice-evaluate", &buf)
-	require.NoError(t, err)
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	return req, writer.FormDataContentType()
-}
-
-func TestVoiceEvaluateSentence(t *testing.T) {
-	t.Run("returns 401 when userId is missing (Zero-Trust Auth)", func(t *testing.T) {
-		h := &DictionaryHandler{}
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		req, _ := buildVoiceMultipartRequest(t, []byte("audio"), "clip.webm", "audio/webm", map[string]string{
-			"words": `[{"word":"resilient"}]`,
-		})
-		c.Request = req
-
-		h.VoiceEvaluateSentence(c)
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
-	})
-
-	t.Run("returns 400 on unsupported MIME type", func(t *testing.T) {
-		h := &DictionaryHandler{}
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Set("userID", uuid.NewString())
-		req, _ := buildVoiceMultipartRequest(t, []byte("not-audio"), "bad.txt", "text/plain", map[string]string{
-			"words": `[{"word":"resilient"}]`,
-		})
-		c.Request = req
-
-		h.VoiceEvaluateSentence(c)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("returns 400 when more than 3 target words are supplied", func(t *testing.T) {
-		h := &DictionaryHandler{}
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Set("userID", uuid.NewString())
-		req, _ := buildVoiceMultipartRequest(t, []byte("audio"), "clip.webm", "audio/webm", map[string]string{
-			"words": `[{"word":"a"},{"word":"b"},{"word":"c"},{"word":"d"}]`,
-		})
-		c.Request = req
-
-		h.VoiceEvaluateSentence(c)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("returns 413 when audio exceeds 2 MB limit", func(t *testing.T) {
-		h := &DictionaryHandler{}
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Set("userID", uuid.NewString())
-		big := make([]byte, client.MaxAudioBytes+1024)
-		req, _ := buildVoiceMultipartRequest(t, big, "big.webm", "audio/webm", map[string]string{
-			"words": `[{"word":"resilient"}]`,
-		})
-		c.Request = req
-
-		h.VoiceEvaluateSentence(c)
-		assert.Equal(t, http.StatusRequestEntityTooLarge, w.Code)
-	})
-
-	t.Run("returns 200 with transcript and evaluation on valid voice upload", func(t *testing.T) {
-		sttServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"duration":2.5,"text":"Our team stayed resilient before the deadline."}`))
-		}))
-		defer sttServer.Close()
-
-		aiSvc := service.NewAIService("", "", "", nil, zap.NewNop())
-		aiSvc.SetSTTClient(client.NewSTTClient("test-key", sttServer.URL, sttServer.Client(), nil))
-		h := &DictionaryHandler{aiService: aiSvc}
-
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Set("userID", uuid.NewString())
-		req, _ := buildVoiceMultipartRequest(t, []byte("webm-audio-data"), "clip.webm", "audio/webm;codecs=opus", map[string]string{
-			"words":            `[{"word":"resilient"},{"word":"deadline"}]`,
-			"learningLanguage": "en",
-			"fluentLanguage":   "ru",
-		})
-		c.Request = req
-
-		h.VoiceEvaluateSentence(c)
-		require.Equal(t, http.StatusOK, w.Code)
-
-		var body struct {
-			Status string `json:"status"`
-			Data   struct {
-				Transcript string `json:"transcript"`
-				WordChecks []struct {
-					Word string `json:"word"`
-					Used bool   `json:"used"`
-				} `json:"word_checks"`
-				IsCorrect bool `json:"is_correct"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
-		assert.Equal(t, "success", body.Status)
-		assert.Equal(t, "Our team stayed resilient before the deadline.", body.Data.Transcript)
-		assert.True(t, body.Data.IsCorrect)
-		assert.Len(t, body.Data.WordChecks, 2)
 	})
 }

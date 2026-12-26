@@ -18,8 +18,6 @@ import Flashcard from './Flashcard';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SessionFilterBar } from './components/SessionFilterBar';
 import { SentencePairWorkspace } from './components/SentencePairWorkspace';
-import { VoiceRecallWorkspace } from './components/VoiceRecallWorkspace';
-import { isVoiceRecallEnabled } from '../../constants/featureFlags';
 import { useFlashcardsSession, DictionaryItem, Rating } from './hooks/useFlashcardsSession';
 import { useFlashcardsKeyboard } from './hooks/useFlashcardsKeyboard';
 import { highlightStoryText, decodeHtmlEntities } from './utils/storyHighlightUtils';
@@ -36,7 +34,7 @@ import { nativeLanguage } from '../../utils/ukraine';
 
 export type { DictionaryItem, Rating };
 
-export type StudyMode = 'swipe' | 'sentence_pair' | 'voice_recall';
+export type StudyMode = 'swipe' | 'sentence_pair';
 
 export interface FlashcardsProps {
     onStartActivePractice?: (words: Array<{ word: string; translation?: string; definition?: string; context?: string }>) => void;
@@ -338,17 +336,6 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             value: 'sentence_pair',
             label: intl.formatMessage({ id: 'flashcards.mode.sentencePair', defaultMessage: '2-Word Sentence' }),
         },
-        ...(isVoiceRecallEnabled()
-            ? [
-                  {
-                      value: 'voice_recall' as StudyMode,
-                      label: intl.formatMessage({
-                          id: 'flashcards.mode.voiceRecall',
-                          defaultMessage: 'Voice Recall',
-                      }),
-                  },
-              ]
-            : []),
     ];
 
     const sceneLabel = intl.formatMessage({ id: 'flashcards.room', defaultMessage: 'Practice' });
@@ -481,12 +468,11 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     }
 
     if (currentWord) {
-        const Workspace = studyMode === 'voice_recall' ? VoiceRecallWorkspace : SentencePairWorkspace;
         return (
             <PlainRoom>
                 <div className="w-full">{toolbar}</div>
                 <div className={styles.workspace}>
-                    <Workspace
+                    <SentencePairWorkspace
                         cards={currentPair}
                         learningLanguage={learningLanguage || 'en'}
                         fluentLanguage={nativeCode}

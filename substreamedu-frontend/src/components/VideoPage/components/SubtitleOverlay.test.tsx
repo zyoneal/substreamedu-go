@@ -4,6 +4,10 @@ import { render } from '../../../testUtils/intl';
 import { SubtitleOverlay, SubtitleOverlayProps } from './SubtitleOverlay';
 import { DetectedGrammarPoint } from '../../../utils/grammarDetector';
 
+jest.mock('../../../services/AnalyticsService', () => ({
+    AnalyticsService: { trackOnboardingHintShown: jest.fn() },
+}));
+
 jest.mock('lucide-react/dist/esm/icons/sparkles', () => () => <span data-testid="icon-sparkles" />);
 
 describe('SubtitleOverlay Component', () => {

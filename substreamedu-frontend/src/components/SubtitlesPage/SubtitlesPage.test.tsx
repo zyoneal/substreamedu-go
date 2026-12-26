@@ -91,6 +91,13 @@ describe('SubtitlesPage', () => {
     it('sends a file once and shows it in front', async () => {
         renderPage();
         await screen.findByText('3 files');
+        const search = screen.getByPlaceholderText(/search subtitle by name/i);
+        fireEvent.change(search, { target: { value: 'Inception' } });
+        const input = screen.getByLabelText('Upload subtitles', { selector: 'input' });
+        const open = jest.fn();
+        input.addEventListener('click', open);
+        fireEvent.click(screen.getByRole('button', { name: /upload subtitles/i }));
+        expect(open).toHaveBeenCalledTimes(1);
         let finish: () => void = () => {};
         service.uploadSubtitles.mockImplementation(() => new Promise<never>(done => { finish = done as () => void; }));
         service.fetchAllSubtitles.mockResolvedValue([...FILES, { name: 'New.srt' }]);
@@ -99,6 +106,8 @@ describe('SubtitlesPage', () => {
         expect(service.uploadSubtitles).toHaveBeenCalledTimes(1);
         finish();
         await screen.findByText('4 files');
+        expect(screen.getByPlaceholderText(/search subtitle by name/i)).toHaveValue('');
+        expect(service.uploadSubtitles.mock.calls[0][0].get('file')).toMatchObject({ name: 'New.srt' });
         expect(side('New.srt')).toHaveAttribute('aria-pressed', 'true');
     });
 

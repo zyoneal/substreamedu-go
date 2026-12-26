@@ -2,11 +2,8 @@ package router_test
 
 import (
 	"bytes"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"net/textproto"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,11 +11,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/handler"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/middleware"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/router"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/service"
 	"go.uber.org/zap"
 )
 
@@ -26,21 +21,7 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 
-	var charges atomic.Int32
-	iam := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost {
-			charges.Add(1)
-		}
-		_, _ = w.Write([]byte(`{"success":true,"data":{"translationCount":0}}`))
-	}))
-	defer iam.Close()
-	stt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"duration":4,"text":"We met the deadline."}`))
-	}))
-	defer stt.Close()
-	ai := service.NewAIService("", "", "", nil, zap.NewNop())
-	ai.SetSTTClient(client.NewSTTClient("test", stt.URL, stt.Client(), nil))
-	dh := handler.NewDictionaryHandler(nil, nil, ai, nil, client.NewIAMClient(iam.URL, "", zap.NewNop()), nil, nil).WithEnforceUsageLimits(true)
+	dh := &handler.DictionaryHandler{}
 	gh := &handler.GroupHandler{}
 	ah := &handler.AdminHandler{}
 	hh := &handler.HealthHandler{}
@@ -79,67 +60,22 @@ func TestRouter_RoutesRegistered(t *testing.T) {
 		}
 	})
 
-	t.Run("voice multipart survives routing and charges one evaluation", func(t *testing.T) {
-		var buf bytes.Buffer
-		form := multipart.NewWriter(&buf)
-		if err := form.WriteField("words", `[{"word":"deadline"}]`); err != nil {
-			t.Fatal(err)
-		}
-		part, err := form.CreatePart(textproto.MIMEHeader{
-			"Content-Disposition": {`form-data; name="audio"; filename="voice.webm"`},
-			"Content-Type":        {"audio/webm"},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err = part.Write(make([]byte, client.MaxAudioBytes)); err != nil {
-			t.Fatal(err)
-		}
-		if err = form.Close(); err != nil {
-			t.Fatal(err)
-		}
-		token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, middleware.Claims{ID: uuid.NewString()}).SignedString([]byte("test-secret"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, tc := range []struct {
-			path string
-			want int
-		}{
-			{"/api/dictionary/practice/voice-evaluate", 200},
-			{"/api/dictionary/practice/evaluate-sentence", 415},
-		} {
-			req := httptest.NewRequestWithContext(t.Context(), "POST", tc.path, bytes.NewReader(buf.Bytes()))
-			req.Header.Set("Content-Type", form.FormDataContentType())
-			req.Header.Set("Authorization", "Bearer "+token)
-			w := httptest.NewRecorder()
-			r.ServeHTTP(w, req)
-			assert.Equal(t, tc.want, w.Code)
-			if tc.want == 200 {
-				assert.Contains(t, w.Body.String(), "We met the deadline.")
-				assert.EqualValues(t, 1, charges.Load())
-			}
-		}
+	t.Run("written practice rejects multipart", func(t *testing.T) {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/dictionary/practice/evaluate-sentence", bytes.NewBufferString("data"))
+		req.Header.Set("Content-Type", "multipart/form-data; boundary=test")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		assert.Equal(t, http.StatusUnsupportedMediaType, w.Code)
 	})
-	t.Run("voice throttle separates users", func(t *testing.T) {
-		limit := middleware.UserRateLimit(middleware.NewRateLimiter(1, time.Minute))
-		id := uuid.NewString()
-		for _, tc := range []struct {
-			id   string
-			want int
-		}{{id, 200}, {id, 429}, {uuid.NewString(), 200}} {
-			w := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(w)
-			c.Set("userID", tc.id)
-			limit(c)
-			assert.Equal(t, tc.want, w.Code)
-		}
-	})
+
 	routes := r.Routes()
 	routeMap := make(map[string]string)
 	for _, route := range routes {
 		routeMap[route.Method+":"+route.Path] = route.Handler
 	}
+
+	assert.NotContains(t, routeMap, "POST:/api/dictionary/practice/voice-evaluate")
+	assert.Contains(t, routeMap, "POST:/api/dictionary/practice/evaluate-sentence")
 
 	// Verify crucial routes exist
 	assert.Contains(t, routeMap, "GET:/api/dictionary/resources/items/light")

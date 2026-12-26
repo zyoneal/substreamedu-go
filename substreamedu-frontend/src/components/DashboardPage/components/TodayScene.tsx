@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ArrowRight, Share2 } from 'lucide-react';
@@ -10,6 +10,8 @@ import { Homework } from './Homework';
 import styles from '../css/DashboardPage.module.css';
 
 const HEADER = 56;
+// Stream pairs through the two reusable texture slots, independently of dictionary size.
+const LOOK = { pairs: [], draggable: true, intro: 'gather' as const, world: 'open', openWorld: 'open' };
 
 interface Props {
   stats: DashboardStats | null;
@@ -90,14 +92,16 @@ function Streak({ stats, metrics, onShare }: Pick<Props, 'metrics' | 'onShare'> 
 /** First screen: the plan for today and a sculpture carved from the learner's own phrases (Spec 197). */
 export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
   const intl = useIntl();
-  const { recall, retry: retryRecall } = useRecall(loading ? undefined : metrics.isNewUser, intl.locale);
+  const recall = useRecall(loading ? undefined : metrics.isNewUser, intl.locale);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const cards = recall.state === 'ready' ? recall.cards : null;
-  const look = useMemo(() => cards && {
-    pairs: cards.map(card => card.pair), intro: 'gather' as const, world: 'open', openWorld: 'open',
-  }, [cards]);
-  const { page, canvas, place, drawing } = usePhraseStage(look, revealed ? 1 : 0, index);
+  const card = cards?.[index];
+  const { page, canvas, place, drawing, engine } = usePhraseStage(LOOK, revealed ? 1 : 0);
+  const sequence = useRef(0);
+  useEffect(() => {
+    if (card) engine.current?.enter({ key: String(++sequence.current), pair: card.pair, world: 'open' });
+  }, [card, engine]);
   // Before the paint: a later reset would undo a quick press on the new card.
   useLayoutEffect(() => { setIndex(0); setRevealed(false); }, [cards]);
 
@@ -115,13 +119,17 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
     };
   }, [page]);
 
-  const card = cards?.[index];
   const last = !cards || index >= cards.length - 1;
-  const next = () => { setIndex(index + 1); setRevealed(false); };
+  const more = recall.state === 'ready' ? recall.more : undefined;
+  const next = () => {
+    setRevealed(false);
+    if (last) more?.();
+    else setIndex(index + 1);
+  };
 
   return (
     <section ref={page} className={styles.today} aria-labelledby="today-title">
-      <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} aria-hidden="true" />
+      <canvas ref={canvas} className={styles.canvas} data-ready={!!card && drawing === true} aria-hidden="true" />
       <div className={styles.first}>
         <div className={styles.panel}>
           <NextStep stats={stats} loading={loading} metrics={metrics} retry={retry} />
@@ -138,7 +146,7 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
           <div className={styles.caption}>
             {recall.state === 'failed' ? <>
               <p role="status"><FormattedMessage id="plan.failed" defaultMessage="Could not load a phrase" /></p>
-              <button type="button" className={styles.lineButton} onClick={retryRecall}><FormattedMessage id="plan.retry" defaultMessage="Retry" /></button>
+              <button type="button" className={styles.lineButton} onClick={recall.retry}><FormattedMessage id="plan.retry" defaultMessage="Retry" /></button>
             </> : card && <>
               <p className={styles.prompt}>
                 {recall.state === 'ready' && recall.example && <FormattedMessage id="plan.example" defaultMessage="Example · " />}
@@ -150,7 +158,7 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
                 <button type="button" className={styles.lineButton} onClick={() => setRevealed(true)}>
                   <FormattedMessage id="plan.show" defaultMessage="Show meaning" />
                 </button>
-              ) : last ? (
+              ) : last && !more ? (
                 <button type="button" className={styles.lineButton} onClick={() => setRevealed(false)}>
                   <FormattedMessage id="today.back" defaultMessage="Turn back" />
                 </button>

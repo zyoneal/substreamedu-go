@@ -197,22 +197,6 @@ func (rl *RateLimiter) allow(ip string) bool {
 	return true
 }
 
-// UserRateLimit bounds requests per authenticated account after AuthMiddleware.
-func UserRateLimit(limiter *RateLimiter) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		id := c.GetString("userID")
-		if id == "" {
-			c.AbortWithStatus(http.StatusUnauthorized)
-			return
-		}
-		if !limiter.allow(id) {
-			c.AbortWithStatus(http.StatusTooManyRequests)
-			return
-		}
-		c.Next()
-	}
-}
-
 // CallerRateLimit bounds requests per signed-in account, or per IP for guests,
 // so a class sharing one address does not share one budget.
 func CallerRateLimit(limiter *RateLimiter) gin.HandlerFunc {

@@ -23,6 +23,8 @@ export interface StageRoom { readonly key: string; readonly pair: StagePair | nu
 export interface StageOptions {
   /** Empty: the page brings the phrases one by one with enter(). */
   pairs: readonly StagePair[];
+  /** Allow the canvas to handle dragging when the host has no swipe controls. */
+  draggable?: boolean;
   /** 'side': the phrase is first met in the visitor's language. 'gather': it comes together from pieces, meaning hidden. */
   intro: 'side' | 'gather';
   /** Names of the --scene-* colour sets in tokens.css: the usual room and the one behind the doors. */
@@ -289,7 +291,7 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
   };
 
   /* Turning the sculpture by hand. In rooms the page decides what a drag means and calls lean(). */
-  if (!rooms) listen(canvas, 'pointerdown', (event: PointerEvent) => {
+  if (options.draggable ?? !rooms) listen(canvas, 'pointerdown', (event: PointerEvent) => {
     dragFrom = { x: event.clientX, orbit: orbit.value };
     canvas.setPointerCapture?.(event.pointerId);
   });

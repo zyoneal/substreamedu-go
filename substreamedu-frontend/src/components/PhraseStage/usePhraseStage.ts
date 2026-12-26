@@ -4,7 +4,7 @@ import { PhraseStageEngine, StageOptions, startStage } from './stage';
 export const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' && Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches);
 
-type Look = Pick<StageOptions, 'pairs' | 'intro' | 'world' | 'openWorld'>;
+type Look = Pick<StageOptions, 'pairs' | 'draggable' | 'intro' | 'world' | 'openWorld'>;
 
 /** Runs a phrase sculpture on a page. Pass a constant `look`: a new object restarts the scene, null waits for the phrases. */
 export function usePhraseStage(look: Look | null, turn: number, index = 0) {
