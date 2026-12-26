@@ -246,6 +246,12 @@ func (s *LearningService) applyReview(ctx context.Context, tx pgx.Tx, card *mode
 	result := s.fsrsEngine.ReviewAt(&state, fsrsRating, responseTimeMs, nil, reviewNow)
 
 	applyCardStateToDictionary(&state, card)
+	if card.LearningDue != nil {
+		// The engine counts in the user's wall clock, which only dates need.
+		// This is a moment and is compared with NOW(), so it goes back to UTC.
+		due := now.Add(card.LearningDue.Sub(reviewNow))
+		card.LearningDue = &due
+	}
 
 	s.logger.Info("Card processed by FSRS Engine",
 		zap.Int64("cardId", card.ID),
