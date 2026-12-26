@@ -81,7 +81,7 @@
 /* The old sheet is pulled out while the new one is being printed. */
 .sheet[data-away='true'] { position: absolute; top: calc(var(--app-header-height) + clamp(12px, 3vh, 32px)); right: 0; left: 28px; height: 100vh; overflow: hidden; visibility: hidden; animation: pull 340ms cubic-bezier(0.5, 0, 0.9, 0.6); }
 @keyframes pull { from { visibility: visible; } to { visibility: visible; transform: translateY(-110vh); } }
-/* Line after line goes up; the text of the last line is still behind the roller. */
+/* Line after line goes up; the last one has just come out of the body. */
 .blank { --row: clamp(28px, 4.6vh, 44px); --tick: 700ms; position: relative; flex: 1; display: flex; flex-direction: column; margin-bottom: calc(var(--m) * -0.2); padding: var(--row) clamp(20px, 7%, 68px); transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 2)); animation: climb calc(var(--tick) * 9) linear 300ms infinite backwards; }
 .blank span { flex: none; height: var(--row); width: calc(var(--long) * 100%); background: repeating-linear-gradient(to right, var(--iron) 0 2.6em, transparent 0 3em, var(--iron) 0 4.2em, transparent 0 4.6em, var(--iron) 0 8em, transparent 0 8.4em) 0 50% / 100% 26% no-repeat; clip-path: inset(0 100% 0 0); animation: type calc(var(--tick) * 9) steps(14) calc(300ms + var(--i) * var(--tick)) infinite backwards; }
 @keyframes type { from { clip-path: inset(0 100% 0 0); } 9%, 88% { clip-path: inset(0); } 89%, to { clip-path: inset(0 100% 0 0); } }
@@ -123,11 +123,6 @@
 .front { top: var(--roof); right: 0; bottom: 0; left: 0; padding: 0 clamp(14px, 3%, 30px); background: var(--iron); color: var(--home-ink); transform: translateZ(calc(var(--stage) * -1)); }
 .lid { top: var(--roof); right: 0; left: 0; height: var(--deep); background: color-mix(in srgb, var(--iron) 72%, white); transform-origin: 50% 0; transform: translateZ(calc(var(--stage) * -1)) rotateX(-90deg); }
 .bodyEnd { top: var(--roof); bottom: 0; left: 0; width: var(--deep); background: var(--red); transform-origin: 0 50%; transform: translateZ(calc(var(--stage) * -1)) rotateY(90deg); }
-/* The roller that holds the paper, with a red knob on each end. */
-.roller { bottom: calc(100% - var(--roof)); left: 3%; width: 94%; height: calc(var(--m) * 0.1); background: linear-gradient(color-mix(in srgb, var(--iron) 60%, white), var(--iron) 46%); transform: translateZ(calc((var(--stage) + var(--deep) * 0.7) * -1)); }
-.roller::before, .roller::after { content: ''; position: absolute; top: -14%; bottom: -14%; width: calc(var(--m) * 0.1); background: linear-gradient(color-mix(in srgb, var(--red) 70%, white), var(--red) 46%); }
-.roller::before { right: 100%; }
-.roller::after { left: 100%; }
 /* The lower box that carries the keys. */
 .stepFront { right: 0; bottom: 0; left: 0; height: calc(var(--step) + 1px); background: var(--iron); }
 .stepLid { right: 0; bottom: var(--step); left: 0; height: var(--stage); background: var(--paper); transform-origin: 50% 100%; transform: rotateX(90deg); }
