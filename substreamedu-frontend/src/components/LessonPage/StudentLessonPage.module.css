@@ -120,19 +120,27 @@
 
 @media print {
   :global(body):has(.page) header:not(.first) { display: none; }
+  .page.page, .page.page * { color: var(--ink) !important; }
   .page.page { min-height: 0; margin: 0; padding: 0; background: none; font-size: 12pt; overflow: visible; }
-  .scene, .videoWrapper, .tools, .sound, .save, .hand, .check, .head > button { display: none !important; }
+  .scene, .videoWrapper, .tools, .sound, .save, .hand, .clipSource, .page button:not(.option) { display: none !important; }
   .first { display: block; min-height: 0; padding: 0; }
   .head h1, .head h1[data-long='true'] { font-size: 26pt; }
   .body[data-video='true'] { display: block; }
   .part { display: block; padding: 14pt 0 0; }
-  .aside, .body[data-video='false'] .aside { position: static; margin-bottom: 8pt; }
+  .aside, .body[data-video='false'] .aside { position: static; }
   .aside h2 { font-size: 18pt; }
   .word, .option, .plank { background: none; border: 1px solid; transform: none !important; break-inside: avoid; }
   :is(.word, .option, .plank)::before, :is(.word, .option, .plank)::after { display: none; }
+  .plank { margin: 0; }
   .option { min-height: 0; padding: 4pt 8pt; }
-  .options, .words, .work { gap: 8pt; padding: 0 1pt 0 0; }
-  .page :is(h2, h3) { break-after: avoid; }
+  .options, .words { gap: 8pt; padding: 0 1pt 0 0; }
+  .work { display: block; padding: 0 1pt 0 0; }
+  .work > * + * { margin-top: 8pt; }
+  .question { break-inside: avoid; }
+  /* Safari has no "break-after: avoid": a heading reserves the place of its first task and moves to the next page with it. */
+  .aside, .body[data-video='false'] .aside { --task: 200pt; display: block; margin-bottom: calc(8pt - var(--task)); padding-bottom: var(--task); break-inside: avoid; }
+  .part:has(.mission) .aside { --task: 50pt; }
+  .page .answer { border-color: currentColor; }
   .words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .blank, .blank[data-full='true'] { background: none; color: inherit; }
 }

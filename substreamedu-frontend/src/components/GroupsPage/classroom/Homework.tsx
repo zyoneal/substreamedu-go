@@ -5,6 +5,7 @@ import { ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { AssignmentAttemptSummary, AssignmentItem, CreateAssignmentPayload } from '../../../services/GroupService';
 import { ClassBench } from '../ClassBench';
 import { columnsFor } from '../classes.logic';
+import { DueField } from '../DueField';
 import base from '../GroupsPage.module.css';
 import { endOfDay, homeworkCrowd, isOverdue } from './classroom.logic';
 import { useMyLessons } from './useMyLessons';
@@ -99,9 +100,7 @@ export function Homework({ assignments, isTeacher, onDelete, onAssign }: Props) 
               <input id="assign-title" value={draft.title} autoComplete="off" onChange={event => setDraft({ ...draft, title: event.target.value })} />
             </div>
             <label htmlFor="assign-due">{intl.formatMessage({ id: 'group.dueDate', defaultMessage: 'Due date (optional)' })}</label>
-            <div className={base.field}>
-              <input id="assign-due" type="date" value={draft.due} onChange={event => setDraft({ ...draft, due: event.target.value })} />
-            </div>
+            <DueField id="assign-due" type="date" value={draft.due} onChange={due => setDraft({ ...draft, due })} />
             <label htmlFor="assign-instructions">{intl.formatMessage({ id: 'group.instructions', defaultMessage: 'Instructions for students (optional)' })}</label>
             <div className={base.field}>
               <textarea id="assign-instructions" rows={3} value={draft.instructions} onChange={event => setDraft({ ...draft, instructions: event.target.value })} />

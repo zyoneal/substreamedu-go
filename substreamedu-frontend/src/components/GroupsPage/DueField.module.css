@@ -1,0 +1,6 @@
+.due { position: relative; }
+.none { position: absolute; inset: 0 60px 0 20px; display: flex; align-items: center; font-weight: 600; font-size: clamp(18px, 1.5vw, 23px); opacity: 0.66; pointer-events: none; }
+.due[data-empty='true'] input:not(:focus) { color: transparent; }
+.due input:focus ~ .none { visibility: hidden; }
+.clear { display: grid; flex: none; place-items: center; width: 52px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.clear:disabled { opacity: 0.4; cursor: not-allowed; }
