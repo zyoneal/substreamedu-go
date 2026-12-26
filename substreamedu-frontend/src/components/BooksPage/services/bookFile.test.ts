@@ -1,11 +1,22 @@
 import { TextDecoder as NodeTextDecoder } from 'util';
 import { readText, UNKNOWN_ENCODING } from './bookFile';
 
-beforeAll(() => { global.TextDecoder = NodeTextDecoder as typeof TextDecoder; });
+/** Node 20 reads Windows-1252 as Latin-1 and loses its quotes and dashes; browsers follow the standard, and so does this one. */
+const HIGH = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
+class Decoder extends NodeTextDecoder {
+  constructor(private readonly label = 'utf-8', options?: { fatal?: boolean }) { super(label === 'windows-1252' ? 'latin1' : label, options); }
+
+  decode(bytes?: Uint8Array) {
+    if (this.label !== 'windows-1252') return super.decode(bytes);
+    return Array.from(bytes ?? [], byte => (byte >= 0x80 && byte <= 0x9f ? HIGH[byte - 0x80] : String.fromCharCode(byte))).join('');
+  }
+}
+
+beforeAll(() => { global.TextDecoder = Decoder as unknown as typeof TextDecoder; });
 
 /** Writes a text in a one-byte encoding. */
 const write = (text: string, encoding: string) => {
-  const table = new Map(Array.from({ length: 256 }, (_, byte) => [new NodeTextDecoder(encoding).decode(Uint8Array.of(byte)), byte]));
+  const table = new Map(Array.from({ length: 256 }, (_, byte) => [new Decoder(encoding).decode(Uint8Array.of(byte)), byte]));
   return Uint8Array.from(Array.from(text), letter => {
     const byte = table.get(letter);
     if (byte === undefined) throw new Error(`${letter} is not in ${encoding}`);
