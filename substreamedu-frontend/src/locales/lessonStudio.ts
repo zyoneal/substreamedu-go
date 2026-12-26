@@ -1,5 +1,7 @@
 import { useContext } from 'react';
 import { IntlContext } from 'react-intl';
+import { GAP_HINTS, pageText, STUDENT_PAGE_TEXTS } from './lessonPageTranslations';
+import { STUDIO_TEXTS } from './studioTranslations';
 
 const labels = {
   sheetAll: ['All Worksheet', 'Весь урок', 'Увесь урок'],
@@ -184,7 +186,7 @@ const labels = {
 export function useStudioCopy() {
   const locale = useContext(IntlContext)?.locale?.split('-')[0];
   const index = locale === 'ru' ? 1 : locale === 'uk' ? 2 : 0;
-  return Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, v[index]])) as Record<keyof typeof labels, string>;
+  return Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, STUDIO_TEXTS[locale ?? '']?.[k] ?? pageText(STUDENT_PAGE_TEXTS, locale, k) ?? v[index]])) as Record<keyof typeof labels, string>;
 }
 
 export function useGapHint(count: number) {
@@ -192,5 +194,7 @@ export function useGapHint(count: number) {
   const plural = new Intl.PluralRules(lang || 'en').select(count);
   if (lang === 'ru') return 'Введите ' + count + (plural === 'one' ? ' слово' : plural === 'few' ? ' слова' : ' слов');
   if (lang === 'uk') return 'Введіть ' + count + (plural === 'one' ? ' слово' : plural === 'few' ? ' слова' : ' слів');
+  const own = GAP_HINTS[lang ?? ''];
+  if (own) return (own[plural] ?? own.other).replace('{count}', String(count));
   return 'Type ' + count + (count === 1 ? ' word' : ' words');
 }

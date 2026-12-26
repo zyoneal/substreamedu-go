@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, GraduationCap, Link2, Loader2, Printer, SlidersHorizontal } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Clock, Link2, Loader2, Printer, SlidersHorizontal } from 'lucide-react';
 import { LessonService, LessonPlan, sanitizeLessonTitle, GenerateLessonRequest } from '../../../services/LessonService';
 import { useStudioCopy } from '../../../locales/lessonStudio';
 import { useTeacherCopy } from '../../../locales/teacher';
@@ -34,7 +35,6 @@ function Studio({ isOpen, onClose, videoTitle, mediaSource = 'youtube', youtubeI
   const t = useStudioCopy();
   const checks = useQuestionChecks(isOpen);
   const labels = useTeacherCopy();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [level, setLevel] = useState('B1');
   const [focus, setFocus] = useState('');
   const [mode, setMode] = useState<'full' | 'custom'>('full');
@@ -59,21 +59,8 @@ function Studio({ isOpen, onClose, videoTitle, mediaSource = 'youtube', youtubeI
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const node = dialog.current;
-    if (!isOpen || !node) return;
-    if (node.showModal) node.showModal();
-    else node.open = true;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      job.current?.abort();
-      node.close?.();
-      document.body.style.overflow = overflow;
-    };
-  }, [isOpen]);
+  useEffect(() => () => job.current?.abort(), [isOpen]);
 
-  if (!isOpen) return null;
   const title = sanitizeLessonTitle(videoTitle);
   const clip = selection.clip?.length ? selection.clip : undefined;
   const size = chosenSize ?? defaultSize(clip || []);
@@ -180,10 +167,9 @@ function Studio({ isOpen, onClose, videoTitle, mediaSource = 'youtube', youtubeI
   };
 
   return (
-    <dialog ref={dialog} className={styles.studio} data-editor={!settings} aria-label={t.title}
-      aria-modal="true" onKeyDown={event => event.stopPropagation()}
-      onCancel={event => { event.preventDefault(); onClose(); }}>
-      {plan && !settings && <article className={styles.worksheet}>
+    <>
+      {/* On paper there is the worksheet only, so it lies beside the page and not inside the window. */}
+      {isOpen && plan && !settings && createPortal(<article className={styles.worksheet}>
         <h1>{plan.title} · {plan.level}</h1>
         <p>{plan.summary}</p>
         {!!listening.length && <><h2>{t.listening}</h2><p>{t.listenHelp}</p>
@@ -200,9 +186,10 @@ function Studio({ isOpen, onClose, videoTitle, mediaSource = 'youtube', youtubeI
         {!!plan.speaking_prompts.length && <h2>{t.speaking}</h2>}
         {plan.speaking_prompts.map((prompt, i) => <p key={i}>{prompt}</p>)}
         {plan.homework_idea && <><h2>{labels.homework}</h2><p className={styles.homework}>{plan.homework_idea}</p></>}
-      </article>}
-      <Modal.Header title={t.title} subtitle={title} icon={<GraduationCap size={20} />} onClose={onClose} />
-      <Modal.Body key={settings ? 'setup' : tab}>
+      </article>, document.body)}
+      <Modal isOpen={isOpen} onClose={onClose} size={settings ? 'lg' : 'xl'} tone="class" ariaLabel={t.title}>
+      <Modal.Header title={t.title} subtitle={title} onClose={onClose} />
+      <Modal.Body key={settings ? 'setup' : tab} className={styles.studio}>
         {settings ? (
           <div className={styles.stack}>
             {lines.length > 0 && <section className={styles.source}>
@@ -364,6 +351,7 @@ function Studio({ isOpen, onClose, videoTitle, mediaSource = 'youtube', youtubeI
           </Button>
         </>}
       </Modal.Footer>
-    </dialog>
+      </Modal>
+    </>
   );
 }

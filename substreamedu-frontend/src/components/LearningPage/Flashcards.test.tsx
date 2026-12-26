@@ -153,8 +153,8 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(dialog).toHaveTextContent('Scene unavailable');
     expect(dialog).toHaveTextContent(mockCards[0].context);
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
     expect(trigger).toHaveFocus();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('heading', { name: 'tenure' })).toBeVisible();
     expect(DictionaryService.reviewCard2Button).not.toHaveBeenCalled();
   });

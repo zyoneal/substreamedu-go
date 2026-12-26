@@ -17,7 +17,7 @@ import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
 import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
-import { Modal } from '../ui/modal';
+import { SelectLanguageModal } from '../shared/SelectLanguageModal';
 
 import { useIntl } from 'react-intl';
 import { debugLog, debugError } from '../../utils/debug';
@@ -867,24 +867,7 @@ const SubtitleViewer: React.FC = () => {
 
             {notification && <div className={styles.notification}>{notification}</div>}
 
-            <Modal
-                isOpen={showLanguageOverlay}
-                onClose={() => setShowLanguageOverlay(false)}
-                size="sm"
-            >
-                <Modal.Body className={styles.languageOverlayBody}>
-                    <p className={styles.languageOverlayText}>
-                        {intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' })}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => setShowLanguageOverlay(false)}
-                        className={styles.languageOverlayButton}
-                    >
-                        {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
-                    </button>
-                </Modal.Body>
-            </Modal>
+            <SelectLanguageModal isOpen={showLanguageOverlay} onClose={() => setShowLanguageOverlay(false)} />
         </div>
     );
 };

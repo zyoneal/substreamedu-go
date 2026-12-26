@@ -1,0 +1,45 @@
+/* What stands on the sheet of a window (Spec 212): big type, ink lines, square boxes. Buttons and fields are the usual ones from ui/. */
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.stack :where(p, h2, h3, ol, ul, blockquote) { margin: 0; padding: 0; list-style: none; }
+.lead { font-size: 19px; line-height: 1.4; text-wrap: pretty; }
+.quiet { color: var(--color-body); font-size: 16px; }
+.label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 16px; line-height: 1.3; }
+.heading { font-weight: 900; font-size: 22px; line-height: 1.1; letter-spacing: -0.01em; }
+.said { padding-left: 14px; border-left: 4px solid var(--scene-video-top); font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; }
+.said mark, .phrase mark { padding: 0 0.15em; background: var(--scene-video-front); color: var(--scene-memory-front); font-weight: 700; }
+.alert { padding: 10px 14px; background: var(--color-ink); color: var(--color-canvas); font-weight: 700; }
+
+.boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+.box { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; min-height: 44px; padding: 6px 16px; border: 2px solid var(--color-ink); background: none; color: inherit; font-weight: 700; font-size: 17px; line-height: 1.2; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.box[aria-pressed='true'] { background: var(--color-ink); color: var(--color-canvas); }
+.box[data-answer='right'] { border-color: var(--scene-book-room); background: var(--scene-book-room); color: var(--scene-memory-top); }
+.box[data-answer='wrong'] { border-color: var(--scene-film-room); background: var(--scene-film-room); color: var(--scene-memory-top); }
+.box:focus-visible, .row:focus-visible, .icon:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+.box:disabled { opacity: 0.5; cursor: default; }
+
+/* A list of what can be opened: the whole line is one button. */
+.list { border-top: 2px solid var(--color-ink); }
+.line { display: flex; align-items: center; gap: 4px; border-bottom: 2px solid var(--color-ink); }
+.row { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: 60px; padding: 10px 4px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.row > :first-child { flex: 1; min-width: 0; }
+.row svg { flex: none; }
+.row b { display: block; font-weight: 800; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+.row small { display: block; margin-top: 3px; color: var(--color-body); font-weight: 500; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.row .phrase { font-size: 17px; }
+.icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.icon[aria-pressed='true'] { background: var(--color-ink); color: var(--color-canvas); }
+.wrap { flex-wrap: wrap; justify-content: flex-end; }
+.wrap .row { flex-basis: 320px; }
+.time { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+.search { display: flex; border: 2px solid var(--color-ink); }
+.search:focus-within { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+.search input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 0; background: none; color: inherit; font-weight: 600; font-size: 18px; }
+.search input:focus-visible { outline-color: transparent; }
+.search input::placeholder { color: var(--color-body); }
+.search button[type='submit'] { background: var(--color-ink); color: var(--color-canvas); }
+.search button:disabled { opacity: 0.5; cursor: default; }
+.search button:focus-visible { outline-offset: -5px; outline-color: currentColor; }
+
+@media (hover: hover) {
+    .box:not(:disabled, [aria-pressed='true'], [data-answer]):hover, .row:hover, .icon:not([aria-pressed='true'], [type='submit']):hover { background: var(--color-surface-hover); }
+}
