@@ -318,7 +318,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/groups` and one class, `/profile`, `/telegramBot`, `/tt`, 404)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/groups` and one class, `/profile`, `/telegramBot`, `/tt`, 404, `/admin`, `/ui-kit`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -348,6 +348,8 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - `/profile` (Spec 208): the visitor is the yellow figure of the classes on a bench with their own name; saved words and translations are solids beside
   it. The name and the photo change on the bench while they are edited. `/telegramBot`: the reminder is a clock of cubes, a changed digit rolls.
   404 is a phrase that turns to its meaning. The loading screen has the color of the page that is coming (`routes/pageRooms.ts`).
+- `/admin` (Spec 213): the way from a visit to a saved word is four benches in the `memory` room; ten figures are all visitors, and each bench keeps
+  those who came that far. `/ui-kit` stands in any room that is chosen on it; the quiet parts of `components/ui` lie below, outside the room.
 - A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
 - The translation popover (Spec 204) is a solid on every page where words are translated: a bar at the word rocks while it waits and rolls to the
   translation, the cube beside it rolls to «Saved». Its sheet shows whole parts only and turns pages instead of scrolling. In `/songs` it takes
