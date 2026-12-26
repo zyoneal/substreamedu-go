@@ -89,28 +89,32 @@ func buildIndexedCues(subtitles []dto.SubtitleCueDTO) []indexedSubtitleCue {
 	return out
 }
 
-var lessonLineEnd = regexp.MustCompile(`([.!?])\s+`)
+// The same white space as \s in JavaScript, with the no-break spaces of pasted pages.
+var lessonLineEnd = regexp.MustCompile(`([.!?])[\s\v\p{Z}\x{FEFF}]+`)
 
 // textLines splits a plain text the way the lesson editor does (reviewLines),
 // so a quote taken here is found again when the teacher checks a question.
+// Only the beginning of a long text is used: whole lines, up to 5000 characters.
 func textLines(text string) []dto.SubtitleCueDTO {
-	runes := []rune(text)
-	if len(runes) > 5000 {
-		text = string(runes[:5000])
-	}
 	lines := []string{}
 	for _, line := range strings.Split(lessonLineEnd.ReplaceAllString(text, "$1\n"), "\n") {
 		if line = strings.TrimSpace(line); line != "" {
 			lines = append(lines, line)
 		}
 	}
-	if len(runes) > 5000 && len(lines) > 1 {
-		lines = lines[:len(lines)-1] // cut in the middle
-	}
-	size := (len(lines) + 89) / 90
-	cues := make([]dto.SubtitleCueDTO, 0, 90)
+	size, left := (len(lines)+89)/90, 5000
+	var cues []dto.SubtitleCueDTO
 	for i := 0; i < len(lines); i += size {
-		cues = append(cues, dto.SubtitleCueDTO{Text: strings.Join(lines[i:min(i+size, len(lines))], " ")})
+		line := []rune(strings.Join(lines[i:min(i+size, len(lines))], " "))
+		if len(line) > left {
+			// A paragraph without full stops can hold the whole text: keep its beginning.
+			if left >= 500 {
+				cues = append(cues, dto.SubtitleCueDTO{Text: strings.TrimSpace(string(line[:left]))})
+			}
+			break
+		}
+		cues = append(cues, dto.SubtitleCueDTO{Text: string(line)})
+		left -= len(line)
 	}
 	return cues
 }

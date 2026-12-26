@@ -66,9 +66,16 @@ func TestTextLines(t *testing.T) {
 	require.Len(t, many, 67)
 	require.Equal(t, "Go on. Go on. Go on.", many[0].Text)
 	require.Equal(t, "Go on. Go on.", many[66].Text)
-	long := textLines(strings.Repeat("я", 6000))
-	require.Len(t, long, 1)
-	require.Len(t, []rune(long[0].Text), 5000)
-	cut := textLines("Whole.\n" + strings.Repeat("a", 6000))
-	require.Equal(t, []dto.SubtitleCueDTO{{Text: "Whole."}}, cut)
+	require.Equal(t, []dto.SubtitleCueDTO{{Text: "We left early."}, {Text: "The train was late."}}, textLines("We left early.\u00a0The train was late."))
+
+	// Lines are grouped over the whole text, as in the editor, and only then cut.
+	long := textLines(strings.Repeat(strings.Repeat("a", 64)+". ", 120))
+	require.Len(t, long, 38)
+	for _, cue := range long {
+		require.Len(t, cue.Text, 131)
+	}
+	body := textLines("My trip\n" + strings.Repeat("слово ", 1000))
+	require.Len(t, body, 2, "a long paragraph without full stops is kept")
+	require.Equal(t, "My trip", body[0].Text)
+	require.InDelta(t, 4993, len([]rune(body[1].Text)), 1)
 }
