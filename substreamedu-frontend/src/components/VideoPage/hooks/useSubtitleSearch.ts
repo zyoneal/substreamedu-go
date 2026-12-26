@@ -28,7 +28,8 @@ export interface UseSubtitleSearchParams {
     setFileName: (name: string) => void;
     setSelectedSubtitle: (url: string | null) => void;
     sanitizeSubtitles: (subs: any[] | null) => any[] | null;
-    onSubtitleUpload: (file: File) => Promise<unknown> | void;
+    /** Answers whether the file is now in the library; the page itself tells about an error. */
+    onSubtitleUpload: (file: File) => Promise<boolean>;
     showNotification: (msg: string) => void;
 }
 
@@ -273,7 +274,10 @@ export const useSubtitleSearch = ({
             const baseName = sessionStorage.getItem('videoFileName') || temporarySubtitleInfo.name;
             const file = new File([new Blob([srtContent], { type: 'text/plain' })], buildSubtitleFileName(baseName), { type: 'text/plain' });
 
-            await onSubtitleUpload(file);
+            if (!await onSubtitleUpload(file)) {
+                showNotification('');
+                return;
+            }
             setIsTemporarySubtitles(false);
             setTemporarySubtitleInfo(null);
             showNotification(intl.formatMessage({ id: 'subSearch.saved', defaultMessage: 'Subtitles saved!' }));
@@ -308,7 +312,10 @@ export const useSubtitleSearch = ({
             setSelectedSubtitle(subFileName);
             setFileName(subFileName);
 
-            await onSubtitleUpload(file);
+            if (!await onSubtitleUpload(file)) {
+                showNotification('');
+                return;
+            }
             showNotification(intl.formatMessage({ id: 'subSearch.loaded', defaultMessage: 'Subtitles loaded successfully' }));
         } catch (error) {
             debugError('Error loading subtitle:', error);

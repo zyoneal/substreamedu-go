@@ -1,7 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { intlWrapper } from '../../../testUtils/intl';
 import { useSubtitleSearch, UseSubtitleSearchParams } from './useSubtitleSearch';
-import { SubtitleService } from '../../../services/SubtitleService';
+import { SubDLSubtitle, SubtitleService } from '../../../services/SubtitleService';
 
 jest.mock('../../../services/SubtitleService', () => ({
     __esModule: true,
@@ -97,5 +97,48 @@ describe('useSubtitleSearch hook', () => {
         expect(mockSetSubtitlesForVideo).toHaveBeenCalledWith(null);
         expect(mockSetSelectedSubtitle).toHaveBeenCalledWith(null);
         expect(mockSetFileName).toHaveBeenCalledWith('');
+    });
+
+    describe('found subtitles on the way to the library', () => {
+        const found = { subtitlesId: '1', name: 'Film.srt', releaseName: 'Film.2010', url: 'x' } as SubDLSubtitle;
+        const cues = [{ id: 1, name: 'Film.srt', text: 'A line.', startTimeMs: 0, endTimeMs: 2000 }];
+        const save = async (isUploaded: boolean, how: 'keep' | 'download') => {
+            mockOnSubtitleUpload.mockResolvedValueOnce(isUploaded);
+            jest.mocked(SubtitleService.downloadSubtitleFromSubDL).mockResolvedValue('1\n00:00:00,000 --> 00:00:02,000\nA line.\n');
+            const { result } = renderHook(() => useSubtitleSearch({ ...defaultParams, subtitlesForVideo: cues }), { wrapper: intlWrapper });
+            if (how === 'keep') {
+                await act(() => result.current.handleQuickTest({ ...found, syncScore: 1, syncReason: '' }));
+                await act(() => result.current.handleKeepTemporarySubtitles());
+            } else {
+                await act(() => result.current.handleSelectSubtitleFromSearch(found));
+            }
+            expect(mockOnSubtitleUpload).toHaveBeenCalledTimes(1);
+            return result;
+        };
+
+        it('are called saved only when they are saved', async () => {
+            const kept = await save(true, 'keep');
+            expect(mockShowNotification).toHaveBeenLastCalledWith('Subtitles saved!');
+            expect(kept.current.isTemporarySubtitles).toBe(false);
+        });
+
+        it('can be kept again when they were not saved', async () => {
+            const kept = await save(false, 'keep');
+            expect(mockShowNotification).not.toHaveBeenCalledWith('Subtitles saved!');
+            // "Saving..." is over; the page itself tells about the error.
+            expect(mockShowNotification).toHaveBeenLastCalledWith('');
+            expect(kept.current.isTemporarySubtitles).toBe(true);
+        });
+
+        it('are called loaded only when the library has them', async () => {
+            await save(true, 'download');
+            expect(mockShowNotification).toHaveBeenLastCalledWith('Subtitles loaded successfully');
+        });
+
+        it('are not called loaded after an error', async () => {
+            await save(false, 'download');
+            expect(mockShowNotification).not.toHaveBeenCalledWith('Subtitles loaded successfully');
+            expect(mockShowNotification).toHaveBeenLastCalledWith('');
+        });
     });
 });
