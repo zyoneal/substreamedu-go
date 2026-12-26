@@ -4,6 +4,7 @@ import YouTube from 'react-youtube';
 import { Play } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { Modal } from '../../ui/modal';
+import parts from '../../ui/windowParts.module.css';
 import { formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import { resolveScene, SceneSource } from '../utils/sceneReplay';
 import { decodeHtmlEntities } from '../utils/storyHighlightUtils';
@@ -39,35 +40,33 @@ export function SceneReplay(props: SceneSource & { context?: string | null }) {
                 onClick={() => setState('loading')}>
                 <Play aria-hidden="true" /> {title} <span className="font-mono">{time}</span>
             </Button>
-            {state !== 'closed' && (
-                <Modal isOpen onClose={close} ariaLabel={title} size="lg">
-                    <Modal.Header title={title + ' · ' + time} />
-                    <Modal.Body>
-                        {state === 'failed' ? (
-                            <p role="status" className="text-mute">
-                                {intl.formatMessage({ id: 'scene.failed', defaultMessage: 'Scene unavailable' })}
-                            </p>
-                        ) : scene.videoId ? (
-                            <YouTube videoId={scene.videoId} title={title} iframeClassName="w-full aspect-video"
-                                opts={{ width: '100%', height: 'auto', playerVars: { autoplay: 1, start: scene.start, playsinline: 1 } }}
-                                onReady={ready} onError={failed} />
-                        ) : (
-                            <video controls autoPlay playsInline src={scene.src} aria-label={title}
-                                className="w-full aspect-video" onError={failed} onCanPlay={ready}
-                                onLoadedMetadata={({ currentTarget: media }) => {
-                                    if (scene.start >= media.duration) return failed();
-                                    media.currentTime = scene.start;
-                                }} />
-                        )}
-                        {props.context && <p className="mt-3 text-body">{decodeHtmlEntities(props.context)}</p>}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button type="button" autoFocus onClick={close}>
-                            {intl.formatMessage({ id: 'scene.back', defaultMessage: 'Back to card' })}
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
-            )}
+            <Modal isOpen={state !== 'closed'} onClose={close} ariaLabel={title} size="xl" tone="film">
+                <Modal.Header title={title + ' · ' + time} onClose={close} />
+                <Modal.Body>
+                    {state === 'failed' ? (
+                        <p role="status" className={parts.lead}>
+                            {intl.formatMessage({ id: 'scene.failed', defaultMessage: 'Scene unavailable' })}
+                        </p>
+                    ) : scene.videoId ? (
+                        <YouTube videoId={scene.videoId} title={title} iframeClassName="w-full aspect-video"
+                            opts={{ width: '100%', height: 'auto', playerVars: { autoplay: 1, start: scene.start, playsinline: 1 } }}
+                            onReady={ready} onError={failed} />
+                    ) : (
+                        <video controls autoPlay playsInline src={scene.src} aria-label={title}
+                            className="w-full aspect-video" onError={failed} onCanPlay={ready}
+                            onLoadedMetadata={({ currentTarget: media }) => {
+                                if (scene.start >= media.duration) return failed();
+                                media.currentTime = scene.start;
+                            }} />
+                    )}
+                    {props.context && <p className={`${parts.lead} mt-4`}>{decodeHtmlEntities(props.context)}</p>}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button type="button" autoFocus onClick={close}>
+                        {intl.formatMessage({ id: 'scene.back', defaultMessage: 'Back to card' })}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </div>
     );
 }

@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react';
 import { useIntl } from 'react-intl';
-import { Lightbulb, X, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { DetectedGrammarPoint, getNativeExplanation } from '../../../utils/grammarDetector';
 import { DictionaryService, AnalyzeGrammarResponse } from '../../../services/DictionaryService';
 import { nativeLanguage } from '../../../utils/ukraine';
 import { LanguageContext } from '../../LanguageContext';
+import { Button } from '../../ui/button';
+import { Modal } from '../../ui/modal';
+import parts from '../../ui/windowParts.module.css';
 import styles from './GrammarSpotlightModal.module.css';
-import { useDialog } from '../../../hooks/useDialog';
 
 interface GrammarSpotlightModalProps {
   isOpen: boolean;
@@ -58,9 +60,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
     }
   }, [isOpen, grammarPoint]);
 
-  const dialog = useDialog(isOpen && Boolean(grammarPoint), onClose);
-
-  if (!isOpen || !grammarPoint) {
+  if (!grammarPoint) {
     return null;
   }
 
@@ -112,166 +112,73 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
     return (
       <>
         {before}
-        <span className={styles.highlight}>{highlighted}</span>
+        <mark>{highlighted}</mark>
         {after}
       </>
     );
   };
 
   return (
-    <div
-      className={styles.backdrop}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      ref={dialog}
-      role="dialog"
-      aria-label={grammarPoint.name}
-      aria-modal="true"
-    >
-      <div className={styles.modalCard}>
-        {/* Header */}
-        <div className={styles.header}>
-          <div className={styles.titleArea}>
-            <div className={styles.iconWrapper}>
-              <Lightbulb size={18} />
-            </div>
-            <h3 className={styles.title}>{grammarPoint.name}</h3>
-            <span className={styles.cefrPill}>{grammarPoint.cefrLevel}</span>
-          </div>
-          <button
-            className={styles.closeButton}
-            onClick={onClose}
-            aria-label={intl.formatMessage({ id: 'common.closeModal', defaultMessage: 'Close modal' })}
-          >
-            <X size={20} />
-          </button>
+    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+      <Modal.Header title={grammarPoint.name} subtitle={grammarPoint.cefrLevel} onClose={onClose} />
+      <Modal.Body className={parts.stack}>
+        <div>
+          <span className={parts.label}>{intl.formatMessage({ id: 'grammar.spoken', defaultMessage: 'Spoken in Video' })}</span>
+          <p className={parts.said} lang={learningLanguage}>{renderHighlightedSentence()}</p>
         </div>
 
-        {/* Scrollable Content */}
-        <div className={styles.content}>
-          {/* Subtitle Quote Box */}
-          <div className={styles.quoteCard}>
-            <div className={styles.quoteLabel}>{intl.formatMessage({ id: 'grammar.spoken', defaultMessage: 'Spoken in Video' })}</div>
-            <p className={styles.quoteText}>{renderHighlightedSentence()}</p>
-          </div>
-
-          {/* Formula */}
-          <div className={styles.formulaSection}>
-            <div className={styles.formulaLabel}>{intl.formatMessage({ id: 'grammar.formula', defaultMessage: 'Structure Formula' })}</div>
-            <div className={styles.formulaPill}>{grammarPoint.formula}</div>
-            {grammarPoint.formulaNote && (
-              <div className={styles.formulaNote}>{grammarPoint.formulaNote}</div>
-            )}
-          </div>
-
-          {/* Explanations */}
-          <div className={styles.explanations}>
-            <p className={styles.explanationMain}>{grammarPoint.explanation}</p>
-            {nativeExplanationText && (
-              <p className={styles.explanationNative}>{nativeExplanationText}</p>
-            )}
-          </div>
-
-          {/* 1-Question Interactive Check */}
-          <div className={styles.quizSection}>
-            <div className={styles.quizHeader}>
-              <span className={styles.quizTitle}>{intl.formatMessage({ id: 'grammar.quiz', defaultMessage: 'Quick Knowledge Check' })}</span>
-            </div>
-            <p className={styles.quizPrompt}>{grammarPoint.miniQuiz.question}</p>
-            <div className={styles.optionsGrid}>
-              {quizOptions.map((opt, i) => {
-                const isSelected = selectedOption === opt;
-                let optClass = styles.optionButton;
-                if (isSelected) {
-                  optClass += isCorrect ? ` ${styles.selectedCorrect}` : ` ${styles.selectedIncorrect}`;
-                }
-                return (
-                  <button
-                    key={i}
-                    className={optClass}
-                    onClick={() => handleOptionClick(opt)}
-                  >
-                    <span>{opt}</span>
-                    {isSelected && isCorrect && <Check size={16} />}
-                    {isSelected && !isCorrect && <AlertCircle size={16} />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedOption !== null && (
-              <div
-                className={`${styles.quizFeedback} ${
-                  isCorrect ? styles.feedbackCorrect : styles.feedbackIncorrect
-                }`}
-              >
-                {isCorrect ? (
-                  <>
-                    <Check size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span>
-                      <strong>{intl.formatMessage({ id: 'grammar.right', defaultMessage: 'Spot on!' })}</strong> {grammarPoint.miniQuiz.explanation}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span>
-                      <strong>{intl.formatMessage({ id: 'grammar.wrong', defaultMessage: 'Not quite.' })}</strong> {grammarPoint.miniQuiz.hint}
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* AI Deep Dive Result */}
-          {deepDiveData && (
-            <div className={styles.aiDeepDiveSection}>
-              <div className={styles.aiDeepDiveCard}>
-                <div className={styles.aiDeepDiveTitle}>
-                  <Lightbulb size={14} />
-                  <span>{intl.formatMessage({ id: 'grammar.aiTitle', defaultMessage: 'AI Linguistic Breakdown' })}</span>
-                </div>
-                <p className={styles.aiDeepDiveText}>{deepDiveData.explanation}</p>
-                {deepDiveData.nativeExplanation && (
-                  <p className={styles.explanationNative}>{deepDiveData.nativeExplanation}</p>
-                )}
-              </div>
-            </div>
-          )}
+        <div>
+          <span className={parts.label}>{intl.formatMessage({ id: 'grammar.formula', defaultMessage: 'Structure Formula' })}</span>
+          <p className={styles.formula}>{grammarPoint.formula}</p>
+          {grammarPoint.formulaNote && <p className={parts.quiet}>{grammarPoint.formulaNote}</p>}
         </div>
 
-        {/* Footer */}
-        <div className={styles.footer}>
-          {!deepDiveData ? (
-            <button
-              className={styles.aiButton}
-              onClick={handleDeepDive}
-              disabled={isDeepDiving}
-              data-tip={intl.formatMessage({ id: 'grammar.aiButtonHint', defaultMessage: 'Request deep linguistic AI analysis for this sentence' })}
-            >
-              {isDeepDiving ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  <span>{intl.formatMessage({ id: 'grammar.analyzing', defaultMessage: 'Analyzing...' })}</span>
-                </>
-              ) : (
-                <>
-                  <Lightbulb size={16} />
-                  <span>{intl.formatMessage({ id: 'grammar.aiButton', defaultMessage: 'AI Breakdown' })}</span>
-                </>
-              )}
-            </button>
-          ) : (
-            <div />
-          )}
-
-          <button className={styles.gotItButton} onClick={onClose}>
-            {intl.formatMessage({ id: 'grammar.gotIt', defaultMessage: 'Got it' })}
-          </button>
+        <div className={styles.meaning}>
+          <p>{grammarPoint.explanation}</p>
+          {nativeExplanationText && <p>{nativeExplanationText}</p>}
         </div>
-      </div>
-    </div>
+
+        <section className={styles.quiz}>
+          <h3 className={parts.heading}>{intl.formatMessage({ id: 'grammar.quiz', defaultMessage: 'Quick Knowledge Check' })}</h3>
+          <p>{grammarPoint.miniQuiz.question}</p>
+          <div className={parts.boxes}>
+            {quizOptions.map(option => {
+              const isSelected = selectedOption === option;
+              return (
+                <button key={option} type="button" className={parts.box} aria-pressed={isSelected}
+                  data-answer={isSelected ? (isCorrect ? 'right' : 'wrong') : undefined} onClick={() => handleOptionClick(option)}>
+                  {option}
+                  {isSelected && (isCorrect ? <Check size={20} aria-hidden="true" /> : <X size={20} aria-hidden="true" />)}
+                </button>
+              );
+            })}
+          </div>
+          <p role="status">
+            {selectedOption !== null && (isCorrect
+              ? <><strong>{intl.formatMessage({ id: 'grammar.right', defaultMessage: 'Spot on!' })}</strong> {grammarPoint.miniQuiz.explanation}</>
+              : <><strong>{intl.formatMessage({ id: 'grammar.wrong', defaultMessage: 'Not quite.' })}</strong> {grammarPoint.miniQuiz.hint}</>)}
+          </p>
+        </section>
+
+        {deepDiveData && (
+          <section className={styles.quiz}>
+            <h3 className={parts.heading}>{intl.formatMessage({ id: 'grammar.aiTitle', defaultMessage: 'AI Linguistic Breakdown' })}</h3>
+            <p>{deepDiveData.explanation}</p>
+            {deepDiveData.nativeExplanation && <p>{deepDiveData.nativeExplanation}</p>}
+          </section>
+        )}
+      </Modal.Body>
+      <Modal.Footer>
+        {!deepDiveData && (
+          <Button type="button" variant="secondary" onClick={handleDeepDive} disabled={isDeepDiving}
+            data-tip={intl.formatMessage({ id: 'grammar.aiButtonHint', defaultMessage: 'Request deep linguistic AI analysis for this sentence' })}>
+            {isDeepDiving
+              ? intl.formatMessage({ id: 'grammar.analyzing', defaultMessage: 'Analyzing...' })
+              : intl.formatMessage({ id: 'grammar.aiButton', defaultMessage: 'AI Breakdown' })}
+          </Button>
+        )}
+        <Button type="button" onClick={onClose}>{intl.formatMessage({ id: 'grammar.gotIt', defaultMessage: 'Got it' })}</Button>
+      </Modal.Footer>
+    </Modal>
   );
 };

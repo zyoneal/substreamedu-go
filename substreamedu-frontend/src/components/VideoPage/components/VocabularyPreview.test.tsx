@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { getLocaleMessages } from '../../../locales/homeTranslations';
 import { VocabularyPreview } from './VocabularyPreview';
@@ -11,15 +11,12 @@ const cues = [{ text: 'We walked home.', startTimeMs: 3000 }, { text: 'We walk h
 function show(words = items, lines = cues, error = false) {
     const onPlay = jest.fn();
     const onPause = jest.fn();
-    const { container } = render(<IntlProvider locale="uk" messages={getLocaleMessages('uk')}>
+    render(<IntlProvider locale="uk" messages={getLocaleMessages('uk')}>
         <VocabularyPreview items={words} cues={lines} onPlay={onPlay} onPause={onPause} error={error} />
     </IntlProvider>);
-    const dialog = container.querySelector('dialog')!;
-    dialog.showModal = () => dialog.setAttribute('open', '');
-    dialog.close = () => dialog.removeAttribute('open');
     fireEvent.click(screen.getByRole('button', { name: 'Лексика' }));
     expect(onPause).toHaveBeenCalledTimes(1);
-    return { onPlay, dialog };
+    return { onPlay, dialog: screen.getByRole('dialog', { name: 'Лексика' }) };
 }
 
 it('shows Ukrainian coverage and plays a phrase from its first occurrence', async () => {
@@ -29,7 +26,7 @@ it('shows Ukrainian coverage and plays a phrase from its first occurrence', asyn
     expect(screen.getAllByText(/33,3/)).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: /we walk home/ }));
     expect(onPlay).toHaveBeenCalledWith(5);
-    expect(dialog.open).toBe(false);
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
 it('does not report zero coverage for a new dictionary', async () => {

@@ -40,7 +40,7 @@ import { ArrowLeft, ArrowRight, AlertTriangle, Languages, Play } from 'lucide-re
 import { Link, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import MobileHint from '../shared/MobileHint';
-import { Modal } from '../ui/modal';
+import { SelectLanguageModal } from '../shared/SelectLanguageModal';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
 import { SaveWordData, useUserDictionaryItemsLight } from '../../hooks/useDictionary';
 import { debugLog, debugError } from '../../utils/debug';
@@ -1030,29 +1030,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 }}
             />
 
-            <Modal isOpen={showLanguageOverlay} onClose={() => setShowLanguageOverlay(false)} size="sm">
-                <Modal.Body style={{ textAlign: 'center', padding: '28px 24px 20px' }}>
-                    <p style={{ margin: '0 0 20px', color: 'var(--color-ink, #ede8e0)', fontSize: '15px' }}>
-                        {intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' })}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => setShowLanguageOverlay(false)}
-                        style={{
-                            marginTop: '4px',
-                            background: '#0d0c0b',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: '8px',
-                            padding: '8px 24px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                        }}
-                    >
-                        {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
-                    </button>
-                </Modal.Body>
-            </Modal>
+            <SelectLanguageModal isOpen={showLanguageOverlay} onClose={() => setShowLanguageOverlay(false)} />
 
             <MobileHint
                 isVisible={isMobile && showMobileHint}

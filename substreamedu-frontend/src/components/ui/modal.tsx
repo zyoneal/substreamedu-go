@@ -80,6 +80,8 @@ export const Modal: React.FC<ModalProps> & {
                     aria-labelledby={ariaLabel ? undefined : titleId}
                     aria-describedby={ariaDescribedBy}
                     data-testid="modal-backdrop"
+                    // While it folds up nothing in it can be pressed: a second click must not delete twice.
+                    variants={{ closed: { pointerEvents: 'none' }, open: { pointerEvents: 'auto' } }}
                     initial="closed"
                     animate="open"
                     exit="closed"

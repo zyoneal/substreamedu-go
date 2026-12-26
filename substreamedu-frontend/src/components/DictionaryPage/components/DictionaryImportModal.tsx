@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { Upload } from 'lucide-react';
 import { Modal } from '../../ui/modal';
-import { Input } from '../../ui/input';
+import { Button } from '../../ui/button';
+import { Input, Textarea } from '../../ui/input';
 import { FileDropZone } from '../../ui/FileDropZone';
 import { DictionaryService } from '../../../services/DictionaryService';
 import { parseImportText } from '../utils/importParser';
@@ -28,9 +28,16 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
     const [error, setError] = useState<string | null>(null);
     const [resultSummary, setResultSummary] = useState<string | null>(null);
 
-    const parsed = useMemo(() => parseImportText(rawText), [rawText]);
+    useEffect(() => {
+        if (!isOpen) return;
+        setResourceName(defaultName);
+        setRawText('');
+        setSelectedFileName('');
+        setError(null);
+        setResultSummary(null);
+    }, [isOpen, defaultName]);
 
-    if (!isOpen) return null;
+    const parsed = useMemo(() => parseImportText(rawText), [rawText]);
 
     const handleFilesSelected = (files: FileList) => {
         const file = files[0];
@@ -76,10 +83,9 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
     };
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="md">
+        <Modal isOpen={isOpen} onClose={onClose} size="md" tone="city">
             <Modal.Header
                 title={intl.formatMessage({ id: 'dictionary.importTitle', defaultMessage: 'Import Vocabulary (CSV / TXT)' })}
-                icon={<Upload size={18} />}
                 onClose={onClose}
             />
             <Modal.Body>
@@ -91,7 +97,6 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                         id="import-collection-input"
                         value={resourceName}
                         onChange={(e) => setResourceName(e.target.value)}
-                        className={styles.modalInput}
                         placeholder={defaultName}
                     />
                 </div>
@@ -104,6 +109,7 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                         inputId="import-file-input"
                         accept=".csv,.txt,.tsv"
                         compact
+                        className={styles.importDrop}
                         variant="light"
                         title={intl.formatMessage({ id: 'dictionary.importDrop', defaultMessage: 'Drop .csv or .txt file here, or click to browse' })}
                         hint={intl.formatMessage({ id: 'dictionary.importFormats', defaultMessage: 'Supports comma, tab, semicolon, or dash-separated lists' })}
@@ -117,7 +123,7 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                     <label htmlFor="import-text-area" className={styles.modalLabel}>
                         {intl.formatMessage({ id: 'dictionary.importPaste', defaultMessage: 'Or paste words (one per line, CSV, or "word - meaning")' })}
                     </label>
-                    <textarea
+                    <Textarea
                         id="import-text-area"
                         rows={6}
                         value={rawText}
@@ -126,7 +132,6 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                             setError(null);
                             setResultSummary(null);
                         }}
-                        className={styles.importTextarea}
                         placeholder={'serendipity - fortunate discovery by chance\ncall it a day, stop working for today\nresilient'}
                     />
                 </div>
@@ -148,17 +153,16 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
                 {resultSummary && <p className={styles.importSuccessText}>{resultSummary}</p>}
             </Modal.Body>
             <Modal.Footer>
-                <button type="button" onClick={onClose} className={styles.modalCancelBtn}>
+                <Button type="button" variant="secondary" onClick={onClose}>
                     {intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' })}
-                </button>
-                <button
+                </Button>
+                <Button
                     type="button"
                     disabled={parsed.items.length === 0 || isImporting}
                     onClick={handleSubmit}
-                    className={styles.modalSaveBtn}
                 >
                     {isImporting ? intl.formatMessage({ id: 'dictionary.importing', defaultMessage: 'Importing...' }) : intl.formatMessage({ id: 'dictionary.importSubmit', defaultMessage: '{count, plural, =0 {Import Words} one {Import # Word} other {Import # Words}}' }, { count: parsed.items.length })}
-                </button>
+                </Button>
             </Modal.Footer>
         </Modal>
     );

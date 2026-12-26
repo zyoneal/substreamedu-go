@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useIntl } from 'react-intl';
-import { Edit } from 'lucide-react';
 import { Modal } from '../../ui/modal';
+import { Button } from '../../ui/button';
 import { Input } from '../../ui/input';
 import { DictionaryItem } from '../utils/dictionaryUtils';
 import styles from '../DictionaryPage.module.css';
@@ -23,16 +23,15 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
     const [draftWord, setDraftWord] = useState<DictionaryItem | null>(word);
 
     useEffect(() => {
-        setDraftWord(word);
+        if (word) setDraftWord(word);
     }, [word]);
 
-    if (!draftWord || !isOpen) return null;
+    if (!draftWord) return null;
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="md">
+        <Modal isOpen={isOpen} onClose={onClose} size="md" tone="city">
             <Modal.Header
                 title={intl.formatMessage({ id: 'dictionary.editTitle', defaultMessage: 'Edit: {word}' }, { word: draftWord.highlightedText })}
-                icon={<Edit size={18} />}
                 onClose={onClose}
             />
             <Modal.Body>
@@ -44,7 +43,6 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
                         id="edit-word-input"
                         value={draftWord.translatedText || ''}
                         onChange={(e) => setDraftWord({ ...draftWord, translatedText: e.target.value })}
-                        className={styles.modalInput}
                         placeholder={intl.formatMessage({ id: 'dictionary.fieldTranslationHint', defaultMessage: 'Enter translation...' })}
                     />
                 </div>
@@ -57,7 +55,6 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
                         id="edit-translation-input"
                         value={draftWord.definition || ''}
                         onChange={(e) => setDraftWord({ ...draftWord, definition: e.target.value })}
-                        className={styles.modalInput}
                         placeholder={intl.formatMessage({ id: 'dictionary.fieldDefinitionHint', defaultMessage: 'Enter English definition...' })}
                     />
                 </div>
@@ -70,7 +67,6 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
                         id="edit-context-input"
                         value={draftWord.context || ''}
                         onChange={(e) => setDraftWord({ ...draftWord, context: e.target.value })}
-                        className={styles.modalInput}
                         placeholder={intl.formatMessage({ id: 'dictionary.fieldContextHint', defaultMessage: 'Enter context sentence...' })}
                     />
                 </div>
@@ -83,26 +79,17 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
                         id="edit-note-input"
                         value={draftWord.note || ''}
                         onChange={(e) => setDraftWord({ ...draftWord, note: e.target.value })}
-                        className={styles.modalInput}
                         placeholder={intl.formatMessage({ id: 'dictionary.fieldNoteHint', defaultMessage: 'Add a mnemonic, nuance, or personal note...' })}
                     />
                 </div>
             </Modal.Body>
             <Modal.Footer>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className={styles.modalCancelBtn}
-                >
+                <Button type="button" variant="secondary" onClick={onClose}>
                     {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
-                </button>
-                <button
-                    type="button"
-                    onClick={() => onSave(draftWord)}
-                    className={styles.modalSaveBtn}
-                >
+                </Button>
+                <Button type="button" onClick={() => onSave(draftWord)}>
                     {intl.formatMessage({ id: 'dictionary.saveChanges', defaultMessage: 'Save Changes' })}
-                </button>
+                </Button>
             </Modal.Footer>
         </Modal>
     );

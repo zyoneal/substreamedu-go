@@ -1,5 +1,6 @@
 import { useContext } from 'react';
 import { IntlContext } from 'react-intl';
+import { STUDIO_TEXTS } from './studioTranslations';
 
 const labels = {
   sheetAll: ['All Worksheet', 'Весь урок', 'Увесь урок'],
@@ -184,7 +185,7 @@ const labels = {
 export function useStudioCopy() {
   const locale = useContext(IntlContext)?.locale?.split('-')[0];
   const index = locale === 'ru' ? 1 : locale === 'uk' ? 2 : 0;
-  return Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, v[index]])) as Record<keyof typeof labels, string>;
+  return Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, STUDIO_TEXTS[locale ?? '']?.[k] ?? v[index]])) as Record<keyof typeof labels, string>;
 }
 
 export function useGapHint(count: number) {

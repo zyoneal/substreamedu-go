@@ -26,6 +26,9 @@
 - `substreamedu-frontend/src/components/DictionaryPage/**`
 - `substreamedu-frontend/src/components/DashboardPage/**`
 - `substreamedu-frontend/src/components/LearningPage/components/**`
+- `substreamedu-frontend/src/components/LearningPage/Flashcards.test.tsx`
+- `substreamedu-frontend/src/components/shared/**`
+- `substreamedu-frontend/src/hooks/useDialog*`
 - `substreamedu-frontend/src/components/SubtitleViewer/**`
 - `substreamedu-frontend/src/components/VideoPage/**`
 - `substreamedu-frontend/src/locales/**`

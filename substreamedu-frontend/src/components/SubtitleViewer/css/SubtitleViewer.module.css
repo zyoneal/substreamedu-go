@@ -236,36 +236,6 @@ letter-spacing: 0.16em;
     z-index: var(--z-popover);
 }
 
-.languageOverlayBody {
-    text-align: center;
-    padding: 28px 24px 20px;
-}
-
-.languageOverlayText {
-    margin: 0 0 20px;
-    color: var(--color-ink);
-    font-size: 15px;
-    font-family: var(--font-body);
-}
-
-.languageOverlayButton {
-    background: var(--color-ink);
-    color: var(--color-canvas);
-    border: none;
-    border-radius: var(--rounded-md);
-    padding: 10px 28px;
-    font-size: 12px;
-    font-weight: 600;
-letter-spacing: 0.14em;
-    font-family: var(--font-display);
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-.languageOverlayButton:hover {
-    background: var(--color-primary-hover);
-}
-
 @media (max-width: 1024px) {
     .container {
         padding: 84px 28px 32px;

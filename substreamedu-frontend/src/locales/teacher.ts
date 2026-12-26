@@ -1,5 +1,6 @@
 import { useContext } from 'react';
 import { IntlContext } from 'react-intl';
+import { TEACHER_TEXTS } from './studioTranslations';
 
 const copy = {
     existing: ['Already assigned', 'Уже назначено', 'Уже призначено'],
@@ -98,5 +99,5 @@ const copy = {
 export function useTeacherCopy() {
     const locale = useContext(IntlContext)?.locale?.split('-')[0];
     const index = locale === 'ru' ? 1 : locale === 'uk' ? 2 : 0;
-    return Object.fromEntries(Object.entries(copy).map(([key, texts]) => [key, texts[index]])) as Record<keyof typeof copy, string>;
+    return Object.fromEntries(Object.entries(copy).map(([key, texts]) => [key, TEACHER_TEXTS[locale ?? '']?.[key] ?? texts[index]])) as Record<keyof typeof copy, string>;
 }
