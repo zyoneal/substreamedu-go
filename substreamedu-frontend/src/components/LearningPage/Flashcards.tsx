@@ -612,11 +612,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     }
 
     if (inDialogue && sessionWords.length > 0) {
-        return (
-            <PlainRoom>
-                <SessionDialogue words={sessionWords} language={learningLanguage || 'en'} onExit={() => setInDialogue(false)} />
-            </PlainRoom>
-        );
+        return <SessionDialogue words={sessionWords} language={learningLanguage || 'en'} onExit={() => setInDialogue(false)} />;
     }
 
     const canPractice = Boolean(onStartActivePractice && sessionWords.length > 0);

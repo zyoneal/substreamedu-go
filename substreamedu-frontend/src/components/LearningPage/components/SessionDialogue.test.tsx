@@ -20,6 +20,12 @@ function start(items = words) {
     </IntlProvider>);
     return exit;
 }
+/** What is on the sides of the bars that face the reader. */
+const visibleText = () => {
+    const page = document.body.cloneNode(true) as HTMLElement;
+    page.querySelectorAll('[data-front="false"]').forEach(side => side.remove());
+    return page.textContent;
+};
 const input = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } });
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 beforeEach(() => evaluate.mockReset());
@@ -35,7 +41,7 @@ it('uses the session context, hides the model for independent writing and return
         "We didn't give up.", 'en', 'uk', expect.objectContaining({ practiceStep: 'dialogue', partnerLine: 'What happened next?' }));
     click('Власне речення');
     expect(screen.queryByText('That took courage!')).toBeNull();
-    expect(document.body.textContent).not.toContain('give up');
+    expect(visibleText()).not.toContain('give up');
     input("We didn't give up.");
     expect(screen.getByRole('button', { name: 'Перевірити' })).toBeDisabled();
     click('Показати слово');
@@ -57,7 +63,7 @@ it('retains the draft without marking it correct on outage and prevents duplicat
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
     input('I had to try.');
     click('Відповісти');
-    expect(screen.getByRole('textbox')).toBeDisabled();
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
     expect(screen.getByRole('combobox')).toBeDisabled();
     expect(evaluate).toHaveBeenCalledTimes(1);
     fail();
@@ -75,5 +81,5 @@ it('hides a definition that contains the answer during recall', async () => {
     click('Відповісти');
     await screen.findByText('Really?');
     click('Власне речення');
-    expect(document.body.textContent).not.toMatch(/give up/i);
+    expect(visibleText()).not.toMatch(/give up/i);
 });

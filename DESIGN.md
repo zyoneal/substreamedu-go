@@ -333,6 +333,7 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - `/learning` and `/review-demo` (Spec 198): every phrase stands in its own room and turns to its answer. Motion only follows an
   answer: a door for «Remember», dust for «Again». Reading and writing happens in a room without a sculpture (`PlainRoom`).
   A sentence of one's own (Spec 215): the words are bars that roll to their meaning and turn green when used, the sentence is a sheet of paper.
+  After a session (Spec 216): a gap in a sentence is a bar in the line that turns to the right word; in the dialogue the other side speaks from a yellow sheet.
   The buttons are the bar at the bottom of the window.
 - `/dictionary` and `/dictionary-demo` (Spec 199): every saved word is a building of one city in the `city` room, English on two
   walls and the translation on the other two. The chosen word is the only gold one. It moves only when searched, turned or pressed.

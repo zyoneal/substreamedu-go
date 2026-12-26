@@ -2,17 +2,10 @@ import React, { useState, useContext } from 'react';
 import Flashcards from './Flashcards';
 import { ActivePractice } from './ActivePractice';
 import { GuestMiniSession } from './components/GuestMiniSession';
-import { PlainRoom } from './room/PlainRoom';
+import type { PracticeWord } from './utils/practiceExercises';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { AuthContext } from '../../store/AuthContext';
 import { AuthService } from '../../services/AuthService';
-
-interface PracticeWord {
-    word: string;
-    translation?: string;
-    definition?: string;
-    context?: string;
-}
 
 const LearningPage: React.FC = () => {
     usePixzenTheme();
@@ -33,12 +26,7 @@ const LearningPage: React.FC = () => {
             ) : activeTab === 'flashcards' ? (
                 <Flashcards onStartActivePractice={handleStartActivePractice} />
             ) : (
-                <PlainRoom>
-                    <ActivePractice
-                        initialWords={practiceWords}
-                        onBackToFlashcards={() => setActiveTab('flashcards')}
-                    />
-                </PlainRoom>
+                <ActivePractice words={practiceWords} onBackToFlashcards={() => setActiveTab('flashcards')} />
             )}
         </>
     );

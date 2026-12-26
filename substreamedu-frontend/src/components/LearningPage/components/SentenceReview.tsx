@@ -14,7 +14,7 @@ type Review = Pick<EvaluateSentenceResult, 'is_correct' | 'status' | 'feedback' 
 const IMPROVED = -1;
 const plain = (text?: string | null) => (text || '').trim().toLowerCase();
 
-export function markInReview(intl: IntlShape, review: Review, card: DictionaryItem, index: number): WordMark | null {
+export function markInReview(intl: IntlShape, review: Review, card: Pick<DictionaryItem, 'highlightedText'>, index: number): WordMark | null {
     const checks = review.word_checks || [];
     const check = checks.find(({ word }) => plain(word) === plain(wordOf(card))) ?? checks[index];
     if (!check) return null;
@@ -41,10 +41,12 @@ interface Props {
     sentence: string;
     playingItemId: number | null;
     onPlay: (text: string, id: number) => void;
+    /** Other words for the verdict than the grade of the sentence. */
+    verdict?: string;
 }
 
 /** What the teacher says about the sentence, and a better one on its own sheet. */
-export function SentenceReview({ review, sentence, playingItemId, onPlay }: Props) {
+export function SentenceReview({ review, sentence, playingItemId, onPlay, verdict }: Props) {
     const intl = useIntl();
     const ref = useRef<HTMLElement>(null);
     useEffect(() => {
@@ -54,7 +56,7 @@ export function SentenceReview({ review, sentence, playingItemId, onPlay }: Prop
     const Icon = review.is_correct ? Check : X;
     return (
         <section ref={ref} className={styles.review} role="status" data-testid="ai-eval-feedback">
-            <h3 className={styles.verdict}><Icon aria-hidden="true" />{verdictOf(intl, review.status)}</h3>
+            <h3 className={styles.verdict}><Icon aria-hidden="true" />{verdict ?? verdictOf(intl, review.status)}</h3>
             <p className={styles.feedback}>{review.feedback}</p>
             {improved && (!review.is_correct || plain(improved) !== plain(sentence)) && (
                 <div data-testid="ai-correction-box">
