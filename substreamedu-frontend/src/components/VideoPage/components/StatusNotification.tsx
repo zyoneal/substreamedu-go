@@ -20,6 +20,11 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
   action
 }) => {
   const intl = useIntl();
+  const box = React.useRef<HTMLDivElement>(null);
+  // A message that stands in the page may be below the edge of a small window. A success is seen without it.
+  React.useEffect(() => {
+    if (type !== 'success') box.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [type, message]);
   React.useEffect(() => {
     if (autoClose && onClose) {
       const timer = setTimeout(onClose, duration);
@@ -61,6 +66,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
 
   return (
     <div
+      ref={box}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -73,6 +79,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
         fontSize: '14.5px',
         fontWeight: 500,
         boxShadow: 'var(--shadow-overlay)',
+        scrollMargin: '8px',
         margin: '8px 0',
         width: '100%',
         boxSizing: 'border-box'
@@ -97,8 +104,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
         />
       </svg>
 
-      <span style={{ flex: 1 }}>{message}</span>
-      {action}
+      <span style={{ flex: 1 }}>{message}{action && <><br />{action}</>}</span>
 
       {onClose && (
         <button

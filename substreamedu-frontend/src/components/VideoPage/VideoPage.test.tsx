@@ -44,7 +44,7 @@ jest.mock('../HomePage/pixzen/usePixzenTheme', () => ({
 
 jest.mock('./VideoPlayer', () => ({
   __esModule: true,
-  default: function MockPlayer({ videoUrl, onSelectAnotherVideo, onSubtitleUpload }: { videoUrl: string; onSelectAnotherVideo?: () => void; onSubtitleUpload: (file: File) => Promise<boolean> }) {
+  default: function MockPlayer({ videoUrl, onSelectAnotherVideo, onSubtitleUpload, messages }: { messages?: React.ReactNode; videoUrl: string; onSelectAnotherVideo?: () => void; onSubtitleUpload: (file: File) => Promise<boolean> }) {
     // Like the real player, it saves the position when it closes.
     jest.requireActual('react').useEffect(() => {
       const { isDemoPage, saveRecentPosition } = jest.requireActual('../../hooks/useRecentVideos');
@@ -53,6 +53,7 @@ jest.mock('./VideoPlayer', () => ({
     }, [videoUrl]);
     return (
       <div data-testid="mock-video-player" data-video-url={videoUrl}>
+        {messages}
         <button type="button" onClick={onSelectAnotherVideo}>
           Replace
         </button>
@@ -327,6 +328,9 @@ describe('VideoPage Replace button from Resume Watching', () => {
       expect(upload).not.toHaveBeenCalled();
       expect(screen.getByText(/^Sign in to add your subtitles/)).toBeInTheDocument();
       expect(signIn()).toHaveAttribute('href', '/login');
+      // The player places it: a plate over the page would cover the buttons.
+      expect(screen.getByTestId('mock-video-player')).toContainElement(signIn());
+      expect(document.querySelector('.notifications')).toBeNull();
       expect(screen.queryByText(/check the file format/)).toBeNull();
     });
 
