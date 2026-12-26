@@ -140,14 +140,18 @@
   .stage { height: auto; margin-top: 14px; padding-bottom: 32px; container-type: normal; perspective: none; }
   .keys { --thick: 34px; --bar: 54px; position: static; display: grid; grid-template-columns: minmax(0, 1fr); transform-style: flat; }
   /* Every row has its own point of view, so the last one looks like the first. */
-  .slot { position: relative; left: auto; width: 100%; height: calc(var(--bar) + 14px); transform-style: flat; perspective: 900px; perspective-origin: 118% -190px; }
+  .slot { position: relative; left: auto; width: 100%; height: calc(var(--bar) + 14px); transform-style: flat; container-type: inline-size; perspective: 900px; perspective-origin: 118% -190px; }
   .key, .keys[data-found='true'] .key { --tall: auto; top: 12px; left: -8px; width: calc(64% + var(--h) * 26%); height: var(--bar); transform: none; animation-name: slide; }
   .keys[data-found='true'] .key { width: calc(92% - (1 - var(--h)) * 12%); }
   @keyframes slide { from { transform: translateX(-115%); } }
   .left { display: none; }
   .name, .keys[data-found='true'] .name { position: static; height: 100%; padding: 0 12px 0 calc(var(--pad) + 8px); display: flex; flex-direction: column; justify-content: center; min-width: 0; writing-mode: horizontal-tb; }
   .title, .keys[data-found='true'] .title { display: block; font-family: var(--font-scene); font-weight: 800; font-size: 20px; line-height: 1.15; white-space: nowrap; }
+  /* A long name is written smaller, never cut. */
+  .keys[data-found='false'] :is(.title, .artist) { --line: calc((64cqw + var(--h) * 26cqw - var(--pad) - 22px) / 0.54); }
+  .keys[data-found='false'] .title { font-size: min(20px, calc(var(--line) / var(--title))); }
   .artist, .keys[data-found='true'] .artist { margin-top: 0; font-family: var(--font-scene); font-weight: 600; font-size: 15px; line-height: 1.2; }
+  .keys[data-found='false'] .artist { font-size: min(15px, calc(var(--line) / var(--artist))); }
   .keys[data-found='true'] { --bar: 76px; }
   .keys[data-found='true'] .face { flex-direction: row; }
   .picture { order: 2; width: auto; height: 100%; margin-left: auto; }

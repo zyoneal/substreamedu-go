@@ -792,8 +792,19 @@ export function findWordMatch(text: string, searchTerm: string, startIndex: numb
  * (e.g. "stem from" -> "stemmed from", "give up" -> "gave up") and noun plurals
  * (e.g. "side effect" -> "side effects").
  */
+/**
+ * Can two words of a saved phrase stand this way in a text? Whitespace and hyphens always can; other punctuation
+ * only when the phrase was saved with the same: "nothing, bring me down" is one phrase, "give, up" is not "give up".
+ */
+function isPhraseGap(gap: string, savedGap: string): boolean {
+    if (/^[\s-]+$/.test(gap)) return true;
+    const marks = gap.replace(/\s+/g, '');
+    return marks !== '' && marks === savedGap.replace(/\s+/g, '');
+}
+
 export function findPhraseMatch(text: string, searchPhrase: string, startIndex: number): MatchResult {
-    const phraseTokens = tokenizeText(searchPhrase.trim());
+    const phrase = searchPhrase.trim();
+    const phraseTokens = tokenizeText(phrase);
     if (phraseTokens.length === 0 || startIndex >= text.length) {
         return { found: false, nextSearchIndex: text.length };
     }
@@ -814,8 +825,7 @@ export function findPhraseMatch(text: string, searchPhrase: string, startIndex: 
 
             if (j > 0) {
                 const gap = text.slice(textTokens[i + j - 1].end, candidateToken.start);
-                // Allow only whitespace or hyphen between words of the same phrase
-                if (!/^[\s-]+$/.test(gap)) {
+                if (!isPhraseGap(gap, phrase.slice(phraseTokens[j - 1].end, phraseToken.start))) {
                     allMatched = false;
                     break;
                 }
@@ -936,8 +946,7 @@ export function buildDictionaryMatchIndex(entries: DictionaryHighlightEntry[]): 
         .sort((a, b) => b.term.length - a.term.length);
 
     for (const entry of sorted) {
-        const trimmed = entry.term.trim();
-        const phraseTokens = tokenizeText(trimmed);
+        const phraseTokens = tokenizeText(entry.term);
         if (phraseTokens.length === 0) continue;
 
         if (phraseTokens.length === 1) {
@@ -1040,7 +1049,7 @@ export function findAllDictionaryMatches(text: string, index: DictionaryMatchInd
                     const phraseToken = phraseTokens[j];
                     if (j > 0) {
                         const gap = text.slice(tokens[i + j - 1].end, candidateToken.start);
-                        if (!/^[\s-]+$/.test(gap)) {
+                        if (!isPhraseGap(gap, entry.term.slice(phraseTokens[j - 1].end, phraseToken.start))) {
                             allMatched = false;
                             break;
                         }
