@@ -7,6 +7,8 @@ interface StatusNotificationProps {
   onClose?: () => void;
   autoClose?: boolean;
   duration?: number;
+  /** What the visitor can do about it. */
+  action?: React.ReactNode;
 }
 
 export const StatusNotification: React.FC<StatusNotificationProps> = ({
@@ -14,7 +16,8 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
   message,
   onClose,
   autoClose = true,
-  duration = 4000
+  duration = 4000,
+  action
 }) => {
   const intl = useIntl();
   React.useEffect(() => {
@@ -95,6 +98,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
       </svg>
 
       <span style={{ flex: 1 }}>{message}</span>
+      {action}
 
       {onClose && (
         <button

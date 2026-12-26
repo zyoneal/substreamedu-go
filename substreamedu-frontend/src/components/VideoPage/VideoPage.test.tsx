@@ -3,6 +3,8 @@ import { act, createEvent, render, screen, fireEvent, within } from '@testing-li
 import { IntlProvider } from 'react-intl';
 import { Link, MemoryRouter } from 'react-router-dom';
 import VideoPage from './VideoPage';
+import { AuthService } from '../../services/AuthService';
+import { SubtitleService } from '../../services/SubtitleService';
 import { AuthContext } from '../../store/AuthContext';
 import { getLocaleMessages } from '../../locales/homeTranslations';
 
@@ -42,7 +44,7 @@ jest.mock('../HomePage/pixzen/usePixzenTheme', () => ({
 
 jest.mock('./VideoPlayer', () => ({
   __esModule: true,
-  default: function MockPlayer({ videoUrl, onSelectAnotherVideo }: { videoUrl: string; onSelectAnotherVideo?: () => void }) {
+  default: function MockPlayer({ videoUrl, onSelectAnotherVideo, onSubtitleUpload }: { videoUrl: string; onSelectAnotherVideo?: () => void; onSubtitleUpload: (file: File) => Promise<boolean> }) {
     // Like the real player, it saves the position when it closes.
     jest.requireActual('react').useEffect(() => {
       const { isDemoPage, saveRecentPosition } = jest.requireActual('../../hooks/useRecentVideos');
@@ -53,6 +55,9 @@ jest.mock('./VideoPlayer', () => ({
       <div data-testid="mock-video-player" data-video-url={videoUrl}>
         <button type="button" onClick={onSelectAnotherVideo}>
           Replace
+        </button>
+        <button type="button" onClick={() => onSubtitleUpload(new File(['x'], 'film.srt'))}>
+          Upload subtitles
         </button>
       </div>
     );
@@ -300,5 +305,46 @@ describe('VideoPage Replace button from Resume Watching', () => {
   it('shows the class the words go to', () => {
     renderVideoPage('/videos?groupId=7&groupName=B1');
     expect(screen.getByRole('link', { name: 'Back to group' })).toHaveAttribute('href', '/groups/7');
+  });
+
+  describe('subtitles that did not get into the library', () => {
+    const upload = jest.mocked(SubtitleService.uploadSubtitles);
+    const email = jest.mocked(AuthService.getUserEmail);
+    const send = async () => {
+      upload.mockClear();
+      renderVideoPage('/videos?v=https://youtu.be/ccccccccccc');
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Upload subtitles' })); });
+    };
+    const signIn = () => screen.queryByRole('link', { name: 'Sign in' });
+    beforeEach(() => {
+      email.mockReturnValue('test@example.com');
+      jest.mocked(SubtitleService.fetchAllSubtitles).mockResolvedValue([]);
+    });
+
+    it('ask a guest to sign in and do not blame the file', async () => {
+      email.mockReturnValue(null);
+      await send();
+      expect(upload).not.toHaveBeenCalled();
+      expect(screen.getByText(/^Sign in to add your subtitles/)).toBeInTheDocument();
+      expect(signIn()).toHaveAttribute('href', '/login');
+      expect(screen.queryByText(/check the file format/)).toBeNull();
+    });
+
+    it('ask to sign in when the session has ended', async () => {
+      upload.mockImplementationOnce(async () => {
+        email.mockReturnValue(null);
+        throw new Error('401');
+      });
+      await send();
+      expect(signIn()).toBeInTheDocument();
+      expect(screen.queryByText(/check the file format/)).toBeNull();
+    });
+
+    it('tell about the file when the visitor is signed in', async () => {
+      upload.mockRejectedValueOnce(new Error('500'));
+      await send();
+      expect(screen.getByText(/check the file format/)).toBeInTheDocument();
+      expect(signIn()).toBeNull();
+    });
   });
 });
