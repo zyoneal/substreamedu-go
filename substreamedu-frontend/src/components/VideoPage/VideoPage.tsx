@@ -116,7 +116,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
 
   const [flight, setFlight] = useState<FlightPlan | null>(null);
   const [subtitles, setSubtitles] = useState<SubtitleDto[]>([]);
-  const [subtitleUploadStatus, setSubtitleUploadStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [subtitleUploadStatus, setSubtitleUploadStatus] = useState<{ type: 'success' | 'error' | 'info'; text: string; needsSignIn?: boolean } | null>(null);
 
   useEffect(() => {
     const checkStorage = () => {
@@ -185,6 +185,15 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
 
   /** Answers whether the file is now in the library. */
   const handleSubtitleUpload = async (file: File): Promise<boolean> => {
+    const askToSignIn = () => setSubtitleUploadStatus({ type: 'info', needsSignIn: true, text: intl.formatMessage({
+      id: 'room.signInToAdd',
+      defaultMessage: 'Sign in to add your subtitles: they are kept in your account.'
+    }) });
+    if (!AuthService.getUserEmail()) {
+      askToSignIn();
+      return false;
+    }
+
     const fileNameValidationError = validateFileName(file.name);
     if (fileNameValidationError) {
       videoActions.clearError();
@@ -205,6 +214,11 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
       }, 3000);
       return true;
     } catch {
+      // The session has ended: the answer 401 has just signed the visitor out.
+      if (!AuthService.getUserEmail()) {
+        askToSignIn();
+        return false;
+      }
       setSubtitleUploadStatus({ type: 'error', text: intl.formatMessage({
         id: 'videoPage.subtitleUploadError',
         defaultMessage: 'Failed to upload subtitles. Please check the file format and try again.'
@@ -267,6 +281,13 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
                 type={subtitleUploadStatus.type}
                 message={subtitleUploadStatus.text}
                 onClose={() => setSubtitleUploadStatus(null)}
+                autoClose={!subtitleUploadStatus.needsSignIn}
+                // Back to this film: its file is still open in the tab.
+                action={subtitleUploadStatus.needsSignIn && (
+                  <Link to="/login" state={{ returnUrl: '/videos' }} className={styles.signIn}>
+                    <FormattedMessage id="popup.signIn" defaultMessage="Sign in" />
+                  </Link>
+                )}
               />
             )}
 
