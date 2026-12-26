@@ -124,11 +124,7 @@ const SubtitlesPage: React.FC = () => {
   const uploadLabel = intl.formatMessage({ id: 'uploadSubtitles', defaultMessage: 'Upload subtitles' });
   const searchLabel = intl.formatMessage({ id: 'searchSubtitle', defaultMessage: 'Search subtitle by name' });
   const none = !loading && !failed && subtitles.length === 0;
-  const onDrum = uploading
-    ? intl.formatMessage({ id: 'reel.sending', defaultMessage: 'Sending the file…' })
-    : loading
-    ? intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })
-    : intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles yet' });
+  const empty = intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles yet' });
   const uploadButton = (
     <button type="button" className={none ? room.boxButton : room.textButton} disabled={busy} aria-busy={uploading} onClick={() => picker.current?.click()}>
       <Upload size={none ? 24 : 20} aria-hidden="true" />{uploadLabel}
@@ -154,7 +150,12 @@ const SubtitlesPage: React.FC = () => {
         )}
         <div className={room.actions}>
           {uploadButton}
-          {names.length > 0 && <span role="status">{intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: names.length })}</span>}
+          {/* Stands still: what is written on the turning drum is out of sight half of the time. */}
+          <span role="status">
+            {uploading ? <strong>{intl.formatMessage({ id: 'reel.sending', defaultMessage: 'Sending the file…' })}</strong>
+              : loading ? <strong className={room.wait}>{intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })}</strong>
+              : names.length > 0 && intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: names.length })}
+          </span>
           <input ref={picker} type="file" hidden accept=".srt,.vtt" aria-label={uploadLabel} disabled={busy}
             onChange={event => { upload(event.target.files?.[0]); event.target.value = ''; }} />
         </div>
@@ -162,7 +163,7 @@ const SubtitlesPage: React.FC = () => {
       </div>
 
       {(failed && !uploading) || (subtitles.length > 0 && !chosen && !uploading) ? (
-        <div className={styles.view}>
+        <div className={`${styles.view} ${styles.notice}`}>
           {failed ? (
             <div className={room.message} role="alert">
               <h2>{intl.formatMessage({ id: 'subs.listFailed', defaultMessage: 'Failed to load subtitles. Please try again later.' })}</h2>
@@ -181,7 +182,7 @@ const SubtitlesPage: React.FC = () => {
         </div>
       ) : (
         <SubtitleReel names={names} chosen={at} onChoose={next => setPicked(names[next])} onOpen={open} busy={busy} waiting={dragging} leaving={leaving}
-          blank={<p role="status" style={{ '--name': onDrum.length } as React.CSSProperties}>{onDrum}</p>}>
+          blank={none && !uploading && <p style={{ '--name': empty.length } as React.CSSProperties}>{empty}</p>}>
           <div className={styles.controls}>
             {chosen && (
               <>
