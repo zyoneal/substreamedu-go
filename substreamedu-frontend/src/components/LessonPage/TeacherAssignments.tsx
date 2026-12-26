@@ -8,6 +8,7 @@ import { useTeacherCopy } from '../../locales/teacher';
 import { ClassBench } from '../GroupsPage/ClassBench';
 import { benchOf, columnsFor, crowdOf } from '../GroupsPage/classes.logic';
 import { homeworkCrowd } from '../GroupsPage/classroom/classroom.logic';
+import { DueField } from '../GroupsPage/DueField';
 import base from '../GroupsPage/GroupsPage.module.css';
 import { Book } from './room/Book';
 import { lessonSize, thickness } from './room/lessonRoom.logic';
@@ -118,9 +119,7 @@ export function TeacherAssignments({ lesson, mode, onClose, onAssigned, onWork }
               <textarea id="assign-instructions" rows={3} disabled={busy || !canEdit} value={instructions} onChange={event => setInstructions(event.target.value)} />
             </div>
             <label htmlFor="assign-due">{t.due}</label>
-            <div className={base.field}>
-              <input id="assign-due" type="datetime-local" disabled={busy || !canEdit} value={due} onChange={event => setDue(event.target.value)} />
-            </div>
+            <DueField id="assign-due" type="datetime-local" disabled={busy || !canEdit} value={due} onChange={setDue} />
             <div className={base.actions}>
               <button type="submit" className={base.boxButton} disabled={busy || !pending.length}>{t.send}</button>
               {done}
