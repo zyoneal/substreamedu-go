@@ -1,4 +1,4 @@
-import React, { FormEvent, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { FormEvent, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useIntl } from 'react-intl';
 import { ArrowRight, ArrowUpRight, Pencil, X } from 'lucide-react';
@@ -145,10 +145,10 @@ const ProfilePage: React.FC = () => {
         setDraft(draftOf(user));
         window.scrollTo(0, 0);
     };
-    // The form gives the focus back to the button that opened it.
+    // The form gives the focus back to the button that opened it, before anything is painted without a focus.
     const editButton = useRef<HTMLButtonElement>(null);
     const wasEditing = useRef(false);
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (wasEditing.current && !draft) editButton.current?.focus();
         wasEditing.current = Boolean(draft);
     }, [draft]);
