@@ -15,6 +15,7 @@ const (
 type AssignmentAttemptSummary struct {
 	UserID      uuid.UUID  `json:"userId"`
 	Email       string     `json:"email"`
+	DisplayName string     `json:"displayName,omitempty"`
 	Status      string     `json:"status"`
 	Score       *int       `json:"score,omitempty"`
 	MaxScore    *int       `json:"maxScore,omitempty"`

@@ -9,7 +9,7 @@ import { DueField } from '../DueField';
 import base from '../GroupsPage.module.css';
 import { endOfDay, homeworkCrowd, isOverdue } from './classroom.logic';
 import { useMyLessons } from './useMyLessons';
-import { shortDay } from './useProgress';
+import { nameOf, shortDay } from './useProgress';
 import styles from './Classroom.module.css';
 
 interface Props {
@@ -172,7 +172,7 @@ function Handed({ assignment: { id, title, attempts = [], completedCount = 0, to
       <ul id={`handed-${id}`} className={styles.attempts}>
         {attempts.map(attempt => (
           <li key={attempt.userId}>
-            <span>{attempt.email || intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' })}</span>
+            <span>{nameOf(intl, attempt)}</span>
             <span>{statusOf(attempt, dueAt)}</span>
           </li>
         ))}

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
+	"github.com/substreamedu/substreamedu-dictionary-service/internal/model"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/repository"
 )
 
@@ -101,7 +103,29 @@ func (h *GroupHandler) ListGroupAssignments(c *gin.Context) {
 		return
 	}
 
+	h.nameAttempts(c.Request.Context(), items)
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: items})
+}
+
+// nameAttempts adds the names of the students. Only the teacher's view has attempts of others.
+func (h *GroupHandler) nameAttempts(ctx context.Context, items []model.AssignmentItem) {
+	seen := make(map[uuid.UUID]struct{})
+	ids := make([]uuid.UUID, 0)
+	for _, item := range items {
+		for _, attempt := range item.Attempts {
+			if _, ok := seen[attempt.UserID]; !ok {
+				seen[attempt.UserID] = struct{}{}
+				ids = append(ids, attempt.UserID)
+			}
+		}
+	}
+	profiles := h.profilesOf(ctx, ids)
+	for i := range items {
+		for j := range items[i].Attempts {
+			attempt := &items[i].Attempts[j]
+			attempt.DisplayName = profiles[attempt.UserID].DisplayName
+		}
+	}
 }
 
 func (h *GroupHandler) DeleteAssignment(c *gin.Context) {

@@ -68,6 +68,7 @@ export type AttemptStatus = 'not_started' | 'opened' | 'completed';
 export interface AssignmentAttemptSummary {
     userId: string;
     email: string;
+    displayName?: string;
     status: AttemptStatus;
     score?: number;
     maxScore?: number;

@@ -596,6 +596,18 @@ paths:
         '409':
           description: A student has started or submitted an assignment in this group
 
+  /groups/{groupId}/assignments:
+    get:
+      summary: List assignments of a group; the owner also gets every student's attempt with userId, email and displayName (from IAM, absent when unknown)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: groupId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: AssignmentItem list
+        '403':
+          description: Caller is not a member of this group
+
   /groups/{groupId}/assignments/{assignmentId}:
     delete:
       summary: Delete an assignment with no attempts (group owner only)

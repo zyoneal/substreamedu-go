@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -42,6 +43,18 @@ func (h *GroupHandler) WithBoardRepository(boardRepo repository.GroupBoardReposi
 func (h *GroupHandler) WithIAMClient(iamClient *client.IAMClient) *GroupHandler {
 	h.iamClient = iamClient
 	return h
+}
+
+// profilesOf returns the names and photos IAM knows. They only decorate a response, so it goes out without them when IAM fails.
+func (h *GroupHandler) profilesOf(ctx context.Context, ids []uuid.UUID) map[uuid.UUID]client.UserProfileInfo {
+	if h.iamClient == nil || len(ids) == 0 {
+		return nil
+	}
+	profiles, err := h.iamClient.GetUserProfiles(ctx, ids)
+	if err != nil {
+		return nil
+	}
+	return profiles
 }
 
 func (h *GroupHandler) getAuthUser(c *gin.Context) (uuid.UUID, string, bool) {
@@ -204,18 +217,15 @@ func (h *GroupHandler) GetGroupDetail(c *gin.Context) {
 		return
 	}
 
-	if h.iamClient != nil && len(detail.Members) > 0 {
-		ids := make([]uuid.UUID, 0, len(detail.Members))
-		for _, m := range detail.Members {
-			ids = append(ids, m.UserID)
-		}
-		if profiles, profErr := h.iamClient.GetUserProfiles(c.Request.Context(), ids); profErr == nil {
-			for i := range detail.Members {
-				if p, ok := profiles[detail.Members[i].UserID]; ok {
-					detail.Members[i].DisplayName = p.DisplayName
-					detail.Members[i].AvatarURL = p.AvatarURL
-				}
-			}
+	ids := make([]uuid.UUID, 0, len(detail.Members))
+	for _, m := range detail.Members {
+		ids = append(ids, m.UserID)
+	}
+	profiles := h.profilesOf(c.Request.Context(), ids)
+	for i := range detail.Members {
+		if p, ok := profiles[detail.Members[i].UserID]; ok {
+			detail.Members[i].DisplayName = p.DisplayName
+			detail.Members[i].AvatarURL = p.AvatarURL
 		}
 	}
 
