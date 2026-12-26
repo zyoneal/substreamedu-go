@@ -1,5 +1,5 @@
 import type { IntlShape } from 'react-intl';
-import type { RecentVideo } from '../../../hooks/useRecentVideos';
+import type { PickPlaces, RecentVideo } from '../../../hooks/useRecentVideos';
 import { CURATED_VIDEOS, CuratedVideo } from '../../../constants/curatedVideos';
 import { validateYouTubeUrl } from '../../../utils/youtubeValidation';
 
@@ -28,8 +28,11 @@ function picturesOf(url: string, known?: string): string[] {
 /** The name the history gets before the real title is known. */
 const UNNAMED = /^YouTube( \([\w-]{11}\)| Video)$/;
 
+/** The first seconds are not worth continuing from. */
+const placeOf = (seconds?: number) => seconds && seconds > 5 ? seconds : undefined;
+
 /** The screens from the front to the back: the pasted link, what was watched last, videos for a start. */
-export function hallScreens(recent: readonly RecentVideo[], link: string): HallScreen[] {
+export function hallScreens(recent: readonly RecentVideo[], link: string, places: PickPlaces = {}): HallScreen[] {
   const history = recent.filter(({ videoUrl }) => videoUrl).map((video): HallScreen => ({
     id: video.id,
     kind: 'recent',
@@ -37,7 +40,7 @@ export function hallScreens(recent: readonly RecentVideo[], link: string): HallS
     title: UNNAMED.test(video.name) ? '' : video.name,
     thumbnailUrl: video.thumbnailUrl,
     pictures: picturesOf(video.videoUrl, video.thumbnailUrl),
-    startTime: video.currentTime && video.currentTime > 5 ? video.currentTime : undefined,
+    startTime: placeOf(video.currentTime),
   }));
   const picks = CURATED_VIDEOS.map((pick): HallScreen => ({
     id: pick.id,
@@ -46,6 +49,7 @@ export function hallScreens(recent: readonly RecentVideo[], link: string): HallS
     title: pick.title,
     thumbnailUrl: pick.thumbnailUrl,
     pictures: picturesOf(pick.url),
+    startTime: placeOf(places[pick.id]),
     pick,
   }));
   const known = [...history, ...picks];

@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ONBOARDING_PRESETS } from '../constants/onboardingPresets';
+import { CURATED_VIDEOS } from '../constants/curatedVideos';
+import { validateYouTubeUrl } from '../utils/youtubeValidation';
 
 export interface RecentVideo {
   id: string;
@@ -13,6 +15,22 @@ export interface RecentVideo {
 
 const RECENT_VIDEOS_KEY = 'recentVideos';
 const MAX_RECENT_VIDEOS = 4;
+/** Seconds by the id of our own video. Apart from the history: a demo there is offered as the visitor's own video (ADR-089). */
+const PICK_PLACES_KEY = 'pickPlaces';
+export type PickPlaces = Readonly<Record<string, number>>;
+
+/** The demo always starts from the beginning and leaves no place behind. */
+export const isDemoPage = (): boolean =>
+  ['/youtube-demo', '/demo', '/movies'].includes(window.location.pathname)
+  || new URLSearchParams(window.location.search).get('onboarding') === 'true';
+
+function storedPlaces(): PickPlaces {
+  try {
+    return JSON.parse(localStorage.getItem(PICK_PLACES_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
 
 const isDemoPresetUrl = (url: string): boolean => {
   if (!url) return false;
@@ -20,13 +38,18 @@ const isDemoPresetUrl = (url: string): boolean => {
 };
 
 // Only update a history entry the user still has. Never add a demo or a local file.
-export function saveRecentPosition(videoUrl: string, seconds: number, duration: number) {
+export function saveRecentPosition(videoUrl: string, seconds: number, duration: number, isDemo = false) {
   if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0) return;
+  const place = seconds >= duration - 1 ? 0 : Math.floor(seconds);
   try {
+    const { videoId } = validateYouTubeUrl(videoUrl);
+    const pick = !isDemo && videoId && CURATED_VIDEOS.find(({ url }) => validateYouTubeUrl(url).videoId === videoId);
+    if (pick) localStorage.setItem(PICK_PLACES_KEY, JSON.stringify({ ...storedPlaces(), [pick.id]: place }));
+
     const videos: RecentVideo[] = JSON.parse(localStorage.getItem(RECENT_VIDEOS_KEY) || '[]');
     const video = videos.find(entry => entry.videoUrl === videoUrl);
     if (!video) return;
-    video.currentTime = seconds >= duration - 1 ? 0 : Math.floor(seconds);
+    video.currentTime = place;
     video.duration = duration;
     localStorage.setItem(RECENT_VIDEOS_KEY, JSON.stringify(videos));
   } catch {
@@ -53,11 +76,15 @@ function writeRecentVideos(videos: RecentVideo[]) {
   }
 }
 
-/** The list, adding, deleting, and reading it again after a video was watched. */
-export const useRecentVideos = (): [RecentVideo[], (video: RecentVideo) => void, (videoId: string) => void, () => void] => {
+/** The list, adding, deleting, reading it again after a video was watched, and the places in our own videos. */
+export const useRecentVideos = (): [RecentVideo[], (video: RecentVideo) => void, (videoId: string) => void, () => void, PickPlaces] => {
   const [recentVideos, setRecentVideos] = useState<RecentVideo[]>([]);
+  const [pickPlaces, setPickPlaces] = useState<PickPlaces>({});
 
-  const reloadRecentVideos = useCallback(() => setRecentVideos(readRecentVideos()), []);
+  const reloadRecentVideos = useCallback(() => {
+    setRecentVideos(readRecentVideos());
+    setPickPlaces(isDemoPage() ? {} : storedPlaces());
+  }, []);
   useEffect(reloadRecentVideos, [reloadRecentVideos]);
 
   const addRecentVideo = useCallback((video: RecentVideo) => {
@@ -78,5 +105,5 @@ export const useRecentVideos = (): [RecentVideo[], (video: RecentVideo) => void,
     setRecentVideos(updated);
   }, []);
 
-  return [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos];
+  return [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos, pickPlaces];
 };

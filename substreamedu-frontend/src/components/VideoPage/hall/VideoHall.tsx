@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
 import type { VideoUploadActions, VideoUploadState } from '../../../hooks/useVideoUpload';
-import type { RecentVideo } from '../../../hooks/useRecentVideos';
+import type { PickPlaces, RecentVideo } from '../../../hooks/useRecentVideos';
 import { translateKnown } from '../../../locales/knownMessages';
 import { parseDoTags } from '../../../utils/textUtils';
 import { useRoomHeader } from '../../LearningPage/room/useRoomHeader';
@@ -26,6 +26,7 @@ interface Props {
   showChannels: boolean;
   group?: { readonly id: string; readonly name: string };
   recent: readonly RecentVideo[];
+  places: PickPlaces;
   onForget: (id: string) => void;
   state: Pick<VideoUploadState, 'youtubeUrlInput' | 'youtubeValidation'>;
   actions: Pick<VideoUploadActions, 'setYoutubeUrlInput' | 'handleYoutubeUrlLoad' | 'handleVideoUpload' | 'handleGoogleDriveLoad'>;
@@ -33,13 +34,13 @@ interface Props {
 }
 
 /** The place where a video is chosen: every source is a room, every video is a screen in it (Spec 201). */
-export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, group, recent, onForget, state, actions, onFly }: Props) {
+export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, group, recent, places, onForget, state, actions, onFly }: Props) {
   const intl = useIntl();
   const room = source === 'youtube' ? 'video' : 'film';
   useRoomHeader(room);
 
   const link = state.youtubeUrlInput;
-  const screens = hallScreens(recent, link);
+  const screens = hallScreens(recent, link, places);
   const [chosen, setChosen] = useState<string | null>(null);
   const [driveTitle, setDriveTitle] = useState('');
   const [dragging, setDragging] = useState(false);

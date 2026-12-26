@@ -36,8 +36,10 @@ jest.mock('./VideoPlayer', () => ({
   __esModule: true,
   default: function MockPlayer({ videoUrl, onSelectAnotherVideo }: { videoUrl: string; onSelectAnotherVideo?: () => void }) {
     // Like the real player, it saves the position when it closes.
-    jest.requireActual('react').useEffect(() => () => {
-      jest.requireActual('../../hooks/useRecentVideos').saveRecentPosition(videoUrl, 15, 600);
+    jest.requireActual('react').useEffect(() => {
+      const { isDemoPage, saveRecentPosition } = jest.requireActual('../../hooks/useRecentVideos');
+      const isDemo = isDemoPage();
+      return () => saveRecentPosition(videoUrl, 15, 600, isDemo);
     }, [videoUrl]);
     return (
       <div data-testid="mock-video-player" data-video-url={videoUrl}>
@@ -191,6 +193,33 @@ describe('VideoPage Replace button from Resume Watching', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue from 0:15' }));
     expect(sessionStorage.getItem('videoCurrentTime')).toBe('15');
     expect(JSON.parse(localStorage.getItem('recentVideos') || '')[0].currentTime).toBe(15);
+  });
+
+  it('continues our own video, but never opens it by itself or puts it into the history', () => {
+    const { unmount } = renderVideoPage('/videos');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Watch' })[1]);
+    expect(sessionStorage.getItem('videoCurrentTime')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(screen.getByRole('button', { name: 'Continue from 0:15' })).toBeInTheDocument();
+    expect(localStorage.getItem('recentVideos')).toBeNull();
+    unmount();
+
+    // ADR-089: the way from the dashboard leads to the choice, not into the demo.
+    renderVideoPage('/videos');
+    expect(player()).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue from 0:15' }));
+    expect(player()).toHaveAttribute('data-video-url', 'https://www.youtube.com/watch?v=hsUkTQ1YTOQ');
+    expect(sessionStorage.getItem('videoCurrentTime')).toBe('15');
+  });
+
+  it.each(['/youtube-demo', '/videos?onboarding=true'])('starts the demo at %s from the beginning and keeps no place of it', address => {
+    localStorage.setItem('pickPlaces', '{"comprehensible":90}');
+    renderVideoPage(address);
+    expect(sessionStorage.getItem('videoCurrentTime')).toBe('0');
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(screen.queryByRole('button', { name: /Continue from/ })).toBeNull();
+    expect(localStorage.getItem('pickPlaces')).toBe('{"comprehensible":90}');
   });
 
   it('keeps the places of the other videos when a new one is opened', () => {
