@@ -20,6 +20,7 @@
   - **Spec 206**: Classes as solid benches with their members on them; a new class is written on its bench while it is typed.
   - **Spec 207**: One class as a class photo before its whiteboard: who did the homework stands on it, the words are a wall of bricks.
   - **Spec 212**: Windows as solids: a bar opens into its sheet, the same `Modal` everywhere.
+  - **Spec 211**: Own texts on the paper of a solid typewriter: its keys are the levels.
   - **Spec 161 (ADR-179)**: Security & scheduling fixes: per-client gateway limit, Spotify removed, JWT revocation on logout, guest AI quota, rollback-safe migrations, mandatory pre-deploy dumps, fast answers graded GOOD.
   - **Spec 114**: Unslop Web Floor Sweep, Action-First Dashboard & Quiet Instrument HomePage.
   - **Spec 113 (ADR-178)**: Teacher Learning Groups MVP & Hardening (Phase 0) — added migration `000010_create_learning_groups` (`learning_groups`, `group_members`, `group_lessons`) in `dictionary-service`, JWT-authenticated `/api/dictionary/groups` API with Crockford `XXXX-XXXX` invite codes, member-scoped progress CTE (`card_type = 0`), join rate-limit (10/min), group/member caps (100/200), `/profile`, `/groups`, `/groups/:groupId`, and redesigned `DashboardPage`.
