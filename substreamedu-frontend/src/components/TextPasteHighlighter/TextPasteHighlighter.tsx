@@ -1,1229 +1,321 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { translateKnown } from '../../locales/knownMessages';
-import { StatusNotification } from '../VideoPage/components/StatusNotification';
-import { SubtitleService } from '../../services/SubtitleService';
-import { Trash2, Clipboard, Lightbulb } from 'lucide-react';
-import { readWordSelection } from '../../utils/wordSelection';
-import styles from './TextPasteHighlighter.module.css';
-import { DictionaryService } from '../../services/DictionaryService';
-import { AuthService } from '../../services/AuthService';
-import { createPortal } from 'react-dom';
-import { LanguageContext } from "../LanguageContext";
+import React, { ClipboardEvent, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
+import { ClipboardPaste, Eraser, Undo2 } from 'lucide-react';
+import { translateKnown } from '../../locales/knownMessages';
+import { AuthService } from '../../services/AuthService';
+import { DictionaryService } from '../../services/DictionaryService';
+import { SubtitleService } from '../../services/SubtitleService';
+import { useEnglishLexicon } from '../../utils/englishLexicon';
+import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
+import { LanguageContext } from '../LanguageContext';
+import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
+import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import MobileHint from '../shared/MobileHint';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
-import { useSaveWord, SaveWordData, SaveWordContext } from '../../hooks/useDictionary';
-import { useQueryClient } from '@tanstack/react-query';
-import { Modal, ConfirmModal } from '../ui/modal';
 import { TranslationPopover } from '../shared/TranslationPopover';
-import { popoverPosition } from '../shared/popoverPosition';
-import { WordTooltip } from '../shared/WordTooltip';
-import type { SelectionPosition } from '../VideoPage/types';
-import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
-import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
-import { useEnglishLexicon } from '../../utils/englishLexicon';
+import { WordTooltip, WordTooltipState } from '../shared/WordTooltip';
+import { countTerms, countWords, findKnownWords, isMarked, KnownItem, Level, markedText, placeCaret, readCaret } from './text.logic';
+import { Notice, Typewriter } from './Typewriter';
+import { useWordTranslation } from './useWordTranslation';
+import styles from './TextPaste.module.css';
 
-interface TextDictionaryItem {
-    id?: number | string;
-    resourceName?: string;
-    highlightedText?: string;
-    translatedText?: string;
-    context?: string;
-    definition?: string;
-    normalizedText: string;
-}
+/** Known words are looked for when the typing stops. */
+const SETTLE_MS = 300;
+const NOTICE_MS = 5000;
+const GHOST_LINES = [0.92, 0.78, 1, 0.64, 0.88, 0.97, 0.52];
 
-interface MutationError {
-    status?: number;
-    message?: string;
-    response?: {
-        status?: number;
-        data?: {
-            message?: string;
-        };
-    };
-}
+const isPhone = () => window.innerWidth <= 768;
+const textOf = (page: HTMLElement) => page.innerText ?? page.textContent ?? '';
 
+/** Own texts on the paper of a typewriter that prints new ones by itself (Spec 211, DESIGN.md §12). */
 const TextPasteHighlighter: React.FC = () => {
-    usePixzenTheme();
-    const intl = useIntl();
-    const [notification, setNotification] = useState<string | null>(null);
-
-    const showNotification = (message: string) => {
-        setNotification(message);
-        setTimeout(() => setNotification(null), 3000);
-    };
-    const [inputText, setInputText] = useState('');
-    const [selectedText, setSelectedText] = useState<string | null>(null);
-    const [selectedSentence, setSelectedSentence] = useState<string | null>(null);
-    const [selectionPosition, setSelectionPosition] = useState<SelectionPosition | null>(null);
-    const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-    const [translation, setTranslation] = useState<string | null>(null);
-    const [definition, setDefinition] = useState<string | null>(null);
-    const [imageUrl, setImageUrl] = useState<string | null>(null);
-    const [showImage, setShowImage] = useState<boolean>(true);
-    const [transcription, setTranscription] = useState<string | null>(null);
-    // Enhanced translation fields
-    const [examples, setExamples] = useState<string[] | null>(null);
-    const [synonyms, setSynonyms] = useState<string[] | null>(null);
-    const [recommendedSelections, setRecommendedSelections] = useState<string[] | null>(null);
-    // New minimalist UI fields
-    const [otherMeanings, setOtherMeanings] = useState<string[] | null>(null);
-    const [collocations, setCollocations] = useState<string[] | null>(null);
-    const [note, setNote] = useState("");
-    const [isLoading, setIsLoading] = useState(false);
-    const [showSubmitButton, setShowSubmitButton] = useState(false);
-    const [dictionaryItems, setDictionaryItems] = useState<TextDictionaryItem[]>([]);
-    const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
-    const lexiconReady = useEnglishLexicon();
-    const [foundWordsCount, setFoundWordsCount] = useState<number>(0);
-    const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
-    const [pendingPasteText, setPendingPasteText] = useState<string>('');
-    const [isMobile, setIsMobile] = useState(false);
-    const [activeSelection, setActiveSelection] = useState<{ text: string; range: Range } | null>(null);
-    const [showMobileHint, setShowMobileHint] = useState(false);
-    const [tooltipState, setTooltipState] = useState<{ text: string; x: number; y: number } | null>(null);
-    const [showLanguageOverlay, setShowLanguageOverlay] = useState(false);
-    const [isGenerating, setIsGenerating] = useState(false);
-    const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
-    const [showLevelConfirmModal, setShowLevelConfirmModal] = useState(false);
-    const [pendingLevel, setPendingLevel] = useState<string | null>(null);
-    const [topicInput, setTopicInput] = useState<string>('');
-
-    const textDisplayRef = useRef<HTMLDivElement>(null);
-
-    const { learningLanguage: contextLearningLanguage, fluentLanguage } = React.useContext(LanguageContext);
-    const learningLanguage = contextLearningLanguage || 'en';
-
-    const findSentenceForText = (text: string, selected: string) => {
-        if (!selected || !text) return null;
-
-        
-        const selectionIndex = text.indexOf(selected);
-        if (selectionIndex === -1) return null;
-
-        
-        let sentenceStart = 0;
-        for (let i = selectionIndex - 1; i >= 0; i--) {
-            if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
-                sentenceStart = i + 1;
-                break;
-            }
-        }
-
-        
-        let sentenceEnd = text.length;
-        for (let i = selectionIndex + selected.length; i < text.length; i++) {
-            if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
-                sentenceEnd = i + 1;
-                break;
-            }
-        }
-
-        return text.slice(sentenceStart, sentenceEnd).trim();
-    };
-
-    
-    const getExtendedContext = (text: string, selected: string): string => {
-        if (!text || !selected) return '';
-
-        // Find the position of selected text
-        const selectionIndex = text.indexOf(selected);
-        if (selectionIndex === -1) return selected;
-
-        // Find sentence start (look backwards for . ! ? or start of text)
-        let sentenceStart = 0;
-        for (let i = selectionIndex - 1; i >= 0; i--) {
-            if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
-                sentenceStart = i + 1;
-                break;
-            }
-        }
-
-        // Find sentence end (look forwards for . ! ? or end of text)
-        let sentenceEnd = text.length;
-        for (let i = selectionIndex + selected.length; i < text.length; i++) {
-            if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
-                sentenceEnd = i + 1;
-                break;
-            }
-        }
-
-        return text.slice(sentenceStart, sentenceEnd).trim();
-    };
-
-    useEffect(() => {
-        const checkDevice = () => {
-            setIsMobile(window.innerWidth <= 768);
-        };
-        checkDevice();
-        window.addEventListener('resize', checkDevice);
-        return () => {
-            window.removeEventListener('resize', checkDevice);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (isMobile) {
-            setShowMobileHint(true);
-        }
-    }, [isMobile]);
-
-    const handleTextSelection = () => {
-        const selection = readWordSelection();
-        if (!selection || selection.toString().trim().length < 2) {
-            if (!isMobile) {
-                setActiveSelection(null);
-                setIsPopoverOpen(false);
-            }
-            return;
-        }
-        const selected = selection.toString().trim();
-        const range = selection.getRangeAt(0);
-        if (isMobile) {
-            setTimeout(() => {
-                processSelection(selected, range);
-            }, 300);
-        } else {
-            processSelection(selected, range);
-        }
-    };
-
-    const processSelection = (selected: string, range: Range) => {
-        if (!selected) {
-            console.error('processSelection called with null/undefined selected text');
-            return;
-        }
-
-        const wordCount = selected.split(/\s+/).length;
-        const isSingleWord = wordCount === 1;
-        setTranslation(null);
-        setDefinition(null);
-        setImageUrl(null);
-        setTranscription(null);
-        setRecommendedSelections(null);
-        setNote('');
-        setIsLoading(true);
-        setShowSubmitButton(false);
-        setActiveSelection({ text: selected, range });
-        setSelectedText(selected);
-        showSelectionTooltip(range);
-        const sentence = findSentenceForText(inputText, selected);
-        if (sentence) {
-            setSelectedSentence(sentence);
-            const extendedCtx = getExtendedContext(inputText, selected);
-            fetchTranslation(selected, sentence, isSingleWord, extendedCtx);
-        }
-    };
-
-    const showSelectionTooltip = useCallback((range: Range) => {
-        try {
-            const position = popoverPosition(range.getBoundingClientRect());
-            if (position) {
-                setSelectionPosition(position);
-                setIsPopoverOpen(true);
-            }
-        } catch (err) {
-            console.error('Error showing selection tooltip:', err);
-        }
-    }, []);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            if (activeSelection) {
-                const word = activeSelection.range.getBoundingClientRect();
-                setSelectionPosition(previous => popoverPosition(word, { showBelow: previous?.showBelow }) ?? previous);
-            }
-        };
-
-        if (isPopoverOpen) {
-            window.addEventListener('scroll', handleScroll, true);
-            window.addEventListener('touchmove', handleScroll, { passive: true, capture: true } as AddEventListenerOptions);
-        }
-
-        return () => {
-            window.removeEventListener('scroll', handleScroll, true);
-            window.removeEventListener('touchmove', handleScroll, true);
-        };
-    }, [isPopoverOpen, activeSelection]);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (isMobile) return;
-
-            const popover = document.getElementById("popover-id");
-            if (popover && !popover.contains(event.target as Node)) {
-                if (isPopoverOpen) {
-                    setIsPopoverOpen(false);
-                    resetPopoverState();
-                    if (window.getSelection) {
-                        window.getSelection()?.removeAllRanges();
-                    }
-                    event.stopPropagation();
-                }
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [isPopoverOpen, isMobile]);
-
-    const resetPopoverState = () => {
-        setSelectedText(null);
-        setSelectedSentence(null);
-        setTranslation(null);
-        setDefinition(null);
-        setImageUrl(null);
-        setShowImage(true);
-        setTranscription(null);
-        
-        setExamples(null);
-        setSynonyms(null);
-        setOtherMeanings(null);
-        setCollocations(null);
-        setNote('');
-        setIsLoading(false);
-        setShowSubmitButton(false);
-        setSelectionPosition(null);
-    };
-
-    const translationRequest = useRef(0);
-    const selectionContext = useRef<string>();
-    const fetchTranslation = async (text: string, sentence: string, isSingleWord: boolean, extended?: string) => {
-        const request = ++translationRequest.current;
-        selectionContext.current = extended;
-        setIsLoading(true);
-        setShowSubmitButton(false);
-
-        if (!fluentLanguage) {
-            setNotification(intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' }));
-            setShowLanguageOverlay(true);
-            setIsLoading(false);
-            return;
-        }
-
-        const originalPromise = SubtitleService.getTranslationProd({
-            resourceName: 'Pasted text',
-            highlightedText: text,
-            context: sentence,
-            extendedContext: extended,
-            learningLanguage: learningLanguage,
-            fluentLanguage: fluentLanguage,
-        }).catch(error => {
-            if (request !== translationRequest.current) return null;
-            if (error?.message === 'GUEST_LIMIT_REACHED') {
-                return null;
-            }
-            if (error?.response?.status === 404 || (error?.message && error.message.includes('No value present'))) {
-                setTranslation('Try selecting a nearby phrase — we could not translate the selected word.');
-            } else {
-                setTranslation('Error fetching translation.');
-            }
-            return null;
-        });
-        try {
-            const originalResult = await originalPromise;
-            if (request !== translationRequest.current) return;
-            if (originalResult) {
-                setTranslation(originalResult.translation || ' ');
-                setDefinition(originalResult.definition);
-                setTranscription(originalResult.transcription);
-                setImageUrl(originalResult.imageUrl);
-                setShowImage(true);
-                
-                setExamples(originalResult.examples || null);
-                setSynonyms(originalResult.synonyms || null);
-                setRecommendedSelections(originalResult.recommended_selections || null);
-                
-                setOtherMeanings(originalResult.other_meanings || null);
-                setCollocations(originalResult.context_analysis?.collocations || null);
-            }
-            const hasValidOriginal = originalResult &&
-                originalResult.translation &&
-                originalResult.translation.trim() !== "" &&
-                !originalResult.translation.startsWith("You have reached");
-            const hasValidDefinition = originalResult &&
-                originalResult.definition !== null &&
-                originalResult.definition !== undefined &&
-                String(originalResult.definition).trim() !== "";
-            if (hasValidOriginal || hasValidDefinition) {
-                setShowSubmitButton(true);
-            } else {
-                setShowSubmitButton(false);
-            }
-        } catch {
-            setShowSubmitButton(false);
-        } finally {
-            if (request === translationRequest.current) setIsLoading(false);
-        }
-    };
-
-    const fetchHighlightedWords = async () => {
-        if (!AuthService.getUserEmail()) {
-            setDictionaryItems([]);
-            setHighlightedWords([]);
-            return;
-        }
-        try {
-            const items = await DictionaryService.fetchDictionaryItemsByUser();
-            const rawContainer = items as unknown as { items?: Partial<TextDictionaryItem>[] };
-            const actualItems: Partial<TextDictionaryItem>[] = Array.isArray(items)
-                ? items
-                : (rawContainer && Array.isArray(rawContainer.items) ? rawContainer.items : []);
-            const normalizedItems: TextDictionaryItem[] = actualItems.map((item) => ({
-                ...item,
-                normalizedText: item.highlightedText?.toLowerCase().trim() || ''
-            }));
-            setDictionaryItems(normalizedItems);
-            setHighlightedWords(normalizedItems.map((item) => item.normalizedText));
-        } catch {
-            // Ignore dictionary fetch errors when unauthenticated or offline
-        }
-    };
-
-    const queryClient = useQueryClient();
-
-    const saveWordMutation = useSaveWord({
-        onMutate: async (newData: SaveWordData) => {
-            await queryClient.cancelQueries({ queryKey: ['dictionaryItems', 'user'] });
-
-            const previousItems = dictionaryItems;
-
-            const optimisticItem: TextDictionaryItem = {
-                id: Date.now(),
-                resourceName: newData.resourceName,
-                highlightedText: newData.highlightedText,
-                translatedText: newData.translation || '',
-                context: newData.context,
-                definition: newData.definition || '',
-                normalizedText: newData.highlightedText.toLowerCase().trim()
-            };
-
-            const updatedItems = [...previousItems, optimisticItem];
-
-            setDictionaryItems(updatedItems);
-            setHighlightedWords(updatedItems.map((item) => item.normalizedText));
-
-            // Immediately update the text highlighting
-            if (inputText && textDisplayRef.current) {
-                textDisplayRef.current.innerHTML = highlightText(inputText, updatedItems);
-            }
-
-            return { previousItems };
-        },
-        onSuccess: (_saved: unknown, word: SaveWordData) => {
-            // Another word may have been chosen while this one was being saved.
-            if (word.highlightedText !== selectedText) return;
-            setIsPopoverOpen(false);
-            resetPopoverState();
-        },
-        onError: (err: unknown, _variables: SaveWordData, context: SaveWordContext | undefined) => {
-            if (context?.previousItems) {
-                const prevTyped = context.previousItems as TextDictionaryItem[];
-                setDictionaryItems(prevTyped);
-                setHighlightedWords(prevTyped.map((item) => item.normalizedText));
-                // Revert highlighting
-                if (inputText && textDisplayRef.current) {
-                    textDisplayRef.current.innerHTML = highlightText(inputText, prevTyped);
-                }
-            }
-            const errorResponse = err as MutationError;
-            const status = errorResponse?.status || errorResponse?.response?.status;
-            const message = (errorResponse?.message || errorResponse?.response?.data?.message || '').toLowerCase();
-
-            if (status === 403 || message.includes('save limit') || message.includes('word save')) {
-                window.dispatchEvent(new CustomEvent('substreamedu:premium_limit_reached', { detail: { type: 'save' } }));
-            } else {
-                showNotification(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }));
-            }
-            console.error("Mutation failed", err);
-        }
-    });
-
-    const saveToDict = () => {
-        if (!selectedText || !selectedSentence) {
-            return;
-        }
-
-        const translationData = {
-            translation: translation,
-            definition: definition,
-            transcription: transcription,
-            imageUrl: showImage ? imageUrl : null
-        };
-
-        saveWordMutation.mutate({
-            resourceName: 'Pasted text',
-            highlightedText: selectedText,
-            context: selectedSentence,
-            translation: translationData.translation || '',
-            note: note,
-            transcription: translationData.transcription || '',
-            definition: translationData.definition || '',
-            imageUrl: translationData.imageUrl || ''
-        });
-    };
-
-    const highlightText = (text: string, items: TextDictionaryItem[] = dictionaryItems) => {
-        if (!text) return text;
-
-        const wordMap = new Map<string, { translations: string[], definitions: string[] }>();
-
-        for (const item of items) {
-            const searchTerm = item.normalizedText?.trim().toLowerCase() || item.highlightedText?.trim().toLowerCase();
-            if (!searchTerm) continue;
-
-            if (!wordMap.has(searchTerm)) {
-                wordMap.set(searchTerm, { translations: [], definitions: [] });
-            }
-
-            const entry = wordMap.get(searchTerm)!;
-
-            const translation = item.translatedText && item.translatedText.trim()
-                ? item.translatedText.trim()
-                : item.definition && item.definition.trim()
-                    ? item.definition.trim()
-                    : null;
-
-            if (translation) {
-                entry.translations.push(translation);
-            }
-        }
-
-        const sortedSearchTerms = Array.from(wordMap.keys()).sort((a, b) => b.length - a.length);
-
-        const allMatches: Array<{
-            start: number;
-            end: number;
-            translation: string;
-            definition: string;
-            originalText: string;
-        }> = [];
-
-        for (const searchTerm of sortedSearchTerms) {
-            const entry = wordMap.get(searchTerm)!;
-
-            const filteredTranslations = entry.translations.filter(t => t && t.trim().length > 0);
-            const uniqueTranslations = Array.from(new Set(filteredTranslations));
-
-            const translations = uniqueTranslations.join(', ');
-
-            const isPhrase = searchTerm.includes(' ');
-            let searchIndex = 0;
-
-            while (searchIndex < text.length) {
-                const matchResult = isPhrase
-                    ? findPhraseMatch(text, searchTerm, searchIndex)
-                    : findWordMatch(text, searchTerm, searchIndex);
-
-                if (!matchResult.found) break;
-
-                if (matchResult.isValid && matchResult.start !== undefined && matchResult.end !== undefined && !isRangeOverlapping(matchResult.start, matchResult.end, allMatches)) {
-                    const originalWord = text.slice(matchResult.start, matchResult.end);
-                    allMatches.push({
-                        start: matchResult.start,
-                        end: matchResult.end,
-                        translation: translations,
-                        definition: '',
-                        originalText: originalWord
-                    });
-                }
-
-                searchIndex = matchResult.nextSearchIndex;
-            }
-        }
-
-        allMatches.sort((a, b) => a.start - b.start);
-
-        const escapeHtmlAttribute = (str: string) => {
-            if (!str) return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#x27;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        };
-
-        let result = '';
-        let cursor = 0;
-        for (const match of allMatches) {
-            result += escapeHtmlAttribute(text.slice(cursor, match.start));
-            const escapedTranslation = escapeHtmlAttribute(match.translation);
-            const escapedOriginalText = escapeHtmlAttribute(match.originalText);
-
-            result += `<span class="${styles.dictionaryWord}" data-translation="${escapedTranslation}" data-definition="">${escapedOriginalText}</span>`;
-            cursor = match.end;
-        }
-        result += escapeHtmlAttribute(text.slice(cursor));
-
-        return result;
-    };
-
-    const countFoundWords = (text: string) => {
-        if (!text.trim()) {
-            return 0;
-        }
-
-        const sortedWords = [...highlightedWords].sort((a, b) => b.length - a.length);
-        const foundUniqueWords = new Set<string>();
-
-        for (const word of sortedWords) {
-            const searchTerm = word.trim();
-            if (!searchTerm) continue;
-            const isPhrase = searchTerm.includes(' ');
-            let searchIndex = 0;
-            let foundInText = false;
-
-            while (searchIndex < text.length) {
-                const matchResult = isPhrase
-                    ? findPhraseMatch(text, searchTerm, searchIndex)
-                    : findWordMatch(text, searchTerm, searchIndex);
-                if (!matchResult.found) break;
-                if (matchResult.isValid) {
-                    foundInText = true;
-                    break;
-                }
-                searchIndex = matchResult.nextSearchIndex;
-            }
-
-            if (foundInText) {
-                foundUniqueWords.add(searchTerm.toLowerCase());
-            }
-        }
-
-        return foundUniqueWords.size;
-    };
-
-    function isRangeOverlapping(start: number, end: number, existingRanges: Array<{ start: number, end: number }>): boolean {
-        return existingRanges.some(range => start < range.end && end > range.start);
+  const intl = useIntl();
+  usePixzenTheme();
+  useRoomHeader('memory');
+  const { learningLanguage } = useContext(LanguageContext);
+  const isLexiconReady = useEnglishLexicon();
+
+  const [isMobile, setIsMobile] = useState(isPhone);
+  /** How to select on a phone is told once, over the first printed text: never while somebody is typing. */
+  const [hint, setHint] = useState<'waiting' | 'open' | 'closed'>('waiting');
+  useEffect(() => {
+    const check = () => setIsMobile(isPhone());
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const say = useCallback((text: string, isError = false) => setNotice({ text, isError }), []);
+  useEffect(() => {
+    // An error stays until the next step of the visitor.
+    if (!notice || notice.isError) return undefined;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  /* --- The text: the page of the editor is the source, `text` follows it --- */
+  const sheet = useRef<HTMLDivElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const latest = useRef('');
+  const [text, setText] = useState('');
+  const [settled, setSettled] = useState({ text: '' });
+  const [previous, setPrevious] = useState('');
+  const [topic, setTopic] = useState('');
+  const [printing, setPrinting] = useState<Level | null>(null);
+  const [isRaised, setIsRaised] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
+  const hasText = Boolean(text.trim());
+
+  const [items, setItems] = useState<KnownItem[]>([]);
+  useEffect(() => {
+    let isGone = false;
+    if (AuthService.getUserEmail()) {
+      // Without the dictionary the text is still there to read.
+      DictionaryService.fetchDictionaryItemsByUser().then(own => { if (!isGone) setItems(current => [...own, ...current]); }).catch(() => undefined);
     }
+    return () => { isGone = true; };
+  }, []);
 
-    const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
-        const el = e.target as HTMLDivElement;
-        const text = el.innerText;
-        setInputText(text);
-    };
+  useEffect(() => {
+    if (text === settled.text) return undefined;
+    const timer = window.setTimeout(() => setSettled({ text }), SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [text, settled]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the matcher reads the lexicon itself
+  const known = useMemo(() => findKnownWords(settled.text, items), [settled, items, isLexiconReady]);
+  useLayoutEffect(() => {
+    const page = editor.current;
+    if (!page || latest.current !== settled.text || isMarked(page, known)) return;
+    const caret = readCaret(page);
+    page.replaceChildren(markedText(settled.text, known, styles.known));
+    if (caret !== null) placeCaret(page, caret);
+  }, [settled, known]);
 
+  useEffect(() => {
+    const page = editor.current;
+    if (!page) return;
+    // Pasted formatting never gets in and a new line is a letter, so the caret can be counted.
+    try { page.contentEditable = 'plaintext-only'; } catch { page.contentEditable = 'true'; }
+    if (!isPhone()) page.focus({ preventScroll: true });
+  }, []);
 
+  const words = useWordTranslation({
+    isMobile,
+    readText: () => latest.current,
+    onNoLanguage: () => say(intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' }), true),
+    onSaving: word => setItems(current => [...current, { highlightedText: word.highlightedText, translatedText: word.translation ?? '', definition: word.definition ?? '' }]),
+    onSaveFailed: (word, isExplained) => {
+      setItems(current => {
+        const index = current.map(({ highlightedText }) => highlightedText).lastIndexOf(word.highlightedText);
+        return current.filter((_, place) => place !== index);
+      });
+      if (!isExplained) say(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }), true);
+    },
+  });
 
-    const getPlaceholderStart = () => {
-        const placeholderText = intl.formatMessage({ id: 'textPasteHighlighter.placeholder' });
-        return placeholderText || '';
-    };
-
-    const clearText = () => {
-        setInputText('');
-        setIsPopoverOpen(false);
-        resetPopoverState();
-        if (textDisplayRef.current) {
-            textDisplayRef.current.innerHTML = '';
-        }
-        if (window.getSelection) {
-            window.getSelection()?.removeAllRanges();
-        }
-    };
-
-    const pasteFromClipboard = async () => {
-        try {
-            if (navigator.clipboard && navigator.clipboard.readText) {
-                const text = await navigator.clipboard.readText();
-                if (text && text.trim()) {
-                    const trimmedText = text.trim();
-
-                    // If there's existing text, show custom modal
-                    if (inputText.trim()) {
-                        setPendingPasteText(trimmedText);
-                        setShowConfirmModal(true);
-                    } else {
-
-                        applyPastedText(trimmedText);
-                    }
-                }
-            } else {
-
-                alert(intl.formatMessage({ id: 'textPasteHighlighter.clipboardNotSupported' }));
-            }
-        } catch (error) {
-            console.warn('Failed to read from clipboard:', error);
-            alert(intl.formatMessage({ id: 'textPasteHighlighter.clipboardError' }));
-
-            if (textDisplayRef.current) {
-                textDisplayRef.current.focus();
-            }
-        }
-    };
-
-    const applyPastedText = (newText: string, shouldReplace: boolean = true) => {
-        const finalText = shouldReplace ? newText : inputText + '\n\n' + newText;
-        setInputText(finalText);
-
-        if (textDisplayRef.current) {
-            textDisplayRef.current.innerHTML = '';
-
-            setTimeout(() => {
-                if (textDisplayRef.current) {
-                    textDisplayRef.current.innerHTML = highlightText(finalText);
-                }
-            }, 0);
-        }
-    };
-
-    const handleConfirmReplace = () => {
-        applyPastedText(pendingPasteText, true);
-        setShowConfirmModal(false);
-        setPendingPasteText('');
-    };
-
-    const handleConfirmAppend = () => {
-        applyPastedText(pendingPasteText, false);
-        setShowConfirmModal(false);
-        setPendingPasteText('');
-    };
-
-    const handleConfirmCancel = () => {
-        setShowConfirmModal(false);
-        setPendingPasteText('');
-    };
-
-    const handleLevelClick = (level: string) => {
-        if (inputText.trim()) {
-            setPendingLevel(level);
-            setShowLevelConfirmModal(true);
-        } else {
-            generateTextByLevel(level);
-        }
-    };
-
-    const generateTextByLevel = async (level: string) => {
-        if (!learningLanguage) {
-            setNotification(intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' }));
-            setShowLanguageOverlay(true);
-            return;
-        }
-
-        setIsGenerating(true);
-        setSelectedLevel(level);
-        setIsPopoverOpen(false);
-        resetPopoverState();
-
-        try {
-            const generatedText = await SubtitleService.generateTextByLevel(level, learningLanguage, topicInput || undefined);
-            setInputText(generatedText);
-
-            if (textDisplayRef.current) {
-                textDisplayRef.current.innerHTML = highlightText(generatedText);
-            }
-
-            setNotification(intl.formatMessage({
-                id: 'textPasteHighlighter.generationSuccess',
-                defaultMessage: `Text generated successfully for level ${level}`
-            }));
-        } catch (error: unknown) {
-            console.error('Error generating text:', error);
-            const errMessage = error instanceof Error ? error.message : '';
-            setNotification(errMessage ? translateKnown(intl, errMessage) : intl.formatMessage({
-                id: 'textPasteHighlighter.generationFailed',
-                defaultMessage: 'Failed to generate text'
-            }));
-        } finally {
-            setIsGenerating(false);
-            setSelectedLevel(null);
-        }
-    };
-
-    const handleLevelConfirmGenerate = () => {
-        if (pendingLevel) {
-            setShowLevelConfirmModal(false);
-            generateTextByLevel(pendingLevel);
-            setPendingLevel(null);
-        }
-    };
-
-    const handleLevelConfirmCancel = () => {
-        setShowLevelConfirmModal(false);
-        setPendingLevel(null);
-    };
-
-    useEffect(() => {
-        if (textDisplayRef.current && !inputText) {
-            textDisplayRef.current.innerHTML = '';
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            fetchHighlightedWords();
-        }, 300);
-        return () => clearTimeout(timeoutId);
-    }, [inputText]);
-
-    
-    
-    
-    function saveCursor(el: HTMLElement): number | null {
-        const sel = window.getSelection();
-        if (!sel || !sel.rangeCount) return null;
-        const range = sel.getRangeAt(0);
-        const pre = range.cloneRange();
-        pre.selectNodeContents(el);
-        pre.setEnd(range.startContainer, range.startOffset);
-        return pre.toString().length;
+  /** A new sheet comes out of the machine with this text. */
+  const print = (next: string) => {
+    if (latest.current.trim()) setPrevious(latest.current);
+    words.close();
+    setTooltip(null);
+    setAsked(null);
+    setIsRaised(false);
+    latest.current = next;
+    setText(next);
+    setSettled({ text: next });
+    if (editor.current) editor.current.textContent = next;
+    if (next) setHint(current => (current === 'waiting' ? 'open' : current));
+    window.scrollTo(0, 0);
+    if (!prefersReducedMotion()) {
+      sheet.current?.animate?.([{ transform: 'translateY(min(100%, 90vh))' }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' });
     }
+  };
 
-    function restoreCursor(el: HTMLElement, pos: number | null) {
-        if (pos === null || !el) return;
-        let charIndex = 0;
-        const range = document.createRange();
-        range.setStart(el, 0);
-        range.collapse(true);
-        const stack: Node[] = [el];
-        let found = false;
-        while (!found && stack.length > 0) {
-            const node = stack.pop()!;
-            if (node.nodeType === 3) {
-                const next = charIndex + node.textContent!.length;
-                if (pos >= charIndex && pos <= next) {
-                    range.setStart(node, pos - charIndex);
-                    range.collapse(true);
-                    found = true;
-                }
-                charIndex = next;
-            } else {
-                for (let i = node.childNodes.length - 1; i >= 0; i--) {
-                    stack.push(node.childNodes[i]);
-                }
-            }
-        }
-        const sel = window.getSelection();
-        if (sel) {
-            sel.removeAllRanges();
-            sel.addRange(range);
-        }
+  const handleInput = () => {
+    if (!editor.current) return;
+    latest.current = textOf(editor.current);
+    setText(latest.current);
+    setNotice(null);
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trim();
+    if (!pasted) return;
+    setNotice(null);
+    // Into a text it goes where the caret is, and Ctrl+Z takes it back.
+    if (!hasText || !document.execCommand?.('insertText', false, pasted)) print(pasted);
+  };
+
+  const pasteFromClipboard = async () => {
+    setNotice(null);
+    if (!navigator.clipboard?.readText) {
+      say(intl.formatMessage({ id: 'textPasteHighlighter.clipboardNotSupported', defaultMessage: 'Clipboard API is not supported. Use Ctrl+V to paste.' }), true);
+      editor.current?.focus();
+      return;
     }
+    try {
+      const pasted = (await navigator.clipboard.readText()).replace(/\r\n?/g, '\n').trim();
+      if (!pasted) say(intl.formatMessage({ id: 'paper.emptyClipboard', defaultMessage: 'There is no text in the clipboard. Copy one and press again.' }), true);
+      else if (latest.current.trim()) setAsked(pasted);
+      else print(pasted);
+    } catch {
+      say(intl.formatMessage({ id: 'textPasteHighlighter.clipboardError', defaultMessage: 'Failed to access clipboard. Use Ctrl+V to paste or check browser permissions.' }), true);
+      editor.current?.focus();
+    }
+  };
 
-    useEffect(() => {
-        const el = textDisplayRef.current;
-        if (inputText && el) {
-            const pos = saveCursor(el);
-            el.innerHTML = highlightText(inputText);
-            restoreCursor(el, pos);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dictionaryItems, lexiconReady]);
+  const isGone = useRef(false);
+  useEffect(() => {
+    isGone.current = false;
+    return () => { isGone.current = true; };
+  }, []);
+  const generate = async (level: Level) => {
+    if (printing) return;
+    words.close();
+    setTooltip(null);
+    setAsked(null);
+    setNotice(null);
+    setPrinting(level);
+    window.scrollTo(0, 0);
+    try {
+      const generated = await SubtitleService.generateTextByLevel(level, learningLanguage || 'en', topic.trim() || undefined);
+      if (isGone.current) return;
+      print(generated.trim());
+      say(intl.formatMessage({ id: 'textPasteHighlighter.generationSuccess', defaultMessage: 'Text generated successfully!' }));
+    } catch (error) {
+      if (isGone.current) return;
+      // The machine stays up: the next press is on the same keys.
+      setIsRaised(true);
+      say(error instanceof Error && error.message
+        ? translateKnown(intl, error.message)
+        : intl.formatMessage({ id: 'textPasteHighlighter.generationFailed', defaultMessage: 'Failed to generate text. Please try again.' }), true);
+    } finally {
+      if (!isGone.current) {
+        setPrinting(null);
+        focusEditor.current = !isMobile;
+      }
+    }
+  };
 
-    useEffect(() => {
-        const count = countFoundWords(inputText);
-        setFoundWordsCount(count);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [inputText, highlightedWords, lexiconReady]);
+  // The pressed key is off while the text is printed and cannot keep the focus.
+  const focusEditor = useRef(false);
+  useEffect(() => {
+    if (printing || !focusEditor.current) return;
+    focusEditor.current = false;
+    editor.current?.focus({ preventScroll: true });
+  }, [printing]);
 
-    useEffect(() => {
-        if (textDisplayRef.current && !isMobile) {
-            textDisplayRef.current.focus();
-        }
-    }, [isMobile]);
+  /* --- The translation of a known word under the cursor or the finger --- */
+  const [tooltip, setTooltip] = useState<WordTooltipState | null>(null);
+  const showKnown = (target: EventTarget, lift = 0) => {
+    const mark = (target as HTMLElement).closest?.<HTMLElement>('[data-translation]');
+    if (!mark?.dataset.translation) {
+      setTooltip(null);
+      return;
+    }
+    const { left, width, top } = mark.getBoundingClientRect();
+    setTooltip({ text: mark.dataset.translation, x: left + width / 2, y: top - lift });
+  };
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-
-            if ((e.ctrlKey || e.metaKey) && e.key === 'a' && textDisplayRef.current) {
-                e.preventDefault();
-                const range = document.createRange();
-                range.selectNodeContents(textDisplayRef.current);
-                const selection = window.getSelection();
-                if (selection) {
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                }
-            }
-
-            if (e.key === 'Escape' && isPopoverOpen) {
-                setIsPopoverOpen(false);
-                resetPopoverState();
-                if (window.getSelection) {
-                    window.getSelection()?.removeAllRanges();
-                }
-            }
-        };
-
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isPopoverOpen]);
-
-    const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        const text = e.clipboardData.getData('text/plain');
-        if (text && text.trim()) {
-            const el = e.target as HTMLDivElement;
-            el.innerHTML = '';
-            setInputText(text.trim());
-
-            setTimeout(() => {
-                if (textDisplayRef.current) {
-                    textDisplayRef.current.innerHTML = highlightText(text.trim());
-                }
-            }, 0);
-        }
-    };
-
-    const popover = (
-        <TranslationPopover
-            selectionPosition={selectionPosition}
-            isPopoverOpen={isPopoverOpen}
-            isLoading={isLoading}
-            isMobile={isMobile}
-            selectedText={selectedText}
-            selectedSentence={selectedSentence}
-            onChunkClick={term => {
-                if (!selectedSentence) return;
-                setSelectedText(term);
-                setTranslation(null);
-                setDefinition(null);
-                setImageUrl(null);
-                setTranscription(null);
-                setRecommendedSelections(null);
-                setOtherMeanings(null);
-                setExamples(null);
-                setSynonyms(null);
-                setCollocations(null);
-                void fetchTranslation(term, selectedSentence, !term.includes(' '), selectionContext.current);
-            }}
-            translation={translation}
-            definition={definition}
-            transcription={transcription}
-            imageUrl={imageUrl}
-            showImage={showImage}
-            synonyms={synonyms}
-            otherMeanings={otherMeanings}
-            collocations={collocations}
-            examples={examples}
-            recommendedSelections={recommendedSelections}
-            isSaving={saveWordMutation.isPending}
-            showSubmitButton={showSubmitButton}
-            onSaveToDict={saveToDict}
-            onSelectMeaning={(meaning) => setTranslation(meaning)}
-            onClose={() => {
-                setIsPopoverOpen(false);
-                resetPopoverState();
-            }}
-            onRemoveImage={() => setShowImage(false)}
-        />
-    );
-
-    const mobileHint = (
-        <MobileHint
-            isVisible={isMobile && showMobileHint}
-            onClose={() => setShowMobileHint(false)}
-            steps={MOBILE_HINT_STEPS.SONGS_AND_TEXT}
-        />
-    );
-
-    useEffect(() => {
-        const decodeHtmlEntities = (str: string): string => {
-            if (!str) return '';
-            const textarea = document.createElement('textarea');
-            textarea.innerHTML = str;
-            return textarea.value;
-        };
-
-        const handleShowTooltip = (e: MouseEvent | TouchEvent) => {
-            const target = e.target as HTMLElement;
-            if (target.classList.contains(styles.dictionaryWord)) {
-                const translationRaw = target.getAttribute('data-translation');
-                const translation = translationRaw ? decodeHtmlEntities(translationRaw).trim() : '';
-                const word = target.textContent;
-
-                if (word && translation) {
-                    const rect = target.getBoundingClientRect();
-
-                    let x = rect.left + rect.width / 2;
-                    let y = rect.top;
-
-                    // Use touch coordinates if available
-                    if ('touches' in e && e.touches.length > 0) {
-                        const touch = e.touches[0];
-                        x = touch.clientX;
-                        y = touch.clientY - 24;
-                    }
-
-                    setTooltipState({
-                        text: translation,
-                        x: x,
-                        y: y
-                    });
-                }
-            } else if (e.type === 'touchstart' || e.type === 'mousedown') {
-                setTooltipState(null);
-            }
-        };
-
-        const handleMouseOut = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (target.classList.contains(styles.dictionaryWord)) {
-                setTooltipState(null);
-            }
-        };
-        const handleMouseMove = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (!target || !target.classList) return; 
-
-            if (target.classList.contains(styles.dictionaryWord) && tooltipState) {
-                const translationRaw = target.getAttribute('data-translation');
-                const translation = translationRaw ? decodeHtmlEntities(translationRaw).trim() : '';
-                const word = target.textContent;
-
-                if (word && translation) {
-                    const rect = target.getBoundingClientRect();
-
-                    setTooltipState({
-                        text: translation,
-                        x: rect.left + rect.width / 2,
-                        y: rect.top
-                    });
-                }
-            }
-        };
-        document.addEventListener('mouseover', handleShowTooltip);
-        document.addEventListener('mouseout', handleMouseOut);
-        document.addEventListener('touchstart', handleShowTooltip, { passive: true });
-        document.addEventListener('mousedown', handleShowTooltip);
-        document.addEventListener('mousemove', handleMouseMove);
-        return () => {
-            document.removeEventListener('mouseover', handleShowTooltip);
-            document.removeEventListener('mouseout', handleMouseOut);
-            document.removeEventListener('touchstart', handleShowTooltip);
-            document.removeEventListener('mousedown', handleShowTooltip);
-            document.removeEventListener('mousemove', handleMouseMove);
-        };
-    }, [dictionaryItems, highlightedWords, tooltipState]);
-
-    const stripDoTags = (message: string): string => {
-        return message.replace(/<\/?do>/g, '');
-    };
-
-    const wordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0;
-    const charCount = inputText.length;
-
-    return (
-        <div className={styles.container}>
-            <div className="pixzenGrain" aria-hidden="true" />
-            <div className={styles.content}>
-                {notification && (
-                    <div>
-                        <StatusNotification
-                            type="info"
-                            message={notification}
-                            onClose={() => setNotification(null)}
-                        />
-                    </div>
-                )}
-
-                <div className={styles.topBar}>
-                    <h1 className={styles.pageTitle}>
-                        {stripDoTags(intl.formatMessage({
-                            id: 'videoPage.learnFromText',
-                            defaultMessage: 'Learn from text'
-                        }))}
-                    </h1>
-
-                    <div className={styles.knownWordsBadge} data-tip={intl.formatMessage({ id: 'textPasteHighlighter.knownWords', defaultMessage: 'known words in text' })}>
-                        <span className={styles.counterDot} />
-                        <span className={styles.counterText}>
-                            {intl.formatMessage({ id: 'text.knownCount', defaultMessage: '{count, plural, one {# known word} other {# known words}}' }, { count: foundWordsCount })}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Unified Apple-Style AI & Action Toolbar */}
-                <div className={styles.controlBar}>
-                    <div className={styles.topicInputWrapper}>
-                        <Lightbulb size={14} className={styles.topicIcon} />
-                        <input
-                            type="text"
-                            className={styles.topicInput}
-                            placeholder={intl.formatMessage({ id: 'textPasteHighlighter.topicPlaceholder', defaultMessage: 'Topic or keywords (optional)...' })}
-                            aria-label={intl.formatMessage({ id: 'text.topicLabel', defaultMessage: 'Topic (optional)' })}
-                            value={topicInput}
-                            onChange={(e) => setTopicInput(e.target.value)}
-                            disabled={isGenerating}
-                        />
-                    </div>
-
-                    <div className={styles.levelButtonsGroup}>
-                        <span className={styles.levelGroupLabel}>{intl.formatMessage({ id: 'text.aiLevel', defaultMessage: 'AI Level:' })}</span>
-                        <div className={styles.levelButtons} role="tablist" aria-label={intl.formatMessage({ id: 'text.aiLevelLabel', defaultMessage: 'Generate text by CEFR level' })}>
-                            {['A1', 'A2', 'B1', 'B2', 'C1'].map(level => (
-                                <button
-                                    key={level}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={selectedLevel === level}
-                                    className={`${styles.levelButton} ${selectedLevel === level ? styles.levelButtonActive : ''}`}
-                                    onClick={() => handleLevelClick(level)}
-                                    disabled={isGenerating}
-                                    data-tip={intl.formatMessage({ id: `textPasteHighlighter.level${level}`, defaultMessage: `Generate ${level} level text` })}
-                                >
-                                    {level}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className={styles.actionButtons}>
-                        <button
-                            type="button"
-                            className={styles.pasteButton}
-                            onClick={pasteFromClipboard}
-                            disabled={isGenerating}
-                            data-tip={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
-                            aria-label={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
-                        >
-                            <Clipboard size={15} />
-                            <span className={styles.buttonLabel}>{intl.formatMessage({ id: 'text.paste', defaultMessage: 'Paste' })}</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.trashButton}
-                            onClick={clearText}
-                            disabled={isGenerating || !inputText}
-                            data-tip={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
-                            aria-label={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
-                        >
-                            <Trash2 size={15} />
-                            <span className={styles.buttonLabel}>{intl.formatMessage({ id: 'text.clear', defaultMessage: 'Clear' })}</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* Studio Text Reading Canvas */}
-                <div className={styles.editorCard}>
-                    <div className={styles.textInputContainer}>
-                        <div
-                            className={styles.textInput}
-                            contentEditable={true}
-                            suppressContentEditableWarning={true}
-                            role="textbox"
-                            aria-multiline="true"
-                            aria-label={intl.formatMessage({ id: 'text.editor', defaultMessage: 'Text to study' })}
-                            ref={textDisplayRef}
-                            onInput={handleInput}
-                            onPaste={handlePaste}
-                            onMouseUp={handleTextSelection}
-                            onTouchEnd={handleTextSelection}
-                            onContextMenu={e => e.preventDefault()}
-                            spellCheck={true}
-                            data-placeholder={getPlaceholderStart()}
-                        />
-                    </div>
-
-                    <div className={styles.editorFooter}>
-                        <div className={styles.metricsRow}>
-                            <span>{intl.formatMessage({ id: 'text.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: wordCount })}</span>
-                            <span className={styles.metricDot}>·</span>
-                            <span>{intl.formatMessage({ id: 'text.charCount', defaultMessage: '{count, plural, one {# character} other {# characters}}' }, { count: charCount })}</span>
-                        </div>
-                        <span className={styles.editorHint}>{intl.formatMessage({ id: 'common.selectToTranslate', defaultMessage: 'Select any word or phrase to translate' })}</span>
-                    </div>
-                </div>
-
-            { }
-            <WordTooltip tooltip={tooltipState} />
-
-            { }
-            {mobileHint}
-
-            { }
-            {popover}
-
-            <Modal
-                isOpen={showLanguageOverlay}
-                onClose={() => setShowLanguageOverlay(false)}
-                size="sm"
-            >
-                <Modal.Body style={{ textAlign: 'center', padding: '28px 24px 20px' }}>
-                    <p style={{ margin: '0 0 20px', color: 'var(--color-ink, #0a0a0a)', fontSize: '15px', fontFamily: "var(--font-body, 'e-Ukraine', sans-serif)" }}>
-                        {intl.formatMessage({ id: 'selectLanguageToTranslate', defaultMessage: 'Select a language in the header to translate' })}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => setShowLanguageOverlay(false)}
-                        style={{
-                            background: 'var(--color-primary)',
-                            color: 'var(--color-on-primary)',
-                            border: 'none',
-                            borderRadius: 'var(--rounded-md)',
-                            padding: '10px 24px',
-                            fontSize: '14px',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                            fontFamily: 'var(--font-sans)'
-                        }}
-                    >
-                        {intl.formatMessage({ id: 'common.ok', defaultMessage: 'OK' })}
-                    </button>
-                </Modal.Body>
-            </Modal>
-
-            <Modal isOpen={showConfirmModal} onClose={handleConfirmCancel} size="sm">
-                <Modal.Header
-                    title={intl.formatMessage({ id: 'textPasteHighlighter.modal.title' })}
-                    onClose={handleConfirmCancel}
-                />
-                <Modal.Body>
-                    <p style={{ color: 'var(--color-body, #4a4a48)', margin: 0, lineHeight: 1.6 }}>
-                        {intl.formatMessage({ id: 'textPasteHighlighter.modal.message' })}
-                    </p>
-                </Modal.Body>
-                <Modal.Footer>
-                    <button
-                        type="button"
-                        className={`${styles.modalButton} ${styles.modalButtonCancel}`}
-                        onClick={handleConfirmCancel}
-                    >
-                        {intl.formatMessage({ id: 'textPasteHighlighter.modal.cancel' })}
-                    </button>
-                    <button
-                        type="button"
-                        className={`${styles.modalButton} ${styles.modalButtonSecondary}`}
-                        onClick={handleConfirmAppend}
-                    >
-                        {intl.formatMessage({ id: 'textPasteHighlighter.modal.append' })}
-                    </button>
-                    <button
-                        type="button"
-                        className={`${styles.modalButton} ${styles.modalButtonPrimary}`}
-                        onClick={handleConfirmReplace}
-                    >
-                        {intl.formatMessage({ id: 'textPasteHighlighter.modal.replace' })}
-                    </button>
-                </Modal.Footer>
-            </Modal>
-
-            {isGenerating && createPortal(
-                <div className={styles.generatingOverlay}>
-                    <div className={styles.generatingSpinner}>
-                        <div className={styles.spinner}></div>
-                        <p>{intl.formatMessage({ id: 'textPasteHighlighter.generating', defaultMessage: 'Generating text...' })}</p>
-                    </div>
-                </div>, document.body)}
-
-            <ConfirmModal
-                isOpen={showLevelConfirmModal}
-                onClose={handleLevelConfirmCancel}
-                onConfirm={handleLevelConfirmGenerate}
-                title={intl.formatMessage({ id: 'textPasteHighlighter.levelModal.title', defaultMessage: 'Replace text?' })}
-                message={intl.formatMessage({ id: 'textPasteHighlighter.levelModal.message', defaultMessage: `Generating new text will replace your current text. Continue?` })}
-                confirmText={intl.formatMessage({ id: 'textPasteHighlighter.levelModal.generate', defaultMessage: 'Generate' })}
-                cancelText={intl.formatMessage({ id: 'textPasteHighlighter.modal.cancel' })}
-            />
+  const isLowered = hasText && !isRaised && !printing;
+  const knownCount = countTerms(known);
+  const editorLabel = intl.formatMessage({ id: 'text.editor', defaultMessage: 'Text to study' });
+  const placeholder = intl.formatMessage({ id: 'paper.here', defaultMessage: 'Your text goes here' });
+  return <>
+    <section className={styles.page} aria-labelledby="text-title">
+      <div className={styles.panel} data-reading={hasText}>
+        <h1 id="text-title">
+          {intl.formatMessage({ id: 'videoPage.learnFromText', defaultMessage: 'Learn from text' }).replace(/<\/?do>/g, '')}
+        </h1>
+        {hasText ? <>
+          <p className={styles.numbers}>
+            {intl.formatMessage({ id: 'text.wordCount', defaultMessage: '{count, plural, one {# word} other {# words}}' }, { count: countWords(text) })}
+            {knownCount > 0 && <>
+              {' · '}
+              <span className={styles.ribbon}>{intl.formatMessage({ id: 'text.knownCount', defaultMessage: '{count, plural, one {# known word} other {# known words}}' }, { count: knownCount })}</span>
+            </>}
+          </p>
+          <p className={styles.hint}>{intl.formatMessage({ id: 'common.selectToTranslate', defaultMessage: 'Select any word or phrase to translate' })}</p>
+          {knownCount > 0 && <p className={styles.hint}>{intl.formatMessage({ id: 'paper.red', defaultMessage: 'Words from your dictionary are printed in red.' })}</p>}
+        </> : (
+          <p className={styles.hint}>{intl.formatMessage({ id: 'paper.hint', defaultMessage: 'Paste a text of your own or type it right on the paper.' })}</p>
+        )}
+        {asked !== null ? (
+          <div className={styles.question} role="group" aria-labelledby="text-question" onKeyDown={event => { if (event.key === 'Escape') setAsked(null); }}>
+            <p id="text-question">{intl.formatMessage({ id: 'paper.question', defaultMessage: 'Replace the text on the paper or add the new one at the end?' })}</p>
+            <div className={styles.actions}>
+              <button type="button" className={styles.boxButton} autoFocus onClick={() => print(asked)}>{intl.formatMessage({ id: 'textPasteHighlighter.modal.replace', defaultMessage: 'Replace' })}</button>
+              <button type="button" className={styles.boxButton} onClick={() => print(`${latest.current.trimEnd()}\n\n${asked}`)}>{intl.formatMessage({ id: 'textPasteHighlighter.modal.append', defaultMessage: 'Append' })}</button>
+              <button type="button" className={styles.textButton} onClick={() => setAsked(null)}>{intl.formatMessage({ id: 'textPasteHighlighter.modal.cancel', defaultMessage: 'Cancel' })}</button>
             </div>
+          </div>
+        ) : (
+          <div className={styles.actions}>
+            <button type="button" className={styles.boxButton} onClick={pasteFromClipboard} disabled={Boolean(printing)}>
+              <ClipboardPaste size={24} aria-hidden="true" />
+              {intl.formatMessage({ id: 'paper.paste', defaultMessage: 'Paste text' })}
+            </button>
+            {hasText && (
+              <button type="button" className={styles.textButton} disabled={Boolean(printing)}
+                onClick={() => { setNotice(null); print(''); if (!isMobile) editor.current?.focus({ preventScroll: true }); }}>
+                <Eraser size={20} aria-hidden="true" />{intl.formatMessage({ id: 'text.clear', defaultMessage: 'Clear' })}
+              </button>
+            )}
+            {previous && previous !== text && (
+              <button type="button" className={styles.textButton} disabled={Boolean(printing)} onClick={() => { setNotice(null); print(previous); }}>
+                <Undo2 size={20} aria-hidden="true" />{intl.formatMessage({ id: 'paper.restore', defaultMessage: 'Return the previous text' })}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={styles.desk}>
+        <div ref={sheet} className={styles.sheet} data-away={Boolean(printing)}>
+          {!hasText && <p className={styles.placeholder} aria-hidden="true">{placeholder}</p>}
+          <div
+            ref={editor}
+            className={styles.editor}
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-multiline="true"
+            aria-label={editorLabel}
+            lang="en"
+            spellCheck
+            aria-placeholder={placeholder}
+            onContextMenu={event => { if (isMobile) event.preventDefault(); }}
+            onInput={handleInput}
+            onPaste={handlePaste}
+            onMouseUp={words.handleSelection}
+            onTouchEnd={words.handleSelection}
+            onMouseOver={event => showKnown(event.target)}
+            onMouseLeave={() => setTooltip(null)}
+            onTouchStart={event => showKnown(event.target, 24)}
+          />
         </div>
-    );
+        {printing && (
+          <div className={styles.blank} aria-hidden="true">
+            {GHOST_LINES.map((width, index) => <span key={index} style={{ '--i': index, '--long': width } as React.CSSProperties} />)}
+          </div>
+        )}
+        <Typewriter
+          topic={topic}
+          onTopic={setTopic}
+          onLevel={generate}
+          printing={printing}
+          notice={notice}
+          canLower={hasText}
+          isLowered={isLowered}
+          onLower={isDown => { setNotice(null); setIsRaised(!isDown); }}
+        />
+      </div>
+    </section>
+    <WordTooltip tooltip={words.popover.isPopoverOpen ? null : tooltip} />
+    <MobileHint isVisible={isMobile && hint === 'open'} onClose={() => setHint('closed')} steps={MOBILE_HINT_STEPS.SONGS_AND_TEXT} />
+    <TranslationPopover {...words.popover} />
+  </>;
 };
 
 export default TextPasteHighlighter;
