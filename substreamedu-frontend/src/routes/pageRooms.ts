@@ -13,6 +13,8 @@ const ROOMS: Record<string, RoomColor> = {
     '/movies': 'video',
     '/songs': 'song',
     '/songs-demo': 'song',
+    '/text-paste': 'memory',
+    '/texts-demo': 'memory',
     '/groups': 'class',
     '/profile': 'me',
     '/telegramBot': 'bot',
