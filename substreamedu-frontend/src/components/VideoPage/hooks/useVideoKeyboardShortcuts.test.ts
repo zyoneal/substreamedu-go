@@ -64,6 +64,18 @@ describe('useVideoKeyboardShortcuts hook', () => {
         expect(mockVideoElement.currentTime).toBe(20);
     });
 
+    it.each(['<div role="dialog" aria-modal="true"><button></button></div>', '<div role="listbox"><button></button></div>'])(
+        'leaves the keys to an open window or list: %s', html => {
+            renderHook(() => useVideoKeyboardShortcuts(createParams()));
+            document.body.innerHTML = html;
+            document.querySelector('button')!.focus();
+            const press = new KeyboardEvent('keydown', { code: 'Space', cancelable: true });
+            act(() => { window.dispatchEvent(press); });
+            expect(press.defaultPrevented).toBe(false);
+            expect(mockPauseVideo).not.toHaveBeenCalled();
+            document.body.innerHTML = '';
+        });
+
     it('seeks +/- 4 seconds on YouTube video via ArrowRight and ArrowLeft', () => {
         renderHook(() =>
             useVideoKeyboardShortcuts(

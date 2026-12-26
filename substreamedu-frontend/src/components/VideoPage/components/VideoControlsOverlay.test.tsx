@@ -47,7 +47,7 @@ describe('VideoControlsOverlay Component', () => {
 
     it('names the player controls in the interface language', () => {
         render(<VideoControlsOverlay {...defaultProps} />, 'ru');
-        expect(screen.getByRole('button', { name: 'Включить' })).toHaveAttribute('title', 'Включить (пробел)');
+        expect(screen.getByRole('button', { name: 'Включить' })).toHaveAttribute('data-tip', 'Включить (пробел)');
         expect(screen.getByRole('switch', { name: 'Размытие субтитров' })).toBeInTheDocument();
         expect(screen.getByRole('slider', { name: 'Перемотка видео' })).toBeInTheDocument();
     });

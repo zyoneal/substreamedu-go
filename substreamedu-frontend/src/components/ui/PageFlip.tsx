@@ -721,7 +721,7 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                             onClick={() => go(-1)}
                             onKeyDown={onKeyDown}
                         >
-                            <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+                            <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                         </NavButton>
                         <span aria-live="polite" className={styles.navCounter}>
                             {formatPosition(first === last ? `${first}` : `${first}–${last}`, pages.length)}
@@ -732,7 +732,7 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                             onClick={() => go(1)}
                             onKeyDown={onKeyDown}
                         >
-                            <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
+                            <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
                         </NavButton>
                     </div>
                 )}

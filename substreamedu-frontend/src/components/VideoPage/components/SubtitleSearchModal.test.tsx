@@ -61,11 +61,11 @@ describe('SubtitleSearchModal Component', () => {
 
         expect(screen.getByText('Cars.3.2017.720p.BluRay.x264-YTS')).toBeInTheDocument();
 
-        const quickTestBtn = screen.getByTitle(/Quick Test/i);
+        const quickTestBtn = screen.getByRole('button', { name: 'Test subtitle sync' });
         fireEvent.click(quickTestBtn);
         expect(onQuickTest).toHaveBeenCalledWith(mockSubtitles[0]);
 
-        const downloadBtn = screen.getByTitle(/Download and Save/i);
+        const downloadBtn = screen.getByRole('button', { name: 'Download and apply subtitle' });
         fireEvent.click(downloadBtn);
         expect(onSelectSubtitle).toHaveBeenCalledWith(mockSubtitles[0]);
     });

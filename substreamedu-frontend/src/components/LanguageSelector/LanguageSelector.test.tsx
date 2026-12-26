@@ -30,4 +30,30 @@ describe('LanguageSelector (Spring Dropdown)', () => {
     expect(onLanguageSelect).toHaveBeenCalledTimes(1);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('answers to the keys of a list and returns the focus to its button', () => {
+    const onLanguageSelect = jest.fn();
+    render(
+      <IntlProvider locale="en" messages={{}}>
+        <LanguageSelector currentLanguage="uk" onLanguageSelect={onLanguageSelect} detectedRegion="UA" />
+      </IntlProvider>
+    );
+    const trigger = screen.getByRole('button', { name: /select language/i });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const options = screen.getAllByRole('option');
+    expect(document.activeElement).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(document.activeElement!, { key: 'End' });
+    expect(options[options.length - 1]).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(options[0]).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 't' });
+    expect(document.activeElement!.textContent).toMatch(/^T/);
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+    expect(onLanguageSelect).not.toHaveBeenCalled();
+  });
 });

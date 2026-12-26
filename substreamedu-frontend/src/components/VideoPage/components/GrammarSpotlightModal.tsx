@@ -6,6 +6,7 @@ import { DictionaryService, AnalyzeGrammarResponse } from '../../../services/Dic
 import { nativeLanguage } from '../../../utils/ukraine';
 import { LanguageContext } from '../../LanguageContext';
 import styles from './GrammarSpotlightModal.module.css';
+import { useDialog } from '../../../hooks/useDialog';
 
 interface GrammarSpotlightModalProps {
   isOpen: boolean;
@@ -57,15 +58,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
     }
   }, [isOpen, grammarPoint]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialog = useDialog(isOpen && Boolean(grammarPoint), onClose);
 
   if (!isOpen || !grammarPoint) {
     return null;
@@ -131,7 +124,9 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
+      ref={dialog}
       role="dialog"
+      aria-label={grammarPoint.name}
       aria-modal="true"
     >
       <div className={styles.modalCard}>
@@ -254,7 +249,7 @@ export const GrammarSpotlightModal: React.FC<GrammarSpotlightModalProps> = ({
               className={styles.aiButton}
               onClick={handleDeepDive}
               disabled={isDeepDiving}
-              title={intl.formatMessage({ id: 'grammar.aiButtonHint', defaultMessage: 'Request deep linguistic AI analysis for this sentence' })}
+              data-tip={intl.formatMessage({ id: 'grammar.aiButtonHint', defaultMessage: 'Request deep linguistic AI analysis for this sentence' })}
             >
               {isDeepDiving ? (
                 <>

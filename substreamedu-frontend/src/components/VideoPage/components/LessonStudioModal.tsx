@@ -355,7 +355,7 @@ function Studio({ isOpen, onClose, videoTitle, mediaSource = 'youtube', youtubeI
           </Button>
         </> : <>
           <Button variant="ghost" disabled={!!busy} onClick={switchMode}><SlidersHorizontal size={16} />{t.settings}</Button>
-          <Button variant="ghost" aria-label={t.print} title={t.print} disabled={locked} onClick={() => publish('print')}><Printer size={16} /></Button>
+          <Button variant="ghost" aria-label={t.print} data-tip={t.print} disabled={locked} onClick={() => publish('print')}><Printer size={16} /></Button>
           <Button variant="secondary" disabled={locked} onClick={() => publish('share')}>
             {busy === 'share' ? <Loader2 className="animate-spin" size={16} /> : <Link2 size={16} />}{t.share}
           </Button>

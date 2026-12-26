@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Lightbulb, X, Clock, Play, BookOpen } from 'lucide-react';
 import { VideoGrammarMatch } from '../../../utils/grammarDetector';
 import styles from './VideoGrammarIndexModal.module.css';
+import { useDialog } from '../../../hooks/useDialog';
 
 interface VideoGrammarIndexModalProps {
   isOpen: boolean;
@@ -20,15 +21,7 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
   const intl = useIntl();
   const [selectedCefr, setSelectedCefr] = useState<string>('all');
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialog = useDialog(isOpen, onClose);
 
   if (!isOpen) {
     return null;
@@ -75,7 +68,9 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
+      ref={dialog}
       role="dialog"
+      aria-label={intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
       aria-modal="true"
     >
       <div className={styles.modalCard}>
@@ -171,7 +166,7 @@ export const VideoGrammarIndexModal: React.FC<VideoGrammarIndexModalProps> = ({
                   </p>
                 </div>
 
-                <div className={styles.actionButton} title={intl.formatMessage({ id: 'grammar.jump', defaultMessage: 'Jump to timestamp and review' })}>
+                <div className={styles.actionButton} data-tip={intl.formatMessage({ id: 'grammar.jump', defaultMessage: 'Jump to timestamp and review' })}>
                   <Play size={13} style={{ fill: 'currentColor', marginLeft: 2 }} />
                 </div>
               </div>

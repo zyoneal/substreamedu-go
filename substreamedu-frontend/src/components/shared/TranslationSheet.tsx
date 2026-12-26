@@ -147,7 +147,7 @@ export function TranslationSheet(props: Props) {
                                 {props.options.map(option => (
                                     <button key={option.text} type="button" className={styles.box} disabled={isLocked}
                                         aria-pressed={translation?.toLowerCase() === option.text.trim().toLowerCase()}
-                                        title={option.usageNote || option.definition || undefined} onClick={() => props.onSelectOption(option)}>
+                                        data-tip={option.usageNote || option.definition || undefined} onClick={() => props.onSelectOption(option)}>
                                         {option.text}{option.register && <small>{translateWordLabel(intl, option.register)}</small>}
                                     </button>
                                 ))}
@@ -173,7 +173,7 @@ export function TranslationSheet(props: Props) {
                     <div data-part="">
                         {props.onOpenReel && (
                             <button type="button" className={styles.link} onClick={props.onOpenReel}
-                                title={intl.formatMessage({ id: 'reel.open', defaultMessage: 'Generate 9:16 Reel / TikTok' })}><Smartphone size={16} aria-hidden="true" /> Reel</button>
+                                data-tip={intl.formatMessage({ id: 'reel.open', defaultMessage: 'Generate 9:16 Reel / TikTok' })}><Smartphone size={16} aria-hidden="true" /> Reel</button>
                         )}
                     </div>
                     <div data-part=""><EncounterHistory key={word} term={word} onChange={handleHistory} /></div>

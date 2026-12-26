@@ -190,6 +190,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isVolumeOpen]);
+    // In the player room every tool has its text beside it, a hint would only repeat it.
     const tools = !hideTopControls && (
         <div className={styles.topControls} onClick={(e) => e.stopPropagation()}>
             <div className={styles.topControlsLeft}>
@@ -200,7 +201,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     type="button"
                     className={styles.controlButton}
                     onClick={onOpenGrammarIndex}
-                    title={intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
+                    data-tip={deck ? undefined : intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
                     aria-label={intl.formatMessage({ id: 'grammar.title', defaultMessage: 'Grammar in this Video' })}
                 >
                     <Lightbulb size={20} />
@@ -211,7 +212,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                         type="button"
                         className={`${styles.controlButton} ${styles.desktopOnlyControl}`}
                         onClick={onOpenLessonStudio}
-                        title={intl.formatMessage({ id: 'player.lesson', defaultMessage: 'Teacher Studio / Lesson Builder' })}
+                        data-tip={deck ? undefined : intl.formatMessage({ id: 'player.lesson', defaultMessage: 'Teacher Studio / Lesson Builder' })}
                         aria-label={intl.formatMessage({ id: 'player.lesson', defaultMessage: 'Teacher Studio / Lesson Builder' })}
                     >
                         <GraduationCap size={20} />
@@ -224,7 +225,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     onClick={onToggleSubtitles}
                     aria-label={showSubtitles ? intl.formatMessage({ id: 'player.hideSubtitles', defaultMessage: 'Hide subtitles' }) : intl.formatMessage({ id: 'player.showSubtitles', defaultMessage: 'Show subtitles' })}
                     aria-pressed={showSubtitles}
-                    title={showSubtitles ? intl.formatMessage({ id: 'player.hideSubtitles', defaultMessage: 'Hide subtitles' }) : intl.formatMessage({ id: 'player.showSubtitles', defaultMessage: 'Show subtitles' })}
+                    data-tip={deck ? undefined : showSubtitles ? intl.formatMessage({ id: 'player.hideSubtitles', defaultMessage: 'Hide subtitles' }) : intl.formatMessage({ id: 'player.showSubtitles', defaultMessage: 'Show subtitles' })}
                 >
                     {showSubtitles ? <EyeOff size={20} /> : <Eye size={20} />}
                     {deck && <span>{intl.formatMessage({ id: 'room.subtitles', defaultMessage: 'Subtitles' })}</span>}
@@ -273,7 +274,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     type="button"
                     className={styles.quickPillButton}
                     onClick={onRepeatCurrentSubtitle}
-                    title={intl.formatMessage({ id: 'player.repeat', defaultMessage: 'Repeat current subtitle 3 times' })}
+                    data-tip={deck ? undefined : intl.formatMessage({ id: 'player.repeat', defaultMessage: 'Repeat current subtitle 3 times' })}
                     aria-label={intl.formatMessage({ id: 'player.repeatLabel', defaultMessage: 'Repeat subtitle 3 times' })}
                 >
                     <RotateCcw size={deck ? 20 : 13} />
@@ -294,7 +295,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                     className={`${styles.controlButton} ${isVolumeOpen ? styles.activeControlButton : ''}`}
                     onClick={() => setIsVolumeOpen((prev) => !prev)}
                     aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
-                    title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
+                    data-tip={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.volume', defaultMessage: 'Volume' })}
                 >
                     {isMuted || volume === 0 ? (
                         <VolumeX size={21} />
@@ -328,7 +329,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                             className={styles.volumeMuteMiniButton}
                             onClick={onToggleMute}
                             aria-label={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
-                            title={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
+                            data-tip={isMuted ? intl.formatMessage({ id: 'player.unmute', defaultMessage: 'Unmute' }) : intl.formatMessage({ id: 'player.mute', defaultMessage: 'Mute' })}
                         >
                             {isMuted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
                         </button>
@@ -342,7 +343,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
             className={styles.controlButton}
             onClick={onToggleFullscreen}
             aria-label={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
-            title={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
+            data-tip={isFullscreen ? intl.formatMessage({ id: 'player.exitFullscreen', defaultMessage: 'Exit fullscreen' }) : intl.formatMessage({ id: 'player.fullscreen', defaultMessage: 'Enter fullscreen' })}
         >
             {isFullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
         </button>
@@ -410,7 +411,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                 {studyBar && createPortal(tools, studyBar)}
                 {createPortal(
                     <>
-                        <button type="button" className={room.cube} data-playing={isPlaying} aria-label={playLabel} title={playTitle}
+                        <button type="button" className={room.cube} data-playing={isPlaying} aria-label={playLabel} data-tip={playTitle}
                             onClick={(e) => { e.stopPropagation(); onTogglePlayPause(); }}>
                             <span className={room.solid}>
                                 <span className={room.front}><Play fill="currentColor" strokeWidth={0} /></span>
@@ -439,7 +440,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
 
                 <div className={styles.transportRow}>
                     <div className={styles.transportLeft}>
-                        <button type="button" className={styles.controlButton} onClick={onTogglePlayPause} aria-label={playLabel} title={playTitle}>
+                        <button type="button" className={styles.controlButton} onClick={onTogglePlayPause} aria-label={playLabel} data-tip={playTitle}>
                             {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
                         </button>
                         {volumeControl}

@@ -241,7 +241,7 @@ export const BookReaderPage: React.FC = () => {
                             type="button"
                             className={styles.navChapterBtn}
                             onClick={handleFinishBook}
-                            title={intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}
+                            data-tip={intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}
                         >
                             <span>{intl.formatMessage({ id: 'books.finish', defaultMessage: 'Finish Book' })}</span>
                             <Check size={16} />

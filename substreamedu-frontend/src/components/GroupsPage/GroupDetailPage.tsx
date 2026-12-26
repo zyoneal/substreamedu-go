@@ -868,7 +868,7 @@ const GroupDetailPage: React.FC = () => {
                                                                                 ? intl.formatMessage({ id: 'group.removeWord', defaultMessage: 'Remove {word} from your dictionary' }, { word: item.text })
                                                                                 : intl.formatMessage({ id: 'group.addWord', defaultMessage: 'Add {word} to your FSRS deck' }, { word: item.text })
                                                                         }
-                                                                        title={
+                                                                        data-tip={
                                                                             inMyDict
                                                                                 ? intl.formatMessage({ id: 'group.removeWordHint', defaultMessage: 'In your dictionary — click to remove' })
                                                                                 : intl.formatMessage({ id: 'group.adopt', defaultMessage: 'Add to my FSRS deck' })

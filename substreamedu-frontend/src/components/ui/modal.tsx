@@ -1,9 +1,13 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useDialog } from '../../hooks/useDialog';
 import styles from './modal.module.css';
+
+/** The header names the window when no ariaLabel is given. */
+const TitleId = createContext<string | undefined>(undefined);
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
@@ -36,33 +40,8 @@ export const Modal: React.FC<ModalProps> & {
     ariaLabel,
     ariaDescribedBy,
 }) => {
-    const handleKeyDown = useCallback(
-        (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && closeOnEscape) {
-                onClose();
-            }
-        },
-        [closeOnEscape, onClose]
-    );
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const previouslyFocused = document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
-        const originalOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        window.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.body.style.overflow = originalOverflow;
-            window.removeEventListener('keydown', handleKeyDown);
-            if (previouslyFocused && document.contains(previouslyFocused)) {
-                previouslyFocused.focus();
-            }
-        };
-    }, [isOpen, handleKeyDown]);
+    const ref = useDialog(isOpen, onClose, closeOnEscape);
+    const titleId = useId();
 
     if (typeof document === 'undefined') return null;
 
@@ -80,11 +59,13 @@ export const Modal: React.FC<ModalProps> & {
             {isOpen && (
                 <motion.div
                     key="modal-backdrop"
+                    ref={ref}
                     className={styles.backdrop}
                     onClick={closeOnBackdropClick ? onClose : undefined}
                     role="dialog"
                     aria-modal="true"
                     aria-label={ariaLabel}
+                    aria-labelledby={ariaLabel ? undefined : titleId}
                     aria-describedby={ariaDescribedBy}
                     data-testid="modal-backdrop"
                     initial={{ opacity: 0 }}
@@ -103,7 +84,7 @@ export const Modal: React.FC<ModalProps> & {
                         exit={{ opacity: 0, scale: 0.96, y: 8 }}
                         transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
                     >
-                        {children}
+                        <TitleId.Provider value={titleId}>{children}</TitleId.Provider>
                     </motion.div>
                 </motion.div>
             )}
@@ -132,6 +113,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     children,
 }) => {
     const intl = useIntl();
+    const titleId = useContext(TitleId);
     return (
         <div className={`${styles.header} ${className}`.trim()} style={style} data-testid="modal-header">
             {children ? (
@@ -142,7 +124,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
                         {icon && <div className={styles.headerIconBadge}>{icon}</div>}
                         <div className={styles.headerTitles}>
                             {title && (
-                                <h3 className={styles.title} data-testid="modal-title">
+                                <h3 id={titleId} className={styles.title} data-testid="modal-title">
                                     {title}
                                 </h3>
                             )}

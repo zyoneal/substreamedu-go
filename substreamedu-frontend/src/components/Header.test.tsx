@@ -303,7 +303,7 @@ describe('Header Component Mobile & Desktop Layout', () => {
             renderHeader({ route: '/books', isLoggedIn: true });
             const supportLink = screen.getByRole('link', { name: /telegram support/i });
             expect(supportLink).toHaveAttribute('href', 'https://t.me/substreamEdu');
-            expect(supportLink).toHaveAttribute('title', 'Telegram support');
+            expect(supportLink).toHaveAttribute('data-tip', 'Telegram support');
             expect(supportLink.textContent).toBe('');
             expect(supportLink.querySelector('svg')).toBeInTheDocument();
         } finally {
@@ -318,7 +318,7 @@ describe('Header Component Mobile & Desktop Layout', () => {
             const { unmount } = renderHeader({ route: '/books', isLoggedIn: true });
             const profileLink = screen.getByRole('link', { name: /profile/i });
             expect(profileLink).toHaveAttribute('href', '/profile');
-            expect(profileLink).toHaveAttribute('title', 'Profile');
+            expect(profileLink).toHaveAttribute('data-tip', 'Profile');
             expect(profileLink.querySelector('svg')).toBeInTheDocument();
             unmount();
 

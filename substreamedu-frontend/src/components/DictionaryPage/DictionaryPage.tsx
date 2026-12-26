@@ -243,7 +243,7 @@ const DictionaryPage: React.FC = () => {
                         type="button"
                         onClick={() => setIsImportModalOpen(true)}
                         className={styles.actionButton}
-                        title={intl.formatMessage({ id: 'dictionary.importHint', defaultMessage: 'Import words from CSV or TXT' })}
+                        data-tip={intl.formatMessage({ id: 'dictionary.importHint', defaultMessage: 'Import words from CSV or TXT' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.importHint', defaultMessage: 'Import words from CSV or TXT' })}
                     >
                         <Upload size={18} aria-hidden="true" />
@@ -322,7 +322,7 @@ const DictionaryPage: React.FC = () => {
                                     onClick={() => setLayout(layout)}
                                     role="radio"
                                     aria-checked={view.layout === layout}
-                                    title={label}
+                                    data-tip={label}
                                     aria-label={label}
                                 >
                                     <Icon size={20} aria-hidden="true" />

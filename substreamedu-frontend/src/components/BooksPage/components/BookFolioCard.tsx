@@ -90,7 +90,7 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                             type="button"
                             className={styles.deleteButton}
                             onClick={(e) => onDeleteCustomBook(e, book.id)}
-                            title={intl.formatMessage({
+                            data-tip={intl.formatMessage({
                                 id: 'books.deleteTitle',
                                 defaultMessage: 'Delete book',
                             })}

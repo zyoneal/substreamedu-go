@@ -13,6 +13,7 @@ import ChevronUp from 'lucide-react/dist/esm/icons/chevron-up';
 import styles from './css/AdminDashboard.module.css';
 import AdminService, { User, AnalyticsSummary } from '../../services/AdminService';
 import UserTable from './UserTable';
+import { useDialog } from '../../hooks/useDialog';
 
 const formatRate = (rate: number | null | undefined, suffix: string = ''): string => {
     if (rate === null || rate === undefined || Number.isNaN(rate)) {
@@ -39,6 +40,7 @@ const AdminDashboard: React.FC = () => {
     const [sortOrder, setSortOrder] = useState('DESC');
     const [topUsers, setTopUsers] = useState<{user: User, wordCount: number}[] | null>(null);
     const [showTopUsers, setShowTopUsers] = useState(false);
+    const topUsersDialog = useDialog(showTopUsers, () => setShowTopUsers(false));
     const [isLoadingTop, setIsLoadingTop] = useState(false);
     const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
     const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false);
@@ -250,17 +252,17 @@ const AdminDashboard: React.FC = () => {
                         </div>
                         {analytics?.funnel && (
                             <div className={styles.funnelBadges}>
-                                <span className={styles.activationBadge} title="Share of all visitors who selected >= 1 word">
+                                <span className={styles.activationBadge} data-tip="Share of all visitors who selected >= 1 word">
                                     Visitor Activation: {formatRate(analytics.funnel.activationRate)}
                                 </span>
-                                <span className={styles.registeredActivationBadge} title="Registered cohort with confirmed save within 24h">
+                                <span className={styles.registeredActivationBadge} data-tip="Registered cohort with confirmed save within 24h">
                                     Registered Activation (24h): {formatRate(analytics.cohort?.activation24h?.rate ?? analytics.funnel.registeredActivationRate)}
                                 </span>
-                                <span className={styles.registeredActivationBadge} title="Registered cohort completing save + later-day review within 7d">
+                                <span className={styles.registeredActivationBadge} data-tip="Registered cohort completing save + later-day review within 7d">
                                     First Full Cycle (7d): {formatRate(analytics.cohort?.firstFullCycle7d?.rate ?? analytics.funnel.firstFullCycleRate)}
                                 </span>
                                 {analytics.formulaVersion && (
-                                    <span className={styles.activationBadge} title="Formula cutover date; pre-cutover rows are not merged">
+                                    <span className={styles.activationBadge} data-tip="Formula cutover date; pre-cutover rows are not merged">
                                         {analytics.formulaVersion}
                                         {analytics.formulaCutoverAt ? ` · since ${analytics.formulaCutoverAt.slice(0, 10)}` : ''}
                                         {analytics.legacyEventsExcluded ? ` (${analytics.legacyEventsExcluded} legacy excluded)` : ''}
@@ -273,7 +275,7 @@ const AdminDashboard: React.FC = () => {
                         className={styles.eventsToggleBtn}
                         onClick={fetchAnalytics}
                         disabled={isLoadingAnalytics}
-                        title="Refresh analytics data"
+                        data-tip="Refresh analytics data"
                     >
                         <RefreshCw size={15} className={isLoadingAnalytics ? 'animate-spin' : ''} />
                         <span>{isLoadingAnalytics ? 'Updating...' : 'Refresh Telemetry'}</span>
@@ -477,7 +479,7 @@ const AdminDashboard: React.FC = () => {
                         if (e.target === e.currentTarget) setShowTopUsers(false);
                     }}
                 >
-                    <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Top Users by Words">
+                    <div ref={topUsersDialog} className={styles.modal} role="dialog" aria-modal="true" aria-label="Top Users by Words">
                         <div className={styles.modalHeader}>
                             <h2><Trophy size={20} className="inline mr-2 text-primary" /> Top Users by Words</h2>
                             <button className={styles.closeButton} onClick={() => setShowTopUsers(false)}>×</button>

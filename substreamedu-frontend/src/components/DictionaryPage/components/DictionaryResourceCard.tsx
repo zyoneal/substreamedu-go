@@ -31,7 +31,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({ 
     const path = `/dictionary/resources/${encodeURIComponent(resource.groupName || 'unknown')}`;
     const samples = (resource.sampleWords || []).slice(0, SAMPLES);
     const remove = (
-        <button type="button" className={styles.remove} onClick={() => onDelete(rawName)} title={deleteLabel} aria-label={deleteLabel}>
+        <button type="button" className={styles.remove} onClick={() => onDelete(rawName)} data-tip={deleteLabel} aria-label={deleteLabel}>
             <Trash2 size={18} aria-hidden="true" />
         </button>
     );

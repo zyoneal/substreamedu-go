@@ -13,6 +13,7 @@ import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
 import styles from './ReelGeneratorModal.module.css';
 import { useClipSource } from '../hooks/useClipSource';
 import { debugLog, debugError } from '../../../utils/debug';
+import { useDialog } from '../../../hooks/useDialog';
 
 export interface ReelGeneratorModalProps {
     isOpen: boolean;
@@ -125,6 +126,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
 
     const [isPlaying, setIsPlaying] = useState<boolean>(true);
     const [isExporting, setIsExporting] = useState<boolean>(false);
+    const dialog = useDialog(isOpen, onClose, !isExporting);
     const [exportProgress, setExportProgress] = useState<number>(0);
     const [theme, setTheme] = useState<'classic-cyan' | 'cinematic-gold' | 'minimal-dark'>('classic-cyan');
     const [framingMode, setFramingMode] = useState<'cinema-focus' | 'wide-fit'>('cinema-focus');
@@ -411,7 +413,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
 
             if (transcription) {
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-                ctx.font = '500 18px monospace';
+                ctx.font = '500 18px "Inter IPA", monospace';
                 (ctx as any).letterSpacing = '0px';
                 ctx.fillText(transcription, W / 2, 318);
             }
@@ -830,7 +832,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            <div className={styles.modalContent} role="dialog" aria-modal="true">
+            <div ref={dialog} className={styles.modalContent} role="dialog" aria-modal="true" aria-labelledby="reel-dialog-title">
                 {/* Hidden Source Video for Canvas Sampling */}
                 {(activeYoutubeId || effectiveVideoSource) && (
                     <video
@@ -852,7 +854,7 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                             <Smartphone size={20} />
                         </div>
                         <div>
-                            <h2 className={styles.headerTitle}>{intl.formatMessage({ id: 'reel.title', defaultMessage: 'Vertical Reel Generator' })}</h2>
+                            <h2 id="reel-dialog-title" className={styles.headerTitle}>{intl.formatMessage({ id: 'reel.title', defaultMessage: 'Vertical Reel Generator' })}</h2>
                             <p className={styles.headerSubtitle}>{intl.formatMessage({ id: 'reel.subtitle', defaultMessage: '9:16 Cinematic Social Video (TikTok, Reels & Shorts)' })}</p>
                         </div>
                     </div>
@@ -879,21 +881,24 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                             <button
                                 className={styles.iconControlBtn}
                                 onClick={handleTogglePlay}
-                                title={isPlaying ? intl.formatMessage({ id: 'reel.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'reel.play', defaultMessage: 'Play' })}
+                                data-tip={isPlaying ? intl.formatMessage({ id: 'reel.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'reel.play', defaultMessage: 'Play' })}
+                                aria-label={isPlaying ? intl.formatMessage({ id: 'reel.pause', defaultMessage: 'Pause' }) : intl.formatMessage({ id: 'reel.play', defaultMessage: 'Play' })}
                             >
                                 {isPlaying ? <Pause size={15} /> : <Play size={15} />}
                             </button>
                             <button
                                 className={styles.iconControlBtn}
                                 onClick={handleRestart}
-                                title={intl.formatMessage({ id: 'reel.replay', defaultMessage: 'Replay from start' })}
+                                data-tip={intl.formatMessage({ id: 'reel.replay', defaultMessage: 'Replay from start' })}
+                                aria-label={intl.formatMessage({ id: 'reel.replay', defaultMessage: 'Replay from start' })}
                             >
                                 <RotateCcw size={15} />
                             </button>
                             <button
                                 className={`${styles.iconControlBtn} ${showTikTokGuides ? styles.activeGuideBtn : ''}`}
                                 onClick={() => setShowTikTokGuides(!showTikTokGuides)}
-                                title={showTikTokGuides ? intl.formatMessage({ id: 'reel.hideGuides', defaultMessage: 'Hide TikTok Safe Area Guides' }) : intl.formatMessage({ id: 'reel.showGuides', defaultMessage: 'Show TikTok Safe Area Guides' })}
+                                data-tip={showTikTokGuides ? intl.formatMessage({ id: 'reel.hideGuides', defaultMessage: 'Hide TikTok Safe Area Guides' }) : intl.formatMessage({ id: 'reel.showGuides', defaultMessage: 'Show TikTok Safe Area Guides' })}
+                                aria-label={showTikTokGuides ? intl.formatMessage({ id: 'reel.hideGuides', defaultMessage: 'Hide TikTok Safe Area Guides' }) : intl.formatMessage({ id: 'reel.showGuides', defaultMessage: 'Show TikTok Safe Area Guides' })}
                             >
                                 {showTikTokGuides ? <Eye size={15} /> : <EyeOff size={15} />}
                             </button>
@@ -949,14 +954,14 @@ export const ReelGeneratorModal: React.FC<ReelGeneratorModalProps> = ({
                                 <button
                                     className={`${styles.themeOptionBtn} ${framingMode === 'cinema-focus' ? styles.activeTheme : ''}`}
                                     onClick={() => setFramingMode('cinema-focus')}
-                                    title={intl.formatMessage({ id: 'reel.focusHint', defaultMessage: 'Dominant vertical cinema crop (53% of screen, recommended for TikTok & Reels)' })}
+                                    data-tip={intl.formatMessage({ id: 'reel.focusHint', defaultMessage: 'Dominant vertical cinema crop (53% of screen, recommended for TikTok & Reels)' })}
                                 >
                                     <Smartphone size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> {intl.formatMessage({ id: 'reel.focus', defaultMessage: 'Focus (4:5)' })}
                                 </button>
                                 <button
                                     className={`${styles.themeOptionBtn} ${framingMode === 'wide-fit' ? styles.activeTheme : ''}`}
                                     onClick={() => setFramingMode('wide-fit')}
-                                    title={intl.formatMessage({ id: 'reel.classicHint', defaultMessage: 'Classic 16:9 widescreen' })}
+                                    data-tip={intl.formatMessage({ id: 'reel.classicHint', defaultMessage: 'Classic 16:9 widescreen' })}
                                 >
                                     <Film size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> {intl.formatMessage({ id: 'reel.classic', defaultMessage: 'Classic (16:9)' })}
                                 </button>

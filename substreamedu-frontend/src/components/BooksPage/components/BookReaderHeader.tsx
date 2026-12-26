@@ -47,7 +47,7 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     className={styles.fontControlBtn}
                     onClick={() => onChangeFontSize(-2)}
                     disabled={fontSize <= 14}
-                    title={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
+                    data-tip={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
                     aria-label={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
                 >
                     <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -60,7 +60,7 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     className={styles.fontControlBtn}
                     onClick={() => onChangeFontSize(2)}
                     disabled={fontSize >= 26}
-                    title={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
+                    data-tip={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
                     aria-label={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
                 >
                     <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -81,7 +81,7 @@ export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
                     type="button"
                     className={styles.headerPillBtn}
                     onClick={onToggleDrawer}
-                    title={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
+                    data-tip={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
                     aria-label={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
                 >
                     <List size={16} strokeWidth={1.75} aria-hidden="true" />

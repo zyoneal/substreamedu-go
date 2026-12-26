@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useIntl } from 'react-intl';
 import { SubtitleWithScore } from '../../../services/SubtitleService';
 
@@ -8,6 +8,7 @@ import Star from 'lucide-react/dist/esm/icons/star';
 import Zap from 'lucide-react/dist/esm/icons/zap';
 import Search from 'lucide-react/dist/esm/icons/search';
 import styles from './SubtitleSearchModal.module.css';
+import { useDialog } from '../../../hooks/useDialog';
 
 interface SubtitleSearchModalProps {
     isOpen: boolean;
@@ -29,16 +30,7 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
     onSearchDifferentTitle,
 }) => {
     const intl = useIntl();
-    useEffect(() => {
-        if (!isOpen) return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                onClose();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, onClose]);
+    const dialog = useDialog(isOpen, onClose);
 
     if (!isOpen) return null;
 
@@ -68,6 +60,7 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
         >
             <div
                 className={styles.modalContainer}
+                ref={dialog}
                 role="dialog"
                 aria-modal="true"
                 aria-label={intl.formatMessage({ id: 'subs.selectDialog', defaultMessage: 'Select Subtitles' })}
@@ -85,7 +78,7 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                 type="button"
                                 onClick={onSearchDifferentTitle}
                                 className={styles.searchDifferentButton}
-                                title={intl.formatMessage({ id: 'subs.changeTitleHint', defaultMessage: 'Search for a different title' })}
+                                data-tip={intl.formatMessage({ id: 'subs.changeTitleHint', defaultMessage: 'Search for a different title' })}
                             >
                                 <Search size={14} />
                                 <span>{intl.formatMessage({ id: 'subs.changeTitle', defaultMessage: 'Change title' })}</span>
@@ -174,11 +167,10 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                                         e.stopPropagation();
                                                         onQuickTest(subtitle);
                                                     }}
-                                                    title={intl.formatMessage({ id: 'subs.testHint', defaultMessage: 'Quick Test - Try without saving' })}
+                                                    data-tip={intl.formatMessage({ id: 'subs.testHint', defaultMessage: 'Quick Test - Try without saving' })}
                                                     aria-label={intl.formatMessage({ id: 'subs.testLabel', defaultMessage: 'Test subtitle sync' })}
                                                 >
                                                     <Zap className={styles.buttonIcon} />
-                                                    <span className={styles.tooltip}>{intl.formatMessage({ id: 'subs.test', defaultMessage: 'Quick Test' })}</span>
                                                 </button>
                                             )}
                                             <button
@@ -187,11 +179,10 @@ export const SubtitleSearchModal: React.FC<SubtitleSearchModalProps> = ({
                                                     e.stopPropagation();
                                                     onSelectSubtitle(subtitle);
                                                 }}
-                                                title={intl.formatMessage({ id: 'subs.saveHint', defaultMessage: 'Download and Save' })}
+                                                data-tip={intl.formatMessage({ id: 'subs.saveHint', defaultMessage: 'Download and Save' })}
                                                 aria-label={intl.formatMessage({ id: 'subs.saveLabel', defaultMessage: 'Download and apply subtitle' })}
                                             >
                                                 <Download className={styles.buttonIcon} />
-                                                <span className={styles.tooltip}>{intl.formatMessage({ id: 'subs.save', defaultMessage: 'Save' })}</span>
                                             </button>
                                         </div>
                                     </div>

@@ -66,7 +66,7 @@
     max-height: 360px;
     overflow-y: auto;
     overflow-x: hidden;
-    padding-bottom: 6px;
+    padding: 0 6px 6px;
     background: var(--color-canvas);
     border: 1px solid var(--color-hairline-strong);
     border-radius: var(--rounded-lg);
@@ -138,8 +138,11 @@
 }
 
 .option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 9px 12px;
-    margin: 2px 6px;
+    margin: 2px 0;
     border-radius: var(--rounded-md);
     color: var(--color-ink);
     cursor: pointer;
@@ -163,12 +166,15 @@
     font-weight: 600;
 }
 
-.option.selected::after {
-    content: '✓';
-    float: right;
-    margin-left: 10px;
-    color: var(--color-ink);
-    font-weight: 600;
+.option svg {
+    flex: none;
+}
+
+.optionName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .highlight {
@@ -182,7 +188,7 @@
 .noOptions {
     padding: 24px 16px;
     text-align: center;
-    color: rgba(245, 243, 239, 0.55);
+    color: var(--color-mute);
     font-size: 13px;
 }
 

@@ -27,7 +27,7 @@ export const FocusModeToggle: React.FC<FocusModeToggleProps> = ({
       onClick={onToggle}
       aria-pressed={active}
       aria-label={active ? activeLabel : inactiveLabel}
-      title={active ? `${activeLabel} (Esc)` : inactiveLabel}
+      data-tip={active ? `${activeLabel} (Esc)` : inactiveLabel}
       data-focus-mode={active ? 'true' : 'false'}
       className={cn(styles.button, active && styles.active, className)}
     >
@@ -46,7 +46,7 @@ export const FocusModeToggle: React.FC<FocusModeToggleProps> = ({
                   : { type: 'spring', stiffness: 420, damping: 24 }
               }
             >
-              <Minimize2 size={14} strokeWidth={2.2} />
+              <Minimize2 size={14} />
             </motion.span>
           ) : (
             <motion.span
@@ -61,7 +61,7 @@ export const FocusModeToggle: React.FC<FocusModeToggleProps> = ({
                   : { type: 'spring', stiffness: 420, damping: 24 }
               }
             >
-              <Maximize2 size={14} strokeWidth={2.2} />
+              <Maximize2 size={14} />
             </motion.span>
           )}
         </AnimatePresence>

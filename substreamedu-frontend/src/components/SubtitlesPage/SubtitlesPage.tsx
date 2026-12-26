@@ -199,7 +199,7 @@ const SubtitlesPage: React.FC = () => {
 											type="button"
 											className={styles.deleteButton}
 											aria-label={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
-											title={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
+											data-tip={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
 											disabled={deletingName === subtitle.name}
 											onClick={(e) => {
 												e.preventDefault();

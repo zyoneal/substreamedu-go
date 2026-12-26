@@ -13,6 +13,7 @@ import {
   EmptyState,
   FocusModeToggle,
   Input,
+  Modal,
   PageHeader,
   Row,
   RowList,
@@ -55,6 +56,7 @@ interface SurfaceShowcaseProps {
 const SurfaceShowcase: React.FC<SurfaceShowcaseProps> = ({ surface }) => {
   const [sampleTab, setSampleTab] = useState<'vocab' | 'grammar' | 'fsrs'>('vocab');
   const [focusActive, setFocusActive] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
   const isLight = surface === 'pixzen';
 
@@ -208,6 +210,22 @@ const SurfaceShowcase: React.FC<SurfaceShowcaseProps> = ({ surface }) => {
             onToggle={() => setFocusActive((prev) => !prev)}
           />
         </div>
+      </div>
+
+      {/* Hints and windows (Spec 205) */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionLabel}>Hint, window and transcription</h3>
+        <div className={styles.row}>
+          <Button variant="secondary" data-tip="Shown after half a second, or at once with Tab">Point at me</Button>
+          <Button variant="secondary" onClick={() => setModalOpen(true)}>Open a window</Button>
+          <span className={styles.transcription}>[ˌpɹɒnənsɪˈeɪʃən] [ˈθɔːtfəl] [ˈmɛʒə]</span>
+        </div>
+        <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} size="sm">
+          <Modal.Header title="A window" onClose={() => setModalOpen(false)} />
+          <Modal.Body>
+            <Input aria-label="Any text" placeholder="Tab stays inside, Escape returns to the button" />
+          </Modal.Body>
+        </Modal>
       </div>
 
       {/* Empty State */}

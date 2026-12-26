@@ -72,13 +72,13 @@ export function WordDetails({ item, position, total, playing, onListen, onStep, 
 
       <div className={styles.detailsLinks}>
         {jump ? (
-          <Link to={jump} className={styles.textButton} aria-label={jumpLabel} title={jumpLabel}><Clock size={18} aria-hidden="true" />{time}</Link>
+          <Link to={jump} className={styles.textButton} aria-label={jumpLabel} data-tip={jumpLabel}><Clock size={18} aria-hidden="true" />{time}</Link>
         ) : hasTime && <span className={styles.time}><Clock size={18} aria-hidden="true" />{time}</span>}
         <a className={styles.textButton} href={`https://youglish.com/pronounce/${encodeURIComponent(word)}/english`} target="_blank" rel="noreferrer">
           <ExternalLink size={18} aria-hidden="true" />{intl.formatMessage({ id: 'wall.youglish', defaultMessage: 'Hear it in videos' })}
         </a>
         <button type="button" className={styles.iconButton} onClick={remove} disabled={deleting}
-          title={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
+          data-tip={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
           aria-label={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}>
           <Trash2 size={20} aria-hidden="true" />
         </button>

@@ -86,6 +86,7 @@ export interface ToggleSwitchProps {
     ariaLabel: string;
     label?: string;
     description?: string;
+    /** A hint in the style of the site, see Tooltip.tsx. */
     title?: string;
     size?: 'sm' | 'md';
     disabled?: boolean;
@@ -215,7 +216,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
             role="switch"
             aria-checked={checked}
             aria-label={ariaLabel}
-            title={title}
+            data-tip={title}
             disabled={disabled}
             onClick={handleClick}
             className={`${styles.toggleButton} ${checked ? styles.checked : ''} ${className}`.trim()}

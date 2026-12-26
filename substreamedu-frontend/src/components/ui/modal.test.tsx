@@ -124,6 +124,52 @@ describe('Modal Component', () => {
     });
 });
 
+describe('Modal focus', () => {
+    function Page() {
+        const [open, setOpen] = React.useState(false);
+        const [name, setName] = React.useState('');
+        const [level, setLevel] = React.useState('');
+        return (
+            <>
+                <button type="button" onClick={() => setOpen(true)}>Open</button>
+                <Modal isOpen={open} onClose={() => setOpen(false)}>
+                    <Modal.Header title="New group" onClose={() => setOpen(false)} />
+                    <input aria-label="Name" autoFocus value={name} onChange={e => setName(e.target.value)} />
+                    <input aria-label="Level" value={level} onChange={e => setLevel(e.target.value)} />
+                    <button type="button">Create</button>
+                </Modal>
+            </>
+        );
+    }
+    const openPage = () => {
+        render(<Page />);
+        const trigger = screen.getByRole('button', { name: 'Open' });
+        trigger.focus();
+        fireEvent.click(trigger);
+        return trigger;
+    };
+
+    it('keeps the cursor in the field while the page renders again with every letter', () => {
+        openPage();
+        expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+        const field = screen.getByRole('textbox', { name: 'Level' });
+        field.focus();
+        fireEvent.change(field, { target: { value: 'B' } });
+        expect(field).toHaveFocus();
+    });
+
+    it('returns the focus to the button that opened the window, even after autoFocus', () => {
+        const trigger = openPage();
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(trigger).toHaveFocus();
+    });
+
+    it('takes its name from the header', () => {
+        openPage();
+        expect(screen.getByRole('dialog', { name: 'New group' })).toBeInTheDocument();
+    });
+});
+
 describe('ConfirmModal Component', () => {
     it('renders title, message, and action buttons', () => {
         const onClose = jest.fn();

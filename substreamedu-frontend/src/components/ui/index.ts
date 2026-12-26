@@ -24,6 +24,7 @@ export type { EmptyStateProps } from './EmptyState';
 export { Skeleton } from './Skeleton';
 export type { SkeletonProps } from './Skeleton';
 export { Modal, ConfirmModal } from './modal';
+export { TooltipLayer } from './Tooltip';
 
 // Physics-Driven Motion Primitives
 export { AnimatedStatValue } from './AnimatedStatValue';

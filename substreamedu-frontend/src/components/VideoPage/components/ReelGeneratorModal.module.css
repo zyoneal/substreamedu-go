@@ -237,7 +237,7 @@ letter-spacing: 0.8px;
 .heroTranscription {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.45);
-    font-family: var(--font-mono);
+    font-family: var(--font-ipa);
 }
 
 .heroTranslationBadge {

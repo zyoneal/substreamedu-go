@@ -561,7 +561,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                                 type="button"
                                 onClick={handleRetryGeneration}
                                 className={styles.storyAgain}
-                                title={intl.formatMessage({ id: 'flashcards.regenerate', defaultMessage: 'Regenerate' })}
+                                data-tip={intl.formatMessage({ id: 'flashcards.regenerate', defaultMessage: 'Regenerate' })}
                                 aria-label={intl.formatMessage({ id: 'flashcards.regenerateStory', defaultMessage: 'Regenerate story' })}
                             >
                                 <RotateCcw size={20} aria-hidden="true" />

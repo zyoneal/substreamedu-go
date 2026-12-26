@@ -482,7 +482,7 @@ export const StudentLessonView: React.FC<{ preview?: LessonResponse }> = ({ prev
                 variant="secondary"
                 size="sm"
                 onClick={() => window.print()}
-                title={t.sheetPrintHint}
+                data-tip={t.sheetPrintHint}
               >
                 <Printer size={15} />
                 <span>{t.sheetPrint}</span>

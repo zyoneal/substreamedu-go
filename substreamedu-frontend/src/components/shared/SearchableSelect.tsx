@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useId, useMemo } from 'react';
 import { useIntl } from 'react-intl';
+import { Check, ChevronDown } from 'lucide-react';
 import styles from './SearchableSelect.module.css';
 
 interface SearchableSelectProps {
@@ -27,6 +28,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const listId = useId();
 
     const filteredOptions = useMemo(() => {
         if (!searchQuery.trim()) return options;
@@ -48,9 +50,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
     useEffect(() => {
         if (isOpen && dropdownRef.current) {
-            const highlightedElement = dropdownRef.current.children[highlightedIndex] as HTMLElement;
+            const highlightedElement = dropdownRef.current.querySelectorAll<HTMLElement>('[role="option"]')[highlightedIndex];
             if (highlightedElement) {
-                highlightedElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                highlightedElement.scrollIntoView?.({ block: 'nearest' });
             }
         }
     }, [highlightedIndex, isOpen]);
@@ -108,6 +110,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     handleSelect(filteredOptions[highlightedIndex].name);
                 }
                 break;
+            case 'Tab':
+                setIsOpen(false);
+                setSearchQuery('');
+                break;
             case 'Escape':
                 e.preventDefault();
                 setIsOpen(false);
@@ -127,7 +133,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     const highlightMatch = (text: string, query: string) => {
         if (!query.trim()) return text;
         
-        const parts = text.split(new RegExp(`(${query})`, 'gi'));
+        // The query is text, not a pattern: an open bracket used to break the page.
+        const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'));
         return (
             <>
                 {parts.map((part, index) => 
@@ -158,6 +165,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 <input
                     ref={inputRef}
                     type="text"
+                    role="combobox"
+                    aria-expanded={isOpen}
+                    aria-controls={listId}
+                    aria-autocomplete="list"
+                    aria-activedescendant={isOpen && filteredOptions[highlightedIndex] ? `${listId}-${highlightedIndex}` : undefined}
+                    autoComplete="off"
                     className={styles.input}
                     aria-label={placeholder}
                     placeholder={selectedOption ? selectedOption.name : placeholder}
@@ -166,27 +179,16 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     onFocus={() => setIsOpen(true)}
                     onKeyDown={handleKeyDown}
                 />
-                <svg 
-                    className={`${styles.arrow} ${isOpen ? styles.arrowOpen : ''}`}
-                    width="20" 
-                    height="20" 
-                    viewBox="0 0 20 20" 
-                    fill="none"
-                >
-                    <path 
-                        d="M5 7.5L10 12.5L15 7.5" 
-                        stroke="currentColor" 
-                        strokeWidth="2" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round"
-                    />
-                </svg>
+                <ChevronDown size={20} className={`${styles.arrow} ${isOpen ? styles.arrowOpen : ''}`} aria-hidden="true" />
             </div>
 
             {isOpen && (
                 <div 
                     className={`${styles.dropdown} ${dropdownPosition === 'top' ? styles.dropdownTop : styles.dropdownBottom}`} 
                     ref={dropdownRef}
+                    id={listId}
+                    role="listbox"
+                    aria-label={placeholder}
                 >
                     {filteredOptions.length > 0 ? (
                         <>
@@ -197,6 +199,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                                 <button
                                     type="button"
                                     role="option"
+                                    id={`${listId}-${index}`}
+                                    tabIndex={-1}
                                     aria-selected={option.name === value}
                                     key={option.name}
                                     style={{ width: '100%', textAlign: 'left', border: 'none', background: 'transparent' }}
@@ -206,7 +210,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                                     onClick={() => handleSelect(option.name)}
                                     onMouseEnter={() => setHighlightedIndex(index)}
                                 >
-                                    {highlightMatch(option.name, searchQuery)}
+                                    <span className={styles.optionName}>{highlightMatch(option.name, searchQuery)}</span>
+                                    {option.name === value && <Check size={16} aria-hidden="true" />}
                                 </button>
                             ))}
                         </>
