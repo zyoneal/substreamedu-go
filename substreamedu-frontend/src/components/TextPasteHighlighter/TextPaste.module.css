@@ -129,7 +129,7 @@
 .roller::before { right: 100%; }
 .roller::after { left: 100%; }
 /* The lower box that carries the keys. */
-.stepFront { right: 0; bottom: 0; left: 0; height: var(--step); background: var(--iron); }
+.stepFront { right: 0; bottom: 0; left: 0; height: calc(var(--step) + 1px); background: var(--iron); }
 .stepLid { right: 0; bottom: var(--step); left: 0; height: var(--stage); background: var(--paper); transform-origin: 50% 100%; transform: rotateX(90deg); }
 .stepEnd { bottom: 0; left: 0; width: var(--stage); height: var(--step); background: var(--red); transform-origin: 0 50%; transform: rotateY(90deg); }
 
@@ -137,7 +137,8 @@
 .line p { min-width: 0; text-wrap: balance; }
 .line p:empty { display: none; }
 .line p[data-error='true'] { padding: 0.3em 0.6em; background: var(--paper); color: var(--ink); box-shadow: inset 6px 0 0 var(--red); padding-left: 0.9em; }
-.page .lever { display: inline-flex; flex: none; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1em; line-height: 1.2; justify-content: flex-end; cursor: pointer; }
+.page .lever { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1em; line-height: 1.2; text-align: right; justify-content: flex-end; cursor: pointer; }
+.lever svg { flex: none; }
 .machine[data-lowered='true'] .lever:only-of-type { text-decoration: underline 2px; text-underline-offset: 0.26em; }
 .page .front :focus-visible { outline-color: var(--home-ink); }
 .page .topic { display: block; box-sizing: border-box; width: 100%; height: clamp(44px, calc(var(--m) * 0.16), 60px); padding: 0 18px; border: 0; border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); font-weight: 600; font-size: clamp(17px, 1.4vw, 22px); }
@@ -152,7 +153,7 @@
 .keyFace { position: absolute; inset: 0; display: grid; place-items: center; background: var(--red); color: var(--paper); font: 900 calc(var(--m) * 0.17)/1 var(--font-wall); }
 .page .press { position: absolute; inset: -28% 0 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; transform: translateZ(1px); }
 .page .press:disabled { cursor: default; }
-.page .press:focus-visible { outline: none; }
+.page .press:focus-visible { outline-color: transparent; }
 .press:focus-visible + .cube .keyFace { outline: 4px solid var(--paper); outline-offset: -8px; }
 @media (hover: hover) { .press:not(:disabled):hover + .cube { transform: translateY(16%); } }
 .press:not(:disabled):active + .cube { transform: translateY(46%); }
