@@ -80,9 +80,8 @@
 .currentSubtitleContainer :is(.front, .hidden, .back) { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 24px; color: transparent; font-size: var(--size); line-height: 1.2; text-align: center; }
 /* What is written on a side is seen only while that side looks at the visitor. */
 .currentSubtitleContainer .back { font-size: calc(var(--size) * 0.94); font-weight: 700; }
-.back > span { display: block; max-height: 100%; }
-.currentSubtitleContainer[data-long='true'][data-face='front'] .currentSubtitle, .currentSubtitleContainer[data-long='true'][data-face='back'] .back > span { overflow-y: auto; }
-.currentSubtitle { max-height: 100%; margin: 0; color: inherit; font-size: inherit; line-height: inherit; overflow-wrap: break-word; font-weight: 700; text-wrap: balance; cursor: text; user-select: text; animation: phrase 120ms ease-out; }
+.back > span { display: block; }
+.currentSubtitle { margin: 0; color: inherit; font-size: inherit; line-height: inherit; overflow-wrap: break-word; font-weight: 700; text-wrap: balance; cursor: text; user-select: text; animation: phrase 120ms ease-out; }
 @keyframes phrase { from { opacity: 0; } }
 .currentSubtitle ::selection { background: var(--text); color: var(--face); }
 /* A saved word: known by its line, not by a colour alone. */

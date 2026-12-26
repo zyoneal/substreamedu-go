@@ -23,9 +23,27 @@ const COMMON_ABBREVIATIONS = new Set([
   'gen.', 'gov.', 'sgt.', 'capt.', 'col.', 'lt.'
 ]);
 
+/** The longest phrase that is still read at a glance and fits under the video, with its translation, without scrolling. */
+const MAX_PHRASE = 170;
+
+const CLAUSE_START = /^(and|but|or|so|because|although|however|while|when|if|which|who|where|then)$/i;
+const PART_START = /^(that|to|of|in|on|at|for|from|with|about|into|as|than|like|by|the|a|an|i|you|he|she|it|we|they)$/i;
+
+/** How many words of a too long phrase go into its first part: up to a clause, else up to a smaller part, never a scrap. */
+function firstPart(tokens: TimedWord[]): number {
+  const cut = (isBreak: (index: number) => boolean) => {
+    for (let index = tokens.length - 1; index >= tokens.length * 0.4; index--) if (isBreak(index)) return index;
+    return 0;
+  };
+  return cut(index => /[,;:]$/.test(tokens[index - 1].word) || CLAUSE_START.test(tokens[index].word))
+    || cut(index => PART_START.test(tokens[index].word) && !PART_START.test(tokens[index - 1].word))
+    || Math.max(1, tokens.length - 1);
+}
+
 /**
  * Reassembles raw subtitle cues into complete, grammatically unbroken sentences.
  * Prevents sentences from being chopped in half across arbitrary 2-second subtitle cues.
+ * Only a phrase longer than MAX_PHRASE is divided: automatic subtitles have no punctuation and would never end.
  */
 export function stitchSubtitleSentences<T extends StitchableSubtitle>(rawCues: T[] | null | undefined): T[] {
   if (!Array.isArray(rawCues) || rawCues.length === 0) {
@@ -94,10 +112,28 @@ export function stitchSubtitleSentences<T extends StitchableSubtitle>(rawCues: T
   // 2. Assemble word tokens into complete sentences
   const result: T[] = [];
   let currentSentenceTokens: TimedWord[] = [];
+  let phraseLength = 0;
+  const lengthOf = (tokens: TimedWord[]) => tokens.reduce((sum, { word }) => sum + word.length + 1, -1);
+  const push = (tokens: TimedWord[]) => {
+    const text = tokens.map(({ word }) => word).join(' ').trim();
+    if (!text) return;
+    result.push({
+      id: result.length + 1,
+      name: tokens[0].cueName,
+      startTimeMs: tokens[0].startTimeMs,
+      endTimeMs: tokens[tokens.length - 1].endTimeMs,
+      text
+    } as T);
+  };
 
   for (let i = 0; i < timedWords.length; i++) {
     const current = timedWords[i];
     currentSentenceTokens.push(current);
+    phraseLength += current.word.length + (currentSentenceTokens.length > 1 ? 1 : 0);
+    if (phraseLength > MAX_PHRASE && currentSentenceTokens.length > 1) {
+      push(currentSentenceTokens.splice(0, firstPart(currentSentenceTokens)));
+      phraseLength = lengthOf(currentSentenceTokens);
+    }
 
     const w = current.word;
     const lowerW = w.toLowerCase().replace(/['"”’)]+$/, '');
@@ -129,24 +165,9 @@ export function stitchSubtitleSentences<T extends StitchableSubtitle>(rawCues: T
       isClauseBreak;
 
     if (isSentenceEnd) {
-      if (currentSentenceTokens.length > 0) {
-        const sentenceText = currentSentenceTokens.map(t => t.word).join(' ').trim();
-        if (sentenceText) {
-          const first = currentSentenceTokens[0];
-          const last = currentSentenceTokens[currentSentenceTokens.length - 1];
-
-          const stitched = {
-            id: result.length + 1,
-            name: first.cueName,
-            startTimeMs: first.startTimeMs,
-            endTimeMs: last.endTimeMs,
-            text: sentenceText
-          } as T;
-
-          result.push(stitched);
-        }
-        currentSentenceTokens = [];
-      }
+      push(currentSentenceTokens);
+      currentSentenceTokens = [];
+      phraseLength = 0;
     }
   }
 
