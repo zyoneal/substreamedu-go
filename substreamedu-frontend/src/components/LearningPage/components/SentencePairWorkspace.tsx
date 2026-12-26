@@ -1,46 +1,40 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { useIntl } from 'react-intl';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
-import Volume2 from 'lucide-react/dist/esm/icons/volume-2';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import Lightbulb from 'lucide-react/dist/esm/icons/sparkles';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import PenLine from 'lucide-react/dist/esm/icons/pen-line';
-
-import {
-    DictionaryService,
-    EvaluateSentenceResult,
-} from '../../../services/DictionaryService';
-import { Button, Badge, Textarea, CopyButton } from '../../ui';
+import { DictionaryService, EvaluateSentenceResult } from '../../../services/DictionaryService';
 import type { DictionaryItem, Rating } from '../hooks/useFlashcardsSession';
 import { decodeHtmlEntities } from '../utils/storyHighlightUtils';
-import {
-    detectTargetWordInSentence,
-    formatCardMeaning,
-} from '../utils/pairSessionUtils';
-import styles from './SentencePairWorkspace.module.css';
+import { detectTargetWordInSentence, formatCardMeaning } from '../utils/pairSessionUtils';
 import { nativeLanguage } from '../../../utils/ukraine';
+import room from '../room/Room.module.css';
+import { Problem } from './Problem';
+import { markInReview, SentenceReview } from './SentenceReview';
+import { useNewTask } from './useNewTask';
+import { WordBars, wordOf } from './WordBars';
+import styles from './Workspace.module.css';
 
 export interface SentencePairWorkspaceProps {
     cards: DictionaryItem[];
     learningLanguage: string;
     fluentLanguage: string;
     playingItemId: number | null;
+    /** The answer is being saved. */
+    pending?: boolean;
     onPlayPronunciation: (text: string, id: number) => void;
     onWordClick: (word: string) => void;
     onCompletePair: (cardIds: number[], rating: Rating, elapsedMs: number) => void;
 }
+
+/** More letters than two rows of a phone hold. */
+const LONG_PLACEHOLDER = 56;
 
 export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
     cards,
     learningLanguage,
     fluentLanguage,
     playingItemId,
+    pending = false,
     onPlayPronunciation,
     onWordClick,
     onCompletePair,
@@ -48,54 +42,49 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
     const intl = useIntl();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const pairStartTimeRef = useRef<number>(Date.now());
-
-    const pairSignature = useMemo(() => cards.map((c) => c.id).join('-'), [cards]);
+    /** Answers to an earlier pair are dropped. */
+    const generation = useRef(0);
 
     const [sentence, setSentence] = useState('');
-    const [revealedHints, setRevealedHints] = useState<Record<number, boolean>>({});
     const [isEvaluating, setIsEvaluating] = useState(false);
-    const [evalResult, setEvalResult] = useState<EvaluateSentenceResult | null>(null);
+    const [checked, setChecked] = useState<{ sentence: string; result: EvaluateSentenceResult } | null>(null);
     const [evalError, setEvalError] = useState<string | null>(null);
 
-    useEffect(() => {
+    useNewTask(cards, useCallback(() => {
+        generation.current++;
         setSentence('');
-        setRevealedHints({});
         setIsEvaluating(false);
-        setEvalResult(null);
+        setChecked(null);
         setEvalError(null);
         pairStartTimeRef.current = Date.now();
-    }, [pairSignature]);
+    }, []));
 
-    const toggleHint = useCallback((cardId: number) => {
-        setRevealedHints((prev) => ({
-            ...prev,
-            [cardId]: !prev[cardId],
-        }));
-    }, []);
+    const trimmed = sentence.trim();
+    const result = checked?.result ?? null;
+    const isEdited = checked !== null && checked.sentence !== trimmed;
+    const canCheck = Boolean(trimmed) && !isEvaluating && !pending;
 
-    const handleEvaluate = useCallback(async () => {
-        const trimmed = sentence.trim();
-        if (!trimmed || cards.length === 0 || isEvaluating) return;
-
+    const handleEvaluate = async () => {
+        if (!canCheck || cards.length === 0) return;
+        const attempt = generation.current;
         setIsEvaluating(true);
         setEvalError(null);
 
         try {
             const payload = cards.map((card) => ({
-                word: decodeHtmlEntities(card.highlightedText || '').trim(),
+                word: wordOf(card),
                 meaning: formatCardMeaning(card),
                 context: card.context ? decodeHtmlEntities(card.context).trim() : '',
             }));
-
-            const result = await DictionaryService.evaluateSentencePair(
+            const evaluation = await DictionaryService.evaluateSentencePair(
                 payload,
                 trimmed,
                 learningLanguage || 'en',
                 nativeLanguage(fluentLanguage)
             );
-
-            setEvalResult(result);
+            if (attempt === generation.current) setChecked({ sentence: trimmed, result: evaluation });
         } catch (err) {
+            if (attempt !== generation.current) return;
             console.error('Pair sentence evaluation failed:', err);
             setEvalError(
                 intl.formatMessage({
@@ -104,9 +93,9 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
                 })
             );
         } finally {
-            setIsEvaluating(false);
+            if (attempt === generation.current) setIsEvaluating(false);
         }
-    }, [sentence, cards, isEvaluating, learningLanguage, fluentLanguage, intl]);
+    };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -116,447 +105,122 @@ export const SentencePairWorkspace: React.FC<SentencePairWorkspaceProps> = ({
     };
 
     const handleAdvance = (rating: Rating) => {
-        const elapsedMs = Math.max(500, Date.now() - pairStartTimeRef.current);
-        onCompletePair(
-            cards.map((c) => c.id),
-            rating,
-            elapsedMs
-        );
-    };
-
-    const handleFocusRewrite = () => {
-        textareaRef.current?.focus();
+        onCompletePair(cards.map((c) => c.id), rating, Math.max(500, Date.now() - pairStartTimeRef.current));
     };
 
     if (cards.length === 0) {
         return null;
     }
 
-    const firstWord = decodeHtmlEntities(cards[0]?.highlightedText || '').trim();
-    const secondWord = cards[1] ? decodeHtmlEntities(cards[1].highlightedText || '').trim() : '';
-
-    const placeholderText =
-        cards.length > 1
-            ? intl.formatMessage(
-                  {
-                      id: 'flashcards.pair.placeholderTwo',
-                      defaultMessage: 'Combine "{first}" and "{second}" in one natural sentence...',
-                  },
-                  { first: firstWord, second: secondWord }
-              )
-            : intl.formatMessage(
-                  {
-                      id: 'flashcards.pair.placeholderOne',
-                      defaultMessage: 'Write a natural sentence using "{first}"...',
-                  },
-                  { first: firstWord }
-              );
-
-    const statusBadgeConfig = (() => {
-        if (!evalResult) return null;
-        switch (evalResult.status) {
-            case 'native':
-                return {
-                    variant: 'success' as const,
-                    label: intl.formatMessage({ id: 'flashcards.pair.statusNative', defaultMessage: 'Native' }),
-                };
-            case 'natural':
-                return {
-                    variant: 'success' as const,
-                    label: intl.formatMessage({ id: 'flashcards.pair.statusNatural', defaultMessage: 'Natural' }),
-                };
-            case 'minor_issues':
-                return {
-                    variant: 'warning' as const,
-                    label: intl.formatMessage({ id: 'flashcards.pair.statusMinorIssues', defaultMessage: 'Needs polish' }),
-                };
-            default:
-                return {
-                    variant: 'danger' as const,
-                    label: intl.formatMessage({ id: 'flashcards.pair.statusIncorrect', defaultMessage: 'Needs correction' }),
-                };
-        }
-    })();
-
-    const showCorrectionBox = Boolean(
-        evalResult &&
-            evalResult.improved_version &&
-            evalResult.improved_version.trim() &&
-            (!evalResult.is_correct ||
-                evalResult.improved_version.trim().toLowerCase() !== sentence.trim().toLowerCase())
-    );
-
-    const feedbackToneClass = evalResult
-        ? evalResult.is_correct
-            ? styles.feedbackCorrect
-            : evalResult.status === 'minor_issues'
-              ? styles.feedbackWarning
-              : styles.feedbackIncorrect
-        : '';
+    const isPair = cards.length > 1;
+    const placeholder = isPair
+        ? intl.formatMessage(
+              { id: 'flashcards.pair.placeholderTwo', defaultMessage: 'Combine "{first}" and "{second}" in one natural sentence...' },
+              { first: wordOf(cards[0]), second: wordOf(cards[1]) }
+          )
+        : intl.formatMessage(
+              { id: 'flashcards.pair.placeholderOne', defaultMessage: 'Write a natural sentence using "{first}"...' },
+              { first: wordOf(cards[0]) }
+          );
+    const checkLabel = isEvaluating
+        ? intl.formatMessage({ id: 'flashcards.pair.checking', defaultMessage: 'Checking...' })
+        : result
+          ? intl.formatMessage({ id: 'flashcards.pair.recheckAI', defaultMessage: 'Re-check with AI' })
+          : intl.formatMessage({ id: 'flashcards.pair.checkAI', defaultMessage: 'Check with AI' });
+    const isApproved = Boolean(result?.is_correct);
+    const isWaitingForEdit = result !== null && !isApproved && !isEdited && !isEvaluating;
 
     return (
-        <div className={styles.workspace} data-testid="sentence-pair-workspace">
-            {/* 2-Card Target Grid */}
-            <div
-                className={`${styles.pairGrid} ${cards.length === 1 ? styles.pairGridSingle : ''}`}
-            >
-                {cards.map((card, index) => {
-                    const cleanWord = decodeHtmlEntities(card.highlightedText || '').trim();
-                    const cleanTranscription = card.transcription
-                        ? card.transcription.replace(/^[/[\s]+|[/\]\s]+$/g, '').trim()
-                        : '';
-                    const meaning = formatCardMeaning(card);
-                    const cleanContext = card.context ? decodeHtmlEntities(card.context).trim() : '';
-                    const isMatched = detectTargetWordInSentence(sentence, cleanWord);
-                    const isHintOpen = Boolean(revealedHints[card.id]);
-
-                    return (
-                        <article
-                            key={card.id}
-                            className={`${styles.wordCard} ${isMatched ? styles.wordCardMatched : ''}`}
-                            data-testid={`pair-card-${index + 1}`}
-                        >
-                            <div>
-                                <div className={styles.wordCardTop}>
-                                    <div className={styles.wordCardMeta}>
-                                        <span className={styles.cardIndex}>
-                                            {intl.formatMessage(
-                                                { id: 'flashcards.pair.wordLabel', defaultMessage: 'Card {index}' },
-                                                { index: index + 1 }
-                                            )}
-                                        </span>
-                                        <Badge variant={isMatched ? 'success' : 'outline'}>
-                                            {isMatched ? (
-                                                <>
-                                                    <Check size={11} aria-hidden="true" />
-                                                    <span>
-                                                        {intl.formatMessage({
-                                                            id: 'flashcards.pair.included',
-                                                            defaultMessage: 'Included',
-                                                        })}
-                                                    </span>
-                                                </>
-                                            ) : (
-                                                <span>
-                                                    {intl.formatMessage({
-                                                        id: 'flashcards.pair.required',
-                                                        defaultMessage: 'Use in sentence',
-                                                    })}
-                                                </span>
-                                            )}
-                                        </Badge>
-                                    </div>
-
-                                    {cleanWord && (
-                                        <button
-                                            type="button"
-                                            className={styles.audioBtn}
-                                            onClick={() => onPlayPronunciation(cleanWord, card.id)}
-                                            disabled={playingItemId === card.id}
-                                            aria-label={intl.formatMessage({ id: 'flashcards.pair.listen', defaultMessage: 'Listen to {word}' }, { word: cleanWord })}
-                                        >
-                                            <Volume2 size={16} aria-hidden="true" />
-                                        </button>
-                                    )}
-                                </div>
-
-                                <div className={styles.wordBody}>
-                                    <h2 className={styles.targetWord}>
-                                        <button
-                                            type="button"
-                                            onClick={() => cleanWord && onWordClick(cleanWord)}
-                                            style={{ all: 'inherit', background: 'transparent', border: 'none', padding: 0, margin: 0, cursor: 'pointer' }}
-                                        >
-                                            {cleanWord}
-                                        </button>
-                                    </h2>
-                                    {cleanTranscription && (
-                                        <p className={styles.transcription}>[{cleanTranscription}]</p>
-                                    )}
-                                </div>
-
-                                {isHintOpen && (
-                                    <div className={styles.hintPanel}>
-                                        {meaning && <p className={styles.hintMeaning}>{meaning}</p>}
-                                        {cleanContext && (
-                                            <p className={styles.hintContext}>&ldquo;{cleanContext}&rdquo;</p>
-                                        )}
-                                        {card.note && card.note.trim() && (
-                                            <p className={styles.hintNote}>{card.note.trim()}</p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {(meaning || cleanContext || (card.note && card.note.trim())) && (
-                                <button
-                                    type="button"
-                                    className={styles.hintToggle}
-                                    onClick={() => toggleHint(card.id)}
-                                    aria-expanded={isHintOpen}
-                                >
-                                    {isHintOpen ? (
-                                        <>
-                                            <EyeOff size={13} aria-hidden="true" />
-                                            <span>
-                                                {intl.formatMessage({
-                                                    id: 'flashcards.pair.hideHint',
-                                                    defaultMessage: 'Hide meaning',
-                                                })}
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Eye size={13} aria-hidden="true" />
-                                            <span>
-                                                {intl.formatMessage({
-                                                    id: 'flashcards.pair.showHint',
-                                                    defaultMessage: 'Show meaning',
-                                                })}
-                                            </span>
-                                        </>
-                                    )}
-                                </button>
-                            )}
-                        </article>
-                    );
-                })}
-            </div>
-
-            {/* Sentence Composer Panel */}
-            <section className={styles.composerCard} aria-label={intl.formatMessage({ id: 'flashcards.pair.composer', defaultMessage: 'Sentence composer' })}>
-                <div className={styles.composerHeader}>
-                    <label htmlFor="sentence-pair-input" className={styles.composerTitle}>
-                        {cards.length > 1
-                            ? intl.formatMessage({
-                                  id: 'flashcards.pair.promptTwo',
-                                  defaultMessage: 'Write one sentence using both words',
-                              })
-                            : intl.formatMessage({
-                                  id: 'flashcards.pair.promptOne',
-                                  defaultMessage: 'Write one sentence using this word',
-                              })}
-                    </label>
-                    <span className={styles.shortcutHint}>
-                        {intl.formatMessage({
-                            id: 'flashcards.pair.shortcutHint',
-                            defaultMessage: 'Ctrl/Cmd + Enter to check',
-                        })}
-                    </span>
-                </div>
-
-                <Textarea
-                    ref={textareaRef}
-                    id="sentence-pair-input"
-                    value={sentence}
-                    onChange={(e) => {
-                        setSentence(e.target.value);
-                        if (evalError) setEvalError(null);
+        <>
+            <div className={styles.workspace} data-testid="sentence-pair-workspace">
+                <WordBars
+                    cards={cards}
+                    busy={isEvaluating}
+                    playingItemId={playingItemId}
+                    onPlay={onPlayPronunciation}
+                    onWordClick={onWordClick}
+                    markOf={(card, index) => {
+                        const required = intl.formatMessage({ id: 'flashcards.pair.required', defaultMessage: 'Use in sentence' });
+                        const mark = result && !isEdited ? markInReview(intl, result, card, index) : null;
+                        if (mark) return mark;
+                        const done = detectTargetWordInSentence(sentence, wordOf(card));
+                        return {
+                            done,
+                            text: done
+                                ? intl.formatMessage({ id: 'flashcards.pair.included', defaultMessage: 'Included' })
+                                : required,
+                        };
                     }}
-                    onKeyDown={handleKeyDown}
-                    placeholder={placeholderText}
-                    disabled={isEvaluating}
-                    className={styles.composerTextarea}
                 />
 
-                <div className={styles.composerActions}>
-                    <div className={styles.primaryActions}>
-                        <Button
-                            type="button"
-                            variant="primary"
-                            onClick={() => void handleEvaluate()}
-                            disabled={!sentence.trim() || isEvaluating}
-                        >
-                            <Lightbulb
-                                size={15}
-                                aria-hidden="true"
-                                className={isEvaluating ? styles.spinIcon : undefined}
-                            />
-                            <span>
-                                {isEvaluating
-                                    ? intl.formatMessage({
-                                          id: 'flashcards.pair.checking',
-                                          defaultMessage: 'Checking...',
-                                      })
-                                    : evalResult && !evalResult.is_correct
-                                      ? intl.formatMessage({
-                                            id: 'flashcards.pair.recheckAI',
-                                            defaultMessage: 'Re-check with AI',
-                                        })
-                                      : intl.formatMessage({
-                                            id: 'flashcards.pair.checkAI',
-                                            defaultMessage: 'Check with AI',
-                                        })}
-                            </span>
-                        </Button>
+                <section aria-label={intl.formatMessage({ id: 'flashcards.pair.composer', defaultMessage: 'Sentence composer' })}>
+                    <div className={styles.task}>
+                        <label htmlFor="sentence-pair-input" className={styles.label}>
+                            {isPair
+                                ? intl.formatMessage({ id: 'flashcards.pair.promptTwo', defaultMessage: 'Write one sentence using both words' })
+                                : intl.formatMessage({ id: 'flashcards.pair.promptOne', defaultMessage: 'Write one sentence using this word' })}
+                        </label>
+                        <span className={styles.shortcut}>
+                            {intl.formatMessage({ id: 'flashcards.pair.shortcutHint', defaultMessage: 'Ctrl/Cmd + Enter to check' })}
+                        </span>
                     </div>
-
-                    {!evalResult && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleAdvance('again')}
-                            disabled={isEvaluating}
-                        >
-                            <RotateCcw size={14} aria-hidden="true" />
-                            <span>
-                                {intl.formatMessage({
-                                    id: 'flashcards.pair.repeatLater',
-                                    defaultMessage: 'Repeat later',
-                                })}
-                            </span>
-                        </Button>
+                    <div className={styles.sheet}>
+                        <textarea
+                            ref={textareaRef}
+                            id="sentence-pair-input"
+                            className={styles.sentence}
+                            rows={placeholder.length > LONG_PLACEHOLDER ? 3 : 2}
+                            value={sentence}
+                            onChange={(e) => {
+                                setSentence(e.target.value);
+                                if (evalError) setEvalError(null);
+                            }}
+                            onKeyDown={handleKeyDown}
+                            placeholder={placeholder}
+                            readOnly={isEvaluating}
+                        />
+                    </div>
+                    {evalError && (
+                        <Problem>{evalError}</Problem>
                     )}
-                </div>
+                </section>
 
-                {evalError && (
-                    <div className={styles.errorBanner} role="alert">
-                        <AlertCircle size={16} aria-hidden="true" />
-                        <span>{evalError}</span>
-                    </div>
+                {checked && (
+                    <SentenceReview review={checked.result} sentence={checked.sentence} playingItemId={playingItemId}
+                        onPlay={onPlayPronunciation} />
                 )}
+            </div>
 
-                {evalResult && (
-                    <div
-                        className={`${styles.feedbackPanel} ${feedbackToneClass}`}
-                        role="status"
-                        aria-live="polite"
-                        data-testid="ai-eval-feedback"
-                    >
-                        <div className={styles.feedbackTop}>
-                            {statusBadgeConfig && (
-                                <Badge variant={statusBadgeConfig.variant}>
-                                    {evalResult.is_correct ? (
-                                        <Check size={12} aria-hidden="true" />
-                                    ) : (
-                                        <X size={12} aria-hidden="true" />
-                                    )}
-                                    <span>{statusBadgeConfig.label}</span>
-                                </Badge>
-                            )}
-
-                            {evalResult.word_checks && evalResult.word_checks.length > 0 && (
-                                <div className={styles.wordChecksRow}>
-                                    {evalResult.word_checks.map((wc) => {
-                                        const ok = wc.used && wc.accurate;
-                                        return (
-                                            <Badge
-                                                key={wc.word}
-                                                variant={ok ? 'success' : 'danger'}
-                                            >
-                                                {ok ? (
-                                                    <Check size={11} aria-hidden="true" />
-                                                ) : (
-                                                    <X size={11} aria-hidden="true" />
-                                                )}
-                                                <span>{wc.word}</span>
-                                            </Badge>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        <p className={styles.feedbackText}>{evalResult.feedback}</p>
-
-                        {showCorrectionBox && evalResult.improved_version && (
-                            <div className={styles.correctionBox} data-testid="ai-correction-box">
-                                <div className={styles.correctionHeader}>
-                                    <span className={styles.correctionLabel}>
-                                        {!evalResult.is_correct
-                                            ? intl.formatMessage({
-                                                  id: 'flashcards.pair.correctionLabel',
-                                                  defaultMessage: 'How to say it correctly',
-                                              })
-                                            : intl.formatMessage({
-                                                  id: 'flashcards.pair.polishLabel',
-                                                  defaultMessage: 'Even more natural',
-                                              })}
-                                    </span>
-                                    <div className={styles.correctionControls}>
-                                        <button
-                                            type="button"
-                                            className={styles.audioBtn}
-                                            onClick={() =>
-                                                onPlayPronunciation(
-                                                    evalResult.improved_version || '',
-                                                    -1
-                                                )
-                                            }
-                                            disabled={playingItemId === -1}
-                                            aria-label={intl.formatMessage({ id: 'flashcards.pair.listenCorrected', defaultMessage: 'Listen to corrected sentence' })}
-                                        >
-                                            <Volume2 size={14} aria-hidden="true" />
-                                        </button>
-                                        <CopyButton
-                                            text={evalResult.improved_version}
-                                            size="sm"
-                                            ariaLabel={intl.formatMessage({ id: 'flashcards.pair.copyCorrected', defaultMessage: 'Copy corrected sentence' })}
-                                            copiedLabel={intl.formatMessage({ id: 'common.copied', defaultMessage: 'Copied' })}
-                                        />
-                                    </div>
-                                </div>
-                                <p className={styles.correctionSentence}>
-                                    {evalResult.improved_version}
-                                </p>
-                            </div>
-                        )}
-
-                        <div className={styles.feedbackActions}>
-                            {evalResult.is_correct ? (
-                                <Button
-                                    type="button"
-                                    variant="primary"
-                                    onClick={() => handleAdvance('good')}
-                                >
-                                    <span>
-                                        {cards.length > 1
-                                            ? intl.formatMessage({
-                                                  id: 'flashcards.pair.nextPair',
-                                                  defaultMessage: 'Next pair',
-                                              })
-                                            : intl.formatMessage({
-                                                  id: 'flashcards.pair.nextCard',
-                                                  defaultMessage: 'Continue',
-                                              })}
-                                    </span>
-                                    <ArrowRight size={15} aria-hidden="true" />
-                                </Button>
-                            ) : (
-                                <>
-                                    <Button
-                                        type="button"
-                                        variant="primary"
-                                        onClick={handleFocusRewrite}
-                                    >
-                                        <PenLine size={15} aria-hidden="true" />
-                                        <span>
-                                            {intl.formatMessage({
-                                                id: 'flashcards.pair.editSentence',
-                                                defaultMessage: 'Edit & re-check',
-                                            })}
-                                        </span>
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        onClick={() => handleAdvance('again')}
-                                    >
-                                        <RotateCcw size={15} aria-hidden="true" />
-                                        <span>
-                                            {intl.formatMessage({
-                                                id: 'flashcards.pair.repeatLater',
-                                                defaultMessage: 'Repeat later',
-                                            })}
-                                        </span>
-                                    </Button>
-                                </>
-                            )}
-                        </div>
-                    </div>
+            <div className={room.bar}>
+                {!isApproved ? (
+                    <button type="button" className={room.forgot} onClick={() => handleAdvance('again')} disabled={isEvaluating || pending}>
+                        <ArrowLeft size={24} aria-hidden="true" />
+                        <span>{intl.formatMessage({ id: 'flashcards.pair.repeatLater', defaultMessage: 'Repeat later' })}</span>
+                    </button>
+                ) : isEdited && (
+                    <button type="button" className={room.forgot} onClick={() => void handleEvaluate()} disabled={!canCheck}>
+                        <span>{checkLabel}</span>
+                    </button>
                 )}
-            </section>
-        </div>
+                {isApproved ? (
+                    <button type="button" className={room.strong} onClick={() => handleAdvance('good')} disabled={isEvaluating || pending}>
+                        <span>
+                            {isPair
+                                ? intl.formatMessage({ id: 'flashcards.pair.nextPair', defaultMessage: 'Next pair' })
+                                : intl.formatMessage({ id: 'flashcards.pair.nextCard', defaultMessage: 'Continue' })}
+                        </span>
+                        <ArrowRight size={24} aria-hidden="true" />
+                    </button>
+                ) : isWaitingForEdit ? (
+                    <button type="button" className={room.strong} onClick={() => textareaRef.current?.focus()} disabled={pending}>
+                        <span>{intl.formatMessage({ id: 'flashcards.pair.editSentence', defaultMessage: 'Edit & re-check' })}</span>
+                    </button>
+                ) : (
+                    <button type="button" className={room.strong} onClick={() => void handleEvaluate()} disabled={!canCheck}>
+                        <span>{checkLabel}</span>
+                    </button>
+                )}
+            </div>
+        </>
     );
 };

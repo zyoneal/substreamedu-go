@@ -469,19 +469,18 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
 
     if (currentWord) {
         return (
-            <PlainRoom>
+            <PlainRoom room={phrase?.room} docked>
                 <div className="w-full">{toolbar}</div>
-                <div className={styles.workspace}>
-                    <SentencePairWorkspace
-                        cards={currentPair}
-                        learningLanguage={learningLanguage || 'en'}
-                        fluentLanguage={nativeCode}
-                        playingItemId={playingItemId}
-                        onPlayPronunciation={(text, id) => playTTS(text, id, learningLanguage || 'en')}
-                        onWordClick={redirectToYouglish}
-                        onCompletePair={handleBatchRating}
-                    />
-                </div>
+                <SentencePairWorkspace
+                    cards={currentPair}
+                    learningLanguage={learningLanguage || 'en'}
+                    fluentLanguage={nativeCode}
+                    playingItemId={playingItemId}
+                    pending={isSyncingAnswer}
+                    onPlayPronunciation={(text, id) => playTTS(text, id, learningLanguage || 'en')}
+                    onWordClick={redirectToYouglish}
+                    onCompletePair={handleBatchRating}
+                />
             </PlainRoom>
         );
     }

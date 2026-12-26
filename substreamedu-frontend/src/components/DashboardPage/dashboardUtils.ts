@@ -30,6 +30,21 @@ export interface DerivedDashboardMetrics {
     upcomingDue: number[];
 }
 
+/** The server does not count cards reviewed today, but an open practice session still holds the ones to repeat (Spec 215). */
+export const withOpenSession = (
+    stats: DashboardStats,
+    deck: { cards: readonly unknown[]; repeats: ReadonlyMap<number, unknown> } | null
+): DashboardStats => {
+    if (!deck) return stats;
+    const repeats = deck.repeats.size;
+    return {
+        ...stats,
+        sessionCards: deck.cards.length,
+        dueToday: stats.dueToday + repeats,
+        upcomingDue: stats.upcomingDue?.map((count, day) => (day ? count : count + repeats)),
+    };
+};
+
 export const computeWeekActivity = (
     stats: DashboardStats | null,
     currentDayIndex: number

@@ -131,6 +131,7 @@
   "flashcards.pair.statusIncorrect": "Нужно исправить",
   "flashcards.pair.wordLabel": "Карточка {index}",
   "flashcards.pair.included": "Использовано",
+  "flashcards.pair.checkUsage": "проверьте употребление",
   "flashcards.pair.required": "Используйте в предложении",
   "flashcards.pair.hideHint": "Скрыть значение",
   "flashcards.pair.showHint": "Показать значение",

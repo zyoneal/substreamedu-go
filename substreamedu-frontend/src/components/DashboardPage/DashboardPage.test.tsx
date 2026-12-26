@@ -9,6 +9,7 @@ import { WelcomeModal } from './components/WelcomeModal';
 import { DictionaryService } from '../../services/DictionaryService';
 import { useRecentVideos } from '../../hooks/useRecentVideos';
 import { getLocaleMessages } from '../../locales/homeTranslations';
+import { DEFAULT_SRS_FILTERS, getFilterKey, sessionKey } from '../LearningPage/hooks/savedSession';
 import enMessages from '../../locales/en.json';
 
 jest.mock('../../services/GroupService', () => ({ GroupService: { listMyAssignments: jest.fn() } }));
@@ -18,6 +19,8 @@ jest.mock('../../services/DictionaryService', () => ({
     DictionaryService: {
         fetchDashboardStats: jest.fn(),
         fetchRecallPhrases: jest.fn(),
+        fetchSRSToday: jest.fn(),
+        fetchReviewRepeat: jest.fn(),
     },
 }));
 
@@ -402,5 +405,56 @@ describe('Daily plan', () => {
         expect(await screen.findByText('Review queue unavailable')).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(screen.queryByText('No cards due')).toBeNull();
+    });
+});
+
+describe('a practice session left halfway', () => {
+    const show = async () => {
+        render(<IntlProvider locale="en" messages={enMessages}><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
+        await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Today’s plan'));
+        return screen.getByRole('heading', { level: 1 });
+    };
+    const leave = (session: object = {}) => sessionStorage.setItem(sessionKey('alice'), JSON.stringify({
+        sessionId: '1', filterKey: getFilterKey(DEFAULT_SRS_FILTERS), wordIds: [101], repeats: [{ id: 101, reviewId: 'r1', expectedReviews: 0 }],
+        currentIndex: 0, answeredIds: [101], startTime: Date.now(), ...session,
+    }));
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        (useRecentVideos as jest.Mock).mockReturnValue([[], jest.fn(), jest.fn()]);
+        sessionStorage.clear();
+        localStorage.setItem('userId', 'alice');
+        jest.mocked(GroupService.listMyAssignments).mockResolvedValue([]);
+        jest.mocked(BookStorage.getAllProgress).mockResolvedValue({});
+        jest.mocked(DictionaryService.fetchDashboardStats).mockResolvedValue({
+            totalWords: 40, newWords: 0, learningWords: 5, dueToday: 0, sessionCards: 0, streakDays: 1,
+        });
+        jest.mocked(DictionaryService.fetchSRSToday).mockResolvedValue({ cards: [], totalDictionarySize: 40 });
+        jest.mocked(DictionaryService.fetchReviewRepeat).mockResolvedValue({ id: 101, totalReviews: 1 });
+    });
+    afterEach(() => { sessionStorage.clear(); localStorage.clear(); });
+
+    it('counts the card to repeat that practice still holds', async () => {
+        leave();
+        expect(await show()).toHaveTextContent('Review 1 card');
+        expect(DictionaryService.fetchReviewRepeat).toHaveBeenCalledWith(101, 'r1', 0);
+    });
+
+    it('does not count a card that was repeated elsewhere', async () => {
+        leave();
+        jest.mocked(DictionaryService.fetchReviewRepeat).mockResolvedValue(null);
+        expect(await show()).toHaveTextContent('No cards due');
+    });
+
+    it.each([['yesterday', { startTime: Date.now() - 864e5 }], ['other filters', { filterKey: 'other' }]])('leaves out a session of %s', async (_, session) => {
+        leave(session);
+        expect(await show()).toHaveTextContent('No cards due');
+        expect(DictionaryService.fetchSRSToday).not.toHaveBeenCalled();
+    });
+
+    it('keeps the plan of the server when the session cannot be read', async () => {
+        leave();
+        jest.mocked(DictionaryService.fetchSRSToday).mockRejectedValue(new Error('offline'));
+        expect(await show()).toHaveTextContent('No cards due');
     });
 });

@@ -118,12 +118,16 @@
 /* --- Rooms for reading and writing --- */
 .quiet { transition: background-color 0.35s var(--ease-out); }
 .plain { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 48px; }
+.plain[data-docked='true'] { padding-bottom: 0; }
+.plain[data-docked='true'] > .bar { width: 100%; margin-top: auto; }
+.plain[data-docked='true'] > .bar .strong:disabled { background: color-mix(in srgb, var(--ink) 46%, var(--room)); }
 .plain[data-center='true'] { justify-content: center; padding-inline: var(--pad); text-align: center; }
 
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .place { height: clamp(110px, 32vh, 420px); height: clamp(110px, 32svh, 420px); }
   .bar button { min-height: 68px; gap: 10px; }
   .text { padding-bottom: 12px; }
+  .plain[data-docked='true'] > .bar button { gap: 8px; padding-inline: 12px; font-size: 18px; }
 }
 @media (max-height: 560px) {
   .place { height: 34vh; min-height: 90px; }

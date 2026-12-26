@@ -332,6 +332,8 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   the sculpture shows the learner's own phrases and moves only when asked. Below it every material keeps the room color it has on `/`.
 - `/learning` and `/review-demo` (Spec 198): every phrase stands in its own room and turns to its answer. Motion only follows an
   answer: a door for «Remember», dust for «Again». Reading and writing happens in a room without a sculpture (`PlainRoom`).
+  A sentence of one's own (Spec 215): the words are bars that roll to their meaning and turn green when used, the sentence is a sheet of paper.
+  The buttons are the bar at the bottom of the window.
 - `/dictionary` and `/dictionary-demo` (Spec 199): every saved word is a building of one city in the `city` room, English on two
   walls and the translation on the other two. The chosen word is the only gold one. It moves only when searched, turned or pressed.
 - `/dictionary/resources/:name` (Spec 200): a collection is a wall of four-sided bars in the room of its format, English on one side
