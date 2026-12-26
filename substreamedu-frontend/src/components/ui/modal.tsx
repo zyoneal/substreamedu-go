@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useId } from 'react';
+import React, { createContext, useContext, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import styles from './modal.module.css';
@@ -11,11 +11,16 @@ const TitleId = createContext<string | undefined>(undefined);
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
+/** The color of the window: the room it belongs to, or `danger` for what cannot be undone. */
+export type ModalTone = 'word' | 'danger' | 'film' | 'video' | 'book' | 'song' | 'memory' | 'city' | 'open' | 'class';
+
 export interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
     children: React.ReactNode;
     size?: ModalSize;
+    tone?: ModalTone;
+    /** For the sheet inside the solid, never for the solid itself. */
     className?: string;
     style?: React.CSSProperties;
     closeOnBackdropClick?: boolean;
@@ -33,6 +38,7 @@ export const Modal: React.FC<ModalProps> & {
     onClose,
     children,
     size = 'md',
+    tone = 'word',
     className = '',
     style,
     closeOnBackdropClick = true,
@@ -42,6 +48,12 @@ export const Modal: React.FC<ModalProps> & {
 }) => {
     const ref = useDialog(isOpen, onClose, closeOnEscape);
     const titleId = useId();
+    // Over a film in full screen only its own children are visible. The place is kept while the window is open.
+    const home = useRef<Element | null>(null);
+    if (isOpen) home.current ??= document.fullscreenElement ?? document.body;
+    const isStill = useReducedMotion();
+    // Closed, the solid lies with its upper side to the reader: a bar that opens into the window (Spec 212).
+    const closed = { rotateX: -90, y: -48 };
 
     if (typeof document === 'undefined') return null;
 
@@ -55,7 +67,7 @@ export const Modal: React.FC<ModalProps> & {
     }[size];
 
     return createPortal(
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => { home.current = null; }}>
             {isOpen && (
                 <motion.div
                     key="modal-backdrop"
@@ -68,28 +80,40 @@ export const Modal: React.FC<ModalProps> & {
                     aria-labelledby={ariaLabel ? undefined : titleId}
                     aria-describedby={ariaDescribedBy}
                     data-testid="modal-backdrop"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    initial="closed"
+                    animate="open"
+                    exit="closed"
                 >
+                    {/* The page goes dark behind the solid: opacity on the solid itself would make it flat. */}
                     <motion.div
-                        key="modal-container"
-                        className={`${styles.modal} ${sizeClass} ${className}`.trim()}
-                        style={style}
+                        className={styles.scrim}
+                        variants={{ closed: { opacity: 0 }, open: { opacity: 1 } }}
+                        transition={{ duration: isStill ? 0 : 0.2 }}
+                    />
+                    <div
+                        className={`${styles.place} ${sizeClass}`}
+                        data-tone={tone}
                         onClick={(e) => e.stopPropagation()}
                         data-testid="modal-container"
-                        initial={{ opacity: 0, scale: 0.96, y: 8 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.96, y: 8 }}
-                        transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
                     >
-                        <TitleId.Provider value={titleId}>{children}</TitleId.Provider>
-                    </motion.div>
+                        <motion.div
+                            className={styles.solid}
+                            initial={isStill ? false : closed}
+                            animate={{ rotateX: 0, y: 0, transition: { duration: 0.46, ease: [0.3, 0.9, 0.3, 1.04] } }}
+                            exit={isStill ? undefined : { rotateX: -90, y: '-100vh', transition: { duration: 0.26, ease: [0.5, 0, 0.9, 0.6] } }}
+                        >
+                            <div className={styles.back} />
+                            <div className={styles.top} />
+                            <div className={styles.side} />
+                            <div className={`${styles.sheet} ${className}`.trim()} style={style}>
+                                <TitleId.Provider value={titleId}>{children}</TitleId.Provider>
+                            </div>
+                        </motion.div>
+                    </div>
                 </motion.div>
             )}
         </AnimatePresence>,
-        document.body
+        home.current ?? document.body
     );
 };
 
@@ -121,7 +145,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
             ) : (
                 <>
                     <div className={styles.headerLeft}>
-                        {icon && <div className={styles.headerIconBadge}>{icon}</div>}
+                        {icon && <div className={styles.headerIcon}>{icon}</div>}
                         <div className={styles.headerTitles}>
                             {title && (
                                 <h3 id={titleId} className={styles.title} data-testid="modal-title">
@@ -139,7 +163,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
                             aria-label={intl.formatMessage({ id: 'common.closeModal', defaultMessage: 'Close modal' })}
                             data-testid="modal-close-button"
                         >
-                            <X size={18} aria-hidden="true" />
+                            <X size={24} aria-hidden="true" />
                         </button>
                     )}
                 </>
@@ -209,7 +233,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
     const intl = useIntl();
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="sm" ariaLabel={typeof title === 'string' ? title : undefined}>
+        <Modal isOpen={isOpen} onClose={onClose} size="sm" tone={variant === 'danger' ? 'danger' : 'word'} ariaLabel={typeof title === 'string' ? title : undefined}>
             <Modal.Header title={title} icon={icon} onClose={onClose} />
             <Modal.Body>
                 <div className={styles.confirmMessage}>{message}</div>
@@ -219,7 +243,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                     type="button"
                     onClick={onClose}
                     autoFocus={variant === 'danger'}
-                    className={styles.btnCancel}
+                    className={styles.cancel}
                     disabled={isLoading}
                 >
                     {cancelText ?? intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
@@ -227,7 +251,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 {!hideConfirm && <button
                     type="button"
                     onClick={onConfirm}
-                    className={variant === 'danger' ? styles.btnConfirmDanger : styles.btnConfirmPrimary}
+                    className={styles.confirm}
                     disabled={isLoading}
                 >
                     {isLoading ? '...' : confirmText ?? intl.formatMessage({ id: 'common.confirm', defaultMessage: 'Confirm' })}
