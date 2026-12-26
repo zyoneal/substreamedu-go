@@ -64,6 +64,11 @@
 /* From the feet to the hair. */
 .who { inset: calc(var(--p) * -0.62) 0 0; transform: translateZ(1px); }
 .facts { max-width: 100%; text-wrap: balance; }
+/* A long name and two lines of numbers still end above the edge of the bench. */
+.plaque.plaque[data-about='person'] { gap: 2px; }
+.plaque.plaque[data-about='person'] > :first-child { font-size: min(calc(var(--bench) * 0.42), calc(var(--w) * var(--size))); }
+.plaque.plaque[data-about='person'] > [data-lines='2'] { font-size: min(calc(var(--bench) * 0.25), calc(var(--w) * var(--size))); }
+.plaque.plaque[data-about='person'] > .facts { font-size: clamp(14px, calc(var(--bench) * 0.15), 20px); line-height: 1.15; }
 
 .scene[data-opening='true'] .board { transform: translateZ(calc(var(--p) * 1.2)) translateY(12%); }
 
@@ -164,9 +169,6 @@ button.brickText { cursor: pointer; }
   .head h1 { font-size: clamp(30px, min(11vw, 7vh, 130vw / var(--letters)), 68px); }
   .head h1[data-long='true'] { font-size: clamp(26px, min(7vw, 5vh, 130vw / var(--letters)), 48px); }
   .stage.stage { --w: 92cqw; --height: clamp(300px, 92vw, 640px); --bench: calc(var(--height) * 0.24); }
-  .plaque.plaque { gap: 2px; }
-  .plaque.plaque > :first-child { font-size: min(calc(var(--bench) * 0.4), calc(var(--w) * var(--size))); }
-  .plaque.plaque > .facts { font-size: clamp(14px, calc(var(--bench) * 0.15), 20px); line-height: 1.15; }
   .section { display: flex; flex-direction: column; align-items: stretch; padding: 36px 0; }
   .aside { position: static; }
   .tasks { --height: clamp(170px, 44vw, 300px); }
@@ -177,6 +179,12 @@ button.brickText { cursor: pointer; }
   .members tbody th { grid-column: 1 / -1; padding-right: 48px; }
   .members tbody td[data-label]::before { content: attr(data-label); display: block; font-weight: 500; font-size: 15px; line-height: 1.2; }
   .members tbody td:last-child { position: absolute; top: 14px; right: 0; }
+}
+
+/* The tools of the whiteboard are 365px wide on a phone. */
+@media (max-width: 430px) {
+  .boardRoom { padding-inline: 4px; padding-bottom: 8px; }
+  .boardHead { padding-left: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
