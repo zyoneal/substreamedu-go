@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IntlContext } from 'react-intl';
-import { BookOpen, BookmarkCheck, BookmarkPlus, Clock, Volume2 } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, Clock, Volume2 } from 'lucide-react';
 import { LanguageContext } from '../LanguageContext';
 import { AuthContext } from '../../store/AuthContext';
 import { AuthService } from '../../services/AuthService';
@@ -12,7 +12,7 @@ import type { LessonResponse, LessonVocabularyItem } from '../../services/Lesson
 import { formatTimestampSec } from '../../utils/videoTimestampUtils';
 import { isUsageLimitsEnabled } from '../../constants/featureFlags';
 import { useStudioCopy } from '../../locales/lessonStudio';
-import { Button } from '../ui';
+import base from '../GroupsPage/GroupsPage.module.css';
 import styles from './StudentLessonPage.module.css';
 
 const key = (text: string) => text.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ');
@@ -65,9 +65,11 @@ interface Props {
   preview: boolean;
   seek: (time: number) => void;
   speak: (word: string) => void;
+  /** How many of the words are already in the dictionary. */
+  onKnown?: (count: number) => void;
 }
 
-export function LessonVocabulary({ lesson, groupName, preview, seek, speak }: Props) {
+export function LessonVocabulary({ lesson, groupName, preview, seek, speak, onKnown }: Props) {
   const t = useStudioCopy();
   const { isLoggedIn } = useContext(AuthContext);
   const { fluentLanguage } = useContext(LanguageContext);
@@ -92,6 +94,9 @@ export function LessonVocabulary({ lesson, groupName, preview, seek, speak }: Pr
     !!user && (dictionary.isFetching || !dictionary.data || dictionary.isError);
   const client = useQueryClient();
   const [pending, setPending] = useState(new Set<string>());
+
+  const known = lesson.content.vocabulary.filter(({ word }) => dictionary.data?.has(key(word))).length;
+  useEffect(() => { onKnown?.(known); }, [known, onKnown]);
 
   async function save(item: LessonVocabularyItem, translation: string) {
     const word = key(item.word);
@@ -126,19 +131,18 @@ export function LessonVocabulary({ lesson, groupName, preview, seek, speak }: Pr
   }
 
   return (
-    <section className={styles.sectionBlock}>
-      <h2 className={styles.sectionTitle}>
-        <BookOpen size={20} className={styles.sectionIcon} aria-hidden />
-        {t.vocabulary}
-      </h2>
-      {!preview && <p className={styles.sectionSubtitle}>{t.wordDestination}</p>}
-      {!target && <p role="status">{t.chooseTranslation}</p>}
-      {dictionary.isError && (
-        <Button variant="secondary" disabled={dictionary.isFetching} onClick={() => dictionary.refetch()}>
-          {t.retryDictionary}
-        </Button>
-      )}
-      <div className={styles.vocabGrid}>
+    <section className={styles.part}>
+      <div className={styles.aside}>
+        <h2>{t.vocabulary}</h2>
+        {!preview && <p>{t.wordDestination}</p>}
+        {!target && <p role="status">{t.chooseTranslation}</p>}
+        {dictionary.isError && (
+          <button type="button" className={base.textButton} disabled={dictionary.isFetching} onClick={() => dictionary.refetch()}>
+            {t.retryDictionary}
+          </button>
+        )}
+      </div>
+      <div className={styles.words}>
         {lesson.content.vocabulary.map((item, i) => {
           const word = key(item.word);
           return (
@@ -221,56 +225,49 @@ function WordCard({ item, target, stored, resource, blocked, pending, speak, see
   });
   const translation = known || lookup.data;
   return (
-    <article ref={ref} className={styles.vocabCard}>
-      <div>
-        <div className={styles.vocabTopRow}>
-          <h3 className={styles.vocabWord}>{item.word}</h3>
-          <button
-            type="button"
-            className={styles.soundBtn}
-            onClick={() => speak(item.word)}
-            aria-label={t.speakWord + ' ' + item.word}
-          >
-            <Volume2 size={18} />
-          </button>
-        </div>
-        <p className={styles.vocabDefinition}>
-          <span>{item.definition}</span>{' '}
-          {translation ? (
-            <bdi lang={target}>({translation})</bdi>
-          ) : lookup.isFetching ? (
-            t.translating
-          ) : (
-            target &&
-            !blocked &&
-            (lookup.isError || isUsageLimitsEnabled()) && (
-              <Button size="sm" variant="link" onClick={() => lookup.refetch()}>
-                {t.translateWord}
-              </Button>
-            )
-          )}
-        </p>
-        {item.context && <p className={styles.vocabContextQuote}>&ldquo;{item.context}&rdquo;</p>}
+    <article ref={ref} className={styles.word} data-mine={existing}>
+      <div className={styles.wordTop}>
+        <h3>{item.word}</h3>
+        <button type="button" className={styles.sound} onClick={() => speak(item.word)} aria-label={t.speakWord + ' ' + item.word}>
+          <Volume2 size={22} aria-hidden="true" />
+        </button>
       </div>
-      <div className={styles.vocabFooter}>
+      <p>
+        <span>{item.definition}</span>{' '}
+        {translation ? (
+          <bdi lang={target}>({translation})</bdi>
+        ) : lookup.isFetching ? (
+          t.translating
+        ) : (
+          target &&
+          !blocked &&
+          (lookup.isError || isUsageLimitsEnabled()) && (
+            <button type="button" className={base.textButton} onClick={() => lookup.refetch()}>
+              {t.translateWord}
+            </button>
+          )
+        )}
+      </p>
+      {item.context && <p className={styles.quote}>&ldquo;{item.context}&rdquo;</p>}
+      <div className={styles.wordTools}>
         {seek && item.timestamp_sec > 0 ? (
-          <button type="button" className={styles.timestampLink} onClick={() => seek(item.timestamp_sec)}>
-            <Clock size={12} aria-hidden />
+          <button type="button" className={base.textButton} onClick={() => seek(item.timestamp_sec)}>
+            <Clock size={18} aria-hidden="true" />
             {formatTimestampSec(item.timestamp_sec)}
           </button>
         ) : (
-          <span className={styles.cefrMeta}>{item.cefr}</span>
+          <span>{item.cefr}</span>
         )}
         {save && (
           <button
             type="button"
-            className={styles.saveWordBtn + ' ' + (existing ? styles.saveWordBtnSaved : '')}
+            className={styles.save}
             disabled={blocked || pending || existing || !translation}
             aria-busy={pending || blocked || lookup.isFetching}
             onClick={() => translation && save(item, translation)}
             title={existing ? t.alreadySaved : t.saveWordTitle}
           >
-            {existing ? <BookmarkCheck size={14} /> : <BookmarkPlus size={14} />}
+            {existing ? <BookmarkCheck size={20} aria-hidden="true" /> : <BookmarkPlus size={20} aria-hidden="true" />}
             <span>{existing ? t.saved : pending ? t.savingWord : t.saveWord}</span>
           </button>
         )}

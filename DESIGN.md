@@ -318,7 +318,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/groups` and one class)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/groups` and one class, `/teacher`, `/lesson/:shareToken`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -345,6 +345,10 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   A new class is written on its bench while the form is filled in. CSS 3D without WebGL.
 - `/groups/:groupId` (Spec 207): the people of the class stand on their bench before a solid whiteboard, as in a class photo; the pressed one is
   written on the bench. Homework is a bench for those who did it, the words are bricks and the yellow ones are the visitor's own.
+- `/teacher` and `/lessons` (Spec 209): a lesson is a solid book in the `lesson` room, as thick as the material in it; an orange one is assigned.
+  The pressed book stands up and its cover carries the actions. Assigning and results happen among the benches of the `class` room.
+- `/lesson/:shareToken` (Spec 210): the same book taken apart, one layer for every part of the lesson. A layer fills with orange as it is answered.
+  Whatever can be pressed or filled in is a solid too. Print is plain black on white.
 - A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
 - The translation popover (Spec 204) is a solid on every page where words are translated: a bar at the word rocks while it waits and rolls to the
   translation, the cube beside it rolls to «Saved». Its sheet shows whole parts only and turns pages instead of scrolling. In `/songs` it takes

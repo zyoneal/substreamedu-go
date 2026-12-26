@@ -2,7 +2,7 @@ import React from 'react';
 import { LessonQuestion } from '../../services/LessonService';
 import { useTeacherCopy } from '../../locales/teacher';
 import { Button, Input } from '../ui';
-import styles from './LessonLibraryPage.module.css';
+import styles from './QuestionEditor.module.css';
 
 export function validQuestion(q: LessonQuestion) {
     const options = q.options.map(option => option.trim().toLowerCase());
@@ -18,7 +18,7 @@ export function QuestionEditor({ questions, onChange, evidence, actions }: {
     const t = useTeacherCopy();
     const update = (index: number, patch: Partial<LessonQuestion>) =>
         onChange(questions.map((q, i) => i === index ? { ...q, ...patch, cue_ref: undefined, source_type: "teaching_example" as const } : q));
-    return <div className={styles.field}>
+    return <div className={styles.list}>
         {questions.map((q, i) => <fieldset key={i} className={styles.question}>
             <legend>{t.question} {i + 1}</legend>
             {evidence?.(q)}

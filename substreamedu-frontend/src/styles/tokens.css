@@ -244,6 +244,11 @@ body.pixzen,
   --scene-class-top: #ff9d6b;
   --scene-class-person: #e8431f;
   --scene-class-you: #ffd21f;
+  --scene-lesson-room: #c6dd62;
+  --scene-lesson-front: #fffbea;
+  --scene-lesson-side: #1c2b6b;
+  --scene-lesson-top: #ff9fc4;
+  --scene-lesson-mark: #ff7a45;
   --home-room: var(--scene-film-room);
   --home-ink: #ffffff;
   --home-ink-inverse: #111111;

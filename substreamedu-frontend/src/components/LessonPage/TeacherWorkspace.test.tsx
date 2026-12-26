@@ -1,6 +1,6 @@
 import React from 'react';
-import { render, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, render, fireEvent, screen, waitFor } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { IntlProvider } from 'react-intl';
 import LessonLibraryPage from './LessonLibraryPage';
 import { GroupService } from '../../services/GroupService';
@@ -20,7 +20,7 @@ const mount = async () => {
     render(<MemoryRouter initialEntries={['/teacher?assignmentId=test']}>
         <IntlProvider locale="en"><LessonLibraryPage /></IntlProvider>
     </MemoryRouter>);
-    await screen.findByText('Choices');
+    await screen.findByRole('heading', { name: 'Choices' });
 };
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
 beforeEach(() => {
@@ -199,7 +199,7 @@ it('shows the existing deadline and assigns only to the new class', async () => 
     expect(screen.getByLabelText('Tuesday')).toBeChecked();
     expect(screen.getByLabelText('Instructions')).toHaveValue('Watch twice');
     await click('Assign to selected classes');
-    await within(screen.getByRole('dialog')).findByText('Assigned');
+    await screen.findByText('Assigned');
     expect(GroupService.createAssignment).toHaveBeenCalledTimes(1);
     expect(GroupService.createAssignment).toHaveBeenCalledWith('b', expect.objectContaining({instructions:'Watch twice'}));
     await click('Done');
@@ -216,7 +216,7 @@ it('checks again before sending and never reports success for an existing task',
     await click('Assign to selected classes');
     expect(await screen.findByText(/Already assigned/)).toHaveTextContent('No deadline');
     expect(GroupService.createAssignment).not.toHaveBeenCalled();
-    expect(within(screen.getByRole('dialog')).queryByText('Assigned')).toBeNull();
+    expect(screen.queryByText('Assigned')).toBeNull();
 });
 
 it('keeps feedback separate by assignment, warns before losing edits and permits explicit discard', async () => {
@@ -282,11 +282,90 @@ it('prevents closing or changing class during a save and preserves the draft on 
     expect(screen.getByText('Done')).toBeDisabled();
     fail();
     await screen.findByRole('alert');
-    fireEvent.click(screen.getByTestId('modal-close-button'));
+    fireEvent.click(screen.getByText('Done'));
     await click('Keep editing');
     expect(screen.getByLabelText('Feedback for student')).toHaveValue('Updated');
     await click('Save feedback');
     await screen.findByText('Feedback saved');
     await click('Done');
     expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('leaves the editor at once when nothing changed and asks first when something did', async () => {
+    await mount();
+    await click('Edit');
+    await click('Cancel');
+    await screen.findByRole('heading', { name: 'Choices' });
+    await click('Edit');
+    fireEvent.change(await screen.findByLabelText('Lesson title'), { target: { value: 'Harder choices' } });
+    await click('Cancel');
+    await click('Keep editing');
+    expect(screen.getByLabelText('Lesson title')).toHaveValue('Harder choices');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await click('Discard changes');
+    expect(await screen.findByRole('heading', { name: 'Choices' })).toBeVisible();
+    await click('Edit');
+    expect(await screen.findByLabelText('Lesson title')).toHaveValue('Choices');
+    expect(LessonService.updateLesson).not.toHaveBeenCalled();
+});
+
+const Address = () => {
+    const navigate = useNavigate();
+    return <><output>{useLocation().search}</output><button onClick={() => navigate(-1)}>browser back</button></>;
+};
+
+it('answers to the Back button of the browser and never loses unsaved work by it', async () => {
+    (LessonService.getMyLessons as jest.Mock).mockResolvedValue([lesson]);
+    render(<MemoryRouter initialEntries={['/teacher?view=edit']}>
+        <IntlProvider locale="en"><LessonLibraryPage /><Address /></IntlProvider>
+    </MemoryRouter>);
+    // Nothing is being edited after a reload, so the old address opens the lessons.
+    await screen.findByRole('heading', { name: 'Choices' });
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+    await click('Edit');
+    await click('browser back');
+    await screen.findByRole('heading', { name: 'Choices' });
+    await click('Edit');
+    fireEvent.change(await screen.findByLabelText('Lesson title'), { target: { value: 'Harder choices' } });
+    await click('browser back');
+    await click('Keep editing');
+    expect(screen.getByLabelText('Lesson title')).toHaveValue('Harder choices');
+    expect(screen.getByRole('status')).toHaveTextContent('?view=edit');
+    await click('Student preview');
+    await screen.findByRole('heading', { name: 'Harder choices' });
+    await click('browser back');
+    expect(await screen.findByLabelText('Lesson title')).toHaveValue('Harder choices');
+});
+
+it('opens another lesson of the pile and shows its own actions', async () => {
+    (LessonService.getMyLessons as jest.Mock).mockResolvedValue([lesson, { ...lesson, id: 'two', title: 'Coffee', assigned: false }]);
+    render(<MemoryRouter><IntlProvider locale="en"><LessonLibraryPage /></IntlProvider></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /^Coffee/ }));
+    expect(screen.getByRole('button', { name: /^Coffee/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Choices/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Delete Coffee' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Search lessons'), { target: { value: 'nothing like it' } });
+    expect(screen.getByText('No matching lessons')).toBeVisible();
+});
+
+it('does not bring the teacher back when the lesson is ready after they went to another page', async () => {
+    (LessonService.getMyLessons as jest.Mock).mockResolvedValue([lesson]);
+    let finish: (plan: unknown) => void = () => undefined;
+    (LessonService.generateLesson as jest.Mock).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    const Away = () => <Link to="/dashboard">Away</Link>;
+    const Address = () => { const { pathname, search } = useLocation(); return <output>{pathname + search}</output>; };
+    render(<MemoryRouter initialEntries={['/teacher']}>
+        <IntlProvider locale="en"><Away /><Address /><Routes>
+            <Route path="/teacher" element={<LessonLibraryPage />} />
+            <Route path="/dashboard" element={<p>Dashboard</p>} />
+        </Routes></IntlProvider>
+    </MemoryRouter>);
+    await click('New lesson from text');
+    fireEvent.change(document.getElementById('gen-text') as HTMLElement, { target: { value: 'word '.repeat(20) } });
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(LessonService.generateLesson).toHaveBeenCalled());
+    fireEvent.click(screen.getByText('Away'));
+    await screen.findByText('Dashboard');
+    await act(async () => { finish(lesson.content); });
+    expect(screen.getByRole('status')).toHaveTextContent(/^\/dashboard$/);
 });

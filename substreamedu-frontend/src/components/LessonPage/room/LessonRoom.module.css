@@ -1,0 +1,122 @@
+/* The room of the lessons (Specs 209 and 210, DESIGN.md §12). The fields, buttons, benches and figures are those of /groups (GroupsPage.module.css). */
+.page.page { --room: var(--scene-lesson-room); }
+/* A lesson that is given to a class is taken to the room of the classes. */
+.page.inClass { --room: var(--scene-class-room); }
+:where(.page) :is(h3, ol) { margin: 0; padding: 0; color: inherit; font: inherit; list-style: none; }
+:where(.page) :where(fieldset, legend) { margin: 0; padding: 0; border: 0; }
+.page select { color: inherit; font-family: inherit; }
+.page .smallTitle { font-size: clamp(34px, min(4.6vw, 10vh), 78px); }
+.tall { justify-content: flex-start; padding-top: calc(var(--app-header-height) + clamp(16px, 5vh, 56px)); }
+.page .backLink { align-self: flex-start; margin-bottom: 4px; }
+.glass { display: grid; flex: none; place-items: center; width: 60px; }
+.page .levels { gap: 0 20px; margin: 8px 0 0; }
+.page .levels button { min-width: 28px; }
+.page input[type='search']::-webkit-search-cancel-button { display: none; }
+
+.view { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; min-height: 100vh; min-height: 100svh; padding: calc(var(--app-header-height) + clamp(24px, 7vh, 72px)) var(--pad) 90px 0; }
+.view[data-few='true'] { justify-content: center; padding-top: calc(var(--app-header-height) + 24px); }
+
+/* --- A pile of books --- */
+.pile { --w: 100cqw; width: 100%; container-type: inline-size; }
+.page ul.pile { margin: 0; }
+.pile > * { --w: 100cqw; }
+/* Beside a title or a form: room for the lid, no shadow over the words next to it. */
+.beside { margin-top: 26px; --shadow: none; }
+.lonely { justify-content: center; }
+.lonely .hint { margin: 34px 0 0 18px; font-weight: 700; }
+
+.cover { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: clamp(18px, 2.4vw, 34px) clamp(18px, 2.6vw, 38px) clamp(14px, 1.8vw, 24px); }
+.cover h2 { font: 900 clamp(32px, 4.2cqw, 58px)/0.98 var(--font-wall); letter-spacing: -0.005em; overflow-wrap: anywhere; text-wrap: balance; }
+.coverFacts { font-weight: 700; }
+.coverText { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: 44em; overflow-wrap: anywhere; text-wrap: pretty; }
+.coverActions, .coverTools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
+.coverTools .icon + .icon { margin-left: -16px; }
+.coverActions { margin-top: 6px; }
+.icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.icon:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) { .icon:not(:disabled):hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
+.page .share.share { min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 1em/1.2 var(--font-scene); text-decoration: underline 2px; text-underline-offset: 0.26em; }
+
+/* --- Forms --- */
+.bare { min-width: 0; }
+.form { box-sizing: border-box; width: 100%; }
+.form label, .editor label { display: block; margin: 14px 0 6px; font-weight: 700; font-size: 16px; line-height: 1.3; }
+.form :is(fieldset, div) > label:first-child, .editor fieldset > label:first-child { margin-top: 0; }
+.page fieldset label:has(input[type='radio']) { margin: 0; font-size: clamp(20px, 1.7vw, 27px); }
+.form textarea { resize: vertical; }
+.after { margin: 14px 0 0; font-weight: 700; text-wrap: pretty; }
+.select { flex: 1; min-width: 0; min-height: 60px; padding: 0 16px; border: 0; border-radius: 0; background: none; font-weight: 600; font-size: clamp(17px, 1.3vw, 20px); }
+.page .select:focus-visible { outline-color: transparent; }
+
+.editor { min-width: 0; max-width: 980px; padding: calc(var(--app-header-height) + clamp(24px, 7vh, 72px)) var(--pad) 90px 14px; }
+.editor h2 { display: flex; align-items: baseline; gap: 0.35em; margin: clamp(36px, 6vh, 60px) 0 14px; font-weight: 900; font-size: clamp(28px, 3vw, 48px); line-height: 1; letter-spacing: -0.02em; }
+.editor h2 small { font-size: 0.6em; font-variant-numeric: tabular-nums; }
+.editor textarea { resize: vertical; }
+.page .words { display: grid; gap: 22px; margin: 0 0 12px; padding: 12px 0 0 12px; }
+.page .words:empty { display: none; }
+.brick { position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; min-height: 60px; background: var(--scene-lesson-front); color: var(--scene-lesson-side); }
+.brick::before, .brick::after { content: ''; position: absolute; }
+.brick::before { right: 0; bottom: 100%; left: 0; height: 12px; background: var(--scene-lesson-top); transform-origin: 0 100%; transform: skewX(45deg); }
+.brick::after { top: 0; right: 100%; bottom: 0; width: 12px; background: var(--scene-lesson-side); transform-origin: 100% 0; transform: skewY(45deg); }
+.brick input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 60px; padding: 0 16px; border: 0; border-radius: 0; background: none; font-size: 18px; }
+.brick input:first-child { font: 900 28px/1 var(--font-wall); }
+.page .brick input:focus-visible { outline-offset: -3px; }
+
+/* The question editor is shared with the Lesson Studio window: here it gets the look of the room. */
+.questions fieldset { position: relative; margin: 26px 0 0 12px; padding: 18px; background: var(--scene-lesson-front); color: var(--scene-lesson-side); }
+.questions fieldset::before { content: ''; position: absolute; right: 0; bottom: 100%; left: 0; height: 12px; background: var(--scene-lesson-top); transform-origin: 0 100%; transform: skewX(45deg); }
+.questions fieldset::after { content: ''; position: absolute; top: 0; right: 100%; bottom: 0; width: 12px; background: var(--scene-lesson-side); transform-origin: 100% 0; transform: skewY(45deg); }
+.questions legend { float: left; margin-bottom: 2px; font-weight: 700; }
+.questions legend + * { clear: both; }
+.page .questions input:not([type='radio']) { height: auto; min-height: 50px; padding: 0 14px; border: 0; border-radius: 0; background: var(--paper); color: inherit; font-size: 18px; box-shadow: none; }
+.page .questions input[type='radio'] { width: 24px; height: 24px; margin: 0 6px 0 0; accent-color: var(--scene-lesson-side); }
+.page .questions button { height: auto; min-height: 44px; padding: 0; margin-right: 24px; border: 0; border-radius: 0; background: none; color: inherit; font: 700 17px/1.2 var(--font-scene); text-decoration: underline 2px; text-underline-offset: 0.26em; }
+.questions fieldset > button { justify-self: start; }
+.questions > div > button { align-self: flex-start; margin-top: 12px; }
+
+/* --- The classes --- */
+.benches.benches { --height: clamp(180px, 27vh, 250px); --w: 94cqw; }
+.view:has(.benches) { container-type: inline-size; padding-right: 0; }
+.benches > li { position: relative; }
+.benches > li[data-chosen='true'] { --bench-front: var(--scene-class-you); }
+.benches > li + li { margin-top: 14px; }
+/* Over the whole bench. */
+.choose { position: absolute; z-index: 1; top: 0; left: 4cqw; width: 88cqw; height: calc(var(--height) + 40px); margin: 0; opacity: 0; cursor: pointer; }
+.choose:disabled { cursor: default; }
+.benches li:has(.choose:focus-visible) .state { outline: 3px solid var(--ink); outline-offset: 3px; }
+.state { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: fit-content; min-height: 44px; margin-left: 4cqw; font-weight: 700; }
+.state button { position: relative; z-index: 2; }
+.tick { box-sizing: border-box; width: 26px; height: 26px; border: 3px solid var(--ink); background: var(--paper); }
+.choose:checked + .state .tick { background: conic-gradient(var(--ink) 0 0) 50% / 12px 12px no-repeat var(--scene-class-you); }
+.choose:disabled:not(:checked) + .state .tick { visibility: hidden; }
+.work { margin: 0 var(--pad) 40px 4cqw; }
+.work h2 { margin: 22px 0 12px; font-weight: 900; font-size: clamp(24px, 2.2vw, 34px); line-height: 1.05; letter-spacing: -0.015em; }
+.summary li { display: grid; gap: 8px; padding: 16px 0; border-top: 2px solid var(--ink); overflow-wrap: anywhere; }
+.bar { display: flex; height: 22px; background: var(--paper); }
+.bar span { flex: 0 1 0; }
+[data-kind='correct'] { --kind: var(--scene-class-you); }
+[data-kind='wrong'] { --kind: var(--scene-class-person); }
+[data-kind='skipped'] { --kind: var(--paper); }
+.bar span { background: var(--kind); }
+.numbers { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.numbers [data-kind]::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 7px; background: var(--kind); }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .tall { padding-top: calc(var(--app-header-height) + 8px); }
+  .view, .view[data-few='true'] { min-height: 0; padding: 26px 0 70px; }
+  .lonely { padding-top: 40px; }
+  .page .smallTitle { font-size: clamp(32px, 9vw, 56px); }
+  .editor { max-width: none; padding: 34px 0 60px; }
+  .brick { grid-template-columns: minmax(0, 1fr) 44px; }
+  .brick input:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .brick input { min-height: 46px; }
+  .brick .icon { grid-column: 2; grid-row: 1 / 3; }
+  .benches.benches { --height: clamp(170px, 46vw, 300px); }
+  .work { margin-right: 0; }
+}
+
+/* --- One lesson taken apart (Spec 210) --- */
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.page .whole { align-self: flex-start; min-height: 44px; margin-left: 18px; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1.1em; text-decoration: underline 3px transparent; text-underline-offset: 0.35em; cursor: pointer; }
+.whole[aria-selected='true'] { text-decoration-color: currentColor; }
+@media (hover: hover) { .whole:not([aria-selected='true']):hover { text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); } }

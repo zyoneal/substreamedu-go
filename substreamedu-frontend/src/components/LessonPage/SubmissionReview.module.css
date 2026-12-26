@@ -1,43 +1,19 @@
-.row {
-    border-bottom: 1px solid var(--color-hairline);
-    overflow-wrap: anywhere;
-}
-.toggle, .actions {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-}
-.toggle {
-    width: 100%;
-    background: transparent;
-    border: none;
-    padding: var(--spacing-md) 0;
-    color: var(--color-ink);
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-}
-.toggle span, .actions small {
-    margin-left: auto;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
-.actions { flex-wrap: wrap; }
-.details, .answer, .details label {
-    display: grid;
-    gap: var(--spacing-sm);
-    min-width: 0;
-}
-.details { padding-bottom: var(--spacing-md); }
-.answer, .feedback {
-    padding: var(--spacing-md);
-    background: var(--color-surface-hover);
-    border-radius: var(--rounded-lg);
-}
-.correct { color: var(--color-success); }
-.feedback {
-    margin-top: var(--spacing-md);
-    text-align: left;
-    overflow-wrap: anywhere;
-}
-.feedback p { white-space: pre-wrap; margin: var(--spacing-sm) 0 0; }
+.row { border-top: 2px solid var(--ink); overflow-wrap: anywhere; }
+.toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.toggle svg { flex: none; }
+.toggle small { padding: 0 0.5em; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 15px; }
+.toggle span { margin-left: auto; font-weight: 800; font-size: 1.25em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.details { padding-bottom: 28px; }
+.details label { display: block; margin: 20px 0 6px; font-weight: 700; font-size: 16px; }
+/* The answers of one student are bricks, right and wrong differ by color and by words. */
+.answers { display: grid; gap: 20px; margin: 0; padding: 14px 0 0 12px; list-style: none; }
+.answer { --front: var(--scene-class-front); position: relative; display: grid; gap: 4px; padding: 14px 18px; background: var(--front); color: var(--scene-class-side); }
+.answer::before, .answer::after { content: ''; position: absolute; }
+.answer::before { right: 0; bottom: 100%; left: 0; height: 10px; background: var(--scene-class-top); transform-origin: 0 100%; transform: skewX(45deg); }
+.answer::after { top: 0; right: 100%; bottom: 0; width: 10px; background: var(--scene-class-side); transform-origin: 100% 0; transform: skewY(45deg); }
+.answer[data-correct='true'] { --front: var(--scene-class-you); }
+.answer[data-correct='true']::before { background: var(--scene-class-front); }
+.mark { font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 14px; }
+.actions small { font-size: 16px; font-variant-numeric: tabular-nums; }
+.saved { margin-top: 8px; font-weight: 700; }

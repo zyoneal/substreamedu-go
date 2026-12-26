@@ -1,0 +1,77 @@
+/* A solid book (Spec 209, DESIGN.md §12). A pile is any element with `--count` books in it.
+   A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d: books only move. */
+.slot {
+  --deep: var(--cover, 150px);
+  --face: var(--scene-lesson-front);
+  position: relative;
+  /* The upper book hides the lid of the one under it. */
+  z-index: calc(200 - var(--i));
+  height: calc(var(--h) * var(--thin, 1));
+  transition: height 520ms cubic-bezier(0.3, 0.8, 0.3, 1), margin 520ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.slot[data-marked='true'] { --face: var(--scene-lesson-mark); }
+.slot[data-open='true'] { height: calc(var(--deep) + 4px); margin: 34px 0 26px; }
+.slot[data-open='true']:first-child { margin-top: 0; }
+.space { height: 100%; perspective: 1500px; perspective-origin: 8% -240px; }
+.book {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--w) * var(--shift) + 18px);
+  width: calc(var(--w) * var(--long));
+  height: calc(var(--h) * var(--thin, 1));
+  transform-style: preserve-3d;
+  transform-origin: 0 0;
+  transform: rotateY(12deg);
+  transition: transform 560ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  animation: arrive 720ms cubic-bezier(0.2, 0.8, 0.2, 1) calc((7 - var(--late)) * 45ms) backwards;
+}
+@keyframes arrive { from { transform: translateX(120vw) rotateY(12deg); } }
+.slot[data-out='true'] .book { transform: translateX(-14px) translateZ(70px) rotateY(12deg); }
+/* The cover is as high as the place it stands on: the lower edge of the cover is the upper edge of the spine. */
+.slot[data-open='true'] .book { transform: translateY(100%) translateZ(10px) rotateY(12deg) rotateX(-93deg); }
+
+.spine, .end, .back, .cover, .shadow { position: absolute; box-sizing: border-box; }
+.spine {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 0 3%;
+  border: 0;
+  border-radius: 0;
+  background: var(--face);
+  /* Books of one color stay apart in the pile. */
+  box-shadow: inset 0 2px color-mix(in srgb, var(--scene-lesson-side) 22%, transparent);
+  text-align: left;
+  overflow: hidden;
+}
+.slot .spine { color: var(--scene-lesson-side); }
+button.spine { cursor: pointer; }
+.spine:focus-visible { outline: 5px solid var(--scene-lesson-side); outline-offset: -5px; }
+.paint { position: absolute; inset: 0; background: var(--scene-lesson-mark); transform: scaleX(var(--fill)); transform-origin: 0 50%; transition: transform 420ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+.title { position: relative; min-width: 0; font: 900 min(calc(var(--h) * var(--thin, 1) * 0.6), calc(var(--w) * var(--long) * var(--one)))/1 var(--font-wall); letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.title[data-lines='2'] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: min(calc(var(--h) * var(--thin, 1) * 0.4), calc(var(--w) * var(--long) * var(--two))); line-height: 1.02; text-wrap: balance; }
+.note { position: relative; flex: none; font: 800 clamp(17px, calc(var(--h) * 0.26), 24px)/1 var(--font-scene); font-variant-numeric: tabular-nums; }
+.end { inset: 0 auto 0 0; width: var(--deep); background: var(--scene-lesson-side); transform-origin: 0 50%; transform: rotateY(90deg); }
+/* The far side: the upper edge of a book that stands. */
+.back { inset: 0; background: var(--scene-lesson-top); transform: translateZ(calc(var(--deep) * -1)); }
+.cover { right: 0; bottom: 100%; left: 0; min-height: 150px; background: var(--scene-lesson-top); color: var(--scene-lesson-side); transform-origin: 50% 100%; transform: rotateX(90deg); }
+.slot[data-open='true'] .cover { background: var(--face); transition: background-color 200ms linear; }
+.coverText { visibility: hidden; transition: visibility 0s linear 300ms; }
+.slot[data-open='true'] .coverText { visibility: visible; transition-delay: 0s; }
+.shadow { display: none; top: 100%; left: 0; width: 100%; height: 170px; background: color-mix(in srgb, var(--room) 80%, var(--ink)); transform-origin: 50% 0; transform: rotateX(-90deg) skewX(58deg); }
+:is(li:last-child, :not(li)) > .slot:last-child:not([data-open='true']) .shadow { display: var(--shadow, block); }
+
+@media (hover: hover) {
+  .slot:not([data-open='true']):has(button.spine:hover) .book { transform: translateX(-14px) translateZ(46px) rotateY(12deg); }
+}
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .slot { --thin: 0.88; }
+  .slot[data-out='true'] .book { transform: translateZ(40px) rotateY(12deg); }
+  .title[data-short='false'] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: min(calc(var(--h) * var(--thin, 1) * 0.4), calc(var(--w) * var(--long) * var(--two))); line-height: 1.02; text-wrap: balance; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot * { animation: none !important; transition: none !important; }
+}
