@@ -269,12 +269,25 @@ func (c *IAMClient) DecrementUsage(ctx context.Context, userID uuid.UUID, usageT
 	return nil
 }
 
-// GetUserProfiles fetches profile summaries in one request and indexes them by user ID.
-func (c *IAMClient) GetUserProfiles(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]UserProfileInfo, error) {
-	if len(userIDs) == 0 {
-		return map[uuid.UUID]UserProfileInfo{}, nil
-	}
+// maxProfilesPerRequest is the limit of the IAM endpoint. A group may have twice as many members.
+const maxProfilesPerRequest = 100
 
+// GetUserProfiles fetches profile summaries and indexes them by user ID.
+func (c *IAMClient) GetUserProfiles(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]UserProfileInfo, error) {
+	result := make(map[uuid.UUID]UserProfileInfo, len(userIDs))
+	for start := 0; start < len(userIDs); start += maxProfilesPerRequest {
+		list, err := c.fetchUserProfiles(ctx, userIDs[start:min(start+maxProfilesPerRequest, len(userIDs))])
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range list {
+			result[p.UserID] = p
+		}
+	}
+	return result, nil
+}
+
+func (c *IAMClient) fetchUserProfiles(ctx context.Context, userIDs []uuid.UUID) ([]UserProfileInfo, error) {
 	strIDs := make([]string, 0, len(userIDs))
 	for _, id := range userIDs {
 		strIDs = append(strIDs, id.String())
@@ -333,9 +346,5 @@ func (c *IAMClient) GetUserProfiles(ctx context.Context, userIDs []uuid.UUID) (m
 	if !ok {
 		return nil, fmt.Errorf("unexpected IAM profile result type %T", val)
 	}
-	result := make(map[uuid.UUID]UserProfileInfo, len(list))
-	for _, p := range list {
-		result[p.UserID] = p
-	}
-	return result, nil
+	return list, nil
 }

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTeacherCopy } from '../../locales/teacher';
 import { AssignmentAttemptSummary, GroupService, StudentAttempt } from '../../services/GroupService';
 import type { LessonResponse } from '../../services/LessonService';
+import { nameOf } from '../GroupsPage/classroom/useProgress';
 import base from '../GroupsPage/GroupsPage.module.css';
 import styles from './SubmissionReview.module.css';
 
@@ -69,7 +70,7 @@ export function SubmissionReview({ assignmentId, attempt, lesson, draft, updateD
             if (!expanded && !work && status !== 'loading') void load();
         }}>
             {expanded ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
-            <strong>{attempt.email || attempt.userId}</strong>
+            <strong>{nameOf(intl, attempt)}</strong>
             {draft !== undefined && <small>{t.draft}</small>}
             {attempt.maxScore ? <span>{attempt.score ?? 0} / {attempt.maxScore}</span> : null}
         </button>

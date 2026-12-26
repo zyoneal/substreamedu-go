@@ -145,9 +145,9 @@ it('opens only submitted work, compares answers and retries feedback without los
     (GroupService.listGroups as jest.Mock).mockResolvedValue([{id:'a', name:'Monday', myRole:'teacher'}]);
     (GroupService.listGroupAssignments as jest.Mock).mockResolvedValue([{
         id:'task',lessonId:'original',title:'Choices',attempts:[
-            {userId:'a1',email:'Alice',status:'completed',score:0,maxScore:1},
+            {userId:'a1',displayName:'Alice',email:'alice@example.com',status:'completed',score:0,maxScore:1},
             {userId:'a2',email:'Bob',status:'opened'},
-            {userId:'a3',email:'Chris',status:'completed',score:1,maxScore:1},
+            {userId:'a3',displayName:' ',email:'Chris',status:'completed',score:1,maxScore:1},
         ],
     }]);
     await mount();

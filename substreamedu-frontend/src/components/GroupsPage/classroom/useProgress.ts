@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import type { GroupMemberProgress } from '../../../services/GroupService';
 
-export const nameOf = (intl: IntlShape, { displayName, email, role }: GroupMemberProgress): string =>
+export const nameOf = (intl: IntlShape, { displayName, email, role }: Partial<Pick<GroupMemberProgress, 'displayName' | 'email' | 'role'>>): string =>
   displayName?.trim() || email || (role === 'teacher'
     ? intl.formatMessage({ id: 'groups.roleTeacher', defaultMessage: 'Teacher' })
     : intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' }));
