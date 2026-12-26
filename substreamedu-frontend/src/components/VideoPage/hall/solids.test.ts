@@ -41,6 +41,7 @@ describe('CSS solids', () => {
     'VideoPage/hall/VideoHall.module.css',
     'VideoPage/room/PlayerRoom.module.css',
     'shared/TurningSolid.module.css',
+    'ui/modal.module.css',
     'SongsPage/Songs.module.css',
     'GroupsPage/GroupsPage.module.css',
     'GroupsPage/classroom/Classroom.module.css',

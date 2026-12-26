@@ -13,6 +13,7 @@ import {
   EmptyState,
   FocusModeToggle,
   Input,
+  ConfirmModal,
   Modal,
   PageHeader,
   Row,
@@ -57,6 +58,7 @@ const SurfaceShowcase: React.FC<SurfaceShowcaseProps> = ({ surface }) => {
   const [sampleTab, setSampleTab] = useState<'vocab' | 'grammar' | 'fsrs'>('vocab');
   const [focusActive, setFocusActive] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isLight = surface === 'pixzen';
 
@@ -218,6 +220,7 @@ const SurfaceShowcase: React.FC<SurfaceShowcaseProps> = ({ surface }) => {
         <div className={styles.row}>
           <Button variant="secondary" data-tip="Shown after half a second, or at once with Tab">Point at me</Button>
           <Button variant="secondary" onClick={() => setModalOpen(true)}>Open a window</Button>
+          <Button variant="secondary" onClick={() => setConfirmOpen(true)}>Ask before deleting</Button>
           <span className={styles.transcription}>[ˌpɹɒnənsɪˈeɪʃən] [ˈθɔːtfəl] [ˈmɛʒə]</span>
         </div>
         <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} size="sm">
@@ -226,6 +229,8 @@ const SurfaceShowcase: React.FC<SurfaceShowcaseProps> = ({ surface }) => {
             <Input aria-label="Any text" placeholder="Tab stays inside, Escape returns to the button" />
           </Modal.Body>
         </Modal>
+        <ConfirmModal isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} onConfirm={() => setConfirmOpen(false)} variant="danger"
+          title="Delete the lesson?" message="Students will lose access to it. Saved words will remain." confirmText="Delete" />
       </div>
 
       {/* Empty State */}

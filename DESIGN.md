@@ -352,4 +352,6 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
 - The translation popover (Spec 204) is a solid on every page where words are translated: a bar at the word rocks while it waits and rolls to the
   translation, the cube beside it rolls to «Saved». Its sheet shows whole parts only and turns pages instead of scrolling. In `/songs` it takes
   the colors of the `song` room.
-- Nothing of this may be used on other product pages, except the translation popover.
+- A window (`Modal`, Spec 212) is a solid on every page: a bar that opens into its sheet. Its front and sides take the `tone` of a room,
+  red (`danger`) is only for what cannot be undone. The sheet itself makes corners square, lines ink and the type Sofia Sans.
+- Nothing of this may be used on other product pages, except the translation popover and the windows.
