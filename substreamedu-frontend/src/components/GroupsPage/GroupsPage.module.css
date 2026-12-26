@@ -109,7 +109,7 @@
 }
 @keyframes arrive { from { transform: translateX(120vw) rotateY(16deg); } }
 .front, .seat, .end, .shadow { position: absolute; display: block; }
-.front { inset: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--bench) * 0.05); padding: 0 calc(var(--w) * 0.03); background: var(--scene-class-front); color: var(--scene-class-side); overflow: hidden; }
+.front { inset: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--bench) * 0.05); padding: 0 calc(var(--w) * 0.03); background: var(--bench-front, var(--scene-class-front)); color: var(--scene-class-side); overflow: hidden; }
 .seat { inset: 0 0 auto; height: var(--deep); background: var(--scene-class-top); transform-origin: 50% 0; transform: rotateX(-90deg); }
 .end { inset: 0 auto 0 0; width: var(--deep); background: var(--scene-class-side); transform-origin: 0 50%; transform: rotateY(90deg); }
 /* On the floor, to the right of the bench: never under the words of the panel. */

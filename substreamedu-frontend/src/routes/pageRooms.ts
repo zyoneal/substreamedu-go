@@ -16,6 +16,8 @@ const ROOMS: Record<string, RoomColor> = {
     '/text-paste': 'memory',
     '/texts-demo': 'memory',
     '/groups': 'class',
+    '/teacher': 'lesson',
+    '/lessons': 'lesson',
     '/profile': 'me',
     '/telegramBot': 'bot',
     '/tt': 'song',
@@ -25,4 +27,4 @@ const ROOMS: Record<string, RoomColor> = {
 
 /** The colour a page will have, known before its code has arrived. Null: the page is white or not known. */
 export const roomOfPage = (pathname: string): RoomColor | null =>
-    ROOMS[pathname.replace(/(.)\/+$/, '$1')] ?? (pathname.startsWith('/groups/') ? 'class' : null);
+    ROOMS[pathname.replace(/(.)\/+$/, '$1')] ?? (pathname.startsWith('/groups/') ? 'class' : pathname.startsWith('/lesson/') ? 'lesson' : null);

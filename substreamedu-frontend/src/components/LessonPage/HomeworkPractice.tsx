@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import type { LessonPlan, LessonGrammarPoint, LessonQuestion } from '../../services/LessonService';
 import { useStudioCopy, useGapHint } from '../../locales/lessonStudio';
-import { Button, Input } from '../ui';
+import base from '../GroupsPage/GroupsPage.module.css';
 import { grammarClue, grammarHint } from './grammar.logic';
+import { Book } from './room/Book';
+import room from './room/LessonRoom.module.css';
 import styles from './StudentLessonPage.module.css';
 
 type Exercise = LessonQuestion | LessonGrammarPoint;
@@ -32,46 +34,44 @@ function ExerciseCard({ item, next, last }: { item: Exercise; next: () => void; 
     : checked && answer.trim().toLowerCase() === expected.toLowerCase();
   const check = () => { if (answer.trim()) setChecked(true); };
 
-  return <section className={styles.sectionBlock}>
+  return <section className={styles.question}>
     {question && <>
-      <h2 className={styles.quizQuestionTitle}>{question.question}</h2>
+      <h2>{question.question}</h2>
       {question.cue_ref?.quote && <details><summary>{t.hintLine}</summary><p>{question.cue_ref.quote}</p></details>}
-      <div className={styles.optionsContainer}>
+      <div className={styles.options}>
         {question.options.map((option, i) => (
           <button key={i} type="button" disabled={correct || tried.includes(i)}
-            className={[styles.quizOptionItem, tried.includes(i) && styles.optionDisabled,
-              tried.includes(i) && (i === question.correct_index ? styles.quizOptionCorrect : styles.quizOptionIncorrect)
-            ].filter(Boolean).join(' ')}
-            onClick={()=>setTried([...tried,i])}>{option}</button>
+            className={styles.option} data-state={!tried.includes(i) ? undefined : i === question.correct_index ? 'right' : 'wrong'}
+            onClick={()=>setTried([...tried,i])}><span className={styles.letter} aria-hidden="true">{String.fromCharCode(65 + i)}</span><span>{option}</span></button>
         ))}
       </div>
     </>}
     {gap && <>
-      <h2 className={styles.quizQuestionTitle}>{t.grammar_focus}</h2>
+      <h2>{t.grammar_focus}</h2>
       <p>{t.grammarTask}</p>
       <p className={styles.grammarClue}>{t[grammarClue(gap)]}</p>
       <p className={styles.clipPrompt}>{gap.exercise_gap_fill.split('___')[0]}
-        <strong className={styles.blank}>{correct ? expected : hint ? grammarHint(expected) : '___'}</strong>
+        <strong className={styles.blank} data-full={correct}>{correct ? expected : hint ? grammarHint(expected) : '___'}</strong>
         {gap.exercise_gap_fill.split('___')[1]}</p>
       <div className={styles.clipActions}>
-        <Input aria-label={t.grammarExercise} placeholder={placeholder} value={answer} disabled={correct}
+        <input className={styles.answer} aria-label={t.grammarExercise} placeholder={placeholder} value={answer} disabled={correct}
           autoComplete="off" spellCheck={false}
           onChange={e=>{setAnswer(e.target.value); setChecked(false);}}
           onKeyDown={e=>{if (e.key === 'Enter' && !e.nativeEvent.isComposing) check();}}/>
         {!correct && <>
-          <Button onClick={check} disabled={!answer.trim()}>{t.check}</Button>
-          <Button variant="secondary" aria-pressed={hint} onClick={()=>setHint(!hint)}>{t.grammarHint}</Button>
+          <button type="button" className={styles.check} onClick={check} disabled={!answer.trim()}>{t.check}</button>
+          <button type="button" className={base.textButton} aria-pressed={hint} onClick={()=>setHint(!hint)}>{t.grammarHint}</button>
         </>}
       </div>
       {checked && !correct && <details><summary>{t.revealGap}</summary>{expected}</details>}
     </>}
     <div role="status">
-      {correct ? <div className={styles.explanationBox}>
+      {correct ? <div className={styles.explanation}>
         <strong>{t.gapCorrect}</strong>
         {(question?.explanation || gap?.rule) && <p>{question?.explanation || gap?.rule}</p>}
       </div> : (checked || tried.length > 0) && <p>{t.again}</p>}
     </div>
-    {correct && <Button className={styles.practiceLink} onClick={next}>{last ? t.practiceFinish : t.practiceNext}</Button>}
+    {correct && <button type="button" className={base.boxButton} onClick={next}>{last ? t.practiceFinish : t.practiceNext}</button>}
   </section>;
 }
 
@@ -81,20 +81,26 @@ export function HomeworkPractice({ title, items, back }: { title: string; items:
   const item = items[index];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [index]);
-  return <main className={styles.pageContainer}>
-    <div className={styles.practiceWrapper}>
-      <div className={styles.headerTop}>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={back} replace><ArrowLeft size={16} aria-hidden/>{t.practiceBack}</Link>
-        </Button>
-        <span className={styles.timeBadge}>{title}</span>
-      </div>
-      <h1 ref={heading} tabIndex={-1} className={styles.title}>
+  return <main className={`${base.page} ${room.page} ${styles.page} ${styles.practice}`}>
+    <div className={base.panel}>
+      <Link to={back} replace className={`${base.textButton} ${room.backLink}`}><ArrowLeft size={18} aria-hidden="true" />{t.practiceBack}</Link>
+      <h1 ref={heading} tabIndex={-1}>
         {item ? t.practice + ' · ' + (index + 1) + ' / ' + items.length : t.completed}
       </h1>
-      <p className={styles.summary}>{t.independent}</p>
+      <p className={base.legend}>{t.independent}</p>
+      {/* Every mistake is a layer: the solved ones are painted. */}
+      <div className={`${room.pile} ${room.beside}`} aria-hidden="true">
+        {items.slice(0, 6).map((_, place) => {
+          const from = Math.min(Math.max(0, index - 3), Math.max(0, items.length - 6));
+          const number = from + place;
+          return <Book key={number} index={place} title={String(number + 1)} thick={46} marked={number < index} out={number === index} />;
+        })}
+      </div>
+    </div>
+    <div className={styles.exercise}>
+      <p className={styles.facts}>{title}</p>
       {item ? <ExerciseCard key={index} item={item} next={()=>setIndex(index+1)} last={index===items.length-1}/>
-        : <Button className={styles.practiceLink} onClick={()=>setIndex(0)}>{t.practiceRepeat}</Button>}
+        : <button type="button" className={base.boxButton} onClick={()=>setIndex(0)}>{t.practiceRepeat}</button>}
     </div>
   </main>;
 }

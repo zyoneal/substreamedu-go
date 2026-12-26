@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTeacherCopy } from '../../locales/teacher';
 import { AssignmentAttemptSummary, GroupService, StudentAttempt } from '../../services/GroupService';
 import type { LessonResponse } from '../../services/LessonService';
-import { Button, Skeleton, Textarea } from '../ui';
+import base from '../GroupsPage/GroupsPage.module.css';
 import styles from './SubmissionReview.module.css';
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
 
 export function SubmissionReview({ assignmentId, attempt, lesson, draft, updateDraft }: Props) {
     const t = useTeacherCopy();
+    const intl = useIntl();
+    const field = useId();
     const [expanded, setExpanded] = useState(false);
     const [work, setWork] = useState<StudentAttempt>();
     const feedback = draft ?? work?.feedback ?? '';
@@ -52,58 +55,60 @@ export function SubmissionReview({ assignmentId, attempt, lesson, draft, updateD
         }
     }
 
-    function answer(prompt: string, value: string | undefined, expected: string, correct: boolean) {
-        return <div className={styles.answer}>
+    function answer(key: string, prompt: string, value: string | undefined, expected: string, correct: boolean) {
+        return <li key={key} className={styles.answer} data-correct={correct}>
             <strong>{prompt}</strong>
-            <div>{t.studentAnswer} · <b>{value?.trim() || t.skipped}</b></div>
-            {correct ? <span className={styles.correct}>{t.correct}</span> :
-                <div>{t.correctAnswer} · <b>{expected}</b></div>}
-        </div>;
+            <span>{t.studentAnswer} · <b>{value?.trim() || t.skipped}</b></span>
+            {correct ? <span className={styles.mark}>{t.correct}</span> : <span>{t.correctAnswer} · <b>{expected}</b></span>}
+        </li>;
     }
 
     return <div className={styles.row}>
-        <button type="button" className={styles.toggle} aria-expanded={expanded} onClick={()=>{
+        <button type="button" className={styles.toggle} aria-expanded={expanded} onClick={() => {
             setExpanded(!expanded);
             if (!expanded && !work && status !== 'loading') void load();
         }}>
-            {expanded ? <ChevronDown size={16} aria-hidden/> : <ChevronRight size={16} aria-hidden/>}
+            {expanded ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
             <strong>{attempt.email || attempt.userId}</strong>
             {draft !== undefined && <small>{t.draft}</small>}
-            <span>{attempt.score} / {attempt.maxScore}</span>
+            {attempt.maxScore ? <span>{attempt.score ?? 0} / {attempt.maxScore}</span> : null}
         </button>
         {expanded && <div className={styles.details}>
-            {status === 'loading' && <Skeleton variant="card" />}
+            {status === 'loading' && <p role="status">{intl.formatMessage({ id: 'lesson.loadingWork', defaultMessage: 'Loading the work' })}</p>}
             {work && <>
-                {lesson.content.comprehension_questions?.map((q,i)=>{
-                    const choice = work.answers.comprehension?.[i];
-                    return <div key={i}>{answer(q.question, choice === undefined ? undefined : q.options[choice],
-                        q.options[q.correct_index], choice === q.correct_index)}</div>;
-                })}
-                {lesson.content.grammar_focus?.map((g,i)=>{
-                    const expected = g.exercise_answer?.trim();
-                    if (!expected) return null;
-                    const value = work.answers.grammar?.[i];
-                    return <div key={i}>{answer(g.exercise_gap_fill, value,
-                        expected,
-                        value?.trim().toLowerCase() === expected.toLowerCase())}</div>;
-                })}
-                <label>{t.feedbackLabel}
-                    <Textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
+                <ol className={styles.answers}>
+                    {lesson.content.comprehension_questions?.map((q, i) => {
+                        const choice = work.answers.comprehension?.[i];
+                        return answer(`quiz-${i}`, q.question, choice === undefined ? undefined : q.options[choice],
+                            q.options[q.correct_index], choice === q.correct_index);
+                    })}
+                    {lesson.content.grammar_focus?.map((g, i) => {
+                        const expected = g.exercise_answer?.trim();
+                        if (!expected) return null;
+                        const value = work.answers.grammar?.[i];
+                        return answer(`grammar-${i}`, g.exercise_gap_fill, value, expected, value?.trim().toLowerCase() === expected.toLowerCase());
+                    })}
+                </ol>
+                <label htmlFor={field}>{t.feedbackLabel}</label>
+                <div className={base.field}>
+                    <textarea id={field} rows={3} maxLength={2000} value={feedback} disabled={busy}
                         onChange={event => {
                             const value = event.target.value;
                             updateDraft(value === (work.feedback || '') ? undefined : value);
                             setStatus('idle');
-                        }}/>
-                </label>
+                        }} />
+                </div>
                 <div className={styles.actions}>
-                    <Button disabled={busy || draft === undefined} onClick={save}>
+                    <button type="button" className={base.boxButton} disabled={busy || draft === undefined} onClick={save}>
                         {!text && work.feedback ? t.clearFeedback : t.saveFeedback}
-                    </Button>
+                    </button>
                     <small>{feedback.length} / 2000</small>
                 </div>
-                {status === 'saved' && <span role="status">{text ? t.feedbackSaved : t.feedbackRemoved}</span>}
+                {status === 'saved' && <p role="status" className={styles.saved}>{text ? t.feedbackSaved : t.feedbackRemoved}</p>}
             </>}
-            {status === 'failed' && <div role="alert">{t.failure} {!work && <Button onClick={load}>{t.retry}</Button>}</div>}
+            {status === 'failed' && <div role="alert" className={base.alert}>
+                {t.failure} {!work && <button type="button" className={base.textButton} onClick={load}>{t.retry}</button>}
+            </div>}
         </div>}
     </div>;
 }
