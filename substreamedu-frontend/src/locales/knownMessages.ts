@@ -57,6 +57,7 @@ const KNOWN_MESSAGES = [
     { id: 'known.login.sendFailed', defaultMessage: 'Failed to send code. Please try again.' },
     { id: 'known.login.mailFailed', defaultMessage: 'Failed to send OTP email' },
     { id: 'known.translate.failed', defaultMessage: 'Error fetching translation.' },
+    { id: 'popup.guestLimit', defaultMessage: 'Daily guest limit reached. Sign in to continue.' },
     { id: 'known.translate.nearby', defaultMessage: 'Try selecting a nearby phrase — we could not translate the selected word.' },
     { id: 'known.text.rateLimit', defaultMessage: 'Rate limit exceeded. Please wait a minute and try again.' },
     { id: 'known.text.unavailable', defaultMessage: 'Service temporarily unavailable. Please try again later.' },

@@ -3,6 +3,8 @@ import type { HomeLocale } from './homeTranslations';
 /** The translation of a chosen word (Spec 204). */
 export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
   en: {
+    'popup.guestLimit': 'You have used all the translations for guests today. Sign in to go on.',
+    'popup.signIn': 'Sign in',
     'popup.saved': 'Saved',
     'popup.synonyms': 'Synonyms',
     'popup.useWith': 'Goes with',
@@ -15,6 +17,8 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'More about the word',
   },
   uk: {
+    'popup.guestLimit': 'Переклади для гостей на сьогодні вичерпано. Увійдіть, щоб продовжити.',
+    'popup.signIn': 'Увійти',
     'popup.saved': 'Збережено',
     'popup.synonyms': 'Синоніми',
     'popup.useWith': 'Поєднується з',
@@ -27,6 +31,8 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'Більше про слово',
   },
   ru: {
+    'popup.guestLimit': 'Переводы для гостей на сегодня закончились. Войдите, чтобы продолжить.',
+    'popup.signIn': 'Войти',
     'popup.saved': 'Сохранено',
     'popup.synonyms': 'Синонимы',
     'popup.useWith': 'Сочетается с',
@@ -39,6 +45,10 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'Подробнее о слове',
   },
   pl: {
+    'popup.guestLimit': 'Dzisiejszy limit tłumaczeń dla gości został wyczerpany. Zaloguj się, aby kontynuować.',
+    'popup.signIn': 'Zaloguj się',
+    'known.translate.failed': 'Nie udało się pobrać tłumaczenia.',
+    'known.translate.nearby': 'Nie udało się przetłumaczyć tego słowa. Zaznacz je razem z sąsiednimi słowami.',
     'popover.removeImage': 'Usuń obraz',
     'popup.saved': 'Zapisano',
     'popup.synonyms': 'Synonimy',
@@ -52,6 +62,10 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'Więcej o słowie',
   },
   es: {
+    'popup.guestLimit': 'Se han acabado las traducciones para invitados de hoy. Inicia sesión para continuar.',
+    'popup.signIn': 'Iniciar sesión',
+    'known.translate.failed': 'No se pudo obtener la traducción.',
+    'known.translate.nearby': 'No hemos podido traducir esta palabra. Selecciónala junto con las palabras vecinas.',
     'popover.removeImage': 'Quitar la imagen',
     'popup.saved': 'Guardado',
     'popup.synonyms': 'Sinónimos',
@@ -65,6 +79,10 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'Más sobre la palabra',
   },
   de: {
+    'popup.guestLimit': 'Die Übersetzungen für Gäste sind für heute aufgebraucht. Melde dich an, um weiterzumachen.',
+    'popup.signIn': 'Anmelden',
+    'known.translate.failed': 'Die Übersetzung konnte nicht geladen werden.',
+    'known.translate.nearby': 'Dieses Wort konnten wir nicht übersetzen. Markiere es zusammen mit den Nachbarwörtern.',
     'popover.removeImage': 'Bild entfernen',
     'popup.saved': 'Gespeichert',
     'popup.synonyms': 'Synonyme',
@@ -78,6 +96,10 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'Mehr zum Wort',
   },
   pt: {
+    'popup.guestLimit': 'As traduções para convidados de hoje acabaram. Entre para continuar.',
+    'popup.signIn': 'Entrar',
+    'known.translate.failed': 'Não foi possível obter a tradução.',
+    'known.translate.nearby': 'Não conseguimos traduzir esta palavra. Selecione-a junto com as palavras vizinhas.',
     'popover.removeImage': 'Remover a imagem',
     'popup.saved': 'Salvo',
     'popup.synonyms': 'Sinônimos',
@@ -91,6 +113,10 @@ export const POPUP_TRANSLATIONS: Record<HomeLocale, Record<string, string>> = {
     'popup.more': 'Mais sobre a palavra',
   },
   tr: {
+    'popup.guestLimit': 'Bugünkü misafir çevirileri bitti. Devam etmek için giriş yap.',
+    'popup.signIn': 'Giriş yap',
+    'known.translate.failed': 'Çeviri alınamadı.',
+    'known.translate.nearby': 'Bu kelimeyi çeviremedik. Yanındaki kelimelerle birlikte seç.',
     'popover.removeImage': 'Resmi kaldır',
     'popup.saved': 'Kaydedildi',
     'popup.synonyms': 'Eş anlamlılar',

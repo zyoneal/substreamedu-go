@@ -1,10 +1,12 @@
 import React from 'react';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
+import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from '../../store/AuthContext';
 import { DictionaryService } from '../../services/DictionaryService';
 import { getLocaleMessages } from '../../locales/homeTranslations';
 import { TranslationPopover } from './TranslationPopover';
+import { failureText } from './translationPopover.logic';
 import { INITIAL_TRANSLATION_DATA, TranslationData } from '../VideoPage/types';
 
 
@@ -197,6 +199,22 @@ describe('TranslationPopover Component', () => {
         renderPopover({ translationData: { ...INITIAL_TRANSLATION_DATA, translation: 'You have reached your free limit of 100 translations' } });
         expect(screen.getByRole('link', { name: 'Subscribe' })).toHaveAttribute('href', '/subscribe');
         expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+
+    it.each(['en', 'uk', 'ru', 'pl', 'es', 'de', 'pt', 'tr'] as const)('asks a guest to sign in when the translations of the day are over (%s)', locale => {
+        const messages = getLocaleMessages(locale);
+        render(
+            <MemoryRouter>
+                <IntlProvider locale={locale} messages={messages}>
+                    <TranslationPopover selectionPosition={defaultPosition} isPopoverOpen isLoading={false} selectedText="hello"
+                        translation={failureText({ response: { status: 429, data: { code: 'guest_quota_exceeded' } } })}
+                        onSaveToDict={jest.fn()} onChunkClick={jest.fn()} onClose={jest.fn()} />
+                </IntlProvider>
+            </MemoryRouter>,
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent(messages['popup.guestLimit']);
+        expect(screen.getByRole('link', { name: messages['popup.signIn'] })).toHaveAttribute('href', '/login');
+        [messages['popup.retry'], messages['selection.save']].forEach(name => expect(screen.queryByRole('button', { name })).toBeNull());
     });
 
     it('returns to the first translation after another meaning', () => {

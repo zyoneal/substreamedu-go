@@ -24,11 +24,24 @@ export function phraseHints(selected: string, sentence: string | null | undefine
         .slice(0, 4);
 }
 
-export type Outcome = 'translated' | 'failed' | 'limit';
+export type Outcome = 'translated' | 'failed' | 'limit' | 'guest';
+
+/** A visitor without an account has used up the translations of the day. */
+export const GUEST_LIMIT = 'Daily guest limit reached. Sign in to continue.';
+
+/** What a page puts in the place of the translation that did not come. */
+export function failureText(error: unknown): string {
+    const { message, response } = (error ?? {}) as { message?: string; response?: { status?: number; data?: { code?: string } } };
+    if (response?.data?.code === 'guest_quota_exceeded') return GUEST_LIMIT;
+    return response?.status === 404 || message?.includes('No value present')
+        ? 'Try selecting a nearby phrase — we could not translate the selected word.'
+        : 'Error fetching translation.';
+}
 
 /** The server and the pages report a failure in the place of the translation. */
 export function outcomeOf(translation: string | null, failures: string[]): Outcome {
     if (translation?.startsWith('You have reached')) return 'limit';
+    if (translation === GUEST_LIMIT) return 'guest';
     const failed = translation?.includes('could not translate') || translation?.includes('Error fetching translation');
     return failed || (translation && failures.includes(translation)) ? 'failed' : 'translated';
 }

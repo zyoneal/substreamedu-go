@@ -145,6 +145,14 @@ describe('own texts on the typewriter', () => {
     expect(await screen.findByText('світанок / We left at dawn.')).toBeInTheDocument();
   });
 
+  it('tells a guest that the translations of the day are over', async () => {
+    (SubtitleService.getTranslationProd as jest.Mock).mockRejectedValue({ response: { status: 429, data: { code: 'guest_quota_exceeded' } } });
+    show();
+    type('She runs a business.');
+    select('runs');
+    await waitFor(() => expect(screen.getByTestId('popover')).toHaveTextContent('Daily guest limit reached. Sign in to continue.'));
+  });
+
   it('asks for a language when none is chosen', () => {
     show('');
     type('We left at dawn.');

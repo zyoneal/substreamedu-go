@@ -98,7 +98,7 @@ function Popover(props: PopoverProps) {
     const suggested = word && selectedSentence && onChunkClick && !isLoading
         ? phraseChoice(word, selectedSentence, [...(recommended || []), ...(chunks || []), ...(data?.minimalUnit ? [data.minimalUnit] : [])])
         : null;
-    const pair = outcome === 'limit' ? null
+    const pair = outcome === 'limit' || outcome === 'guest' ? null
         : suggested && selectedSentence ? { word, phrase: suggested, sentence: selectedSentence }
             : isChosen ? choice : null;
 

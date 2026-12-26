@@ -14,9 +14,9 @@ import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
 import room from '../shared/RoomPage.module.css';
 import { ArrowLeft, RotateCw } from 'lucide-react';
 
-import { AxiosError } from 'axios';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
+import { failureText } from '../shared/translationPopover.logic';
 import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { SelectLanguageModal } from '../shared/SelectLanguageModal';
@@ -313,12 +313,7 @@ const SubtitleViewer: React.FC = () => {
                 return null;
             }
             debugError('Error in original translation:', error);
-            const axiosError = error as AxiosError;
-            if (axiosError.response?.status === 404) {
-                setTranslation('Try selecting a nearby phrase — we could not translate the selected word.');
-            } else {
-                setTranslation(intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }));
-            }
+            setTranslation(failureText(error));
             return null;
         });
 

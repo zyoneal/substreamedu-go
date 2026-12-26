@@ -4,6 +4,7 @@ import { SubtitleService } from '../../services/SubtitleService';
 import { readWordSelection } from '../../utils/wordSelection';
 import { LanguageContext } from '../LanguageContext';
 import { popoverPosition } from '../shared/popoverPosition';
+import { failureText } from '../shared/translationPopover.logic';
 import type { SelectionPosition } from '../VideoPage/types';
 import { sentenceOf } from './text.logic';
 
@@ -97,17 +98,12 @@ export function useWordTranslation({ isMobile, readText, onNoLanguage, onSaving,
       setCanSave(Boolean((translation && !translation.startsWith('You have reached')) || String(result.definition ?? '').trim()));
     } catch (error) {
       if (current !== request.current) return;
-      const { message = '', response } = error as { message?: string; response?: { status?: number } };
       // The window about the limit is already on the screen.
-      if (message === 'GUEST_LIMIT_REACHED') {
+      if ((error as Error)?.message === 'GUEST_LIMIT_REACHED') {
         close();
         return;
       }
-      setAnswer({
-        translation: response?.status === 404 || message.includes('No value present')
-          ? 'Try selecting a nearby phrase — we could not translate the selected word.'
-          : 'Error fetching translation.',
-      });
+      setAnswer({ translation: failureText(error) });
     } finally {
       if (current === request.current) setIsLoading(false);
     }

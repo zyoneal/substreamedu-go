@@ -1,4 +1,4 @@
-import { fitParts, meaningOptions, outcomeOf, phraseHints } from './translationPopover.logic';
+import { failureText, fitParts, meaningOptions, outcomeOf, phraseHints } from './translationPopover.logic';
 
 describe('translation popover logic', () => {
     it('keeps the first translation among the meanings and takes notes out of them', () => {
@@ -19,6 +19,15 @@ describe('translation popover logic', () => {
         expect(outcomeOf('Нет связи', ['Нет связи'])).toBe('failed');
         expect(outcomeOf('Error fetching translation.', [])).toBe('failed');
         expect(outcomeOf('You have reached your free limit of 100 translations', [])).toBe('limit');
+    });
+
+    it('says why a translation did not come', () => {
+        const guest = failureText({ response: { status: 429, data: { code: 'guest_quota_exceeded' } } });
+        expect(outcomeOf(guest, [])).toBe('guest');
+        // The limit per minute is over soon, so it is worth another try.
+        expect(outcomeOf(failureText({ response: { status: 429, data: {} } }), [])).toBe('failed');
+        expect(failureText({ response: { status: 404 } })).toContain('nearby phrase');
+        expect(failureText(undefined)).toBe('Error fetching translation.');
     });
 
     it('leaves out the last parts that do not fit and shows them on the other page', () => {

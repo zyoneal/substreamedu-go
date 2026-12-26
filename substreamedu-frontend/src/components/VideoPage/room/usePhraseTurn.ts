@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
+import { translateKnown } from '../../../locales/knownMessages';
 import { SubtitleService } from '../../../services/SubtitleService';
+import { failureText, GUEST_LIMIT } from '../../shared/translationPopover.logic';
 
 interface Options {
   /** The phrase on the bar, or an empty string. */
@@ -66,6 +68,8 @@ export function usePhraseTurn(options: Options) {
         setBusy(false);
         // The sign-in prompt is already open.
         if (error instanceof Error && error.message === 'GUEST_LIMIT_REACHED') return;
+        const reason = failureText(error);
+        if (reason === GUEST_LIMIT) { onFail(translateKnown(intl, reason)); return; }
         onFail(intl.formatMessage({ id: 'room.turnFailed', defaultMessage: 'Could not translate the phrase. Try again.' }));
         return;
       }

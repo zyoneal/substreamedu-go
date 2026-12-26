@@ -13,6 +13,7 @@ import { SubtitleService, TranslationProdResponse } from '../../../services/Subt
 import { useSaveWord, SaveWordData, useUserDictionaryItemsLight } from '../../../hooks/useDictionary';
 import { TranslationPopover } from '../../shared/TranslationPopover';
 import { popoverPosition } from '../../shared/popoverPosition';
+import { failureText } from '../../shared/translationPopover.logic';
 import { WordTooltip } from '../../shared/WordTooltip';
 import { getSrsTier, SrsTier } from '../../../utils/srsStatusUtils';
 import { SelectionPosition, TranslationData, INITIAL_TRANSLATION_DATA } from '../../VideoPage/types';
@@ -247,11 +248,11 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                             collocations: res.context_analysis?.collocations || [],
                         });
                     }
-                } catch {
+                } catch (error) {
                     if (request !== translationRequest.current) return;
                     setTranslationData({
                         ...INITIAL_TRANSLATION_DATA,
-                        translation: intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }),
+                        translation: failureText(error),
                         definition: '',
                         transcription: '',
                     });
@@ -643,7 +644,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     onSelectMeaning={translation => setTranslationData(data => data && { ...data, translation })}
                     onClose={() => setIsPopoverOpen(false)}
                     isSaving={saveWordMutation.isPending}
-                    showSubmitButton={Boolean(translationData?.translation && translationData.translation !== intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }))}
+                    showSubmitButton={Boolean(translationData?.translation)}
                 />
 
                 {/* Toast Notification */}
