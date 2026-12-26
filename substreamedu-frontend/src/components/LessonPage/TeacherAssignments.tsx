@@ -1,4 +1,4 @@
-import React, { CSSProperties, useEffect, useState } from 'react';
+import React, { CSSProperties, useEffect, useLayoutEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -46,7 +46,8 @@ export function TeacherAssignments({ lesson, mode, onClose, onAssigned, onWork }
   const pending = selected.filter(available);
   const canEdit = groups?.some(group => available(group.id));
   const dirty = drafts.dirty || (mode === 'assign' && (pending.length > 0 || instructions !== sent.instructions || due !== sent.due));
-  useEffect(() => { onWork({ dirty, busy }); }, [dirty, busy, onWork]);
+  // Before the next press: the button is free as soon as it is drawn, and the page has to know that too.
+  useLayoutEffect(() => { onWork({ dirty, busy }); }, [dirty, busy, onWork]);
 
   useEffect(() => {
     let active = true;

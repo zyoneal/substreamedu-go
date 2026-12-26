@@ -369,3 +369,32 @@ it('does not bring the teacher back when the lesson is ready after they went to 
     await act(async () => { finish(lesson.content); });
     expect(screen.getByRole('status')).toHaveTextContent(/^\/dashboard$/);
 });
+
+it('closes on the very first press after the task has been sent', async () => {
+    (GroupService.listGroups as jest.Mock).mockResolvedValue([{ id: 'a', name: 'Monday', myRole: 'teacher' }]);
+    (GroupService.listGroupAssignments as jest.Mock).mockResolvedValue([]);
+    let sent: (task: unknown) => void = () => {};
+    (GroupService.createAssignment as jest.Mock).mockImplementation(() => new Promise(done => { sent = done; }));
+    await mount();
+    await click('Assign');
+    await waitFor(() => expect(screen.getByLabelText('Monday')).toBeEnabled());
+    fireEvent.click(screen.getByLabelText('Monday'));
+    await click('Assign to selected classes');
+    await waitFor(() => expect(screen.getByText('Done')).toBeDisabled());
+    await waitFor(() => expect(GroupService.createAssignment).toHaveBeenCalledTimes(1));
+    // As fast as anybody can be: in the very moment the button is drawn as free.
+    const done = screen.getByText('Done') as HTMLButtonElement;
+    const pressed = new Promise<void>(resolve => {
+        new MutationObserver((_, watcher) => { watcher.disconnect(); done.click(); resolve(); }).observe(done, { attributes: true, attributeFilter: ['disabled'] });
+    });
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    environment.IS_REACT_ACT_ENVIRONMENT = false;
+    // A busy computer: React stops for a breath between drawing the button and telling the page.
+    let time = performance.now();
+    const clock = jest.spyOn(performance, 'now').mockImplementation(() => (time += 50));
+    sent({ id: 'task', lessonId: 'original' });
+    await pressed;
+    clock.mockRestore();
+    environment.IS_REACT_ACT_ENVIRONMENT = true;
+    expect(await screen.findByRole('button', { name: 'Results' })).toBeInTheDocument();
+});

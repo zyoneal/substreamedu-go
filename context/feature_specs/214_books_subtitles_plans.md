@@ -25,6 +25,8 @@
 - Общее для трёх страниц: `components/shared/RoomPage.module.css` (панель слева и её элементы), `components/shared/useFileDrop.ts`.
 - `BooksPage/shelf/` (полка), `BooksPage/reader/` (тело книги и её размер), `SubtitlesPage/reel/` (барабан), `Subscribe/pile/` (блоки).
 - `PageFlip` получил необязательные `base`, `navStart`, `navEnd`. `paginateBook` принимает размер страницы в строках третьим аргументом.
+- Попутно исправлен красный CI в main: в кабинете учителя нажатие «Готово» сразу после отправки задания могло потеряться
+  (`TeacherAssignments.tsx`), из-за этого же падал `TeacherWorkspace.test.tsx`.
 - CSS 3D без WebGL. Бэкенд, контракты и `package.json` не меняются.
 
 ## Allowed files
@@ -36,6 +38,8 @@
 - `substreamedu-frontend/src/components/SubtitlesPage/**`
 - `substreamedu-frontend/src/components/SubtitleViewer/**`
 - `substreamedu-frontend/src/components/Subscribe/**`
+- `substreamedu-frontend/src/components/LessonPage/TeacherAssignments.tsx`
+- `substreamedu-frontend/src/components/LessonPage/TeacherWorkspace.test.tsx`
 - `substreamedu-frontend/src/components/shared/RoomPage.module.css`
 - `substreamedu-frontend/src/components/shared/useFileDrop.ts`
 - `substreamedu-frontend/src/components/ui/PageFlip.tsx`
