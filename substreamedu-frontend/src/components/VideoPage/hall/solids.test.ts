@@ -47,6 +47,7 @@ describe('CSS solids', () => {
     'GroupsPage/classroom/Classroom.module.css',
     'LessonPage/room/Book.module.css',
     'DictionaryItemsPage/DictionaryItemsPage.module.css',
+    'TextPasteHighlighter/TextPaste.module.css',
     'ProfilePage/ProfilePage.module.css',
     'LoadingPage/LoadingPage.module.css',
     'TiktokPage/css/TiktokPage.module.css',

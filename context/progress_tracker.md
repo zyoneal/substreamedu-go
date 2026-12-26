@@ -23,6 +23,7 @@
   - **Spec 209**: Lessons as solid books in a teacher's pile.
   - **Spec 210**: A lesson as the layers of its book.
   - **Spec 212**: Windows as solids: a bar opens into its sheet, the same `Modal` everywhere.
+  - **Spec 211**: Own texts on the paper of a solid typewriter: its keys are the levels.
   - **Spec 161 (ADR-179)**: Security & scheduling fixes: per-client gateway limit, Spotify removed, JWT revocation on logout, guest AI quota, rollback-safe migrations, mandatory pre-deploy dumps, fast answers graded GOOD.
   - **Spec 113 (ADR-178)**: Teacher Learning Groups MVP & Hardening (Phase 0) — added migration `000010_create_learning_groups` (`learning_groups`, `group_members`, `group_lessons`) in `dictionary-service`, JWT-authenticated `/api/dictionary/groups` API with Crockford `XXXX-XXXX` invite codes, member-scoped progress CTE (`card_type = 0`), join rate-limit (10/min), group/member caps (100/200), `/profile`, `/groups`, `/groups/:groupId`, and redesigned `DashboardPage`.
   - **Spec 101 (ADR-177)**: P0 System Resilience — aligned `dictionary-service` `pgxpool` (`MaxConns=25`, `MinConns=5`) & Compose Postgres (`max_connections=150`, `768M`), upgraded Outbox with migration `000009` + atomic `FOR UPDATE SKIP LOCKED` lease claiming + exponential backoff retries (10 attempts, 5s–10m cap) + persisted `last_error`, added optional S3/R2/rclone offsite backups & automatic rollback to `deploy.sh`, and synced `architecture.md`.

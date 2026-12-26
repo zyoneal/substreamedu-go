@@ -318,7 +318,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/groups` and one class, `/teacher`, `/lesson/:shareToken`, `/profile`, `/telegramBot`, `/tt`, 404)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/text-paste`, `/groups` and one class, `/teacher`, `/lesson/:shareToken`, `/profile`, `/telegramBot`, `/tt`, 404)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -349,6 +349,8 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   The pressed book stands up and its cover carries the actions. Assigning and results happen among the benches of the `class` room.
 - `/lesson/:shareToken` (Spec 210): the same book taken apart, one layer for every part of the lesson. A layer fills with orange as it is answered.
   Whatever can be pressed or filled in is a solid too. Print is plain black on white.
+- `/text-paste` and `/texts-demo` (Spec 211): a typewriter in the `memory` room. The visitor's text is on its paper, the keys are the levels and print a new
+  one, words of the dictionary are printed in red. While a text is read the machine waits at the lower edge. CSS 3D without WebGL.
 - `/profile` (Spec 208): the visitor is the yellow figure of the classes on a bench with their own name; saved words and translations are solids beside
   it. The name and the photo change on the bench while they are edited. `/telegramBot`: the reminder is a clock of cubes, a changed digit rolls.
   404 is a phrase that turns to its meaning. The loading screen has the color of the page that is coming (`routes/pageRooms.ts`).
