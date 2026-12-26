@@ -228,6 +228,23 @@ describe('TranslationPopover Component', () => {
             expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
         });
 
+        it('says so when the browser paints the end of saving before the page closes it', () => {
+            const { rerender } = render(page({ isSaving: true }));
+            rerender(page({ isSaving: false }));
+            rerender(page(closed));
+            expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
+        });
+
+        it('says nothing if it is closed long after a failed save', () => {
+            const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+            const { rerender } = render(page({ isSaving: true }));
+            rerender(page({ isSaving: false }));
+            now.mockReturnValue(3000);
+            rerender(page(closed));
+            expect(screen.queryByRole('button', { name: 'Saved' })).toBeNull();
+            now.mockRestore();
+        });
+
         it('says nothing if the visitor left before the answer', () => {
             const { rerender } = render(page({ isSaving: true }));
             fireEvent.mouseDown(document.body);

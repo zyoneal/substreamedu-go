@@ -11,6 +11,7 @@ import { SubtitleSelectionBar } from './components/SubtitleSelectionBar';
 import { VideoTranslationPopover } from './components/VideoTranslationPopover';
 import { VideoControlsOverlay } from './components/VideoControlsOverlay';
 import { SubtitleOverlay } from './components/SubtitleOverlay';
+import { WordTooltip } from '../shared/WordTooltip';
 import { useSubtitleSearch } from './hooks/useSubtitleSearch';
 import { useVideoKeyboardShortcuts } from './hooks/useVideoKeyboardShortcuts';
 import { useSubtitleTranslation } from './hooks/useSubtitleTranslation';
@@ -38,7 +39,6 @@ import { useIntl, FormattedMessage } from 'react-intl';
 import { ArrowLeft, ArrowRight, AlertTriangle, Languages, Play } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
-import { createPortal } from 'react-dom';
 import MobileHint from '../shared/MobileHint';
 import { Modal } from '../ui/modal';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
@@ -1060,18 +1060,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 steps={MOBILE_HINT_STEPS.VIDEO_PLAYER}
             />
 
-            {tooltipState && createPortal(
-                <div
-                    className={styles.wordTooltip}
-                    style={{
-                        left: tooltipState.x,
-                        top: tooltipState.y,
-                    }}
-                >
-                    {tooltipState.text}
-                </div>,
-                document.fullscreenElement || document.body
-            )}
+            <WordTooltip tooltip={tooltipState} />
 
             <VideoPlayerModals
                 showSubtitleSearchModal={showSubtitleSearchModal}

@@ -12,10 +12,10 @@ import { LanguageContext } from "../LanguageContext";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { ArrowLeft } from 'lucide-react';
 
-import { createPortal } from 'react-dom';
 import { AxiosError } from 'axios';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
+import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { Modal } from '../ui/modal';
 
@@ -712,13 +712,11 @@ const SubtitleViewer: React.FC = () => {
 
                     if (finalTranslation) {
                         const rect = target.getBoundingClientRect();
-                        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                        const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
 
                         setTooltipState({
                             text: finalTranslation,
-                            x: rect.left + scrollLeft + rect.width / 2,
-                            y: rect.top + scrollTop - 30
+                            x: rect.left + rect.width / 2,
+                            y: rect.top
                         });
                     }
                 }
@@ -746,13 +744,11 @@ const SubtitleViewer: React.FC = () => {
 
                     if (finalTranslation) {
                         const rect = target.getBoundingClientRect();
-                        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                        const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
 
                         setTooltipState({
                             text: finalTranslation,
-                            x: rect.left + scrollLeft + rect.width / 2,
-                            y: rect.top + scrollTop - 30
+                            x: rect.left + rect.width / 2,
+                            y: rect.top
                         });
                     }
                 }
@@ -773,19 +769,7 @@ const SubtitleViewer: React.FC = () => {
             <div className="pixzenGrain" aria-hidden="true" />
 
             <div className={styles.content}>
-                {tooltipState && createPortal(
-                    <div
-                        className={styles.wordTooltip}
-                        style={{
-                            left: tooltipState.x,
-                            top: tooltipState.y
-                        }}
-                        role="tooltip"
-                    >
-                        {tooltipState.text}
-                    </div>,
-                    document.body
-                )}
+                <WordTooltip tooltip={tooltipState} />
 
                 <div className={styles.topBar}>
                     <div className={styles.titleRow}>

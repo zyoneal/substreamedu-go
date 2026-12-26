@@ -17,6 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Modal, ConfirmModal } from '../ui/modal';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
+import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
@@ -939,17 +940,15 @@ const TextPasteHighlighter: React.FC = () => {
 
                 if (word && translation) {
                     const rect = target.getBoundingClientRect();
-                    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-                    const scrollLeft = window.scrollX || document.documentElement.scrollLeft;
 
-                    let x = rect.left + scrollLeft + rect.width / 2;
-                    let y = rect.top + scrollTop - 30;
+                    let x = rect.left + rect.width / 2;
+                    let y = rect.top;
 
                     // Use touch coordinates if available
                     if ('touches' in e && e.touches.length > 0) {
                         const touch = e.touches[0];
-                        x = touch.pageX;
-                        y = touch.pageY - 60;
+                        x = touch.clientX;
+                        y = touch.clientY - 24;
                     }
 
                     setTooltipState({
@@ -980,13 +979,11 @@ const TextPasteHighlighter: React.FC = () => {
 
                 if (word && translation) {
                     const rect = target.getBoundingClientRect();
-                    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                    const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
 
                     setTooltipState({
                         text: translation,
-                        x: rect.left + scrollLeft + rect.width / 2,
-                        y: rect.top + scrollTop - 30
+                        x: rect.left + rect.width / 2,
+                        y: rect.top
                     });
                 }
             }
@@ -1135,18 +1132,7 @@ const TextPasteHighlighter: React.FC = () => {
                 </div>
 
             { }
-            {tooltipState && createPortal(
-                <div
-                    className={styles.wordTooltip}
-                    style={{
-                        left: tooltipState.x,
-                        top: tooltipState.y
-                    }}
-                >
-                    {tooltipState.text}
-                </div>,
-                document.body
-            )}
+            <WordTooltip tooltip={tooltipState} />
 
             { }
             {mobileHint}

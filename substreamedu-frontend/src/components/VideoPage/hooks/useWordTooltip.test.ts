@@ -40,8 +40,16 @@ describe('useWordTooltip', () => {
         expect(result.current.tooltipState).toEqual({
             text: 'apple & pie',
             x: 125,
-            y: 170,
+            y: 200,
         });
+    });
+
+    it('stands above the whole subtitle and not over its first line', () => {
+        const { result } = renderHook(() => useWordTooltip());
+        document.body.innerHTML = '<div class="currentSubtitleContainer"><span class="dictionaryWord" data-translation="дім">home</span></div>';
+        jest.spyOn(document.querySelector('.currentSubtitleContainer')!, 'getBoundingClientRect').mockReturnValue({ top: 150, bottom: 230 } as DOMRect);
+        act(() => { document.querySelector('.dictionaryWord')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+        expect(result.current.tooltipState?.y).toBe(136);
     });
 
     it('clears tooltipState on mouseout of dictionaryWord element', () => {

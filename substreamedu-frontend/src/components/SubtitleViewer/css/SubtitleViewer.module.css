@@ -157,24 +157,6 @@ letter-spacing: 0.14em;
     background-color: var(--color-word-highlight-hover-bg);
 }
 
-/* === HOVER TOOLTIP === */
-.wordTooltip {
-    position: absolute;
-    background: var(--color-ink);
-    color: var(--color-canvas);
-    padding: 7px 14px;
-    border-radius: var(--rounded-md);
-    font-size: 13px;
-    font-weight: 600;
-    z-index: var(--z-popover);
-    transform: translateX(-50%);
-    pointer-events: none;
-    white-space: nowrap;
-    box-shadow: 0 10px 24px rgba(10, 10, 10, 0.18);
-    border: 1px solid rgba(10, 10, 10, 0.2);
-    font-family: var(--font-body);
-}
-
 /* === LOADING, EMPTY & ERROR STATES === */
 .loadingState,
 .emptyState {

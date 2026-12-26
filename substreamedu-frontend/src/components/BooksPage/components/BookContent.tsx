@@ -6,7 +6,6 @@ import React, {
     useRef,
     useImperativeHandle,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Check, Clock, FileText, RotateCcw } from 'lucide-react';
@@ -14,6 +13,7 @@ import { SubtitleService, TranslationProdResponse } from '../../../services/Subt
 import { useSaveWord, SaveWordData, useUserDictionaryItemsLight } from '../../../hooks/useDictionary';
 import { TranslationPopover } from '../../shared/TranslationPopover';
 import { popoverPosition } from '../../shared/popoverPosition';
+import { WordTooltip } from '../../shared/WordTooltip';
 import { getSrsTier, SrsTier } from '../../../utils/srsStatusUtils';
 import { SelectionPosition, TranslationData, INITIAL_TRANSLATION_DATA } from '../../VideoPage/types';
 import { PageFlip, PageFlipHandle } from '../../ui/PageFlip';
@@ -315,13 +315,11 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 if (entry) {
                     const target = e.currentTarget as HTMLElement;
                     const rect = target.getBoundingClientRect();
-                    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                    const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
 
                     setTooltipState({
                         text: entry.text,
-                        x: rect.left + scrollLeft + rect.width / 2,
-                        y: rect.top + scrollTop - 34,
+                        x: rect.left + rect.width / 2,
+                        y: rect.top,
                     });
                 }
             },
@@ -630,20 +628,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         return (
             <main className={styles.flipStageWrapper}>
                 {/* Tooltip Portal for Underlined Words */}
-                {tooltipState &&
-                    createPortal(
-                        <div
-                            className={styles.wordTooltip}
-                            style={{
-                                left: tooltipState.x,
-                                top: tooltipState.y,
-                            }}
-                            role="tooltip"
-                        >
-                            {tooltipState.text}
-                        </div>,
-                        document.body
-                    )}
+                <WordTooltip tooltip={tooltipState} />
 
                 <div className={styles.readingDeskMat}>
                     <PageFlip
