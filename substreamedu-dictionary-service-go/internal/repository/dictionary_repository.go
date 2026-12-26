@@ -29,7 +29,7 @@ func NewDictionaryRepository(db *pgxpool.Pool) *DictionaryRepository {
 func (r *DictionaryRepository) FindExistingLexeme(ctx context.Context, userID uuid.UUID, word string, resourceName string, cardType int) (*model.Dictionary, error) {
 	var d model.Dictionary
 	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -105,7 +105,7 @@ func FindReviewCard(ctx context.Context, tx pgx.Tx, user uuid.UUID, id int64) (*
 	return scanDictionaryCard(tx.QueryRow(ctx, cardSelect+" WHERE id = $1 AND user_id = $2 FOR UPDATE", id, user))
 }
 
-const cardSelect = `SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status,
+const cardSelect = `SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status,
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date,
 		       created_on, difficulty_score, lapses, consecutive_success,
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -319,7 +319,7 @@ func (r *DictionaryRepository) FindRandomNewWordsFiltered(ctx context.Context, u
 	return scanNewCardRows(rows)
 }
 
-const newCardColumns = `id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status,
+const newCardColumns = `id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status,
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date,
 		       created_on, difficulty_score, lapses, consecutive_success,
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -341,7 +341,7 @@ const findNewRecognitionCardsSQL = `
 // for review today (sibling burying). A production card without any recognition sibling
 // stays eligible so orphaned or legacy cards cannot get stuck.
 const findUnlockedNewProductionCardsSQL = `
-		SELECT d.id, d.user_id, d.highlighted_text, d.translated_text, d.transcription, d.context, d.resource_name, d.status,
+		SELECT d.id, d.user_id, d.highlighted_text, d.translated_text, COALESCE(d.transcription, ''), d.context, d.resource_name, d.status,
 		       d.ease_factor, d.interval, d.repetition_level, d.last_reviewed, d.next_repetition_date,
 		       d.created_on, d.difficulty_score, d.lapses, d.consecutive_success,
 		       d.total_reviews, d.correct_reviews, d.hard_count, d.learning_step, d.learning_due,
@@ -443,7 +443,7 @@ func scanNewCardRows(rows pgx.Rows) ([]model.Dictionary, error) {
 func (r *DictionaryRepository) FindRandomWord(ctx context.Context, userID uuid.UUID) (*model.Dictionary, error) {
 	var d model.Dictionary
 	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -456,7 +456,7 @@ func (r *DictionaryRepository) FindRandomWord(ctx context.Context, userID uuid.U
 		&d.EaseFactor, &d.Interval, &d.RepetitionLevel, &d.LastReviewed, &d.NextRepetitionDate,
 		&d.CreatedAt, &d.DifficultyScore, &d.Lapses, &d.ConsecutiveSuccess,
 		&d.TotalReviews, &d.CorrectReviews, &d.HardCount, &d.LearningStep, &d.LearningDue, &d.Definition, &d.ImageUrl, &d.IsLeech,
-		&d.Stability, &d.Retrievability, &d.RollingRetention, &d.CardType,
+		&d.Stability, &d.Retrievability, &d.RollingRetention, &d.CardType, &d.Note,
 	)
 	if err != nil {
 		return nil, err
@@ -490,7 +490,7 @@ func (r *DictionaryRepository) FindVocabularyGroups(ctx context.Context, userID 
 func (r *DictionaryRepository) FindLexemesByResourcePaginated(ctx context.Context, userID uuid.UUID, resourceName string, cursor int64, limit int) ([]model.Dictionary, bool, error) {
 
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -544,7 +544,7 @@ func (r *DictionaryRepository) CountLexemesByResource(ctx context.Context, userI
 
 func (r *DictionaryRepository) FindLexemesByResource(ctx context.Context, userID uuid.UUID, resourceName string) ([]model.Dictionary, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -582,7 +582,7 @@ func (r *DictionaryRepository) FindLexemesByResource(ctx context.Context, userID
 
 func (r *DictionaryRepository) FindAllLexemes(ctx context.Context, userID uuid.UUID) ([]model.Dictionary, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -619,7 +619,7 @@ func (r *DictionaryRepository) FindAllLexemes(ctx context.Context, userID uuid.U
 
 func (r *DictionaryRepository) FindAllLexemesPaginated(ctx context.Context, userID uuid.UUID, cursor int64, limit int) ([]model.Dictionary, bool, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
