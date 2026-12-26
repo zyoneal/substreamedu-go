@@ -94,6 +94,7 @@ const copy = {
     vocabulary: ['Vocabulary', 'Словарь', 'Словник'],
     word: ['Add word', 'Добавить слово', 'Додати слово'],
     generate: ['Generate draft', 'Создать черновик', 'Створити чернетку'],
+    notGenerated: ['The lesson could not be created. Your text is still here: press “Generate draft” to try again.', 'Не удалось создать урок. Ваш текст на месте: нажмите «Создать черновик», чтобы попробовать ещё раз.', 'Не вдалося створити урок. Ваш текст на місці: натисніть «Створити чернетку», щоб спробувати ще раз.'],
     failure: ['Could not complete the action. Try again.', 'Не удалось выполнить действие. Попробуйте ещё раз.', 'Не вдалося виконати дію. Спробуйте ще раз.'],
 };
 

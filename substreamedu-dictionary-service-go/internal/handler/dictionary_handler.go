@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -468,6 +469,10 @@ func (h *DictionaryHandler) UpdateWord(c *gin.Context) {
 	}
 
 	res, err := h.vocabularyService.UpdateWord(c.Request.Context(), userID, wordID, req)
+	if errors.Is(err, service.ErrTranslationErased) {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Translation must not be empty"})
+		return
+	}
 	if err != nil {
 		if strings.Contains(err.Error(), "unauthorized") {
 			c.JSON(http.StatusForbidden, dto.ApiResponse{Status: "error", Message: "Forbidden"})

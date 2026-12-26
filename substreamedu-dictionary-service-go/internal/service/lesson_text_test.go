@@ -79,3 +79,31 @@ func TestTextLines(t *testing.T) {
 	require.Equal(t, "My trip", body[0].Text)
 	require.InDelta(t, 4993, len([]rune(body[1].Text)), 1)
 }
+
+func TestLessonFromTextFailsWithoutAI(t *testing.T) {
+	for name, answer := range map[string]http.HandlerFunc{
+		"provider is down": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) },
+		"broken answer": func(w http.ResponseWriter, _ *http.Request) {
+			_ = json.NewEncoder(w).Encode(dto.DeepSeekResponse{Choices: []dto.DeepSeekChoice{{Message: dto.DeepSeekMessage{Content: "sorry"}}}})
+		},
+		"empty lesson": func(w http.ResponseWriter, _ *http.Request) {
+			_ = json.NewEncoder(w).Encode(dto.DeepSeekResponse{Choices: []dto.DeepSeekChoice{{Message: dto.DeepSeekMessage{Content: `{"title":"Ship"}`}}}})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(answer)
+			defer srv.Close()
+			ai := NewAIService("test", "", "", nil, zap.NewNop())
+			ai.deepseekURL = srv.URL
+			plan, err := ai.GenerateLessonPlan(t.Context(), dto.GenerateLessonRequest{Title: "Ship", TargetLevel: "B1", Transcript: lessonText})
+			require.ErrorIs(t, err, ErrLessonUnavailable)
+			require.Nil(t, plan)
+
+			// A video still gets a lesson from its own lines.
+			plan, err = ai.GenerateLessonPlan(t.Context(), dto.GenerateLessonRequest{Title: "Ship", TargetLevel: "B1",
+				Subtitles: []dto.SubtitleCueDTO{{Text: "We decided to look after the ship.", End: 3}}})
+			require.NoError(t, err)
+			require.NotNil(t, plan)
+		})
+	}
+}

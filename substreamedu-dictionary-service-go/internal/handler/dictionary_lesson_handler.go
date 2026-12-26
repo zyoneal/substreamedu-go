@@ -2,12 +2,14 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
+	"github.com/substreamedu/substreamedu-dictionary-service/internal/service"
 )
 
 // GenerateLessonPlan creates a comprehensive lesson plan using AI from video subtitles
@@ -19,6 +21,11 @@ func (h *DictionaryHandler) GenerateLessonPlan(c *gin.Context) {
 	}
 
 	plan, err := h.aiService.GenerateLessonPlan(c.Request.Context(), req)
+	if errors.Is(err, service.ErrLessonUnavailable) {
+		// Not a 5xx: five of them in a row make the gateway close the whole service.
+		c.JSON(http.StatusFailedDependency, dto.ApiResponse{Status: "error", Message: "The lesson could not be generated, try again"})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Failed to generate lesson plan: " + err.Error()})
 		return

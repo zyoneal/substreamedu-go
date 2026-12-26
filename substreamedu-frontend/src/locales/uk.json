@@ -330,6 +330,7 @@
   "dictionary.editTitle": "Змінити: {word}",
   "dictionary.fieldTranslation": "Переклад",
   "dictionary.fieldTranslationHint": "Введіть переклад…",
+  "dictionary.translationRequired": "Слово не можна залишити без перекладу.",
   "dictionary.fieldDefinition": "Визначення",
   "dictionary.fieldDefinitionHint": "Визначення англійською…",
   "dictionary.fieldContext": "Речення з контексту",

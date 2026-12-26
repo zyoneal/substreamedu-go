@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -1303,6 +1304,10 @@ func (s *AIService) AnalyzeGrammar(ctx context.Context, req dto.AnalyzeGrammarRe
 	return s.getGrammarFallback(req.Sentence, req.RuleHint, resolvedFluent), nil
 }
 
+// ErrLessonUnavailable means that AI gave no lesson for a plain text. A video has
+// its subtitles to build a lesson from without AI, a text has nothing.
+var ErrLessonUnavailable = errors.New("lesson generation is unavailable")
+
 func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLessonRequest) (*dto.LessonPlan, error) {
 	ctx, cancel := context.WithTimeout(ctx, 9500*time.Millisecond)
 	defer cancel()
@@ -1382,6 +1387,9 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 				fallback.DraftStatus.DroppedUnverified += grounded.DraftStatus.DroppedUnverified
 				return fallback, nil
 			}
+			if fromText && len(grounded.Vocabulary)+len(grounded.GrammarFocus)+len(grounded.ComprehensionQuestions)+len(grounded.SpeakingPrompts) == 0 {
+				return nil, ErrLessonUnavailable
+			}
 			return grounded, nil
 		} else if s.logger != nil {
 			s.logger.Warn("Failed to unmarshal AI lesson plan JSON, falling back to transcript-grounded generator", zap.Error(unmarshalErr))
@@ -1390,6 +1398,9 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 		s.logger.Warn("AI providers unavailable for GenerateLessonPlan, falling back to transcript-grounded generator", zap.Error(err))
 	}
 
+	if fromText {
+		return nil, ErrLessonUnavailable
+	}
 	return s.generateAlgorithmicLessonPlan(req), nil
 }
 

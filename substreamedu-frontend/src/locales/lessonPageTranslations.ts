@@ -80,6 +80,7 @@ export const TEACHER_PAGE_TEXTS: LessonPageTexts = {
   cancel: ['Anuluj', 'Cancelar', 'Abbrechen', 'Cancelar', 'Vazgeç'],
   vocabulary: ['Słownictwo', 'Vocabulario', 'Wortschatz', 'Vocabulário', 'Kelime bilgisi'],
   generate: ['Utwórz szkic', 'Crear borrador', 'Entwurf erstellen', 'Criar rascunho', 'Taslak oluştur'],
+  notGenerated: ['Nie udało się utworzyć lekcji. Twój tekst nadal tu jest: naciśnij „Utwórz szkic”, aby spróbować ponownie.', 'No se pudo crear la lección. Tu texto sigue aquí: pulsa «Crear borrador» para intentarlo de nuevo.', 'Die Lektion konnte nicht erstellt werden. Ihr Text ist noch da: Klicken Sie auf „Entwurf erstellen“, um es erneut zu versuchen.', 'Não foi possível criar a aula. Seu texto continua aqui: clique em “Criar rascunho” para tentar de novo.', 'Ders oluşturulamadı. Metniniz hâlâ burada: yeniden denemek için “Taslak oluştur” düğmesine basın.'],
 };
 
 /** The lesson of a student (Spec 210). */

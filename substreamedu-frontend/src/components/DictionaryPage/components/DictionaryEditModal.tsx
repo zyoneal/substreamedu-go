@@ -28,6 +28,9 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
 
     if (!draftWord) return null;
 
+    // A word that came without a translation can still get a note.
+    const erased = Boolean(word?.translatedText?.trim()) && !draftWord.translatedText?.trim();
+
     return (
         <Modal isOpen={isOpen} onClose={onClose} size="md" tone="city">
             <Modal.Header
@@ -44,7 +47,14 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
                         value={draftWord.translatedText || ''}
                         onChange={(e) => setDraftWord({ ...draftWord, translatedText: e.target.value })}
                         placeholder={intl.formatMessage({ id: 'dictionary.fieldTranslationHint', defaultMessage: 'Enter translation...' })}
+                        invalid={erased}
+                        aria-describedby={erased ? 'edit-word-error' : undefined}
                     />
+                    {erased && (
+                        <p id="edit-word-error" role="alert" className={styles.editErrorText}>
+                            {intl.formatMessage({ id: 'dictionary.translationRequired', defaultMessage: 'A word cannot be left without a translation.' })}
+                        </p>
+                    )}
                 </div>
 
                 <div className={styles.modalFieldGroup}>
@@ -87,7 +97,7 @@ export const DictionaryEditModal: React.FC<DictionaryEditModalProps> = ({
                 <Button type="button" variant="secondary" onClick={onClose}>
                     {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                 </Button>
-                <Button type="button" onClick={() => onSave(draftWord)}>
+                <Button type="button" disabled={erased} onClick={() => onSave(draftWord)}>
                     {intl.formatMessage({ id: 'dictionary.saveChanges', defaultMessage: 'Save Changes' })}
                 </Button>
             </Modal.Footer>
