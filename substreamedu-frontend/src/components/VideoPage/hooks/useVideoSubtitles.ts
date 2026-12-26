@@ -17,7 +17,8 @@ export interface UseVideoSubtitlesParams {
     setProgress: (progress: number) => void;
     isOnboardingMode?: boolean;
     onSubtitleSelect?: () => void;
-    onSubtitleUpload?: (file: File) => void;
+    /** Sends the file to the library and answers whether it is there now. */
+    onSubtitleUpload?: (file: File) => Promise<boolean>;
     showNotification: (message: string) => void;
     fetchDictionaryItemsForCards: (resourceId?: string, force?: boolean) => Promise<void>;
 }
@@ -74,6 +75,7 @@ export const useVideoSubtitles = ({
     const [youtubeSubsStatus, setYoutubeSubsStatus] = useState<'idle' | 'loading' | 'ready' | 'no_track' | 'transient_error' | 'processing_error'>('idle');
     const [youtubeSubsMessage, setYoutubeSubsMessage] = useState<string | null>(null);
     const subtitleRequest = useRef(0);
+    const upload = useRef(0);
     const subtitleInputRef = useRef<HTMLInputElement>(null);
 
     const handleDelayChange = useCallback((newDelay: number) => {
@@ -406,16 +408,28 @@ export const useVideoSubtitles = ({
         }
     }, [sanitizeSubtitles, showNotification]);
 
+    /** A file of the visitor's own video goes to the library and is shown at once, as if it was chosen in the list. */
+    const uploadAndShow = useCallback(async (file: File, send: (file: File) => Promise<boolean>) => {
+        const current = ++upload.current;
+        const request = subtitleRequest.current;
+        if (!await send(file)) return;
+        // Meanwhile another file, other subtitles or another video were chosen.
+        if (current !== upload.current || request !== subtitleRequest.current) return;
+        // The library may have held an older file with this name.
+        sessionStorage.removeItem('cachedSubtitleName');
+        await handleSubtitleClick(file.name);
+    }, [handleSubtitleClick]);
+
     const handleSubtitleUploadEvent = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
         if (videoId) void showOwnSubtitles(videoId, file);
-        else if (onSubtitleUpload) onSubtitleUpload(file);
+        else if (onSubtitleUpload) void uploadAndShow(file, onSubtitleUpload);
         else return;
         if (subtitleInputRef.current) {
             subtitleInputRef.current.value = '';
         }
-    }, [videoId, showOwnSubtitles, onSubtitleUpload]);
+    }, [videoId, showOwnSubtitles, uploadAndShow, onSubtitleUpload]);
 
     return {
         subtitlesForVideo,
