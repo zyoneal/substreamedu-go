@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { columnsFor, crowdOf, nameSize } from './classes.logic';
 
 describe('people on a bench', () => {
@@ -35,4 +37,18 @@ it('writes a long name in two lines and smaller', () => {
   const long = nameSize('Intermediate conversation practice for software developers');
   expect(long.lines).toBe(2);
   expect(long.size).toBeLessThan(nameSize('Speaking club').size);
+});
+
+it('hides the tallest member inside the bench until it stands up', () => {
+  const css = readFileSync(join(__dirname, 'GroupsPage.module.css'), 'utf8');
+  const number = (pattern: RegExp) => Number(css.match(pattern)?.[1]);
+  // Everything is measured in heights of the row.
+  const bench = number(/--bench: calc\(var\(--height\) \* ([\d.]+)\)/);
+  const person = number(/--p: min\(.*calc\(var\(--height\) \* ([\d.]+)\)\)/);
+  const body = number(/--high: calc\(var\(--p\) \* ([\d.]+)/);
+  const head = number(/--w3: calc\(var\(--p\) \* ([\d.]+)\); bottom/);
+  const [, sink, squash] = (css.match(/translateY\(calc\(var\(--bench\) \* ([\d.]+)\)\) scaleY\(([\d.]+)\)/) ?? []).map(Number);
+  const tallest = Math.max(...crowdOf(36, 'teacher', 1).people.map(({ tall }) => tall));
+  expect(sink).toBeLessThan(1);
+  expect((body * tallest + head) * person * squash).toBeLessThan(bench * sink);
 });

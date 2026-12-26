@@ -118,7 +118,7 @@
 .name[data-lines='2'] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: min(calc(var(--bench) * 0.34), calc(var(--w) * var(--size))); text-wrap: balance; }
 .facts { font: 700 clamp(14px, calc(var(--bench) * 0.17), 22px)/1.2 var(--font-scene); }
 .facts:empty { display: none; }
-.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 40em; margin: 0 var(--pad) 14px 4cqw; overflow-wrap: anywhere; }
+.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 40em; margin: 0 var(--pad) 14px 4cqw; overflow-wrap: anywhere; animation: appear 240ms linear calc(var(--b) * 90ms + 560ms) backwards; }
 
 .view[data-leaving='true'] .description { opacity: 0; transition: opacity 160ms linear; }
 
@@ -139,9 +139,9 @@
   transform-origin: 50% 100%;
   animation: stand 520ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--b) * 90ms + var(--i) * 24ms + 480ms) backwards;
 }
-/* They come up out of the bench, so nobody ever crosses another class. */
+/* They come up out of the bench, so nobody ever crosses another class. Before that the tallest one fits inside it: classes.logic.test.ts. */
 @keyframes stand {
-  from { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(100% + var(--p) * 0.7)) scaleY(0.6); }
+  from { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.92)) scaleY(0.6); }
   70% { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(-16%) scaleY(1.04); animation-timing-function: ease-in-out; }
 }
 .place:nth-of-type(3n) { --hair: var(--scene-class-person); }
