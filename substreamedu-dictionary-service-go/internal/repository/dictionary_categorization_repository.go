@@ -14,7 +14,7 @@ func (r *DictionaryRepository) FindUncategorizedLexemes(ctx context.Context, use
 		limit = 100
 	}
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -166,7 +166,7 @@ func (r *DictionaryRepository) FindLexemesByCategoryPaginated(ctx context.Contex
 
 	if category == "Uncategorized" || category == "" {
 		rows, err = r.db.Query(ctx, `
-			SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+			SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 			       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 			       created_on, difficulty_score, lapses, consecutive_success, 
 			       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
@@ -177,7 +177,7 @@ func (r *DictionaryRepository) FindLexemesByCategoryPaginated(ctx context.Contex
 			LIMIT $3`, userID, cursor, limit+1)
 	} else {
 		rows, err = r.db.Query(ctx, `
-			SELECT id, user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+			SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status, 
 			       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 			       created_on, difficulty_score, lapses, consecutive_success, 
 			       total_reviews, correct_reviews, hard_count, learning_step, learning_due,

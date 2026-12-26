@@ -400,9 +400,9 @@ func (r *pgWordSetRepository) AdoptWordSet(ctx context.Context, wordSetID, userI
 		_, err = tx.Exec(ctx, `
 			INSERT INTO dictionary (
 				user_id, resource_name, highlighted_text, translated_text, context, definition,
-				status, card_type, ease_factor
+				transcription, status, card_type, ease_factor
 			)
-			VALUES ($1, $2, $3, $4, $5, $6, 'new', 0, 2.5)
+			VALUES ($1, $2, $3, $4, $5, $6, '', 'new', 0, 2.5)
 		`, userID, resourceName, it.text, translated, it.context, it.definition)
 		if err != nil {
 			_ = tx.Rollback(ctx)
