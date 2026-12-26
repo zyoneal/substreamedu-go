@@ -31,6 +31,12 @@ describe('hallScreens', () => {
     expect(hallScreens([video('a', { currentTime: 3 })], '')[0].startTime).toBeUndefined();
   });
 
+  it('knows the place in our own video, also by another link to it', () => {
+    const places = { phrasalVerbs: 90, bbc: 3 };
+    expect(hallScreens([], '', places).map(({ startTime }) => startTime)).toEqual([undefined, 90, undefined, undefined]);
+    expect(hallScreens([], 'https://youtu.be/d9gkFenaKFs', places)[0]).toMatchObject({ kind: 'link', startTime: 90 });
+  });
+
   it('keeps the known picture when the link has no video id', () => {
     expect(hallScreens([video('a', { videoUrl: 'https://example.com/v', thumbnailUrl: 'https://example.com/p.jpg' })], '')[0].pictures)
       .toEqual(['https://example.com/p.jpg']);

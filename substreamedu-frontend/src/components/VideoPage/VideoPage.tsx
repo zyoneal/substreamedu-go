@@ -38,7 +38,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
   const targetGroupName = searchParams.get('groupName') || intl.formatMessage({ id: 'video.group', defaultMessage: 'Group' });
   const { isLoggedIn } = useContext(AuthContext);
   const hasAutoLoadedDemoRef = useRef<boolean>(false);
-  const [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos] = useRecentVideos();
+  const [recentVideos, addRecentVideo, deleteRecentVideo, reloadRecentVideos, pickPlaces] = useRecentVideos();
   const tab = searchParams.get('tab');
   const activeTab: VideoSource = tab === 'upload' || (tab === 'googledrive' && !hideGoogleDrive)
     ? tab : 'youtube';
@@ -240,6 +240,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
             showChannels={!isOnboarding}
             group={targetGroupId ? { id: targetGroupId, name: targetGroupName } : undefined}
             recent={recentVideos}
+            places={pickPlaces}
             onForget={deleteRecentVideo}
             state={videoState}
             actions={videoActions}

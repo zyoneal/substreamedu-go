@@ -1,7 +1,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { YouTubePlayer } from 'react-youtube';
-import { saveRecentPosition } from '../../../hooks/useRecentVideos';
+import { isDemoPage, saveRecentPosition } from '../../../hooks/useRecentVideos';
 import { videoJumpTime } from '../../../utils/videoTimestampUtils';
 import { debugError } from '../../../utils/debug';
 
@@ -424,9 +424,11 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
     
     useEffect(() => {
         const videoElement = videoRef.current;
+        // Asked now: when the player closes, the address is already another one.
+        const isDemo = isDemoPage();
 
         const save = () => {
-            if (videoElement) saveRecentPosition(videoUrl, videoElement.currentTime, videoElement.duration);
+            if (videoElement) saveRecentPosition(videoUrl, videoElement.currentTime, videoElement.duration, isDemo);
         };
         const handleTimeUpdate = () => {
             if (videoElement) {
@@ -452,9 +454,10 @@ export const useVideoPlayer = (options: UseVideoPlayerOptions): UseVideoPlayerRe
     useEffect(() => {
         if (!videoId || !isPlaying) return;
         let active = true;
+        const isDemo = isDemoPage();
         let position: { seconds: number; duration: number } | undefined;
         const save = () => {
-            if (position) saveRecentPosition(videoUrl, position.seconds, position.duration);
+            if (position) saveRecentPosition(videoUrl, position.seconds, position.duration, isDemo);
         };
         window.addEventListener('pagehide', save);
         const interval = setInterval(async () => {
