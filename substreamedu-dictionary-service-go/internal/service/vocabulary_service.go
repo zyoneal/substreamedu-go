@@ -523,6 +523,9 @@ func (s *VocabularyService) mapModelToDto(m *model.Dictionary) *dto.DictionaryIt
 	}
 }
 
+// ErrTranslationErased is returned when an edit would leave a word without the translation it had.
+var ErrTranslationErased = errors.New("translation must not be erased")
+
 func (s *VocabularyService) UpdateWord(ctx context.Context, userID uuid.UUID, cardID int64, req dto.UpdateWordRequestDto) (*dto.DictionaryItemDto, error) {
 	card, err := s.repo.FindByID(ctx, cardID)
 	if err != nil {
@@ -533,6 +536,10 @@ func (s *VocabularyService) UpdateWord(ctx context.Context, userID uuid.UUID, ca
 	}
 
 	translation := strings.TrimSpace(req.TranslatedText)
+	// Words of a class or an import can come without a translation and are still edited.
+	if translation == "" && strings.TrimSpace(card.Translation) != "" {
+		return nil, ErrTranslationErased
+	}
 	definition := strings.TrimSpace(req.Definition)
 	contextStr := strings.TrimSpace(req.Context)
 	note := strings.TrimSpace(req.Note)

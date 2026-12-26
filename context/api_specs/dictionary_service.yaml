@@ -353,6 +353,8 @@ paths:
       responses:
         '200':
           description: Word updated across sibling cards
+        '400':
+          description: The edit would erase the translation the word already has
 
   /import:
     post:
@@ -418,6 +420,8 @@ paths:
       responses:
         '200':
           description: Generated lesson worksheet payload with cue_ref grounding and draft_status metadata
+        '424':
+          description: AI gave no lesson for a plain text (a request without subtitles); the same request can be sent again
 
   /practice/evaluate-sentence:
     post:

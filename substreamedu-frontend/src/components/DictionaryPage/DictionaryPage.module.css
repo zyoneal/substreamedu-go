@@ -258,5 +258,6 @@
 .modalFieldGroup .importDrop { padding: 12px 14px; border: 2px dashed var(--color-ink); border-radius: 0; background: none; font-size: 16px; }
 .modalFieldGroup .importDrop :is(span, p, div) { border-radius: 0; font-size: inherit; line-height: 1.35; }
 .importPreviewMeta, .importErrorText, .importSuccessText { margin: 0 0 8px; font-weight: 700; font-size: 16px; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.importErrorText { padding: 8px 12px; background: var(--scene-film-room); color: var(--scene-memory-top); }
+.editErrorText { margin: 8px 0 0; font-weight: 700; font-size: 16px; line-height: 1.35; }
+.importErrorText, .editErrorText { padding: 8px 12px; background: var(--scene-film-room); color: var(--scene-memory-top); }
 .importSuccessText { padding: 8px 12px; background: var(--scene-book-room); color: var(--scene-memory-top); }

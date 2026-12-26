@@ -100,7 +100,7 @@ const LessonLibraryPage: React.FC = () => {
       setSource(BLANK);
       go('edit', true);
     } catch {
-      setSourceError(t.failure);
+      setSourceError(t.notGenerated);
     } finally {
       setGenerating(false);
     }

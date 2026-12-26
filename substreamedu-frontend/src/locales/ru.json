@@ -330,6 +330,7 @@
   "dictionary.editTitle": "Изменить: {word}",
   "dictionary.fieldTranslation": "Перевод",
   "dictionary.fieldTranslationHint": "Введите перевод…",
+  "dictionary.translationRequired": "Слово нельзя оставить без перевода.",
   "dictionary.fieldDefinition": "Определение",
   "dictionary.fieldDefinitionHint": "Определение на английском…",
   "dictionary.fieldContext": "Предложение из контекста",

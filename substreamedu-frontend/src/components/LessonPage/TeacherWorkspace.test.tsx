@@ -348,6 +348,19 @@ it('opens another lesson of the pile and shows its own actions', async () => {
     expect(screen.getByText('No matching lessons')).toBeVisible();
 });
 
+it('keeps the pasted text when a lesson could not be generated and makes it on the next try', async () => {
+    (LessonService.generateLesson as jest.Mock).mockRejectedValueOnce(new Error('424')).mockResolvedValueOnce(lesson.content);
+    await mount();
+    await click('New lesson from text');
+    const text = 'When the phone rang, Jack answered and talked to Sam for an hour.';
+    fireEvent.change(await screen.findByLabelText('English text, lyrics or book excerpt'), { target: { value: text } });
+    await click('Generate draft');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your text is still here');
+    expect(screen.getByLabelText('English text, lyrics or book excerpt')).toHaveValue(text);
+    await click('Generate draft');
+    expect(await screen.findByRole('button', { name: 'Save lesson' })).toBeVisible();
+});
+
 it('does not bring the teacher back when the lesson is ready after they went to another page', async () => {
     (LessonService.getMyLessons as jest.Mock).mockResolvedValue([lesson]);
     let finish: (plan: unknown) => void = () => undefined;
