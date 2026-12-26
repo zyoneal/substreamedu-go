@@ -30,11 +30,8 @@ describe('PremiumLimitModal', () => {
         expect(screen.getByText("You're learning fast!")).toBeInTheDocument();
         expect(screen.getByText(/You've translated 100 phrases/i)).toBeInTheDocument();
 
-        const quote = screen.getByText(/Upgrading was the best decision/i);
-        expect(quote).toBeInTheDocument();
-        // Must not hardcode near-white #ede8e0 on a potentially light modal surface
-        expect(quote.style.color).not.toBe('rgb(237, 232, 224)');
-        expect(quote.style.color).not.toBe('#ede8e0');
+        // No invented reviews next to the price.
+        expect(screen.queryByText(/Maria K|best decision/i)).not.toBeInTheDocument();
 
         const upgradeBtn = screen.getByRole('button', { name: 'Upgrade to Premium' });
         expect(upgradeBtn).toBeInTheDocument();

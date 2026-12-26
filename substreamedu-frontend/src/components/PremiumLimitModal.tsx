@@ -5,7 +5,6 @@ import { Button } from './ui/button';
 import { Modal } from './ui/modal';
 import parts from './ui/windowParts.module.css';
 import { getGuestTranslationLimit } from '../constants/limits';
-import styles from './PremiumLimitModal.module.css';
 
 interface PremiumLimitModalProps {
     type: 'translation' | 'save' | 'guest_limit' | 'guest_save' | null;
@@ -71,12 +70,6 @@ const PremiumLimitModal: React.FC<PremiumLimitModalProps> = ({ type, onClose }) 
             <Modal.Header title={msg.title} onClose={onClose} />
             <Modal.Body>
                 <p className={parts.lead}>{msg.description}</p>
-                {(shown === 'translation' || shown === 'save') && (
-                    <div className={styles.quote}>
-                        <p>{intl.formatMessage({ id: 'limit.quote', defaultMessage: '"Upgrading was the best decision. I learned more in 2 months than in 2 years of classes."' })}</p>
-                        <span>Maria K.</span>
-                    </div>
-                )}
             </Modal.Body>
             <Modal.Footer>
                 <Button type="button" variant="secondary" onClick={onClose}>
