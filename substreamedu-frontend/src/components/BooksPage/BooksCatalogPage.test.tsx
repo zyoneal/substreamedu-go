@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextDecoder as NodeTextDecoder } from 'util';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -9,13 +10,15 @@ import enMessages from '../../locales/en.json';
 const Address = () => <output data-testid="address">{useLocation().pathname}{useLocation().search}</output>;
 const volumes = () => screen.queryAllByRole('button', { name: /, / }).filter(button => button.hasAttribute('data-book'));
 const upload = (file: File) => fireEvent.change(screen.getByLabelText(/upload book/i, { selector: 'input' }), { target: { files: [file] } });
-const story = (name = 'Story.txt') => {
+const story = (name = 'Story.txt', text = 'Once upon a time there was a story.') => {
     const file = new File(['x'], name, { type: 'text/plain' });
-    file.text = () => Promise.resolve('Once upon a time there was a story.');
+    file.arrayBuffer = async () => Uint8Array.from(Buffer.from(text)).buffer;
     return file;
 };
 
 describe('BooksCatalogPage', () => {
+    beforeAll(() => { global.TextDecoder = NodeTextDecoder as typeof TextDecoder; });
+
     beforeEach(() => {
         jest.restoreAllMocks();
     });
@@ -112,5 +115,13 @@ describe('BooksCatalogPage', () => {
         renderComponent();
         upload(new File(['x'], 'photo.png'));
         expect(await screen.findByRole('alert')).toHaveTextContent('Please upload an .epub or .txt file.');
+        const save = jest.spyOn(BookStorage, 'saveCustomBook').mockRejectedValue(new Error('QuotaExceededError: internal words'));
+        upload(new File(['not a zip'], 'broken.epub'));
+        await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/This EPUB file is damaged/));
+        upload(story('empty.txt', ''));
+        await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('There is no text in this file.'));
+        expect(save).not.toHaveBeenCalled();
+        upload(story());
+        await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Failed to parse book file.'));
     });
 });

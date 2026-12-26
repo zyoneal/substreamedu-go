@@ -1,8 +1,10 @@
 import { Book, Chapter } from '../types/book.types';
+import { BookFileError, EMPTY_TEXT } from './bookFile';
 
 export function parsePlainText(content: string, filename: string): Book {
     const cleanFilename = filename.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ').trim();
     const normalizedContent = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (!/[\p{L}\p{N}]/u.test(normalizedContent)) throw new BookFileError(EMPTY_TEXT);
 
     // Try detecting chapter headings: Chapter 1, CHAPTER I, etc.
     const chapterHeaderRegex = /(?:^|\n)(?:(?:Chapter|CHAPTER|Part|PART|Section|SECTION)\s+(?:\d+|[IVXLCDM]+)[^\n]*)/g;
