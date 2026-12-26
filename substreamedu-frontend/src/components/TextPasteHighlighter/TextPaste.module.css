@@ -1,0 +1,187 @@
+/* Texts (Spec 211, DESIGN.md §12): the paper of a solid typewriter. The machine stays at the lower edge of the window, so the page is scrolled out of it.
+   A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d: the machine and its keys only move. */
+.page {
+  --pad: clamp(18px, 2.6vw, 40px);
+  --font-scene: 'Sofia Sans', var(--font-display);
+  --font-wall: 'Sofia Sans Extra Condensed', 'Sofia Sans', var(--font-display);
+  --room: var(--scene-memory-room);
+  --iron: var(--scene-memory-front);
+  --red: var(--scene-memory-side);
+  --paper: var(--scene-memory-top);
+  --ink: var(--home-ink-inverse);
+  --color-focus-ring: var(--ink);
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  gap: 0 clamp(20px, 3vw, 56px);
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--app-header-height));
+  padding: 0 var(--pad);
+  background: var(--room);
+  color: var(--ink);
+  font: 500 clamp(17px, 1.25vw, 20px)/1.4 var(--font-scene);
+  overflow: clip;
+}
+:where(.page) :is(p, h1) { margin: 0; padding: 0; color: inherit; font: inherit; }
+.page :is(button, input) { color: inherit; font-family: inherit; }
+.page :focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 3px; }
+
+/* --- Beside the machine --- */
+.panel { position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; align-self: start; justify-content: center; min-width: 0; min-height: 100vh; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 var(--pad); }
+.panel h1 { margin-bottom: clamp(10px, 2.4vh, 24px); padding-bottom: 0.04em; font-weight: 900; font-size: clamp(38px, min(5.2vw, 11vh), 100px); line-height: 0.96; letter-spacing: -0.025em; overflow-wrap: break-word; text-wrap: balance; }
+.panel[data-reading='true'] h1 { font-size: clamp(32px, min(3.8vw, 8vh), 72px); }
+.numbers { margin-bottom: 6px; font-weight: 800; font-size: clamp(20px, 1.7vw, 27px); line-height: 1.2; }
+/* The red half of the ribbon: the same line as under the words on the paper. */
+.ribbon { text-decoration: underline 0.12em var(--red); text-underline-offset: 0.18em; text-decoration-skip-ink: none; }
+.hint { max-width: 24em; text-wrap: pretty; }
+.hint + .hint { margin-top: 4px; }
+.question { margin-top: clamp(12px, 2.6vh, 24px); }
+.question > p { max-width: 24em; font-weight: 700; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: clamp(14px, 3vh, 28px); }
+.question .actions { gap: 10px 14px; margin-top: 12px; }
+.page .boxButton { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; padding: 0.5em 1.2em; border: 0; border-radius: 0; background: var(--ink); color: var(--home-ink); font: 700 clamp(19px, 1.6vw, 24px)/1.2 var(--font-scene); cursor: pointer; transition: transform var(--duration-press) var(--ease-out); }
+.boxButton svg { flex: none; }
+.boxButton:not(:disabled):active { transform: scale(0.98); }
+.page .textButton { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1em; line-height: 1.2; text-align: left; text-decoration: underline 2px; text-underline-offset: 0.26em; cursor: pointer; }
+.textButton svg { flex: none; }
+.actions button:disabled { opacity: 0.5; cursor: default; }
+
+/* --- The paper --- */
+.desk {
+  /* The machine, and what is left of it over the edge while somebody reads. */
+  --m: clamp(236px, 46vh, 430px);
+  --strip: calc(var(--m) * 0.05 + 62px);
+  --left: 9%;
+  --right: 25%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: calc(var(--app-header-height) + clamp(12px, 3vh, 32px));
+  /* The machine is seen from the left, so its far end comes over the edge. */
+  padding-left: 28px;
+}
+.sheet, .blank { box-sizing: border-box; margin: 0 var(--right) 0 var(--left); background: var(--paper); }
+/* The lower edge is behind the machine. */
+.sheet { position: relative; flex: 1; margin-bottom: calc(var(--m) * -0.2); padding: clamp(24px, 5vh, 52px) clamp(20px, 7%, 68px) calc(var(--m) * 0.33 + 28px); animation: feed 760ms cubic-bezier(0.2, 0.75, 0.25, 1) 320ms backwards; }
+@keyframes feed { from { transform: translateY(60vh); } }
+.editor { box-sizing: border-box; min-height: 100%; font-weight: 500; font-size: clamp(19px, 1.55vw, 25px); line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; cursor: text; user-select: text; -webkit-user-select: text; }
+/* The caret shows where the letters go; a frame would lie over the page. */
+.page .editor:focus-visible { outline-color: transparent; }
+.editor::selection, .editor ::selection { background: var(--iron); color: var(--paper); }
+.placeholder { position: absolute; font-weight: 500; font-size: clamp(19px, 1.55vw, 25px); line-height: 1.6; pointer-events: none; }
+.page .placeholder { color: color-mix(in srgb, var(--ink) 64%, var(--paper)); font-size: clamp(19px, 1.55vw, 25px); line-height: 1.6; }
+/* A word of the dictionary: the red ribbon and a line, never a colour alone. */
+.known { color: color-mix(in srgb, var(--red) 90%, black); font-weight: 700; text-decoration: underline 0.09em; text-underline-offset: 0.18em; text-decoration-skip-ink: none; }
+@media (hover: hover) { .known:hover { background: color-mix(in srgb, var(--red) 14%, var(--paper)); } }
+
+/* The old sheet is pulled out while the new one is being printed. */
+.sheet[data-away='true'] { position: absolute; top: calc(var(--app-header-height) + clamp(12px, 3vh, 32px)); right: 0; left: 28px; height: 100vh; overflow: hidden; visibility: hidden; animation: pull 340ms cubic-bezier(0.5, 0, 0.9, 0.6); }
+@keyframes pull { from { visibility: visible; } to { visibility: visible; transform: translateY(-110vh); } }
+/* Line after line goes up; the text of the last line is still behind the roller. */
+.blank { --row: clamp(28px, 4.6vh, 44px); --tick: 700ms; position: relative; flex: 1; display: flex; flex-direction: column; margin-bottom: calc(var(--m) * -0.2); padding: var(--row) clamp(20px, 7%, 68px); transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 2)); animation: climb calc(var(--tick) * 9) linear 300ms infinite backwards; }
+.blank span { flex: none; height: var(--row); width: calc(var(--long) * 100%); background: repeating-linear-gradient(to right, var(--iron) 0 2.6em, transparent 0 3em, var(--iron) 0 4.2em, transparent 0 4.6em, var(--iron) 0 8em, transparent 0 8.4em) 0 50% / 100% 26% no-repeat; clip-path: inset(0 100% 0 0); animation: type calc(var(--tick) * 9) steps(14) calc(300ms + var(--i) * var(--tick)) infinite backwards; }
+@keyframes type { from { clip-path: inset(0 100% 0 0); } 9%, 88% { clip-path: inset(0); } 89%, to { clip-path: inset(0 100% 0 0); } }
+@keyframes climb {
+  from { transform: translateY(100%); }
+  2%, 10% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 2.2)); }
+  12%, 21% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 3.2)); }
+  23%, 32% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 4.2)); }
+  34%, 43% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 5.2)); }
+  45%, 54% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 6.2)); }
+  56%, 65% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 7.2)); }
+  67%, 92% { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 8.2)); }
+  to { transform: translateY(-110vh); }
+}
+
+/* --- The machine --- */
+.machine { position: sticky; z-index: 1; bottom: 0; flex: none; height: var(--m); perspective: 1200px; perspective-origin: -30% calc(var(--m) * -1); transition: height 520ms cubic-bezier(0.3, 0.8, 0.3, 1); }
+.machine[data-lowered='true'] { height: var(--strip); }
+.body {
+  --step: calc(var(--m) * 0.13);
+  --tall: calc(var(--m) * 0.3);
+  --stage: calc(var(--m) * 0.34);
+  --deep: calc(var(--m) * 0.34);
+  --roof: calc(var(--m) * 0.15);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--m);
+  transform-style: preserve-3d;
+  animation: arrive 620ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes arrive { from { transform: translateY(calc(var(--m) * 1.2)); } }
+/* The empty planes of the solids stand before what is pressed. */
+.body { pointer-events: none; }
+.front, .press { pointer-events: auto; }
+.body > *, .keyLid, .keyEnd { position: absolute; display: block; box-sizing: border-box; }
+/* The rear box with the topic on it. */
+.front { top: var(--roof); right: 0; bottom: 0; left: 0; padding: 0 clamp(14px, 3%, 30px); background: var(--iron); color: var(--home-ink); transform: translateZ(calc(var(--stage) * -1)); }
+.lid { top: var(--roof); right: 0; left: 0; height: var(--deep); background: color-mix(in srgb, var(--iron) 72%, white); transform-origin: 50% 0; transform: translateZ(calc(var(--stage) * -1)) rotateX(-90deg); }
+.bodyEnd { top: var(--roof); bottom: 0; left: 0; width: var(--deep); background: var(--red); transform-origin: 0 50%; transform: translateZ(calc(var(--stage) * -1)) rotateY(90deg); }
+/* The roller that holds the paper, with a red knob on each end. */
+.roller { bottom: calc(100% - var(--roof)); left: 3%; width: 94%; height: calc(var(--m) * 0.1); background: linear-gradient(color-mix(in srgb, var(--iron) 60%, white), var(--iron) 46%); transform: translateZ(calc((var(--stage) + var(--deep) * 0.7) * -1)); }
+.roller::before, .roller::after { content: ''; position: absolute; top: -14%; bottom: -14%; width: calc(var(--m) * 0.1); background: linear-gradient(color-mix(in srgb, var(--red) 70%, white), var(--red) 46%); }
+.roller::before { right: 100%; }
+.roller::after { left: 100%; }
+/* The lower box that carries the keys. */
+.stepFront { right: 0; bottom: 0; left: 0; height: calc(var(--step) + 1px); background: var(--iron); }
+.stepLid { right: 0; bottom: var(--step); left: 0; height: var(--stage); background: var(--paper); transform-origin: 50% 100%; transform: rotateX(90deg); }
+.stepEnd { bottom: 0; left: 0; width: var(--stage); height: var(--step); background: var(--red); transform-origin: 0 50%; transform: rotateY(90deg); }
+
+.line { display: flex; align-items: center; gap: 12px; height: 54px; font-weight: 700; font-size: clamp(16px, 1.25vw, 20px); line-height: 1.15; }
+.line p { min-width: 0; text-wrap: balance; }
+.line p:empty { display: none; }
+.line p[data-error='true'] { padding: 0.3em 0.6em; background: var(--paper); color: var(--ink); box-shadow: inset 6px 0 0 var(--red); padding-left: 0.9em; }
+.page .lever { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1em; line-height: 1.2; text-align: right; justify-content: flex-end; cursor: pointer; }
+.lever svg { flex: none; }
+.machine[data-lowered='true'] .lever:only-of-type { text-decoration: underline 2px; text-underline-offset: 0.26em; }
+.page .front :focus-visible { outline-color: var(--home-ink); }
+.page .topic { display: block; box-sizing: border-box; width: 100%; height: clamp(44px, calc(var(--m) * 0.16), 60px); padding: 0 18px; border: 0; border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); font-weight: 600; font-size: clamp(17px, 1.4vw, 22px); }
+.topic::placeholder { color: var(--ink); opacity: 0.66; }
+
+/* --- The keys --- */
+.keys { right: 3%; bottom: var(--step); left: 3%; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 3.4%; height: var(--tall); transform-style: preserve-3d; transform: translateZ(calc(var(--stage) * -0.12)); }
+.key { --thick: calc(var(--stage) * 0.62); position: relative; height: 100%; transform-style: preserve-3d; }
+.cube { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 160ms cubic-bezier(0.3, 0.7, 0.3, 1.3); }
+.keyLid { inset: 0 0 auto; height: var(--thick); background: color-mix(in srgb, var(--red) 52%, white); transform-origin: 50% 0; transform: rotateX(-90deg); }
+.keyEnd { inset: 0 auto 0 0; width: var(--thick); background: color-mix(in srgb, var(--red) 52%, black); transform-origin: 0 50%; transform: rotateY(90deg); }
+.keyFace { position: absolute; inset: 0; display: grid; place-items: center; background: var(--red); color: var(--paper); font: 900 calc(var(--m) * 0.17)/1 var(--font-wall); }
+.page .press { position: absolute; inset: -28% 0 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; transform: translateZ(1px); }
+.page .press:disabled { cursor: default; }
+.page .press:focus-visible { outline-color: transparent; }
+.press:focus-visible + .cube .keyFace { outline: 4px solid var(--paper); outline-offset: -8px; }
+@media (hover: hover) { .press:not(:disabled):hover + .cube { transform: translateY(16%); } }
+.press:not(:disabled):active + .cube { transform: translateY(46%); }
+/* They sink into the box: its front hides them. */
+[data-printing='true'] .cube { animation: tap 910ms linear calc(var(--i) * -390ms) infinite; }
+[data-printing='true'] [data-pressed='true'] .cube { animation: none; transform: translateY(46%); }
+@keyframes tap { 0%, 24%, to { transform: none; } 9%, 13% { transform: translateY(38%); } }
+/* Below the edge of the window nothing can be reached with Tab. */
+.keys, .topic { transition: visibility 0s; }
+.machine[data-lowered='true'] :is(.keys, .topic) { visibility: hidden; transition-delay: 520ms; }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .page { display: flex; flex-direction: column; }
+  .panel { position: relative; min-height: 0; padding-bottom: 0; }
+  .panel h1, .panel[data-reading='true'] h1 { margin-bottom: 6px; font-size: clamp(32px, min(9.4vw, 7vh), 68px); }
+  .hint { font-size: 16px; line-height: 1.35; }
+  .actions { gap: 4px 22px; margin-top: 12px; }
+  .page .boxButton { min-height: 52px; }
+  .desk { --m: clamp(220px, 37vh, 340px); --left: 5%; --right: 15%; flex: 1; padding: 18px 0 0; }
+  .sheet { min-height: 150px; padding-top: 20px; padding-inline: 18px; }
+  .sheet[data-away='true'] { top: 18px; left: 0; }
+  .body { --stage: calc(var(--m) * 0.3); }
+  .machine { perspective: 1600px; perspective-origin: -10% calc(var(--m) * -2.4); }
+  .line { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * { animation: none !important; transition: none !important; }
+  .blank { transform: translateY(calc(100% - var(--m) * 0.2 - var(--row) * 4)); }
+  .blank span { clip-path: none; }
+}
