@@ -89,6 +89,32 @@ func buildIndexedCues(subtitles []dto.SubtitleCueDTO) []indexedSubtitleCue {
 	return out
 }
 
+var lessonLineEnd = regexp.MustCompile(`([.!?])\s+`)
+
+// textLines splits a plain text the way the lesson editor does (reviewLines),
+// so a quote taken here is found again when the teacher checks a question.
+func textLines(text string) []dto.SubtitleCueDTO {
+	runes := []rune(text)
+	if len(runes) > 5000 {
+		text = string(runes[:5000])
+	}
+	lines := []string{}
+	for _, line := range strings.Split(lessonLineEnd.ReplaceAllString(text, "$1\n"), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	if len(runes) > 5000 && len(lines) > 1 {
+		lines = lines[:len(lines)-1] // cut in the middle
+	}
+	size := (len(lines) + 89) / 90
+	cues := make([]dto.SubtitleCueDTO, 0, 90)
+	for i := 0; i < len(lines); i += size {
+		cues = append(cues, dto.SubtitleCueDTO{Text: strings.Join(lines[i:min(i+size, len(lines))], " ")})
+	}
+	return cues
+}
+
 func sampleIndexedSubtitlesEvenly(subtitles []dto.SubtitleCueDTO, maxCues int) []indexedSubtitleCue {
 	if len(subtitles) == 0 || maxCues <= 0 {
 		return nil
@@ -500,7 +526,7 @@ func GroundLessonPlan(plan *dto.LessonPlan, subtitles []dto.SubtitleCueDTO, prov
 		quotes := lessonSingleQuote.FindAllStringSubmatch(combinedText, -1)
 		best, score := -1, -1
 		for i, cue := range cues {
-			if hasTS && !timestampInCueRange(tsSec, cue, 5.0) {
+			if hasTS && cue.End > 0 && !timestampInCueRange(tsSec, cue, 5.0) {
 				continue
 			}
 			if !questionMatchesCue(cue.Text, q, snippets) || (providerUsed == "ai" && !supportsGeneratedReason(q, cue.Text)) {
