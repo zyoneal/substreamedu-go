@@ -249,6 +249,13 @@ body.pixzen,
   --scene-lesson-side: #1c2b6b;
   --scene-lesson-top: #ff9fc4;
   --scene-lesson-mark: #ff7a45;
+  --scene-me-room: #ff8547;
+  --scene-me-top: #d42a15;
+  --scene-me-words: #1238d6;
+  --scene-bot-room: #35aef0;
+  --scene-bot-front: #fff4e6;
+  --scene-bot-side: #141a4a;
+  --scene-bot-topic: #ffd21f;
   --home-room: var(--scene-film-room);
   --home-ink: #ffffff;
   --home-ink-inverse: #111111;

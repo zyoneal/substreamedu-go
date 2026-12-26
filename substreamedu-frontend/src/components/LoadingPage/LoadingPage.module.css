@@ -1,0 +1,23 @@
+/* Loading (Spec 208). The cube is a solid: `opacity`, `filter` and `overflow` never touch it. */
+.page { --s: 56px; position: fixed; inset: 0; z-index: var(--z-base); display: grid; place-items: center; background: var(--room, var(--color-canvas)); }
+/* A quick network never sees the cube. */
+.place { perspective: 700px; perspective-origin: 50% -80px; animation: wait 300ms; }
+@keyframes wait { from, to { visibility: hidden; } }
+.cube { position: relative; display: block; width: var(--s); height: var(--s); transform-style: preserve-3d; transform: rotateY(-28deg) rotateX(0deg); animation: roll 2.4s infinite; }
+@keyframes roll {
+  0% { transform: rotateY(-28deg) rotateX(0deg); }
+  20%, 25% { transform: rotateY(-28deg) rotateX(-90deg); }
+  45%, 50% { transform: rotateY(-28deg) rotateX(-180deg); }
+  70%, 75% { transform: rotateY(-28deg) rotateX(-270deg); }
+  95%, 100% { transform: rotateY(-28deg) rotateX(-360deg); }
+}
+.cube i { position: absolute; inset: 0; background: var(--scene-class-front); transform: rotateX(calc(var(--side, 0) * 90deg)) translateZ(calc(var(--s) / 2)); }
+.cube i:nth-child(2) { --side: 1; background: var(--scene-open-front); }
+.cube i:nth-child(3) { --side: 2; }
+.cube i:nth-child(4) { --side: 3; background: var(--scene-open-front); }
+.cube i:nth-child(5) { background: var(--scene-class-side); transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.cube i:nth-child(6) { background: var(--scene-class-side); transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cube { animation: none; transform: rotateY(-28deg) rotateX(-20deg); }
+}

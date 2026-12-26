@@ -31,5 +31,7 @@
 - `substreamedu-frontend/src/components/GroupsPage/GroupsPage.module.css`
 - `substreamedu-frontend/src/components/LearningPage/room/room.logic.ts`
 - `substreamedu-frontend/src/components/VideoPage/hall/solids.test.ts`
+- `substreamedu-frontend/src/routes/pageRooms.ts`
+- `substreamedu-frontend/src/routes/pageRooms.test.ts`
 - `substreamedu-frontend/src/styles/tokens.css`
 - `substreamedu-frontend/src/locales/**`

@@ -19,13 +19,13 @@
   - **Spec 205**: Open-source UI review: Radix rules for windows (`useDialog`) and hints (`data-tip`), an Inter subset for transcription, one Lucide stroke, keyboard in lists.
   - **Spec 206**: Classes as solid benches with their members on them; a new class is written on its bench while it is typed.
   - **Spec 207**: One class as a class photo before its whiteboard: who did the homework stands on it, the words are a wall of bricks.
+  - **Spec 208**: Account as the visitor's own bench, the Telegram reminder as a clock of cubes, 404 as a phrase, loading in the color of the coming page.
   - **Spec 209**: Lessons as solid books in a teacher's pile.
   - **Spec 210**: A lesson as the layers of its book.
   - **Spec 212**: Windows as solids: a bar opens into its sheet, the same `Modal` everywhere.
   - **Spec 161 (ADR-179)**: Security & scheduling fixes: per-client gateway limit, Spotify removed, JWT revocation on logout, guest AI quota, rollback-safe migrations, mandatory pre-deploy dumps, fast answers graded GOOD.
   - **Spec 113 (ADR-178)**: Teacher Learning Groups MVP & Hardening (Phase 0) — added migration `000010_create_learning_groups` (`learning_groups`, `group_members`, `group_lessons`) in `dictionary-service`, JWT-authenticated `/api/dictionary/groups` API with Crockford `XXXX-XXXX` invite codes, member-scoped progress CTE (`card_type = 0`), join rate-limit (10/min), group/member caps (100/200), `/profile`, `/groups`, `/groups/:groupId`, and redesigned `DashboardPage`.
   - **Spec 101 (ADR-177)**: P0 System Resilience — aligned `dictionary-service` `pgxpool` (`MaxConns=25`, `MinConns=5`) & Compose Postgres (`max_connections=150`, `768M`), upgraded Outbox with migration `000009` + atomic `FOR UPDATE SKIP LOCKED` lease claiming + exponential backoff retries (10 attempts, 5s–10m cap) + persisted `last_error`, added optional S3/R2/rclone offsite backups & automatic rollback to `deploy.sh`, and synced `architecture.md`.
-  - **Spec 100 (ADR-176)**: Freehand-Aligned Lean Harness — compressed `AGENTS.md` (<= 6 KiB, on-demand Pre-Flight), added `MAX_TRACKER_BYTES=8192` anti-bloat gate to `check-harness-hygiene.sh`, pruned 15 overlapping generic UI skills + 6 workflows, de-prescribed `ai_workflow_rules.md`, upgraded `check-spec-scope.sh` Fast-Path (`<= 250` non-test LOC), added per-service Go scoping in `verify.sh`, and expanded `test-harness.sh` mutation suite.
 
 > Historical task logs (ADR-001 through ADR-172, Specs 01–96) are archived in [`context/archive/progress_tracker_history.md`](file:///Users/test/Desktop/substreamedu-go/context/archive/progress_tracker_history.md).
 

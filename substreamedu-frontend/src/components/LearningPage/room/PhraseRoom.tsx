@@ -28,6 +28,8 @@ interface Props {
   onReveal?: () => void;
   onRate?: (direction: -1 | 1) => void;
   label: string;
+  /** Little is written under the phrase, so it may be larger. */
+  large?: boolean;
   children: React.ReactNode;
 }
 
@@ -39,7 +41,7 @@ function Flat({ text, language }: { text: string; language: string }) {
 }
 
 /** One phrase as a sculpture in its own coloured room (Spec 198). The canvas stays while the phrases change. */
-export function PhraseRoom({ phrase, from = phrase.room, next, answered, leaving = null, way = null, toolbar, bar, onReveal, onRate, label, children }: Props) {
+export function PhraseRoom({ phrase, from = phrase.room, next, answered, leaving = null, way = null, toolbar, bar, onReveal, onRate, label, large, children }: Props) {
   const { locale } = useIntl();
   const page = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -87,7 +89,7 @@ export function PhraseRoom({ phrase, from = phrase.room, next, answered, leaving
   const look = { '--stage-room': `var(--scene-${start}-room)` } as React.CSSProperties;
 
   return (
-    <section ref={page} className={styles.room} style={look} data-room={phrase.room} data-tone={toneOf(phrase.room)} data-leaving={Boolean(leaving)} aria-label={label}>
+    <section ref={page} className={styles.room} style={look} data-room={phrase.room} data-tone={toneOf(phrase.room)} data-leaving={Boolean(leaving)} data-large={large} aria-label={label}>
       <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} data-pullable={pullable} aria-hidden="true" {...pull} />
       <div className={styles.content}>
         {toolbar}
