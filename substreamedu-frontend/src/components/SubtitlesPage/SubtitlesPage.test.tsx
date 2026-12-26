@@ -102,6 +102,16 @@ describe('SubtitlesPage', () => {
         expect(side('New.srt')).toHaveAttribute('aria-pressed', 'true');
     });
 
+    it('shows that a file is being sent even when the search has found nothing', async () => {
+        renderPage();
+        await screen.findByText('3 files');
+        fireEvent.change(screen.getByPlaceholderText(/search subtitle by name/i), { target: { value: 'zzz' } });
+        service.uploadSubtitles.mockImplementation(() => new Promise<never>(() => {}));
+        upload('New.srt');
+        expect(screen.getByText('Sending the file…')).toBeInTheDocument();
+        expect(screen.queryByText('No results for “zzz”')).not.toBeInTheDocument();
+    });
+
     it('does not send a file with a name the server refuses', async () => {
         renderPage();
         await screen.findByText('3 files');

@@ -1,6 +1,7 @@
 /* Reading a book (Spec 214, DESIGN.md §12): a solid book in its room. The page itself stays quiet: Geist on paper. */
 .reader { display: flex; flex-direction: column; padding: var(--app-header-height) var(--pad) 20px; transition: background-color 420ms ease; }
-.reader[data-focus='true'] { --room: var(--scene-book-night); }
+/* Stronger than .page[data-room] of RoomPage.module.css: in a built page that file comes later. */
+.reader.reader[data-focus='true'] { --room: var(--scene-book-night); }
 .state { display: grid; align-items: center; padding: var(--app-header-height) var(--pad) var(--pad); }
 
 .tools { display: flex; align-items: center; gap: 4px 22px; min-height: 56px; transition: opacity 400ms ease; }

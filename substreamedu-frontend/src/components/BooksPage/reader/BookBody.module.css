@@ -22,9 +22,9 @@
 .pile[data-side='right']::after { left: 0; right: calc(-1 * var(--r)); clip-path: polygon(0 0, calc(100% - var(--r)) 0, 100% 100%, 0 100%); }
 
 /* The marks of the chapters stick out from under the pages. */
-/* Stronger than the inherited color of every button of a room. */
-.body .tab { color: var(--home-ink-inverse); }
-.tab { position: absolute; top: calc(6% + 86% / var(--n) * var(--i)); box-sizing: border-box; width: 56px; height: min(58px, calc(86% / var(--n) - 6px)); padding: 0; border: 0; border-radius: 0; background: var(--scene-book-top); font: 900 24px/1 'Sofia Sans Extra Condensed', 'Sofia Sans', var(--font-display); cursor: pointer; transition: transform var(--duration-base) var(--ease-out); }
+/* Stronger than the inherited color and font of every button of a room. */
+.body .tab { color: var(--home-ink-inverse); font: 900 24px/1 'Sofia Sans Extra Condensed', 'Sofia Sans', var(--font-display); }
+.tab { position: absolute; top: calc(6% + 86% / var(--n) * var(--i)); box-sizing: border-box; width: 56px; height: min(58px, calc(86% / var(--n) - 6px)); padding: 0; border: 0; border-radius: 0; background: var(--scene-book-top); cursor: pointer; transition: transform var(--duration-base) var(--ease-out); }
 .tab[data-side='right'] { right: calc(-1 * var(--r) - var(--rim) - 38px); padding-left: 16px; }
 .tab[data-side='left'] { left: calc(-1 * var(--l) - var(--rim) - 38px); padding-right: 16px; }
 .body .tab[data-active='true'] { background: var(--home-ink); }

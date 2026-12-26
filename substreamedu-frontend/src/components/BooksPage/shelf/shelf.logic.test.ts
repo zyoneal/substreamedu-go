@@ -45,6 +45,15 @@ describe('the shelf', () => {
     });
   });
 
+  it('never lays the name of a group over the next one', () => {
+    const name = (book: { isCustom?: boolean; level: string }) => (book.isCustom ? 'Мої книги' : book.level);
+    const { labels } = shelvesOf([own, ...CURATED_BOOKS], CURATED_BOOKS[3].id, 1000, 420, 190, name).rows[0];
+    expect(labels[0].text).toBe('Мої книги');
+    labels.slice(1).forEach(({ left }, index) => {
+      expect(left).toBeGreaterThan(labels[index].left + labels[index].text.length * 0.04);
+    });
+  });
+
   it('gives a book the same shade every time and letters that fit', () => {
     expect(shadeOf(own)).toBe(shadeOf({ ...own }));
     expect(coverLetters('Up')).toBeGreaterThan(coverLetters('Incomprehensibilities'));

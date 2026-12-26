@@ -124,7 +124,9 @@ const SubtitlesPage: React.FC = () => {
   const uploadLabel = intl.formatMessage({ id: 'uploadSubtitles', defaultMessage: 'Upload subtitles' });
   const searchLabel = intl.formatMessage({ id: 'searchSubtitle', defaultMessage: 'Search subtitle by name' });
   const none = !loading && !failed && subtitles.length === 0;
-  const onDrum = loading
+  const onDrum = uploading
+    ? intl.formatMessage({ id: 'reel.sending', defaultMessage: 'Sending the file…' })
+    : loading
     ? intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })
     : intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles yet' });
   const uploadButton = (
@@ -159,7 +161,7 @@ const SubtitlesPage: React.FC = () => {
         {error && <p className={room.alert} role="alert">{error}</p>}
       </div>
 
-      {failed || (subtitles.length > 0 && !chosen) ? (
+      {(failed && !uploading) || (subtitles.length > 0 && !chosen && !uploading) ? (
         <div className={styles.view}>
           {failed ? (
             <div className={room.message} role="alert">

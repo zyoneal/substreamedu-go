@@ -13,7 +13,7 @@
 .lid { top: 0; left: 0; width: 100%; height: calc(var(--u) * var(--d) + 1px); background: color-mix(in srgb, var(--color) 78%, var(--home-ink)); transform-origin: 50% 0; transform: rotateX(-90deg); }
 
 .stage .zero { --letters: 1.9; }
-.title:is(h1) { font-size: clamp(34px, min(4.6vw, 9vh), 84px); }
+.title.title:is(h1) { font-size: clamp(34px, min(4.6vw, 9vh), 84px); }
 
 /* --- Beta: what is free lies in a pile, the price lies on it --- */
 .free { --u: clamp(56px, 11.4svh, 118px); height: 100svh; }
@@ -48,7 +48,7 @@
 .promo > :first-child { flex: 1 1 210px; width: auto; }
 .promo .promoButton { flex: 1 0 auto; width: auto; min-width: max-content; height: auto; padding: 0 1em; min-height: 60px; border-radius: 0; background: var(--ink); color: var(--paper); font: 700 19px/1.2 var(--font-scene); }
 .teacher { max-width: 26em; margin-top: 14px; }
-.teacher a { font-weight: 800; text-decoration: underline 2px; text-underline-offset: 0.24em; }
+.teacher.teacher a { font-weight: 800; text-decoration: underline 2px; text-underline-offset: 0.24em; }
 
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .free { --u: clamp(48px, 9svh, 100px); height: calc(var(--u) * 6.7); margin: 0 calc(-1 * var(--pad)); }
