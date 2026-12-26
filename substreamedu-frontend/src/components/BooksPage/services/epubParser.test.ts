@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { DAMAGED_EPUB } from './bookFile';
 import { parseEpubFile } from './epubParser';
 
 describe('parseEpubFile', () => {
@@ -64,5 +65,44 @@ describe('parseEpubFile', () => {
         const blob = await zip.generateAsync({ type: 'blob' });
 
         await expect(parseEpubFile(blob, 'invalid.epub')).rejects.toThrow('META-INF/container.xml not found');
+    });
+
+    const HEAD = '<html><head><title>c</title></head><body>';
+    const WORDS = 'The lantern stood in the window all night long and nobody in the quiet house wanted to put it out before the morning came.';
+    const chaptersOf = async (...pages: string[]) => {
+        const zip = new JSZip();
+        zip.file('META-INF/container.xml', '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>');
+        zip.file('book.opf', `<package><metadata><title>Lantern</title></metadata>
+            <manifest>${pages.map((_, i) => `<item id="c${i}" href="c${i}.xhtml"/>`).join('')}</manifest>
+            <spine>${pages.map((_, i) => `<itemref idref="c${i}"/>`).join('')}</spine></package>`);
+        pages.forEach((page, i) => zip.file(`c${i}.xhtml`, `${HEAD}${page}</body></html>`));
+        return (await parseEpubFile(await zip.generateAsync({ type: 'blob' }), 'lantern.epub')).chapters;
+    };
+
+    it('names a chapter by its heading, not by the title of the file, and does not print the name twice', async () => {
+        const chapters = await chaptersOf(
+            `<h1>Lantern<br/>part 1</h1><p>${WORDS}</p>`,
+            `<header><h2>Lantern part 2</h2></header><p>${WORDS}</p>`,
+            `<h1><img src="x.png"/></h1><p>${WORDS}</p>`,
+        );
+        expect(chapters.map(({ title }) => title)).toEqual(['Lantern part 1', 'Lantern part 2', 'c']);
+        expect(chapters.map(({ content }) => content)).toEqual([WORDS, WORDS, WORDS]);
+    });
+
+    it('takes every text once, whatever it is wrapped in', async () => {
+        const [{ content }] = await chaptersOf(`
+            <div><div>${WORDS}</div></div>
+            <blockquote><p>A quote.</p></blockquote>
+            <ul><li><p>An item.</p></li><li>Outer<ul><li>inner</li></ul></li></ul>
+            <div>Before <em>the</em> paragraph<p>One line<br/>another
+                line</p>after it</div>`);
+        expect(content.split('\n\n')).toEqual([WORDS, 'A quote.', 'An item.', 'Outer', 'inner', 'Before the paragraph', 'One line another line', 'after it']);
+    });
+
+    it('says in its own words that a file is damaged', async () => {
+        await expect(parseEpubFile(new Blob(['not a zip']), 'broken.epub')).rejects.toThrow(DAMAGED_EPUB);
+        const zip = new JSZip();
+        zip.file('META-INF/container.xml', '<container><rootfiles><rootfile full-path="none.opf"/></rootfiles></container>');
+        await expect(parseEpubFile(await zip.generateAsync({ type: 'blob' }), 'broken.epub')).rejects.toThrow(DAMAGED_EPUB);
     });
 });

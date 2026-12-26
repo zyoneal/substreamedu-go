@@ -9,6 +9,7 @@ import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import { useFileDrop } from '../shared/useFileDrop';
 import { ConfirmModal } from '../ui/modal';
 import { CURATED_BOOKS } from './data/curatedBooks';
+import { BookFileError, readText } from './services/bookFile';
 import { BookStorage } from './services/bookStorage';
 import { parseEpubFile } from './services/epubParser';
 import { parsePlainText } from './services/txtParser';
@@ -81,9 +82,10 @@ export const BooksCatalogPage: React.FC = () => {
     try {
       const name = file.name.toLowerCase();
       if (!/\.(epub|txt)$/.test(name)) {
-        throw new Error(intl.formatMessage({ id: 'books.unsupportedFormat', defaultMessage: 'Please upload an .epub or .txt file.' }));
+        setError(intl.formatMessage({ id: 'books.unsupportedFormat', defaultMessage: 'Please upload an .epub or .txt file.' }));
+        return;
       }
-      const book = name.endsWith('.epub') ? await parseEpubFile(file, file.name) : parsePlainText(await file.text(), file.name);
+      const book = name.endsWith('.epub') ? await parseEpubFile(file, file.name) : parsePlainText(readText(new Uint8Array(await file.arrayBuffer())), file.name);
       await BookStorage.saveCustomBook(book);
       setOwn(before => [book, ...before]);
       setSearch('');
@@ -92,7 +94,7 @@ export const BooksCatalogPage: React.FC = () => {
       setAdded(book.id);
       window.scrollTo(0, 0);
     } catch (reason) {
-      setError(reason instanceof Error && reason.message
+      setError(reason instanceof BookFileError
         ? translateKnown(intl, reason.message)
         : intl.formatMessage({ id: 'books.uploadFailed', defaultMessage: 'Failed to parse book file.' }));
     } finally {

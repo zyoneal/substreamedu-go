@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { Book, Chapter } from '../types/book.types';
+import { BookFileError, DAMAGED_EPUB } from './bookFile';
 
 function resolvePath(base: string, relative: string): string {
     const stack = base.split('/').filter(Boolean);
@@ -17,53 +18,65 @@ function resolvePath(base: string, relative: string): string {
     return stack.join('/');
 }
 
-function cleanHtmlToText(html: string): { title: string; content: string } {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
+const BLOCKS = new Set(['address', 'article', 'aside', 'blockquote', 'body', 'dd', 'div', 'dl', 'dt', 'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'hr', 'li', 'main', 'ol', 'p', 'pre', 'section', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul']);
 
-    // Remove script, style, svg, nav elements
-    const elementsToRemove = doc.querySelectorAll('script, style, svg, nav, header, footer');
-    elementsToRemove.forEach(el => el.remove());
-
-    // Extract title from heading or doc title
-    const headingEl = doc.querySelector('h1, h2, h3, title');
-    const title = headingEl?.textContent?.trim() || '';
-
-    // Collect all paragraphs or text blocks
-    const blockElements = doc.querySelectorAll('p, div, blockquote, h1, h2, h3, h4, h5, h6, li');
+/** Paragraphs of a page. Every piece of text belongs to its nearest block only, so nothing is taken twice or lost. */
+function paragraphsOf(root: Element): string[] {
     const paragraphs: string[] = [];
-
-    if (blockElements.length > 0) {
-        blockElements.forEach(el => {
-            // Avoid duplicate text from parent-child block containers
-            if (el.tagName.toLowerCase() === 'div' && el.querySelector('p')) {
-                return;
-            }
-            const text = el.textContent?.trim();
-            if (text && text.length > 0) {
-                paragraphs.push(text);
-            }
-        });
-    } else {
-        const bodyText = doc.body.textContent?.trim() || '';
-        if (bodyText) {
-            paragraphs.push(bodyText);
-        }
-    }
-
-    return {
-        title,
-        content: paragraphs.join('\n\n')
+    let line = '';
+    const endLine = () => {
+        const text = line.replace(/\s+/g, ' ').trim();
+        if (text) paragraphs.push(text);
+        line = '';
     };
+    const walk = (node: Node) => {
+        if (node.nodeType === Node.TEXT_NODE) line += node.textContent;
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = (node as Element).tagName.toLowerCase();
+        if (tag === 'br') line += ' ';
+        const isBlock = BLOCKS.has(tag);
+        if (isBlock) endLine();
+        node.childNodes.forEach(walk);
+        if (isBlock) endLine();
+    };
+    walk(root);
+    endLine();
+    return paragraphs;
 }
 
+function cleanHtmlToText(html: string): { title: string; content: string } {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script, style, svg, nav').forEach(el => el.remove());
+
+    // The heading the reader sees comes first: <title> often holds the name of the file or of the whole book.
+    const heading = Array.from(doc.body.querySelectorAll('h1, h2, h3')).map(el => paragraphsOf(el).join(' ')).find(Boolean);
+    const title = heading || doc.title.trim();
+
+    doc.querySelectorAll('header, footer').forEach(el => el.remove());
+    const paragraphs = paragraphsOf(doc.body);
+    // The reader prints the title of a chapter over its text.
+    if (paragraphs[0] === title) paragraphs.shift();
+
+    return { title, content: paragraphs.join('\n\n') };
+}
+
+/** Reads a book; whatever is wrong with the file, the visitor gets words made for them. */
 export async function parseEpubFile(file: File | Blob, filename: string): Promise<Book> {
+    try {
+        return await readEpub(file, filename);
+    } catch (reason) {
+        throw reason instanceof BookFileError ? reason : new BookFileError(DAMAGED_EPUB);
+    }
+}
+
+async function readEpub(file: File | Blob, filename: string): Promise<Book> {
     const zip = await JSZip.loadAsync(file);
 
     // 1. Read META-INF/container.xml to find the rootfile (OPF)
     const containerFile = zip.file('META-INF/container.xml');
     if (!containerFile) {
-        throw new Error('Invalid EPUB: META-INF/container.xml not found.');
+        throw new BookFileError('Invalid EPUB: META-INF/container.xml not found.');
     }
 
     const containerXml = await containerFile.async('text');
@@ -73,13 +86,13 @@ export async function parseEpubFile(file: File | Blob, filename: string): Promis
     const opfPath = rootfileEl?.getAttribute('full-path');
 
     if (!opfPath) {
-        throw new Error('Invalid EPUB: rootfile not specified in container.xml.');
+        throw new BookFileError('Invalid EPUB: rootfile not specified in container.xml.');
     }
 
     // 2. Read OPF file
     const opfFile = zip.file(opfPath);
     if (!opfFile) {
-        throw new Error(`Invalid EPUB: OPF file not found at ${opfPath}.`);
+        throw new BookFileError(DAMAGED_EPUB);
     }
 
     const opfXml = await opfFile.async('text');
@@ -162,7 +175,7 @@ export async function parseEpubFile(file: File | Blob, filename: string): Promis
     }
 
     if (chapters.length === 0) {
-        throw new Error('Could not extract readable text content from EPUB.');
+        throw new BookFileError('Could not extract readable text content from EPUB.');
     }
 
     const totalWords = chapters.reduce((acc, ch) => acc + ch.wordCount, 0);

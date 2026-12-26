@@ -1,3 +1,4 @@
+import { EMPTY_TEXT } from './bookFile';
 import { parsePlainText } from './txtParser';
 
 describe('parsePlainText', () => {
@@ -31,5 +32,9 @@ The journey was long and full of mysterious algorithms.
         expect(book.chapters.length).toBe(1);
         expect(book.chapters[0].title).toBe('Part 1');
         expect(book.chapters[0].content).toContain('continuous story');
+    });
+
+    it.each(['', ' \n\t\r\n ', '* * *\n\n---'])('does not make a book of a file without text: %j', text => {
+        expect(() => parsePlainText(text, 'empty.txt')).toThrow(EMPTY_TEXT);
     });
 });
