@@ -62,8 +62,13 @@ func checkAdoptedWords(t *testing.T, dsn string) {
 	count("new cards", 2, len(list), err)
 	list, err = words.FindRandomNewWordsFiltered(ctx, student, 10, dto.SessionFilter{})
 	count("random new words", 2, len(list), err)
-	_, err = words.FindRandomWord(ctx, student)
-	assert.NoError(t, err, "random word")
+	_, err = db.Exec(ctx, `UPDATE dictionary SET note = 'a note', definition = 'a definition' WHERE user_id = $1`, student)
+	require.NoError(t, err)
+	random, err := words.FindRandomWord(ctx, student)
+	if assert.NoError(t, err, "random word") {
+		assert.Equal(t, "a note", random.Note)
+		assert.Equal(t, "a definition", random.Definition)
+	}
 	_, err = words.FindExistingLexeme(ctx, student, "wander", adopted.ResourceName, 0)
 	assert.NoError(t, err, "one word")
 
@@ -73,6 +78,11 @@ func checkAdoptedWords(t *testing.T, dsn string) {
 	count("page of a category", 1, len(list), err)
 	_, err = words.FindByID(ctx, id)
 	assert.NoError(t, err, "by id")
+	tx, err := db.Begin(ctx)
+	require.NoError(t, err)
+	_, err = FindReviewCard(ctx, tx, student, id)
+	assert.NoError(t, err, "card for a review")
+	require.NoError(t, tx.Rollback(ctx))
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 	_, err = db.Exec(ctx, `UPDATE dictionary SET status = 'review', last_reviewed = $2, next_repetition_date = $2 WHERE id = $1`, id, today.AddDate(0, 0, -2))
 	require.NoError(t, err)
