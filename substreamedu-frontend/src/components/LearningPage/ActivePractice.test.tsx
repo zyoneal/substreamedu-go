@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import ActivePractice from './ActivePractice';
 import { LanguageContext } from '../LanguageContext';
@@ -9,14 +9,8 @@ import enMessages from '../../locales/en.json';
 jest.mock('../../services/DictionaryService', () => ({
   __esModule: true,
   DictionaryService: {
-    fetchDictionaryItemsByUser: jest.fn().mockResolvedValue([]),
-    generatePracticeExercises: jest.fn().mockResolvedValue({ exercises: [] }),
-    evaluateSentence: jest.fn().mockResolvedValue({
-      is_correct: true,
-      status: 'native',
-      feedback: 'Excellent phrasing and natural vocabulary use.',
-      improved_version: 'He brushed off the concerns.'
-    }),
+    generatePracticeExercises: jest.fn(),
+    evaluateSentence: jest.fn(),
   },
 }));
 
@@ -43,11 +37,15 @@ const mockWords = [
 ];
 
 describe('ActivePractice Component', () => {
+  beforeEach(() => {
+    (DictionaryService.generatePracticeExercises as jest.Mock).mockResolvedValue({ exercises: [] });
+  });
+
   const renderComponent = (words = mockWords, onBack = jest.fn()) => {
     return render(
       <IntlProvider locale="en" messages={enMessages}>
         <LanguageContext.Provider value={{ learningLanguage: 'en', fluentLanguage: 'ru', setLearningLanguage: jest.fn(), setFluentLanguage: jest.fn() }}>
-          <ActivePractice initialWords={words} onBackToFlashcards={onBack} />
+          <ActivePractice words={words} onBackToFlashcards={onBack} />
         </LanguageContext.Provider>
       </IntlProvider>
     );
@@ -95,8 +93,7 @@ describe('ActivePractice Component', () => {
     fireEvent.click(builderTab);
 
     await waitFor(() => {
-      expect(screen.getByText(/Compose an original sentence using/i)).toBeInTheDocument();
-      expect(screen.getByPlaceholderText(/Write a sentence featuring "brush off"/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/using "brush off"/i)).toBeInTheDocument();
     });
   });
 
@@ -106,7 +103,7 @@ describe('ActivePractice Component', () => {
     });
     renderComponent();
     fireEvent.click(screen.getByRole('button', { name: /ai sentence builder/i }));
-    fireEvent.change(await screen.findByLabelText('Write a sentence'), { target: { value: 'He brushed off idea.' } });
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'He brushed off idea.' } });
     fireEvent.click(screen.getByRole('button', { name: /check with ai/i }));
 
     expect(await screen.findByText('Needs polish')).toBeInTheDocument();
@@ -141,11 +138,66 @@ describe('ActivePractice Component', () => {
     renderComponent(fiveWords);
 
     // Initial counter shows 5 exercises total
-    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('1 / 5')).toBeInTheDocument();
 
     // After async AI resolves, total exercises should STILL be 5, not truncated to 1
     await waitFor(() => {
-      expect(screen.getByText('5')).toBeInTheDocument();
+      expect(screen.getByText('1 / 5')).toBeInTheDocument();
     });
+  });
+
+  const answer = (value: string) => {
+    fireEvent.change(screen.getByPlaceholderText(/Type the missing word/i), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+  };
+
+  it('does not take a part of the answer for the answer and counts a word once', () => {
+    const onBack = jest.fn();
+    renderComponent(mockWords, onBack);
+    answer('o');
+    expect(screen.getByText('Correct answer: "brush off"')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    answer('tenure');
+    fireEvent.click(screen.getByRole('button', { name: /previous word/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next word/i }));
+    answer('tenure');
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /back to flashcards/i }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers with one of the options', () => {
+    renderComponent();
+    fireEvent.click(screen.getByRole('button', { name: /switch to options/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'brush off' }));
+    expect(screen.getByRole('button', { name: 'brush off' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(screen.getByText(/Excellent! Exact match/i)).toBeInTheDocument();
+  });
+
+  it('does not praise a sentence nobody has checked', async () => {
+    (DictionaryService.evaluateSentence as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderComponent();
+    fireEvent.click(screen.getByRole('button', { name: /ai sentence builder/i }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'I brush off dust.' } });
+    fireEvent.click(screen.getByRole('button', { name: /check with ai/i }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('I brush off dust.');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    log.mockRestore();
+  });
+
+  it('keeps an exercise that is being answered when better ones arrive', async () => {
+    let arrive!: (value: unknown) => void;
+    (DictionaryService.generatePracticeExercises as jest.Mock).mockReturnValueOnce(new Promise(resolve => { arrive = resolve; }));
+    renderComponent();
+    fireEvent.change(screen.getByPlaceholderText(/Type the missing word/i), { target: { value: 'br' } });
+    const better = (word: string) => ({ id: word, type: 'gap_fill', target_word: word, prompt: `New ______ for ${word}`, accepted_answers: [word] });
+    await act(async () => arrive({ exercises: [better('brush off'), better('tenure')] }));
+    expect(screen.getByText(/He tried to/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /next word/i }));
+    expect(screen.getByText(/for tenure/)).toBeInTheDocument();
   });
 });

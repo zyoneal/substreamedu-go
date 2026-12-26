@@ -32,6 +32,8 @@
 .listen svg, .mark svg { flex: none; }
 .listen span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 16px/1.2 var(--font-ipa); }
 .mark { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; max-width: 70%; font-weight: 600; text-align: right; }
+/* Alone in its line it stays on the right. */
+.workspace .mark { margin-left: auto; }
 .mark[data-done='true'] { font-weight: 800; }
 .details { display: grid; justify-items: start; gap: 6px; overflow-wrap: anywhere; user-select: text; }
 .textButton { display: inline-flex; align-items: center; justify-self: start; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 700 1em/1.2 var(--font-scene); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.26em; cursor: pointer; }
@@ -45,15 +47,44 @@
 .sheet::before { content: ''; position: absolute; right: 0; bottom: 100%; left: 0; height: var(--edge); background: color-mix(in srgb, var(--paper) 74%, var(--room)); transform: skewX(45deg); transform-origin: 0 100%; }
 .sheet::after { content: ''; position: absolute; top: 0; right: 100%; bottom: 0; width: var(--edge); background: color-mix(in srgb, var(--paper) 48%, var(--home-ink-inverse)); transform: skewY(45deg); transform-origin: 100% 0; }
 .sentence { flex: 1; min-width: 0; box-sizing: border-box; padding: 0.6em 0.75em; font: 700 clamp(21px, 2.1vw, 34px)/1.3 var(--font-scene); letter-spacing: -0.005em; overflow-wrap: anywhere; user-select: text; }
-textarea.sentence { display: block; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; resize: vertical; }
+:is(textarea, input).sentence { display: block; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; resize: vertical; }
 /* Inside the sheet: outside, the frame would touch the edge of a phone. */
-.sheet textarea.sentence:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: -7px; }
-textarea.sentence::placeholder { color: inherit; opacity: 0.62; }
+.sheet :is(textarea, input).sentence:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: -7px; }
+:is(textarea, input).sentence::placeholder { color: inherit; opacity: 0.62; }
 .tools { display: flex; flex: none; padding-right: 8px; }
 .sheet .tools button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; opacity: 1; cursor: pointer; }
 .sheet .tools button:disabled { opacity: 0.5; cursor: default; }
 .error { display: flex; align-items: flex-start; gap: 10px; padding-top: 14px; font-weight: 700; scroll-margin-bottom: 110px; }
 .error svg { flex: none; }
+
+/* --- A dialogue: the other side speaks from a yellow sheet --- */
+.partner { flex-direction: column; align-items: stretch; }
+.partner .context { padding: 0.9em 1.1em 0; font-weight: 600; overflow-wrap: anywhere; }
+.talk { display: grid; gap: calc(var(--edge) + 14px); }
+.mine { margin-left: 14%; }
+.choice { min-width: 0; max-width: min(100%, 22em); min-height: 44px; padding: 0 8px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px var(--ink); background: var(--room); color: inherit; font: 700 1em/1.2 var(--font-scene); cursor: pointer; }
+.choice:disabled { opacity: 0.6; cursor: default; }
+.step { color: inherit; font: 800 1em/1.2 var(--font-scene); font-variant-numeric: tabular-nums; }
+.workspace .advice { margin-bottom: 8px; }
+
+/* --- A sentence with a gap: the gap is a solid bar in the line --- */
+.prompt { font: 700 clamp(25px, 3.2vw, 50px)/1.55 var(--font-scene); letter-spacing: -0.012em; overflow-wrap: anywhere; user-select: text; }
+.gap { --h: max(1.45em, 46px); display: inline-block; width: min(8.5em, 100% - 1em); height: var(--h); margin: 0.12em 0.25em 0.12em calc(0.2em + var(--edge)); font-size: inherit; line-height: 1.1; vertical-align: middle; }
+.gapSide { display: flex; width: 100%; padding: 0 0.4em; box-sizing: border-box; text-align: center; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--edge) + 12px) clamp(28px, 3vw, 48px); padding: var(--edge) 0 0 var(--edge); }
+.option { --h: clamp(60px, 10vh, 92px); height: var(--h); }
+.links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; }
+.known { display: flex; align-items: center; gap: 0 16px; font-size: clamp(21px, 2.1vw, 34px); font-weight: 800; overflow-wrap: anywhere; }
+
+/* --- The way through the words --- */
+.steps { display: flex; align-items: center; gap: 4px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.steps button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.steps button:disabled { opacity: 0.4; cursor: default; }
+.back { gap: 8px; text-decoration: none; }
+.stats { --solid-word: var(--scene-video-front); --solid-on-word: var(--home-ink-inverse); --edge: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; box-sizing: border-box; width: 100%; max-width: 820px; margin-top: 36px; padding-left: var(--edge); }
+.stats .solid { --h: clamp(84px, 14vh, 130px); }
+.stats .side { justify-content: center; font: 900 clamp(34px, 4.6vw, 64px)/1 var(--font-scene); font-variant-numeric: tabular-nums; }
+.stats p { padding-top: 10px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 
 /* --- What the teacher says --- */
 /* The bar with the answers stands over the bottom of the window. */
@@ -67,6 +98,11 @@ textarea.sentence::placeholder { color: inherit; opacity: 0.62; }
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .workspace { --edge: 8px; gap: 14px; padding-top: 24px; }
   .words { gap: 6px 28px; }
+  .stats { --edge: 8px; gap: clamp(18px, 5vw, 40px); }
+  .mine { margin-left: 8%; }
+  /* The way out and the place share the first line. */
+  .modes, .choice { order: 1; }
+  .choice { width: 100%; max-width: none; }
   .solid { --h: clamp(60px, 10.5vh, 110px); }
   .task { margin-bottom: calc(var(--edge) + 6px); }
 }
