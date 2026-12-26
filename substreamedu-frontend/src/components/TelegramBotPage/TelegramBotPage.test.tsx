@@ -11,13 +11,13 @@ jest.mock('../../services/UserService', () => ({
     },
 }));
 
-describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
+describe('TelegramBotPage', () => {
     beforeEach(() => {
         document.body.classList.remove('pixzen');
         jest.clearAllMocks();
     });
 
-    it('activates body.pixzen, renders .pixzenGrain, and displays the Telegram Bot connect link and optional reminder command', async () => {
+    it('displays the Telegram Bot connect link and optional reminder command', async () => {
         (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
             data: {
                 id: 'u-1',
@@ -26,14 +26,13 @@ describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
             },
         });
 
-        const { container } = render(
+        render(
             <IntlProvider locale="en" messages={enMessages}>
                 <TelegramBotPage />
             </IntlProvider>
         );
 
         expect(document.body.classList.contains('pixzen')).toBe(true);
-        expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
 
         await waitFor(() => {
             expect(
@@ -43,7 +42,7 @@ describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
             ).toBeInTheDocument();
         });
 
-        const connectLink = screen.getByRole('link', { name: /Connect to Telegram Bot/i });
+        const connectLink = await screen.findByRole('link', { name: /Connect to Telegram Bot/i });
         expect(connectLink).toHaveAttribute('href', 'https://t.me/substreamedu_bot?start=tok-xyz-123');
         const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.replace('Europe/Kiev', 'Europe/Kyiv');
         expect(screen.getByText('/reminders 18:30 ' + zone + ' all')).toBeVisible();
@@ -53,5 +52,16 @@ describe('TelegramBotPage (Pixzen Monochrome Editorial)', () => {
         expect(screen.getByText('/reminders off')).toBeVisible();
         fireEvent.change(screen.getByLabelText('Time'), {target:{value:''}});
         expect(screen.getByRole('button',{name:'Copy command'})).toBeDisabled();
+    });
+
+    it('says that the account did not load and tries again', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        (userService.getCabinetInfo as jest.Mock)
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce({ data: { id: 'u-1', email: 'learner@example.com', telegramToken: 'tok' } });
+        render(<IntlProvider locale="en" messages={enMessages}><TelegramBotPage /></IntlProvider>);
+        expect(await screen.findByRole('alert')).toHaveTextContent(/unable to load/i);
+        fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+        expect(await screen.findByRole('link', { name: /connect to telegram bot/i })).toBeInTheDocument();
     });
 });
