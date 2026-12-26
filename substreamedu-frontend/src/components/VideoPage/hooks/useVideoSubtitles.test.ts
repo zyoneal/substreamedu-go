@@ -90,6 +90,57 @@ describe('useVideoSubtitles', () => {
         expect(result.current.youtubeSubsStatus).toBe('no_track');
     });
 
+    describe('a subtitle file uploaded for a video of one\'s own', () => {
+        const local = SubtitleService.fetchSubtitlesForVideo as jest.Mock;
+        const cue = (name: string, text: string) => [{ name, text, startTimeMs: 0, endTimeMs: 2000 }];
+        const text = (view: { current: ReturnType<typeof useVideoSubtitles> }) => view.current.subtitlesForVideo?.[0]?.text;
+        /** The player already shows "old.srt"; the upload is answered by the test. */
+        const uploading = async () => {
+            let answer!: (isUploaded: boolean) => void;
+            const onSubtitleUpload = jest.fn(() => new Promise<boolean>(done => { answer = done; }));
+            const { result } = renderHook(() => useVideoSubtitles({ ...defaultProps, onSubtitleUpload }));
+            local.mockResolvedValueOnce(cue('old.srt', 'Old line'));
+            await act(() => result.current.handleSubtitleClick('old.srt'));
+            act(() => result.current.handleSubtitleUploadEvent(choose('any')));
+            expect(text(result)).toBe('Old line');
+            return { result, finish: (isUploaded: boolean) => act(async () => answer(isUploaded)) };
+        };
+
+        it('is shown at once', async () => {
+            const { result, finish } = await uploading();
+            local.mockResolvedValueOnce(cue('my film.srt', 'New line'));
+            await finish(true);
+            expect(local).toHaveBeenLastCalledWith('my film.srt');
+            expect(text(result)).toBe('New line');
+            expect(result.current.fileName).toBe('my film.srt');
+        });
+
+        it('replaces an earlier file with the same name', async () => {
+            const { result, finish } = await uploading();
+            sessionStorage.setItem('cachedSubtitleName', 'my film.srt');
+            local.mockResolvedValueOnce(cue('my film.srt', 'New line'));
+            await finish(true);
+            expect(text(result)).toBe('New line');
+        });
+
+        it('leaves the earlier choice when the upload fails', async () => {
+            const { result, finish } = await uploading();
+            await finish(false);
+            expect(local).toHaveBeenCalledTimes(1);
+            expect(text(result)).toBe('Old line');
+            expect(result.current.fileName).toBe('old.srt');
+            expect(sessionStorage.getItem('subtitleName')).toBe('old.srt');
+        });
+
+        it('does not replace subtitles chosen during the upload', async () => {
+            const { result, finish } = await uploading();
+            local.mockResolvedValueOnce(cue('other.srt', 'Other line'));
+            await act(() => result.current.handleSubtitleClick('other.srt'));
+            await finish(true);
+            expect(text(result)).toBe('Other line');
+        });
+    });
+
     it('ignores a late response for the previous video', async () => {
         let resolve!: (value: unknown) => void;
         (SubtitleService.fetchSubtitlesForYoutubeWithStatus as jest.Mock)

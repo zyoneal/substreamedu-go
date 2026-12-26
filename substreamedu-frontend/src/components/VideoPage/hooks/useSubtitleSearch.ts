@@ -28,7 +28,7 @@ export interface UseSubtitleSearchParams {
     setFileName: (name: string) => void;
     setSelectedSubtitle: (url: string | null) => void;
     sanitizeSubtitles: (subs: any[] | null) => any[] | null;
-    onSubtitleUpload: (file: File) => Promise<void> | void;
+    onSubtitleUpload: (file: File) => Promise<unknown> | void;
     showNotification: (msg: string) => void;
 }
 

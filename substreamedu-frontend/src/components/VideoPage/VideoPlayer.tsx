@@ -58,7 +58,7 @@ interface VideoPlayerProps {
     subtitles: { name: string }[];
     onSubtitleSelect?: () => void;
     fetchSubtitles: () => void;
-    onSubtitleUpload: (file: File) => void;
+    onSubtitleUpload: (file: File) => Promise<boolean>;
     isExtractingSubtitles?: boolean;
     onSelectAnotherVideo?: () => void;
     isOnboarding?: boolean;

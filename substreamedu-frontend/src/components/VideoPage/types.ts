@@ -139,7 +139,7 @@ export interface VideoPlayerProps {
     name?: string;
     onSubtitleSelect?: () => void;
     fetchSubtitles: () => void;
-    onSubtitleUpload: (file: File) => void;
+    onSubtitleUpload: (file: File) => Promise<boolean>;
 }
 
 export interface VideoControlsProps {

@@ -183,12 +183,13 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
     return '';
   };
 
-  const handleSubtitleUpload = async (file: File) => {
+  /** Answers whether the file is now in the library. */
+  const handleSubtitleUpload = async (file: File): Promise<boolean> => {
     const fileNameValidationError = validateFileName(file.name);
     if (fileNameValidationError) {
       videoActions.clearError();
       setSubtitleUploadStatus({ type: 'error', text: fileNameValidationError });
-      return;
+      return false;
     }
 
     const formData = new FormData();
@@ -202,6 +203,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
       setTimeout(() => {
         setSubtitleUploadStatus(null);
       }, 3000);
+      return true;
     } catch {
       setSubtitleUploadStatus({ type: 'error', text: intl.formatMessage({
         id: 'videoPage.subtitleUploadError',
@@ -210,6 +212,7 @@ const VideoPage: React.FC<VideoPageProps> = ({ hideGoogleDrive = false }) => {
       setTimeout(() => {
         setSubtitleUploadStatus(null);
       }, 5000);
+      return false;
     }
   };
 
