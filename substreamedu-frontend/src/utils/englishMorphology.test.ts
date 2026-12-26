@@ -317,6 +317,28 @@ describe('englishMorphology', () => {
             const match = findPhraseMatch(text, 'give up', 0);
             expect(match.found).toBe(false);
         });
+
+        it.each([
+            ['nothing, bring me down', 'There is nothing\nBring me down, but nothing, bring me down', 1],
+            ['well, you know', 'Well,\nyou know it', 0],
+        ])('finds a phrase saved with its punctuation: %s', (term, text, before) => {
+            const found = [];
+            for (let at = 0; at < text.length;) {
+                const match = findPhraseMatch(text, term, at);
+                if (!match.found) break;
+                found.push(text.slice(match.start, match.end));
+                at = match.nextSearchIndex;
+            }
+            expect(found).toHaveLength(before + 1);
+            expect(found[before].toLowerCase().replace(/\s+/g, ' ')).toBe(term);
+
+            const all = findAllDictionaryMatches(text, buildDictionaryMatchIndex([{ term: ` ${term} `, translation: 'x' }]));
+            expect(all.map(({ originalText }) => originalText).sort()).toEqual([...found].sort());
+        });
+
+        it('does not take other punctuation for the saved one', () => {
+            expect(findPhraseMatch('Nothing. Bring me down', 'nothing, bring me down', 0).found).toBe(false);
+        });
     });
 
     describe('buildDictionaryMatchIndex & findAllDictionaryMatches', () => {
