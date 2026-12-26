@@ -29,6 +29,16 @@ describe('Modal Component', () => {
         expect(screen.getByText('Modal Content')).toBeInTheDocument();
     });
 
+    it('stands inside the film that is in full screen, where the page is not visible', () => {
+        const film = document.body.appendChild(document.createElement('div'));
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: film });
+        const { unmount } = render(<Modal isOpen onClose={jest.fn()}>Text</Modal>);
+        expect(film).toContainElement(screen.getByRole('dialog'));
+        unmount();
+        Reflect.deleteProperty(document, 'fullscreenElement');
+        film.remove();
+    });
+
     it('locks body overflow to hidden on open and restores on unmount', () => {
         const originalOverflow = document.body.style.overflow;
 

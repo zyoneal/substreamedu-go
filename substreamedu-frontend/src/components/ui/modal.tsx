@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useId } from 'react';
+import React, { createContext, useContext, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -48,6 +48,9 @@ export const Modal: React.FC<ModalProps> & {
 }) => {
     const ref = useDialog(isOpen, onClose, closeOnEscape);
     const titleId = useId();
+    // Over a film in full screen only its own children are visible. The place is kept while the window is open.
+    const home = useRef<Element | null>(null);
+    if (isOpen) home.current ??= document.fullscreenElement ?? document.body;
     const isStill = useReducedMotion();
     // Closed, the solid lies with its upper side to the reader: a bar that opens into the window (Spec 212).
     const closed = { rotateX: -90, y: -48 };
@@ -64,7 +67,7 @@ export const Modal: React.FC<ModalProps> & {
     }[size];
 
     return createPortal(
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => { home.current = null; }}>
             {isOpen && (
                 <motion.div
                     key="modal-backdrop"
@@ -110,7 +113,7 @@ export const Modal: React.FC<ModalProps> & {
                 </motion.div>
             )}
         </AnimatePresence>,
-        document.body
+        home.current ?? document.body
     );
 };
 
