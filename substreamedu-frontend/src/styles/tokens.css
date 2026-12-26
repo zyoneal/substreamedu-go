@@ -238,6 +238,12 @@ body.pixzen,
   --scene-open-front: #d8361c;
   --scene-open-side: #1238d6;
   --scene-open-top: #fff4e6;
+  --scene-class-room: #86cfd2;
+  --scene-class-front: #fff4e6;
+  --scene-class-side: #1b1a45;
+  --scene-class-top: #ff9d6b;
+  --scene-class-person: #e8431f;
+  --scene-class-you: #ffd21f;
   --home-room: var(--scene-film-room);
   --home-ink: #ffffff;
   --home-ink-inverse: #111111;

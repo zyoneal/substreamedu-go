@@ -318,7 +318,7 @@ Run per page at **1440×900** and **390×844** (`CAPTURE_SCREENSHOTS=true node .
 
 ---
 
-## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`)
+## 12. Exception: the scenes (`/`, `/login`, `/dashboard`, `/learning`, `/dictionary` and its collections, `/videos`, `/songs`, `/groups`)
 
 Approved by the owner on 2026-12-25 (Spec 195). The homepage is the one marketing surface, so §2 (monochrome, no colored
 sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **inside `HomeScene`**:
@@ -341,6 +341,8 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   out while the video plays and comes on when it is stopped; nothing is ever drawn over the video. Full screen keeps §2.3.
 - `/songs` (Spec 203): an equalizer in the `song` room, every key is a song. It rises like a wave under the hand; the wave repeats only while a
   search runs. The chosen song stands beside its words as a solid screen. CSS 3D without WebGL.
+- `/groups` (Spec 206): a class is a bench in the `class` room, its name is on the front and its members stand on it, the yellow one is the visitor.
+  A new class is written on its bench while the form is filled in. CSS 3D without WebGL. The page of one class keeps the quiet style.
 - A CSS solid (`preserve-3d`) never gets `opacity`, `filter` or `overflow`, animated or not: they make it flat and its sides snap in.
 - The translation popover (Spec 204) is a solid on every page where words are translated: a bar at the word rocks while it waits and rolls to the
   translation, the cube beside it rolls to «Saved». Its sheet shows whole parts only and turns pages instead of scrolling. In `/songs` it takes

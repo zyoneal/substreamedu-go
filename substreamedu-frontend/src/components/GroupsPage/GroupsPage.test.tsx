@@ -114,4 +114,85 @@ describe('GroupsPage', () => {
 
         expect(await screen.findByText(/invalid invite code/i)).toBeInTheDocument();
     });
+
+    const show = () => render(
+        <IntlProvider locale="en">
+            <MemoryRouter initialEntries={['/groups']}>
+                <GroupsPage />
+            </MemoryRouter>
+        </IntlProvider>
+    );
+    const group = (id: string, myRole: string, memberCount: number) => ({
+        id, name: `Class ${id}`, description: '', targetLevel: 'B1', myRole, memberCount, lessonCount: 1,
+        ownerId: 'u', ownerEmail: 't@example.com', createdAt: '', updatedAt: '',
+    });
+
+    it('puts every member on the bench and opens the pressed class once', async () => {
+        jest.useFakeTimers();
+        try {
+            (GroupService.listGroups as jest.Mock).mockResolvedValueOnce([group('a', 'teacher', 5), group('b', 'student', 9)]);
+            const { container } = show();
+            const link = await screen.findByRole('link', { name: /class a/i });
+            expect(link).toHaveAttribute('href', '/groups/a');
+            expect(container.querySelectorAll('a [data-who]')).toHaveLength(14);
+            expect(container.querySelectorAll('[data-who="you"]')).toHaveLength(2);
+            fireEvent.click(link);
+            fireEvent.click(screen.getByRole('link', { name: /class b/i }));
+            expect(mockNavigate).not.toHaveBeenCalled();
+            jest.advanceTimersByTime(2000);
+            expect(mockNavigate).toHaveBeenCalledTimes(1);
+            expect(mockNavigate).toHaveBeenCalledWith('/groups/a');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it('leaves a press with a modifier key to the browser', async () => {
+        (GroupService.listGroups as jest.Mock).mockResolvedValueOnce([group('a', 'teacher', 1)]);
+        const { container } = show();
+        fireEvent.click(await screen.findByRole('link', { name: /class a/i }), { ctrlKey: true });
+        expect(container.querySelector('[data-leaving="true"]')).toBeNull();
+    });
+
+    it('filters the classes when somebody both teaches and studies', async () => {
+        (GroupService.listGroups as jest.Mock).mockResolvedValueOnce([group('a', 'teacher', 5), group('b', 'student', 9)]);
+        show();
+        fireEvent.click(await screen.findByRole('button', { name: 'Enrolled' }));
+        expect(screen.queryByText('Class a')).not.toBeInTheDocument();
+        expect(screen.getByText('Class b')).toBeInTheDocument();
+    });
+
+    it('writes a new class on its bench while it is typed and creates it', async () => {
+        (GroupService.listGroups as jest.Mock).mockResolvedValueOnce([]);
+        (GroupService.createGroup as jest.Mock).mockResolvedValueOnce({ id: 'new-1' });
+        show();
+        await screen.findByText('Your first class');
+        fireEvent.click(screen.getByRole('button', { name: /create group/i }));
+        fireEvent.click(screen.getByRole('button', { name: /create group/i }));
+        expect(screen.getByRole('alert')).toHaveTextContent('Group name is required');
+        const name = screen.getByLabelText('Group name');
+        expect(name).toHaveFocus();
+        fireEvent.change(name, { target: { value: ' Evening B2 ' } });
+        expect(screen.getByText('Evening B2')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('radio', { name: 'B2' }));
+        fireEvent.click(screen.getByRole('button', { name: /create group/i }));
+        await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/groups/new-1'));
+        expect(GroupService.createGroup).toHaveBeenCalledWith({ name: 'Evening B2', description: '', targetLevel: 'B2' });
+    });
+
+    it('goes back from the form with Escape and returns the focus', async () => {
+        (GroupService.listGroups as jest.Mock).mockResolvedValueOnce([]);
+        show();
+        await screen.findByText('Your first class');
+        fireEvent.click(screen.getByRole('button', { name: /create group/i }));
+        fireEvent.keyDown(screen.getByLabelText('Group name'), { key: 'Escape' });
+        expect(screen.getByRole('button', { name: /create group/i })).toHaveFocus();
+    });
+
+    it('offers to load the classes again after a failure', async () => {
+        (GroupService.listGroups as jest.Mock).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([group('a', 'student', 3)]);
+        show();
+        fireEvent.click(await screen.findByRole('button', { name: /try again/i }));
+        expect(await screen.findByText('Class a')).toBeInTheDocument();
+    });
 });
