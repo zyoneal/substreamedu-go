@@ -1,47 +1,34 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { Compass, Film, BookOpen } from 'lucide-react';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
-import { Button, EmptyState } from '../ui';
+import { roomPhrase } from '../LearningPage/room/room.logic';
+import { SayingRoom } from '../LearningPage/room/SayingRoom';
+import room from '../LearningPage/room/Room.module.css';
 import styles from './NotFoundPage.module.css';
 
+/** A phrase for getting lost: it turns to its meaning, as every phrase here does (Spec 208). */
 const NotFoundPage: React.FC = () => {
   const intl = useIntl();
   usePixzenTheme();
+  const meaning = intl.formatMessage({ id: 'notFound.phrase', defaultMessage: 'Not this way' });
+  const phrase = useMemo(() => roomPhrase({ key: 'lost', room: 'film', word: 'Wrong turn', translation: meaning, definition: '', production: false },
+    intl.locale.split('-')[0]), [meaning, intl.locale]);
+  const title = intl.formatMessage({ id: 'notFound.title', defaultMessage: 'Page Not Found' });
 
   return (
-    <main className={styles.page}>
-      <div className={styles.frame}>
-        <EmptyState
-          icon={<Compass size={24} />}
-          eyebrow={intl.formatMessage({ id: 'notFound.eyebrow', defaultMessage: 'ERROR 404' })}
-          title={intl.formatMessage({ id: 'notFound.title', defaultMessage: 'Page Not Found' })}
-          description={intl.formatMessage({ id: 'notFound.description', defaultMessage: 'This scene is missing from the reel. Jump back to your workspace or open a film or graded book.' })}
-          action={
-            <Button asChild variant="primary">
-              <Link to="/">{intl.formatMessage({ id: 'notFound.home', defaultMessage: 'Return to homepage' })}</Link>
-            </Button>
-          }
-          secondaryAction={
-            <div className={styles.quickLinks}>
-              <Button asChild variant="secondary" size="sm">
-                <Link to="/videos">
-                  <Film size={14} />
-                  <span>{intl.formatMessage({ id: 'notFound.videos', defaultMessage: 'Videos' })}</span>
-                </Link>
-              </Button>
-              <Button asChild variant="secondary" size="sm">
-                <Link to="/books">
-                  <BookOpen size={14} />
-                  <span>{intl.formatMessage({ id: 'notFound.books', defaultMessage: 'Books' })}</span>
-                </Link>
-              </Button>
-            </div>
-          }
-        />
+    <SayingRoom phrase={phrase} label={title} large>
+      <p className={room.kicker}>{intl.formatMessage({ id: 'notFound.eyebrow', defaultMessage: 'Error 404' })}</p>
+      <h1 className={room.title}>{title}</h1>
+      <p className={room.lead}>
+        {intl.formatMessage({ id: 'notFound.description', defaultMessage: 'This scene is missing from the reel. Jump back to your workspace or open a film or graded book.' })}
+      </p>
+      <div className={`${room.actions} ${styles.links}`}>
+        <Link to="/" className={room.boxButton}>{intl.formatMessage({ id: 'notFound.home', defaultMessage: 'Return to homepage' })}</Link>
+        <Link to="/videos" className={room.lineButton}>{intl.formatMessage({ id: 'notFound.videos', defaultMessage: 'Videos' })}</Link>
+        <Link to="/books" className={room.lineButton}>{intl.formatMessage({ id: 'notFound.books', defaultMessage: 'Books' })}</Link>
       </div>
-    </main>
+    </SayingRoom>
   );
 };
 

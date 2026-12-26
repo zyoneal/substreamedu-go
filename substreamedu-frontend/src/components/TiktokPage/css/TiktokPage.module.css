@@ -1,139 +1,19 @@
-.container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    background-color: var(--color-ink);
-    padding: 20px;
-    box-sizing: border-box;
-    font-family: var(--font-body), sans-serif;
-    color: var(--color-surface);
-    text-align: center;
-}
+/* Opened inside another app (Spec 208): the three dots hop like the ones to be pressed, in the same corner.
+   A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d. */
+.page.page { --room: var(--scene-song-room); display: flex; flex-direction: column; justify-content: space-between; gap: 24px; margin-top: 0; padding: var(--pad); }
+.dots { --s: clamp(92px, 26vw, 190px); align-self: flex-end; width: calc(var(--s) * 1.7); height: var(--s); margin: 14px 8px 0 0; perspective: 900px; perspective-origin: -60% -60%; }
+.cube { position: relative; display: flex; align-items: center; justify-content: space-evenly; width: 100%; height: 100%; background: var(--scene-song-front); transform-style: preserve-3d; animation: come 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards, call 1100ms ease-in-out 1100ms 3; }
+@keyframes come { from { transform: translateX(110vw); } }
+@keyframes call { 40% { transform: translate(10px, -14px); } }
+.cube::before, .cube::after { content: ''; position: absolute; }
+.cube::before { inset: 0 0 auto; height: calc(var(--s) * 0.6); background: var(--scene-song-top); transform-origin: 50% 0; transform: rotateX(-90deg); }
+.cube::after { inset: 0 auto 0 0; width: calc(var(--s) * 0.6); background: var(--scene-song-side); transform-origin: 0 50%; transform: rotateY(90deg); }
+.cube i { width: 17%; aspect-ratio: 1; border-radius: var(--rounded-full); background: var(--home-ink); }
+.text { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 34em; }
+.text h1 { padding-bottom: 0.04em; font-weight: 900; font-size: clamp(38px, min(11vw, 11vh), 92px); line-height: 0.96; letter-spacing: -0.025em; text-wrap: balance; }
+.how { font-weight: 700; font-size: 1.15em; line-height: 1.3; }
+.text p { text-wrap: pretty; }
+.ps { font-size: 16px; }
+.ps a { display: inline-block; font-weight: 700; text-decoration: underline 2px; text-underline-offset: 0.26em; }
 
-.card {
-    width: 100%;
-    max-width: 440px;
-    background: rgba(18, 18, 18, 0.65);
-border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 24px;
-    padding: 40px 30px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    align-items: center;
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.iconContainer {
-    margin-bottom: 10px;
-}
-
-.icon {
-    width: 48px;
-    height: 48px;
-    color: var(--color-surface);
-}
-
-.title {
-    font-family: var(--font-body), sans-serif;
-    font-size: 1.8em;
-    font-weight: 600;
-    color: var(--color-surface);
-    margin-bottom: 0;
-    letter-spacing: -0.02em;
-    text-align: center;
-}
-
-.instructions {
-    font-size: 1.1em;
-    line-height: 1.6;
-    color: var(--color-surface);
-    margin-bottom: 0;
-    padding: 0 10px;
-}
-
-.instructions:last-child {
-    margin-bottom: 0;
-}
-
-.continueButton {
-    background: var(--color-surface);
-    color: var(--color-ink);
-    border: none;
-    padding: 16px 32px;
-    font-size: 1.1em;
-    font-weight: 600;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
-    text-decoration: none;
-    display: inline-block;
-    margin-top: 10px;
-    width: 100%;
-    box-sizing: border-box;
-    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
-}
-
-.continueButton:hover {
-    background: var(--color-surface-elevated);
-    color: var(--color-ink);
-    transform: translateY(0);
-    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.15);
-}
-
-.ps {
-    margin-top: 25px;
-    font-size: 0.9em;
-    color: var(--color-surface-elevated);
-    line-height: 1.5;
-}
-
-.link {
-    color: var(--color-surface);
-    text-decoration: underline;
-    font-weight: 600;
-}
-
-.link:hover {
-    color: var(--color-body);
-}
-
-@media (max-width: 768px) {
-    .container {
-        padding: 15px;
-    }
-
-    .card {
-        padding: 25px 15px;
-        border-radius: 8px;
-        gap: 15px;
-    }
-
-    .title {
-        font-size: 1.8em;
-    }
-
-    .instructions {
-        font-size: 1em;
-        padding: 0 5px;
-    }
-
-    .icon {
-        width: 40px;
-        height: 40px;
-    }
-
-    .continueButton {
-        font-size: 1.1em;
-        padding: 12px 25px;
-    }
-
-    .ps {
-        font-size: 0.85em;
-    }
-}
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
+@media (prefers-reduced-motion: reduce) { .cube { animation: none; } }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
@@ -9,6 +9,7 @@ import { userService } from '../../services/UserService';
 import { AuthService } from '../../services/AuthService';
 import { axiosService } from '../../services/AxiosService';
 import { DictionaryService } from '../../services/DictionaryService';
+import * as avatarUtils from './avatarUtils';
 import enMessages from '../../locales/en.json';
 
 jest.mock('../../services/UserService', () => ({
@@ -97,7 +98,7 @@ describe('ProfilePage', () => {
         renderPage();
 
         expect(await screen.findByText('Open beta')).toBeInTheDocument();
-        expect(screen.getByText('142 · Unlimited')).toBeInTheDocument();
+        expect(screen.getByText('142')).toBeInTheDocument();
         expect(screen.queryByText(/\/ 100|\/ 50|100 translations/)).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: /upgrade to premium/i })).not.toBeInTheDocument();
     });
@@ -146,8 +147,8 @@ describe('ProfilePage', () => {
         renderPage();
 
         expect(await screen.findByText('Premium')).toBeInTheDocument();
-        expect(screen.getByText('250 · Unlimited')).toBeInTheDocument();
-        expect(screen.getByText(`${(9037).toLocaleString()} · Unlimited`)).toBeInTheDocument();
+        expect(screen.getByText('250')).toBeInTheDocument();
+        expect(screen.getByText('9,037')).toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: /promo code/i })).not.toBeInTheDocument();
         expect(screen.getByText(/all premium features are unlocked/i)).toBeInTheDocument();
     });
@@ -223,7 +224,7 @@ describe('ProfilePage', () => {
         });
     });
 
-    it('renders display name and avatar, and updates profile via Edit profile modal', async () => {
+    it('renders display name and avatar, and updates profile on the bench itself', async () => {
         (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
             data: {
                 id: 'user-3',
@@ -262,6 +263,9 @@ describe('ProfilePage', () => {
         expect(nameInput).toHaveValue('Old Name');
 
         fireEvent.change(nameInput, { target: { value: 'Viktor' } });
+        // Written on the bench before it is saved.
+        expect(screen.getByText('Viktor')).toBeInTheDocument();
+        expect(screen.queryByText('Old Name')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /remove/i }));
         fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
@@ -273,5 +277,37 @@ describe('ProfilePage', () => {
         });
 
         expect(await screen.findByText('Viktor')).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: /edit profile$/i })).toHaveFocus();
+    });
+
+    it('forgets what was typed when the form is closed with Escape', async () => {
+        (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
+            data: { id: 'user-4', email: 'learner@example.com', displayName: 'Old Name', isPremium: false },
+        });
+        renderPage();
+        fireEvent.click(await screen.findByRole('button', { name: /edit profile$/i }));
+        const nameInput = screen.getByLabelText(/display name/i);
+        fireEvent.change(nameInput, { target: { value: 'New Name' } });
+        fireEvent.keyDown(nameInput, { key: 'Escape' });
+
+        expect(screen.getByText('Old Name')).toBeInTheDocument();
+        expect(screen.queryByText('New Name')).not.toBeInTheDocument();
+        expect(userService.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('stays closed when a photo is ready after the form was cancelled', async () => {
+        let ready!: (photo: string) => void;
+        const prepare = jest.spyOn(avatarUtils, 'processAvatarFile').mockReturnValue(new Promise(resolve => { ready = resolve; }));
+        (userService.getCabinetInfo as jest.Mock).mockResolvedValueOnce({
+            data: { id: 'user-5', email: 'learner@example.com', displayName: 'Old Name', isPremium: false },
+        });
+        renderPage();
+        fireEvent.click(await screen.findByRole('button', { name: /edit profile$/i }));
+        fireEvent.change(screen.getByLabelText(/photo file/i), { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+        fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+        await act(async () => { ready('data:image/png;base64,x'); });
+
+        expect(screen.queryByLabelText(/display name/i)).not.toBeInTheDocument();
+        prepare.mockRestore();
     });
 });

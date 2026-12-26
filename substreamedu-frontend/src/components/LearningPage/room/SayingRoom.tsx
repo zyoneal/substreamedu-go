@@ -16,6 +16,6 @@ export function useSelfTurn(active: boolean): boolean {
 }
 
 /** A room for a start or a finish: a saying turns to its meaning by itself. */
-export function SayingRoom({ phrase, from, label, children }: { phrase: RoomPhrase; from?: RoomColor; label: string; children: React.ReactNode }) {
-  return <PhraseRoom phrase={phrase} from={from} answered={useSelfTurn(true)} label={label}>{children}</PhraseRoom>;
+export function SayingRoom({ phrase, from, label, large, children }: { phrase: RoomPhrase; from?: RoomColor; label: string; large?: boolean; children: React.ReactNode }) {
+  return <PhraseRoom phrase={phrase} from={from} answered={useSelfTurn(true)} label={label} large={large}>{children}</PhraseRoom>;
 }

@@ -29,3 +29,4 @@
 - `substreamedu-frontend/src/components/TextPasteHighlighter/**`
 - `substreamedu-frontend/src/components/VideoPage/hall/solids.test.ts`
 - `substreamedu-frontend/src/locales/**`
+- `substreamedu-frontend/src/routes/pageRooms*`

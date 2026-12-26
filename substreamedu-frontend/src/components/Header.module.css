@@ -92,6 +92,8 @@
 }
 :global(html[data-practice-room='dark']) .header_container { --practice-ink: var(--home-ink); }
 :global(html[data-practice-room]) .header_container[data-scrolled='true'] { background-color: var(--practice-room); }
+/* The current page is underlined, as in the rest of the bar: a white box does not belong to the room (Spec 208). */
+:global(html[data-practice-room]) .header_container :is(.utilityIconButtonActive, .utilities a[aria-current]) { border-color: transparent; border-radius: 0; background: none; box-shadow: inset 0 -2px 0 currentColor; }
 /* The light is out while a video plays; the header wakes with the rest of the room (Spec 202). */
 :global(html[data-practice-room]) :is(.headerPlayerLangContainer, .headerPlayerLangContainerInline) { --color-danger: var(--practice-ink); }
 .header_container { transition: opacity 400ms ease; }
