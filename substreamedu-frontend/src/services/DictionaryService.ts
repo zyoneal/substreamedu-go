@@ -37,10 +37,6 @@ export interface EvaluateSentenceResult {
   word_checks?: EvaluateSentenceWordCheck[];
 }
 
-export interface VoiceEvaluateResult extends EvaluateSentenceResult {
-  transcript: string;
-}
-
 export type SRSItemKind = 'all' | 'words' | 'phrases';
 
 export interface SRSSessionFilters {
@@ -519,53 +515,6 @@ const DictionaryService = {
     } catch (error) {
       console.error("Error evaluating sentence pair:", error);
       throw new Error("Failed to evaluate sentence");
-    }
-  },
-
-  async evaluateVoiceSentence(
-    audio: Blob,
-    words: EvaluateSentenceTargetWord[],
-    learningLanguage: string,
-    fluentLanguage?: string
-  ): Promise<VoiceEvaluateResult> {
-    try {
-      const formData = new FormData();
-      const ext = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'm4a' : 'webm';
-      formData.append('audio', audio, `voice-recall.${ext}`);
-      formData.append('words', JSON.stringify(words));
-      formData.append('learningLanguage', learningLanguage || 'en');
-      if (fluentLanguage) {
-        formData.append('fluentLanguage', fluentLanguage);
-      }
-
-      const response = await axiosService.post(`/api/dictionary/practice/voice-evaluate`, formData, {
-        timeout: 20000,
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      return response.data?.data || response.data;
-    } catch (error) {
-      console.error("Error evaluating voice sentence:", error);
-      const { response, code } = error as { response?: { status: number; data?: { message?: string } }; code?: string };
-      const status = response?.status;
-      const detail = response?.data?.message;
-      if (status === 504 && (detail === 'Voice transcription timed out.' || detail === 'Voice evaluation timed out.')) {
-        throw new Error(detail);
-      }
-      const reasons: Record<number, string> = {
-        400: 'Could not read the audio or detect speech. Record a clear sentence and try again.',
-        401: 'Sign in again to use Voice Recall.',
-        403: 'Voice Recall is unavailable for this account. Check your usage limit.',
-        413: 'Recording is too long or too large. Try a shorter sentence.',
-        429: 'Too many requests. Wait a moment and try again.',
-        500: 'Sentence evaluation failed. Try again later.',
-        502: 'Speech transcription failed. Try recording again.',
-        503: 'Speech recognition is unavailable. Contact the administrator.',
-        504: 'Voice processing timed out. Try a shorter recording.',
-      };
-      throw new Error(status ? reasons[status] || `Voice request failed (HTTP ${status}).`
-        : code === 'ECONNABORTED' ? 'Voice request timed out.' : 'Could not reach Voice Recall. Check your connection.');
     }
   },
 

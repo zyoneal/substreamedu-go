@@ -13,7 +13,6 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/sony/gobreaker"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/resilience"
 	"go.uber.org/zap"
@@ -33,7 +32,6 @@ type AIService struct {
 	breaker       *gobreaker.CircuitBreaker
 	groqBreaker   *gobreaker.CircuitBreaker
 	geminiBreaker *gobreaker.CircuitBreaker
-	sttClient     *client.STTClient
 }
 
 func NewAIService(deepseekKey, groqKey, geminiKey string, rdb *redis.Client, logger *zap.Logger) *AIService {
@@ -1045,21 +1043,6 @@ func normalizeEvaluateSentenceResponse(resp *dto.EvaluateSentenceResponse, targe
 		}
 		resp.WordChecks = checks
 	}
-}
-
-// EvaluateSentence checks a learner's sentence against one or more target words using AI with deterministic fallback.
-// SetSTTClient overrides the speech-to-text client (primarily for tests).
-func (s *AIService) SetSTTClient(c *client.STTClient) {
-	s.sttClient = c
-}
-
-// TranscribeAudio converts a short learner voice recording into text via Groq Whisper (Spec 130).
-func (s *AIService) TranscribeAudio(ctx context.Context, audio []byte, filename, contentType, language string) (string, error) {
-	stt := s.sttClient
-	if stt == nil {
-		stt = client.NewSTTClient(s.groqKey, s.groqURL, s.httpClient, s.groqBreaker)
-	}
-	return stt.Transcribe(ctx, audio, filename, contentType, language)
 }
 
 // A missing flag must not silently turn into a negative score during normalization.

@@ -461,44 +461,6 @@ paths:
         '200':
           description: AI sentence evaluation and correction payload
 
-  /practice/voice-evaluate:
-    post:
-      security:
-        - bearerAuth: []
-      summary: Transcribe & Evaluate Spoken Learner Sentence (Voice Recall, Spec 130)
-      description: Accepts a short audio recording (webm/ogg/mp4, max 2 MiB and 30 seconds) with 1-3 target lexemes, transcribes via Groq Whisper, and evaluates spoken sentence accuracy.
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [audio]
-              properties:
-                audio:
-                  type: string
-                  format: binary
-                words:
-                  type: string
-                  description: JSON-encoded array of 1-3 target word objects ({word, meaning, context})
-                learningLanguage:
-                  type: string
-                  default: en
-                fluentLanguage:
-                  type: string
-                  default: ru
-      responses:
-        '200':
-          description: Transcript plus AI sentence evaluation payload (transcript, is_correct, feedback, improved_version, word_checks, missing_words)
-        '400':
-          description: Missing/invalid audio, unsupported MIME type, empty speech, or invalid target words
-        '401':
-          description: Missing authenticated JWT userId
-        '413':
-          description: Audio exceeds 2 MiB or 30 seconds
-        '429':
-          description: Voice practice rate exceeded
-
   /grammar/analyze:
     post:
       summary: Analyze Subtitle Line for Advanced Grammar

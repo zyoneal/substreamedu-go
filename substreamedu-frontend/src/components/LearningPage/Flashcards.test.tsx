@@ -822,6 +822,8 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       expect(screen.getByRole('button', { name: /2-Word Sentence/i })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.queryByTestId('sentence-pair-workspace')).not.toBeInTheDocument();
 
+      expect(screen.queryByRole('button', { name: /Voice Recall/i })).not.toBeInTheDocument();
+
       // Switch to 2-Word Sentence mode during the session
       fireEvent.click(screen.getByRole('button', { name: /2-Word Sentence/i }));
       expect(await screen.findByTestId('sentence-pair-workspace')).toBeInTheDocument();

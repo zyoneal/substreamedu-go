@@ -364,17 +364,6 @@ type EvaluateSentenceResponse struct {
 	WordChecks      []EvaluateSentenceWordCheck `json:"word_checks,omitempty"`
 }
 
-// VoiceEvaluateResponse extends sentence evaluation with the transcribed spoken sentence (Spec 130).
-type VoiceEvaluateResponse struct {
-	Transcript      string                      `json:"transcript"`
-	Status          string                      `json:"status"`
-	Feedback        string                      `json:"feedback"`
-	ImprovedVersion string                      `json:"improved_version,omitempty"`
-	MissingWords    []string                    `json:"missing_words,omitempty"`
-	WordChecks      []EvaluateSentenceWordCheck `json:"word_checks,omitempty"`
-	IsCorrect       bool                        `json:"is_correct"`
-}
-
 type AnalyzeGrammarRequest struct {
 	Sentence         string `json:"sentence" binding:"required,max=1000"`
 	ExtendedContext  string `json:"extendedContext,omitempty" binding:"max=2000"`

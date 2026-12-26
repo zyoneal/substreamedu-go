@@ -1,12 +1,10 @@
 package router
 
 import (
-	"net/http"
 	"time"
 
 	"github.com/gin-contrib/requestid"
 	"github.com/gin-gonic/gin"
-	"github.com/substreamedu/substreamedu-dictionary-service/internal/client"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/handler"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/middleware"
 	ginprometheus "github.com/zsais/go-gin-prometheus"
@@ -19,17 +17,7 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 	// A collection may have a slash in its name ("AC/DC"): %2F must not split the path.
 	r.UseRawPath = true
 
-	const voiceRoute = "/practice/voice-evaluate"
-	jsonOnly := middleware.ValidateContentType()
-	voiceLimit := middleware.MaxBodySize(client.MaxAudioBytes + 64*1024)
-	r.Use(func(c *gin.Context) {
-		if c.Request.Method == "POST" && c.FullPath() == contextPath+"/dictionary"+voiceRoute {
-			voiceLimit(c)
-			return
-		}
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
-		jsonOnly(c)
-	})
+	r.Use(middleware.MaxBodySize(1<<20), middleware.ValidateContentType())
 	r.Use(requestid.New())
 	r.Use(middleware.Tracing("dictionary-service"))
 	r.Use(middleware.Logging(logger))
@@ -99,8 +87,6 @@ func Setup(r *gin.Engine, contextPath string, dh *handler.DictionaryHandler, gh 
 				mutations.Use(middleware.IdempotencyMiddleware(idempStore, logger))
 			}
 			{
-				voiceRate := middleware.NewRateLimiter(10, time.Minute)
-				mutations.POST(voiceRoute, middleware.UserRateLimit(voiceRate), dh.VoiceEvaluateSentence)
 				mutations.POST("/translated", dh.AddWord)
 				mutations.POST("/import", dh.ImportWords)
 				mutations.PATCH("/items/:id", dh.UpdateWord)

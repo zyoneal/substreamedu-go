@@ -191,11 +191,3 @@ describe('DictionaryService & SRS Session Invariants', () => {
     });
   });
 });
-
-it('distinguishes a missing speech service from an evaluation timeout', async () => {
-  jest.mocked(axiosService.post).mockRejectedValueOnce({response:{status:503}})
-    .mockRejectedValueOnce({response:{status:504,data:{message:'Voice evaluation timed out.'}}});
-  const evaluate = () => DictionaryService.evaluateVoiceSentence(new Blob(['audio']), [], 'en');
-  await expect(evaluate()).rejects.toThrow('Speech recognition is unavailable');
-  await expect(evaluate()).rejects.toThrow('Voice evaluation timed out.');
-});
