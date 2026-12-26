@@ -74,7 +74,7 @@ export function ClassScene({ members, me, isTeacher, inviteCode, drawing, openin
               <button type="button" className={styles.press} onClick={onOpenBoard} disabled={opening}
                 aria-label={intl.formatMessage({ id: 'group.board', defaultMessage: 'Whiteboard' })} />
             </div>
-            <div className={`${bench.front} ${styles.plaque}`} aria-live="polite">
+            <div className={`${bench.front} ${styles.plaque}`} data-about={person ? 'person' : 'class'} aria-live="polite">
               <span className={bench.name} data-lines={lines} style={{ '--size': size.toFixed(4) } as CSSProperties}>{plaque.name}</span>
               <span className={`${bench.facts} ${styles.facts}`}>{plaque.facts}</span>
             </div>

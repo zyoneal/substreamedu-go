@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import type { AssignmentItem, GroupMemberProgress } from '../../../services/GroupService';
 import { picture } from './boardPicture.logic';
 import { classPhoto, endOfDay, homeworkCrowd, isOverdue, nextHomework, parseWordLines, toCsv } from './classroom.logic';
@@ -90,4 +92,19 @@ describe('picture of the whiteboard', () => {
     expect(shapes[1].path).toBe('M0.0 1.0');
     expect(picture([])).toEqual({ box: [0, 0, 1, 1], shapes: [] });
   });
+});
+
+it('keeps the name and two lines of numbers of a member on the bench', () => {
+  const css = readFileSync(join(__dirname, 'Classroom.module.css'), 'utf8');
+  const rule = (selector: string) => {
+    const start = css.indexOf(`.plaque.plaque[data-about='person'] > ${selector} {`);
+    expect(start).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  // Letters are measured in heights of the bench.
+  const letters = (text: string) => Number(text.match(/var\(--bench\) \* ([\d.]+)/)?.[1]);
+  const facts = rule('.facts');
+  const numbers = 2 * letters(facts) * Number(facts.match(/line-height: ([\d.]+)/)?.[1]);
+  expect(letters(rule(':first-child')) + numbers).toBeLessThan(0.95);
+  expect(2 * letters(rule("[data-lines='2']")) + numbers).toBeLessThan(0.95);
 });
