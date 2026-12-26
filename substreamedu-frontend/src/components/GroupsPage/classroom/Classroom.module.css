@@ -154,7 +154,8 @@ button.brickText { cursor: pointer; }
 .boardHead a:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .boardHead h1 { margin: 0; min-width: 0; font: 900 clamp(24px, 2.6vw, 40px)/1.1 var(--font-scene); letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 1200px) {
-  .boardHead { max-width: 28%; }
+  /* Above the empty part of the row of tools. */
+  .boardHead { position: relative; z-index: 1; max-width: 28%; }
   .boardHead + div:not([data-fullscreen='true']) { margin-top: -44px; }
 }
 
