@@ -58,7 +58,12 @@ func TestMigrationsOnEmptyDatabase(t *testing.T) {
 	}
 	t.Run("word levels", func(t *testing.T) { checkWordLevels(t, appDSN(address, "substreamedu_dictionary")) })
 	t.Run("adopted words", func(t *testing.T) { checkAdoptedWords(t, appDSN(address, "substreamedu_dictionary")) })
+	t.Run("learning due", func(t *testing.T) { CheckLearningDue(t, appDSN(address, "substreamedu_dictionary")) })
 }
+
+// CheckLearningDue comes from the external test package: it needs the service,
+// which imports this package.
+var CheckLearningDue func(t *testing.T, dsn string)
 
 // appPassword differs from the init script default, as it does on a server.
 const appPassword = "app-password-from-env"
