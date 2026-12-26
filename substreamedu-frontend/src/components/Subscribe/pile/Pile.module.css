@@ -1,0 +1,63 @@
+/* Solid blocks of the plans (Spec 214, DESIGN.md §12).
+   A solid stays solid only while `opacity`, `filter` and `overflow` never touch the element with preserve-3d: blocks only move. */
+.stage { position: relative; box-sizing: border-box; min-width: 0; container-type: inline-size; perspective: 1500px; perspective-origin: 34% 6%; }
+.world { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 100%; transform: rotateY(13deg); }
+
+.block { position: absolute; bottom: calc(var(--u) * var(--y)); left: calc(var(--x) * 1cqi); width: calc(var(--w) * 1cqi); height: calc(var(--u) * var(--h)); transform-style: preserve-3d; transform: translateZ(calc(var(--u) * var(--z, 0))); }
+.block[data-shade='front'] { --color: var(--scene-open-front); --on: var(--home-ink); }
+.block[data-shade='side'] { --color: var(--scene-open-side); --on: var(--home-ink); }
+.block[data-shade='top'] { --color: var(--scene-open-top); --on: var(--home-ink-inverse); }
+.face, .wall, .lid { position: absolute; display: block; }
+.face { inset: 0; display: flex; align-items: center; box-sizing: border-box; padding: 0 calc(var(--u) * 0.3); background: var(--color); color: var(--on); font: 900 calc(var(--u) * var(--letters, 0.62))/1 var(--font-wall); white-space: nowrap; }
+.wall { top: 0; bottom: 0; left: 0; width: calc(var(--u) * var(--d) + 1px); background: color-mix(in srgb, var(--color) 72%, var(--home-ink-inverse)); transform-origin: 0 50%; transform: rotateY(90deg); }
+.lid { top: 0; left: 0; width: 100%; height: calc(var(--u) * var(--d) + 1px); background: color-mix(in srgb, var(--color) 78%, var(--home-ink)); transform-origin: 50% 0; transform: rotateX(-90deg); }
+
+.stage .zero { --letters: 1.9; }
+.title:is(h1) { font-size: clamp(34px, min(4.6vw, 9vh), 84px); }
+
+/* --- Beta: what is free lies in a pile, the price lies on it --- */
+.free { --u: clamp(56px, 11.4svh, 118px); height: 100svh; }
+.free .world { bottom: calc(var(--u) * 0.9); }
+.fall { animation: fall 560ms cubic-bezier(0.5, 0, 0.7, 1) calc(var(--i) * 90ms) backwards; }
+@keyframes fall { from { transform: translateY(-120vh) translateZ(calc(var(--u) * var(--z, 0))); } }
+
+/* --- Plans: a block for every month beside the one for life --- */
+.view { --u: clamp(16px, 3.5svh, 34px); display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 24px; }
+.weigh { height: calc(var(--u) * 12 + 30px); }
+.month { --letters: 0.86; transition: transform 420ms cubic-bezier(0.3, 0, 0.15, 1); }
+.month.off { transform: translateX(170vw) translateZ(calc(var(--u) * var(--z, 0))); }
+.life .face { font-size: min(calc(var(--u) * 4.4), 13cqi); }
+.plans { position: relative; display: grid; grid-template-columns: 48% 1fr; }
+.plan { display: flex; flex-direction: column; align-items: flex-start; box-sizing: border-box; min-width: 0; padding: 16px 20px 0 0; }
+.plan h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-weight: 900; font-size: clamp(22px, 2vw, 32px); line-height: 1.1; }
+.plan h2 small { font-weight: 700; font-size: 16px; }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-weight: 700; }
+.price strong { font: 900 clamp(38px, 3.4vw, 56px)/1.05 var(--font-wall); }
+.price s { text-decoration-thickness: 2px; }
+.plan ul { flex: 1; margin: 4px 0 14px; font-size: clamp(16px, 1.15vw, 18px); line-height: 1.35; }
+.plan .active { display: inline-flex; align-items: center; gap: 10px; min-height: 60px; font-weight: 800; }
+
+.months { display: block; width: 100%; max-width: 26em; }
+.months > span { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+.months input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: linear-gradient(currentColor, currentColor) center / 100% 4px no-repeat; cursor: pointer; }
+.months input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 34px; border: 0; border-radius: 0; background: var(--ink); }
+.months input::-moz-range-thumb { width: 26px; height: 34px; border: 0; border-radius: 0; background: var(--ink); }
+
+.side { margin-top: clamp(14px, 3vh, 28px); }
+.promo { display: flex; flex-wrap: wrap; width: 100%; max-width: 26em; }
+.promo > :first-child { flex: 1 1 210px; width: auto; }
+.promo .promoButton { flex: 1 0 auto; width: auto; min-width: max-content; height: auto; padding: 0 1em; min-height: 60px; border-radius: 0; background: var(--ink); color: var(--paper); font: 700 19px/1.2 var(--font-scene); }
+.teacher { max-width: 26em; margin-top: 14px; }
+.teacher a { font-weight: 800; text-decoration: underline 2px; text-underline-offset: 0.24em; }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .free { --u: clamp(48px, 9svh, 100px); height: calc(var(--u) * 6.7); margin: 0 calc(-1 * var(--pad)); }
+  .free .world { bottom: calc(var(--u) * 0.5); }
+  .view { min-height: 0; padding: 20px 0 28px; }
+  .weigh { margin: 0 calc(-1 * var(--pad)); }
+  .weigh .world { left: 6cqi; }
+  .plans { grid-template-columns: 1fr 1fr; }
+  .plan { padding-right: 12px; }
+  .side { margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; transition: none !important; } }

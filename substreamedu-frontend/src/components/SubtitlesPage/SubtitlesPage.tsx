@@ -1,237 +1,224 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { SubtitleService } from '../../services/SubtitleService';
-import { AuthService } from '../../services/AuthService';
-import styles from './css/SubtitlesPage.module.css';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { Search, Upload, FileText, X, Trash2, Loader2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowDown, ArrowRight, ArrowUp, RotateCw, Trash2, Upload, X } from 'lucide-react';
+import { AuthService } from '../../services/AuthService';
+import { SubtitleService } from '../../services/SubtitleService';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
+import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
+import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
+import { useFileDrop } from '../shared/useFileDrop';
+import { ConfirmModal } from '../ui/modal';
+import { SubtitleReel } from './reel/SubtitleReel';
+import room from '../shared/RoomPage.module.css';
+import styles from './reel/SubtitleReel.module.css';
 
 interface SubtitleDto {
-	name: string;
+  name: string;
 }
 
+/** The drum rolls to the visitor, then the file is opened. */
+const LEAVE_MS = 420;
+const LONGEST_NAME = 50;
+
+/** Subtitle files as the sides of a drum (Spec 214, DESIGN.md §12). */
 const SubtitlesPage: React.FC = () => {
-	usePixzenTheme();
-	const [subtitles, setSubtitles] = useState<SubtitleDto[]>([]);
-	const [isLoading, setIsLoading] = useState(true);
-	const [searchQuery, setSearchQuery] = useState('');
-	const [error, setError] = useState<string>('');
-	const [deletingName, setDeletingName] = useState<string | null>(null);
-	const intl = useIntl();
+  usePixzenTheme();
+  useRoomHeader('city');
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const [subtitles, setSubtitles] = useState<SubtitleDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const leave = useRef(0);
 
-	const fetchSubtitles = async () => {
-		setIsLoading(true);
-		setError('');
-		if (!AuthService.getUserEmail()) {
-			setSubtitles([]);
-			setIsLoading(false);
-			return;
-		}
-		try {
-			const resources = await SubtitleService.fetchAllSubtitles();
-			setSubtitles(resources);
-		} catch {
-			setError(intl.formatMessage({ id: 'subs.listFailed', defaultMessage: 'Failed to load subtitles. Please try again later.' }));
-		} finally {
-			setIsLoading(false);
-		}
-	};
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const files = AuthService.getUserEmail() ? await SubtitleService.fetchAllSubtitles() : [];
+      setSubtitles(Array.isArray(files) ? files : []);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-	const validateFileName = (fileName: string) => {
-		const validNameRegex = /^[a-zA-Z0-9._-]+$/;
-		if (!validNameRegex.test(fileName)) {
-			return intl.formatMessage({ id: 'subs.badName', defaultMessage: 'Invalid file name. Please use alphanumeric characters, dots, and underscores only.' });
-		}
-		if (fileName.length > 50) {
-			return intl.formatMessage({ id: 'subs.longName', defaultMessage: 'File name is too long. Please use a shorter name (less than 50 characters).' });
-		}
-		return '';
-	};
+  useEffect(() => {
+    load();
+    return () => window.clearTimeout(leave.current);
+  }, [load]);
 
-	const handleFileUpload = async (files: FileList | null) => {
-		if (!files || !files[0]) return;
-		const file = files[0];
+  const whyNot = (name: string) => {
+    if (!/^[a-zA-Z0-9._-]+$/.test(name)) {
+      return intl.formatMessage({ id: 'subs.badName', defaultMessage: 'Invalid file name. Please use alphanumeric characters, dots, and underscores only.' });
+    }
+    if (name.length > LONGEST_NAME) {
+      return intl.formatMessage({ id: 'subs.longName', defaultMessage: 'File name is too long. Please use a shorter name (less than 50 characters).' });
+    }
+    return '';
+  };
 
-		const fileNameValidationError = validateFileName(file.name);
-		if (fileNameValidationError) {
-			setError(fileNameValidationError);
-			return;
-		}
+  const busy = loading || uploading || deleting;
 
-		try {
-			const formData = new FormData();
-			formData.append('file', file);
+  const upload = async (file: File | undefined) => {
+    if (!file || busy) return;
+    const reason = whyNot(file.name);
+    setError(reason);
+    if (reason) return;
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      await SubtitleService.uploadSubtitles(form);
+      setSearch('');
+      setPicked(file.name);
+      await load();
+    } catch {
+      setError(intl.formatMessage({ id: 'subs.uploadFailed', defaultMessage: 'Failed to upload subtitles. Please try again.' }));
+    } finally {
+      setUploading(false);
+    }
+  };
+  const dragging = useFileDrop(upload);
 
-			await SubtitleService.uploadSubtitles(formData);
-			await fetchSubtitles();
-		} catch {
-			setError(intl.formatMessage({ id: 'subs.uploadFailed', defaultMessage: 'Failed to upload subtitles. Please try again.' }));
-		}
-	};
+  const query = search.trim().toLowerCase();
+  const names = subtitles.map(({ name }) => name).filter(name => name.toLowerCase().includes(query));
+  const at = Math.max(0, names.indexOf(picked ?? ''));
+  const chosen = names[at];
 
-	const deleteSubtitlesByName = async (name: string) => {
-		if (deletingName) return;
-		setDeletingName(name);
-		setError('');
-		try {
-			await SubtitleService.deleteSubtitlesByName(name);
-			setSubtitles((prevResources) =>
-				prevResources.filter((resource) => resource.name !== name)
-			);
-		} catch {
-			setError(intl.formatMessage({ id: 'subs.deleteFailed', defaultMessage: 'Could not delete subtitles. Please try again.' }));
-		} finally {
-			setDeletingName(null);
-		}
-	};
+  const remove = async () => {
+    const name = removing;
+    setRemoving(null);
+    if (!name || busy) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await SubtitleService.deleteSubtitlesByName(name);
+      setPicked(names[at + 1] ?? names[at - 1] ?? null);
+      setSubtitles(before => before.filter(file => file.name !== name));
+    } catch {
+      setError(intl.formatMessage({ id: 'subs.deleteFailed', defaultMessage: 'Could not delete subtitles. Please try again.' }));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
-	useEffect(() => {
-		fetchSubtitles();
-	}, []);
+  const address = `/subtitles/${encodeURIComponent(chosen ?? '')}`;
+  const open = () => {
+    if (leaving) return;
+    setLeaving(true);
+    leave.current = window.setTimeout(() => navigate(address), prefersReducedMotion() ? 0 : LEAVE_MS);
+  };
 
-	const filteredResources = Array.isArray(subtitles)
-		? subtitles.filter((subtitle) =>
-				subtitle.name.toLowerCase().includes(searchQuery.toLowerCase())
-		  )
-		: [];
+  const uploadLabel = intl.formatMessage({ id: 'uploadSubtitles', defaultMessage: 'Upload subtitles' });
+  const searchLabel = intl.formatMessage({ id: 'searchSubtitle', defaultMessage: 'Search subtitle by name' });
+  const none = !loading && !failed && subtitles.length === 0;
+  const onDrum = loading
+    ? intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })
+    : intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles yet' });
+  const uploadButton = (
+    <button type="button" className={none ? room.boxButton : room.textButton} disabled={busy} aria-busy={uploading} onClick={() => picker.current?.click()}>
+      <Upload size={none ? 24 : 20} aria-hidden="true" />{uploadLabel}
+    </button>
+  );
 
-	const stripDoTags = (message: string): string => {
-		return message.replace(/<\/?do>/g, '');
-	};
+  return (
+    <section className={`${room.page} ${room.split}`} data-room="city" aria-labelledby="subtitles-title">
+      <div className={room.panel}>
+        <h1 id="subtitles-title">{intl.formatMessage({ id: 'nav.Subtitles', defaultMessage: 'Subtitles' })}</h1>
+        {none && <p className={room.lead}>{intl.formatMessage({ id: 'subs.emptyHint', defaultMessage: 'Upload your first subtitle file (.srt or .vtt) to begin reading and translating.' })}</p>}
+        {subtitles.length > 0 && (
+          <div className={room.field} role="search">
+            <input ref={searchField} type="text" inputMode="search" aria-label={searchLabel} placeholder={searchLabel} value={search}
+              onChange={event => setSearch(event.target.value)} autoComplete="off" spellCheck="false" />
+            {search && (
+              <button type="button" className={room.clear} onClick={() => { setSearch(''); searchField.current?.focus(); }}
+                aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}>
+                <X size={22} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+        <div className={room.actions}>
+          {uploadButton}
+          {names.length > 0 && <span role="status">{intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: names.length })}</span>}
+          <input ref={picker} type="file" hidden accept=".srt,.vtt" aria-label={uploadLabel} disabled={busy}
+            onChange={event => { upload(event.target.files?.[0]); event.target.value = ''; }} />
+        </div>
+        {error && <p className={room.alert} role="alert">{error}</p>}
+      </div>
 
-	return (
-		<div className={styles.container}>
-			<div className="pixzenGrain" aria-hidden="true" />
-			<div className={styles.content}>
-				<div className={styles.topBar}>
-					<h1 className={styles.pageTitle}>
-						{stripDoTags(
-							intl.formatMessage({
-								id: 'subtitlesTitle',
-								defaultMessage: 'My Subtitles',
-							})
-						)}
-					</h1>
-					<div className={styles.countBadge}>
-						<span className={styles.counterDot} aria-hidden="true" />
-						<span>
-							{intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: filteredResources.length })}
-						</span>
-					</div>
-				</div>
+      {failed || (subtitles.length > 0 && !chosen) ? (
+        <div className={styles.view}>
+          {failed ? (
+            <div className={room.message} role="alert">
+              <h2>{intl.formatMessage({ id: 'subs.listFailed', defaultMessage: 'Failed to load subtitles. Please try again later.' })}</h2>
+              <button type="button" className={room.boxButton} onClick={load}>
+                <RotateCw size={22} aria-hidden="true" />{intl.formatMessage({ id: 'reel.retry', defaultMessage: 'Load again' })}
+              </button>
+            </div>
+          ) : (
+            <div className={room.message} role="status">
+              <h2>{intl.formatMessage({ id: 'subs.noResults', defaultMessage: 'No results for “{query}”' }, { query: search.trim() })}</h2>
+              <button type="button" className={room.boxButton} onClick={() => { setSearch(''); searchField.current?.focus(); }}>
+                {intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <SubtitleReel names={names} chosen={at} onChoose={next => setPicked(names[next])} onOpen={open} busy={busy} waiting={dragging} leaving={leaving}
+          blank={<p role="status" style={{ '--name': onDrum.length } as React.CSSProperties}>{onDrum}</p>}>
+          <div className={styles.controls}>
+            {chosen && (
+              <>
+                <Link to={address} className={room.boxButton} onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  open();
+                }}>
+                  {intl.formatMessage({ id: 'books.read', defaultMessage: 'Read' })}
+                  <ArrowRight size={24} aria-hidden="true" />
+                </Link>
+                {names.length > 1 && (
+                  <span className={room.steps}>
+                    <button type="button" disabled={at === 0} onClick={() => setPicked(names[at - 1])} aria-label={intl.formatMessage({ id: 'reel.previous', defaultMessage: 'Previous file' })}><ArrowUp size={24} aria-hidden="true" /></button>
+                    <span>{at + 1} / {names.length}</span>
+                    <button type="button" disabled={at === names.length - 1} onClick={() => setPicked(names[at + 1])} aria-label={intl.formatMessage({ id: 'reel.next', defaultMessage: 'Next file' })}><ArrowDown size={24} aria-hidden="true" /></button>
+                  </span>
+                )}
+                <button type="button" className={room.textButton} disabled={busy} onClick={() => setRemoving(chosen)}
+                  aria-label={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: chosen })}>
+                  <Trash2 size={18} aria-hidden="true" />{intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
+                </button>
+              </>
+            )}
+          </div>
+        </SubtitleReel>
+      )}
 
-				<div className={styles.toolbar}>
-					<div className={styles.searchInputWrapper}>
-						<Search className={styles.searchIcon} size={18} aria-hidden="true" />
-						<input
-							type="text"
-							placeholder={intl.formatMessage({
-								id: 'searchSubtitle',
-								defaultMessage: 'Search subtitle by name...',
-							})}
-							aria-label={intl.formatMessage({
-								id: 'searchSubtitle',
-								defaultMessage: 'Search subtitle by name',
-							})}
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							className={styles.searchInput}
-						/>
-						{searchQuery && (
-							<button
-								type="button"
-								onClick={() => setSearchQuery('')}
-								className={styles.clearButton}
-								aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}
-							>
-								<X size={16} />
-							</button>
-						)}
-					</div>
-					<label className={styles.uploadButton}>
-						<Upload size={15} aria-hidden="true" />
-						<span>
-							{intl.formatMessage({
-								id: 'uploadSubtitles',
-								defaultMessage: 'Upload Subtitles',
-							})}
-						</span>
-						<input
-							type="file"
-							accept=".srt,.vtt"
-							aria-label={intl.formatMessage({
-								id: 'uploadSubtitles',
-								defaultMessage: 'Upload Subtitles',
-							})}
-							onChange={(e) => handleFileUpload(e.target.files)}
-							className={styles.uploadInput}
-						/>
-					</label>
-				</div>
-
-				{error && <p className={styles.errorMessage}>{error}</p>}
-
-				<div className={styles.subtitlesWrapper}>
-					{isLoading ? (
-						<div className={styles.loadingState}>
-							<div className={styles.spinner} aria-hidden="true" />
-							<p className={styles.loadingText}>{intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })}</p>
-						</div>
-					) : filteredResources.length > 0 ? (
-						<div className={styles.subtitlesList}>
-							{filteredResources.map((subtitle, index) => (
-								<div key={index} className={styles.subtitleCard}>
-									<div className={styles.subtitleContent}>
-										<Link
-											to={`/subtitles/${subtitle.name}`}
-											className={styles.subtitleLink}
-										>
-											<div className={styles.subtitleIconBox} aria-hidden="true">
-												<FileText size={18} />
-											</div>
-											<div className={styles.subtitleMeta}>
-												<h3 className={styles.subtitleName}>{subtitle.name}</h3>
-												<span className={styles.subtitleFormat}>SRT · VTT</span>
-											</div>
-										</Link>
-										<button
-											type="button"
-											className={styles.deleteButton}
-											aria-label={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
-											data-tip={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
-											disabled={deletingName === subtitle.name}
-											onClick={(e) => {
-												e.preventDefault();
-												e.stopPropagation();
-												deleteSubtitlesByName(subtitle.name);
-											}}
-										>
-											{deletingName === subtitle.name ? (
-												<Loader2 size={15} className={styles.deleteSpinner} aria-hidden="true" />
-											) : (
-												<Trash2 size={15} aria-hidden="true" />
-											)}
-										</button>
-									</div>
-								</div>
-							))}
-						</div>
-					) : (
-						<div className={styles.emptyState}>
-							<div className={styles.emptyIconBox} aria-hidden="true">
-								<FileText size={22} />
-							</div>
-							<h3 className={styles.emptyTitle}>{intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles found' })}</h3>
-							<p className={styles.emptyDescription}>
-								{intl.formatMessage({ id: 'subs.emptyHint', defaultMessage: 'Upload your first subtitle file (.srt or .vtt) to begin reading and translating.' })}
-							</p>
-						</div>
-					)}
-				</div>
-			</div>
-		</div>
-	);
+      <ConfirmModal
+        isOpen={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={remove}
+        variant="danger"
+        title={intl.formatMessage({ id: 'reel.deleteTitle', defaultMessage: 'Delete subtitles' })}
+        message={intl.formatMessage({ id: 'reel.confirmDelete', defaultMessage: 'The file {name} will be deleted. The words you saved from it stay in the dictionary.' }, { name: removing ?? '' })}
+        confirmText={intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
+      />
+    </section>
+  );
 };
 
 export default SubtitlesPage;

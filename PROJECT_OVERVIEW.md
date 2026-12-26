@@ -104,7 +104,7 @@ graph LR
   - онбординг-подсказки (`OnboardingGuideBar`) и уведомления о статусе (`StatusNotification`).
 
 ### 3.4 Библиотека и просмотр субтитров (`SubtitlesPage`, `SubtitleViewer`)
-- **`SubtitlesPage` (`/subtitles`)**: список доступных и загруженных субтитров, поиск, загрузка, удаление, переход к просмотру.
+- **`SubtitlesPage` (`/subtitles`)**: файлы субтитров на гранях объёмного барабана (`SubtitleReel`, Spec 214): поиск, загрузка, удаление, переход к просмотру.
 - **`SubtitleViewer` (`/subtitles/:fileId`)**: чтение всех реплик субтитров с выделением слов и фраз (`window.getSelection()`), контекстным переводом и сохранением в словарь.
 
 ### 3.5 Песни и тексты песен (`SongsPage`, `/songs`)
@@ -116,8 +116,8 @@ graph LR
 - выделение слов и фраз (`useWordTranslation.ts`), перевод, сохранение в словарь; слова из словаря напечатаны красным (`findKnownWords`).
 
 ### 3.7 Читалка книг (`BooksPage`, `/books`, `/books/:bookId`)
-- **`BooksCatalogPage`**: загрузка и парсинг `.epub` и `.txt` прямо в браузере (`epubParser.ts`, `txtParser.ts`), локальное хранение в браузере (`bookStorage.ts`), карточка книги (`BookFolioCard`), блок «Продолжить чтение» (`BookContinueDesk`).
-- **`BookReaderPage`**: чтение по главам, выдвижное оглавление (`ChapterDrawer`), изменение размера шрифта (`14px`–`26px`), кнопки «Previous Chapter» / «Next Chapter» / «Complete Book», расчёт прогресса в %, выделение слов и фраз (`BookContent`, `window.getSelection()`) для перевода и сохранения.
+- **`BooksCatalogPage`**: загрузка и парсинг `.epub` и `.txt` прямо в браузере (`epubParser.ts`, `txtParser.ts`), локальное хранение в браузере (`bookStorage.ts`), полка с объёмными томами (`BookShelf`, Spec 214), первой выбрана последняя читаемая книга.
+- **`BookReaderPage`**: объёмная книга (`BookBody`), чтение по главам, окно оглавления (`ChapterDrawer`), изменение размера шрифта (`14px`–`26px`), кнопки «Previous Chapter» / «Next Chapter» / «Complete Book», расчёт прогресса в %, выделение слов и фраз (`BookContent`, `window.getSelection()`) для перевода и сохранения.
 
 ### 3.8 Словарь (`DictionaryPage`, `DictionaryItemsPage`)
 - **`DictionaryPage` (`/dictionary`)**:
@@ -153,7 +153,7 @@ graph LR
 
 ### 3.11 Привязка Telegram, Подписка и Админка
 - **`TelegramBotPage` (`/telegramBot`)**: генерация/отображение токена привязки и инструкция подключения бота.
-- **`SubscribePage` (`/subscribe`)**: карточки тарифов (`PlanCard`), поле и кнопка активации промокода (`PromoSection`).
+- **`SubscribePage` (`/subscribe`)**: тарифы объёмными блоками (`pile/`, Spec 214) с описанием (`PlanCard`), поле и кнопка активации промокода (`PromoSection`).
 - **`LoginPage` (`/login`)**: вход по email (запрос OTP → ввод кода) и через Google OAuth2.
 - **`AdminDashboard` (`/admin`)**:
   - путь от визита до сохранённого слова: четыре скамьи, 10 фигурок это все посетители; ниже активация и возвращение, кнопка обновления;

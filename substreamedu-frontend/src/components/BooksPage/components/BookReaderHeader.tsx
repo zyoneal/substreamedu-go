@@ -1,99 +1,50 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, List, Minus, Plus } from 'lucide-react';
-import { FocusModeToggle } from '../../ui/FocusModeToggle';
+import { ArrowLeft, List, Moon, Sun } from 'lucide-react';
 import styles from '../css/BookReader.module.css';
 
 interface BookReaderHeaderProps {
     bookTitle: string;
     chapterTitle: string;
+    chapterPosition: string;
     fontSize: number;
     onChangeFontSize: (delta: number) => void;
     onToggleDrawer: () => void;
-    progressPercentage: number;
-    isFocusMode?: boolean;
-    onToggleFocusMode?: () => void;
+    isFocusMode: boolean;
+    onToggleFocusMode: () => void;
 }
 
+/** One line over the book: the way back, where the reader is, and the tools. */
 export const BookReaderHeader: React.FC<BookReaderHeaderProps> = ({
-    bookTitle,
-    chapterTitle,
-    fontSize,
-    onChangeFontSize,
-    onToggleDrawer,
-    progressPercentage,
-    isFocusMode = false,
-    onToggleFocusMode,
+    bookTitle, chapterTitle, chapterPosition, fontSize, onChangeFontSize, onToggleDrawer, isFocusMode, onToggleFocusMode,
 }) => {
     const intl = useIntl();
+    const smaller = intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' });
+    const larger = intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' });
+    const contents = intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' });
 
     return (
-        <header className={styles.readerHeader}>
-            <div className={styles.headerLeft}>
-                <Link to="/books" className={styles.backLink} aria-label={intl.formatMessage({ id: 'books.backToCatalog', defaultMessage: 'Back to catalog' })}>
-                    <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-                <div className={styles.headerTitleGroup}>
-                    <h1 className={styles.bookHeaderTitle}>{bookTitle}</h1>
-                    <p className={styles.chapterHeaderSubtitle}>{chapterTitle}</p>
-                </div>
+        <header className={styles.tools}>
+            <Link to="/books" className={styles.tool} aria-label={intl.formatMessage({ id: 'books.backToCatalog', defaultMessage: 'Back to catalog' })}>
+                <ArrowLeft size={22} aria-hidden="true" />
+            </Link>
+            <div className={styles.where}>
+                <h1 lang="en">{bookTitle}</h1>
+                <p><span lang="en">{chapterTitle}</span> · {chapterPosition}</p>
             </div>
-
-            <div className={styles.headerRight}>
-                {/* Font Size Scaling Controls */}
-                <button
-                    type="button"
-                    className={styles.fontControlBtn}
-                    onClick={() => onChangeFontSize(-2)}
-                    disabled={fontSize <= 14}
-                    data-tip={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
-                    aria-label={intl.formatMessage({ id: 'books.fontSmaller', defaultMessage: 'Decrease font size' })}
-                >
-                    <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-                <span className={styles.fontSizeLabel}>
-                    {fontSize}px
-                </span>
-                <button
-                    type="button"
-                    className={styles.fontControlBtn}
-                    onClick={() => onChangeFontSize(2)}
-                    disabled={fontSize >= 26}
-                    data-tip={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
-                    aria-label={intl.formatMessage({ id: 'books.fontLarger', defaultMessage: 'Increase font size' })}
-                >
-                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-
-                {/* Focus Mode Toggle */}
-                {onToggleFocusMode && (
-                    <FocusModeToggle
-                        active={isFocusMode}
-                        onToggle={onToggleFocusMode}
-                        activeLabel={intl.formatMessage({ id: 'books.focusOff', defaultMessage: 'Exit focus' })}
-                        inactiveLabel={intl.formatMessage({ id: 'books.focusOn', defaultMessage: 'Focus' })}
-                    />
-                )}
-
-                {/* Table of Contents Drawer Toggle */}
-                <button
-                    type="button"
-                    className={styles.headerPillBtn}
-                    onClick={onToggleDrawer}
-                    data-tip={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
-                    aria-label={intl.formatMessage({ id: 'books.contents', defaultMessage: 'Table of Contents' })}
-                >
-                    <List size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span className="hidden sm:inline">{intl.formatMessage({ id: 'books.chapters', defaultMessage: 'Chapters' })}</span>
-                </button>
-            </div>
-
-            {/* Reading Progress Top Bar */}
-            <div
-                className={styles.progressBarTop}
-                style={{ width: `${Math.min(100, Math.max(0, progressPercentage))}%` }}
-            />
+            <button type="button" className={`${styles.tool} ${styles.smaller}`} onClick={() => onChangeFontSize(-2)} disabled={fontSize <= 14} data-tip={smaller} aria-label={smaller}>A</button>
+            <button type="button" className={`${styles.tool} ${styles.larger}`} onClick={() => onChangeFontSize(2)} disabled={fontSize >= 26} data-tip={larger} aria-label={larger}>A</button>
+            <button type="button" className={styles.tool} aria-pressed={isFocusMode} onClick={onToggleFocusMode}>
+                {isFocusMode ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+                <span>{isFocusMode
+                    ? intl.formatMessage({ id: 'shelf.lightOn', defaultMessage: 'Switch on the light' })
+                    : intl.formatMessage({ id: 'shelf.lightOff', defaultMessage: 'Switch off the light' })}</span>
+            </button>
+            <button type="button" className={styles.tool} onClick={onToggleDrawer} aria-label={contents}>
+                <List size={22} aria-hidden="true" />
+                <span>{intl.formatMessage({ id: 'books.chapters', defaultMessage: 'Chapters' })}</span>
+            </button>
         </header>
     );
 };

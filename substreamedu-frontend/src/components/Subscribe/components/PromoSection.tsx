@@ -3,7 +3,8 @@ import { useIntl } from 'react-intl';
 import { X } from 'lucide-react';
 import { usePromo } from '../hooks/usePromo';
 import { LoadingToSuccessButton, LoadingButtonState } from '../../ui/LoadingToSuccessButton';
-import styles from '../styles/layout.module.css';
+import room from '../../shared/RoomPage.module.css';
+import styles from '../pile/Pile.module.css';
 
 export const PromoSection: React.FC = () => {
     const intl = useIntl();
@@ -21,15 +22,13 @@ export const PromoSection: React.FC = () => {
     });
 
     return (
-        <div className={styles.promoWrapper}>
-            <div className={styles.promoContainer}>
-                <div className={styles.promoInputWrapper}>
+        <div className={styles.side}>
+            <div className={styles.promo}>
+                <div className={room.field}>
                     <input
-                        className={`${styles.promoInput} ${status === 'error' ? styles.error : ''} ${
-                            status === 'success' ? styles.success : ''
-                        }`}
                         placeholder={placeholderText}
                         aria-label={placeholderText}
+                        aria-invalid={status === 'error' || undefined}
                         value={promoCode}
                         onChange={(e) => {
                             setPromoCode(e.target.value);
@@ -37,18 +36,20 @@ export const PromoSection: React.FC = () => {
                         }}
                         onKeyDown={handleKeyDown}
                         disabled={status === 'loading'}
+                        autoComplete="off"
+                        spellCheck="false"
                     />
                     {promoCode && (
                         <button
                             type="button"
-                            className={styles.promoClearButton}
+                            className={room.clear}
                             onClick={() => {
                                 setPromoCode('');
                                 resetStatus();
                             }}
                             aria-label={intl.formatMessage({ id: 'paymentPage.promo.clear', defaultMessage: 'Clear promo code' })}
                         >
-                            <X size={15} />
+                            <X size={22} aria-hidden="true" />
                         </button>
                     )}
                 </div>
@@ -61,11 +62,7 @@ export const PromoSection: React.FC = () => {
                     successLabel={intl.formatMessage({ id: 'paymentPage.promo.applied', defaultMessage: 'Applied' })}
                 />
             </div>
-            {message && (
-                <div className={`${styles.message} ${status === 'success' ? styles.success : styles.error}`}>
-                    {message}
-                </div>
-            )}
+            {message && <p className={room.alert} role={status === 'success' ? 'status' : 'alert'}>{message}</p>}
         </div>
     );
 };

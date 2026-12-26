@@ -13,6 +13,12 @@
     font-family: var(--font-body);
 }
 
+/* A solid book is wider than its pages. */
+.frame[data-solid='true'] {
+    max-width: none;
+    overflow: visible;
+}
+
 .stage {
     flex-shrink: 0;
     border-radius: var(--rounded-md);
@@ -37,6 +43,7 @@
 .book {
     position: relative;
     width: 100%;
+    height: var(--flip-height, auto);
     aspect-ratio: 3 / 2;
     touch-action: pan-y;
     user-select: none;
@@ -114,12 +121,12 @@
 
 .gutterLeft {
     right: 0;
-    background: var(--color-surface-elevated);
+    background: var(--flip-gutter-left, var(--color-surface-elevated));
 }
 
 .gutterRight {
     left: 0;
-    background: var(--color-surface-elevated);
+    background: var(--flip-gutter-right, var(--color-surface-elevated));
 }
 
 .flapShadowWrapper {
@@ -138,6 +145,21 @@
     font-size: 12px;
     color: var(--color-mute);
 }
+
+.navSteps {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.navBar[data-ends='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    width: 100%;
+}
+
+.navBar[data-ends='true'] > :first-child { justify-self: start; }
+.navBar[data-ends='true'] > :last-child { justify-self: end; }
 
 .navCounter {
     min-width: 7.5rem;
@@ -184,7 +206,7 @@
 /* Narrow spreads wrap more lines: keep the end of a page in sight. */
 @media (min-width: 521px) and (max-width: 1023px) {
     .book {
-        min-height: 540px;
+        min-height: min(540px, var(--flip-height, 540px));
     }
 }
 
@@ -203,5 +225,15 @@
 
     .navBar {
         margin-top: var(--spacing-lg);
+    }
+
+    .navBar[data-ends='true'] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .navBar[data-ends='true'] > .navSteps {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        justify-self: center;
     }
 }

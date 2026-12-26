@@ -1,0 +1,74 @@
+/* What the rooms of books, subtitles and plans share (Spec 214, DESIGN.md §12): the panel beside the scene and its controls.
+   A page sets --room, --ink (what is written in the room) and --paper (what is written on --ink). */
+.page {
+  --pad: clamp(18px, 2.6vw, 40px);
+  --font-scene: 'Sofia Sans', var(--font-display);
+  --font-wall: 'Sofia Sans Extra Condensed', 'Sofia Sans', var(--font-display);
+  --color-focus-ring: var(--ink);
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--app-header-height));
+  background: var(--room);
+  color: var(--ink);
+  font: 500 clamp(17px, 1.25vw, 20px)/1.4 var(--font-scene);
+  overflow: clip;
+}
+.page[data-room='book'] { --room: var(--scene-book-room); --ink: var(--home-ink); --paper: var(--home-ink-inverse); }
+.page[data-room='city'] { --room: var(--scene-city-room); --ink: var(--home-ink); --paper: var(--home-ink-inverse); }
+.page[data-room='open'] { --room: var(--scene-open-room); --ink: var(--home-ink-inverse); --paper: var(--home-ink); }
+:where(.page) :is(p, h1, h2, ul) { margin: 0; padding: 0; list-style: none; color: inherit; font: inherit; }
+.page :is(button, input, a) { color: inherit; font-family: inherit; }
+.page a { text-decoration: none; }
+.page :focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 3px; }
+
+.split { display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 66fr); gap: 0 clamp(20px, 3vw, 56px); padding-left: var(--pad); }
+.panel { position: sticky; top: 0; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; align-self: start; justify-content: center; min-width: 0; min-height: 100vh; min-height: 100svh; padding: calc(var(--app-header-height) + 8px) 0 var(--pad); }
+.panel h1 { margin-bottom: clamp(12px, 2.6vh, 26px); padding-bottom: 0.04em; font-weight: 900; font-size: clamp(38px, min(6vw, 12vh), 108px); line-height: 0.96; letter-spacing: -0.025em; overflow-wrap: break-word; text-wrap: balance; }
+.lead { max-width: 28em; margin-bottom: clamp(14px, 3vh, 30px); text-wrap: pretty; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0 22px; margin-bottom: clamp(8px, 1.8vh, 18px); }
+.tabs button { min-width: 32px; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1em; line-height: 1.2; text-align: left; text-decoration: underline 3px transparent; text-underline-offset: 0.4em; cursor: pointer; }
+.tabs button[aria-pressed='true'] { text-decoration-color: currentColor; }
+@media (hover: hover) { .tabs button:not([aria-pressed='true']):hover { text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); } }
+
+.field { display: flex; align-items: stretch; box-sizing: border-box; width: 100%; min-height: 60px; background: var(--home-ink); color: var(--home-ink-inverse); }
+.field:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.field input { flex: 1; min-width: 0; box-sizing: border-box; padding: 0 12px 0 20px; border: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 600; font-size: clamp(18px, 1.5vw, 23px); }
+.field input:focus-visible { outline-color: transparent; }
+.field input::placeholder { color: var(--home-ink-inverse); opacity: 0.66; }
+.clear { display: grid; flex: none; place-items: center; width: 52px; padding: 0; border: 0; background: none; cursor: pointer; }
+.page .clear:focus-visible { outline-color: var(--home-ink-inverse); outline-offset: -5px; }
+
+.alert { box-sizing: border-box; width: 100%; margin-top: 10px; padding: 0.4em 0.8em; background: var(--ink); color: var(--paper); font-weight: 700; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: clamp(12px, 2.6vh, 24px); }
+.page .boxButton { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 14px; min-height: 60px; padding: 0.5em 1.2em; border: 0; border-radius: 0; background: var(--ink); color: var(--paper); font: 700 clamp(19px, 1.6vw, 24px)/1.2 var(--font-scene); text-align: left; cursor: pointer; transition: transform var(--duration-press) var(--ease-out); }
+.boxButton svg { flex: none; }
+.boxButton:not(:disabled):active { transform: scale(0.98); }
+.boxButton:disabled { opacity: 0.6; cursor: default; }
+.page .textButton { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1em; line-height: 1.2; text-decoration: underline 2px; text-underline-offset: 0.26em; cursor: pointer; }
+.textButton svg { flex: none; }
+.textButton:disabled { opacity: 0.6; cursor: default; }
+.steps { display: inline-flex; align-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.steps > span { min-width: 3.4em; text-align: center; }
+.steps button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer; }
+.steps button:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) { .steps button:not(:disabled):hover { box-shadow: inset 0 0 0 2px currentColor; } }
+
+.message { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.message h1, .message h2 { max-width: 16em; font-weight: 900; font-size: clamp(28px, 3.4vw, 56px); line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.message p { max-width: 32em; text-wrap: pretty; }
+.wait { font-weight: 700; animation: appear 200ms linear 400ms backwards; }
+@keyframes appear { from { opacity: 0; } }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .split { display: block; padding: 0 var(--pad); }
+  .panel { position: relative; min-height: 0; padding-bottom: 0; }
+  .panel h1 { margin-bottom: 8px; font-size: clamp(34px, min(11vw, 7vh), 68px); }
+  .field { min-height: 54px; }
+  .page .boxButton { min-height: 52px; }
+  .lead { margin-bottom: 12px; font-size: 16px; line-height: 1.35; }
+}
+@media (prefers-reduced-motion: reduce) { .page, .page * { animation: none !important; transition: none !important; } }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import SubtitlesPage from './SubtitlesPage';
@@ -20,85 +20,106 @@ jest.mock('../../services/AuthService', () => ({
     },
 }));
 
-describe('SubtitlesPage (Pixzen Monochrome Editorial)', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-        document.body.classList.remove('pixzen');
+const FILES = ['Inception_2010.srt', 'Interstellar_2014.vtt', 'Up.srt'].map(name => ({ name }));
+const service = SubtitleService as jest.Mocked<typeof SubtitleService>;
+
+const renderPage = (files: unknown = FILES, email: string | null = 'learner@example.com') => {
+    (AuthService.getUserEmail as jest.Mock).mockReturnValue(email);
+    service.fetchAllSubtitles.mockResolvedValue(files as never);
+    return render(
+        <MemoryRouter>
+            <IntlProvider locale="en" messages={{}}><SubtitlesPage /></IntlProvider>
+        </MemoryRouter>
+    );
+};
+const side = (name: string) => screen.getByRole('button', { name });
+const upload = (name: string) => fireEvent.change(screen.getByLabelText('Upload subtitles', { selector: 'input' }), { target: { files: [new File(['1'], name)] } });
+
+describe('SubtitlesPage', () => {
+    beforeEach(() => { jest.resetAllMocks(); });
+
+    it('turns the drum to the pressed file and opens the one in front', async () => {
+        renderPage();
+        expect(await screen.findByRole('button', { name: 'Inception_2010.srt' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('3 files')).toBeInTheDocument();
+        fireEvent.click(side('Interstellar_2014.vtt'));
+        expect(side('Interstellar_2014.vtt')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('link', { name: 'Read' })).toHaveAttribute('href', '/subtitles/Interstellar_2014.vtt');
+        fireEvent.keyDown(side('Interstellar_2014.vtt'), { key: 'ArrowDown' });
+        expect(side('Up.srt')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Next file' })).toBeDisabled();
     });
 
-    it('activates body.pixzen theme, renders .pixzenGrain, subtitle files, and filters with frameless clear button', async () => {
-        (AuthService.getUserEmail as jest.Mock).mockReturnValue('learner@substreamedu.com');
-        (SubtitleService.fetchAllSubtitles as jest.Mock).mockResolvedValue([
-            { name: 'Inception_2010.srt' },
-            { name: 'Interstellar_2014.vtt' },
-        ]);
-
-        const { container } = render(
-            <MemoryRouter>
-                <IntlProvider locale="en" messages={{}}>
-                    <SubtitlesPage />
-                </IntlProvider>
-            </MemoryRouter>
-        );
-
-        expect(document.body.classList.contains('pixzen')).toBe(true);
-        expect(container.querySelector('.pixzenGrain')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: /my subtitles/i })).toBeInTheDocument();
-
-        await waitFor(() => {
-            expect(screen.getByText('Inception_2010.srt')).toBeInTheDocument();
-        });
-        expect(screen.getByText('Interstellar_2014.vtt')).toBeInTheDocument();
-        expect(screen.getByText('2 files')).toBeInTheDocument();
-
-        const searchInput = screen.getByPlaceholderText(/search subtitle by name/i) as HTMLInputElement;
-        fireEvent.change(searchInput, { target: { value: 'Inception' } });
-
-        expect(screen.getByText('Inception_2010.srt')).toBeInTheDocument();
-        expect(screen.queryByText('Interstellar_2014.vtt')).not.toBeInTheDocument();
+    it('finds a file, says when there is none and clears the search', async () => {
+        renderPage();
+        await screen.findByText('3 files');
+        const search = screen.getByPlaceholderText(/search subtitle by name/i);
+        fireEvent.change(search, { target: { value: 'inter' } });
         expect(screen.getByText('1 file')).toBeInTheDocument();
-
-        const clearBtn = screen.getByRole('button', { name: /clear search query/i });
-        fireEvent.click(clearBtn);
-        expect(searchInput.value).toBe('');
-        expect(screen.getByText('2 files')).toBeInTheDocument();
+        fireEvent.change(search, { target: { value: 'zzz' } });
+        expect(screen.getByText('No results for “zzz”')).toBeInTheDocument();
+        fireEvent.click(screen.getAllByRole('button', { name: /clear search query/i })[0]);
+        expect(screen.getByText('3 files')).toBeInTheDocument();
+        expect(search).toHaveFocus();
     });
 
-    it('renders editorial delete button without binButton leakage and triggers deletion with loading state', async () => {
-        (AuthService.getUserEmail as jest.Mock).mockReturnValue('learner@substreamedu.com');
-        (SubtitleService.fetchAllSubtitles as jest.Mock).mockResolvedValue([
-            { name: 'Inception_2010.srt' },
-        ]);
-        let resolveDelete: () => void = () => {};
-        (SubtitleService.deleteSubtitlesByName as jest.Mock).mockImplementation(
-            () => new Promise<void>((resolve) => { resolveDelete = resolve; })
-        );
+    it('deletes a file only after a question, and only once', async () => {
+        renderPage();
+        await screen.findByText('3 files');
+        let finish: () => void = () => {};
+        service.deleteSubtitlesByName.mockImplementation(() => new Promise<never>(done => { finish = done as () => void; }));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete Inception_2010.srt' }));
+        expect(service.deleteSubtitlesByName).not.toHaveBeenCalled();
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+        expect(service.deleteSubtitlesByName).toHaveBeenCalledWith('Inception_2010.srt');
+        expect(screen.getByRole('button', { name: 'Delete Inception_2010.srt' })).toBeDisabled();
+        finish();
+        await screen.findByText('2 files');
+        expect(side('Interstellar_2014.vtt')).toHaveAttribute('aria-pressed', 'true');
+    });
 
-        render(
-            <MemoryRouter>
-                <IntlProvider locale="en" messages={{}}>
-                    <SubtitlesPage />
-                </IntlProvider>
-            </MemoryRouter>
-        );
+    it('keeps the file when it could not be deleted', async () => {
+        renderPage();
+        await screen.findByText('3 files');
+        service.deleteSubtitlesByName.mockRejectedValue(new Error('no'));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete Inception_2010.srt' }));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete subtitles');
+        expect(screen.getByText('3 files')).toBeInTheDocument();
+    });
 
-        await waitFor(() => {
-            expect(screen.getByText('Inception_2010.srt')).toBeInTheDocument();
-        });
+    it('sends a file once and shows it in front', async () => {
+        renderPage();
+        await screen.findByText('3 files');
+        let finish: () => void = () => {};
+        service.uploadSubtitles.mockImplementation(() => new Promise<never>(done => { finish = done as () => void; }));
+        service.fetchAllSubtitles.mockResolvedValue([...FILES, { name: 'New.srt' }]);
+        upload('New.srt');
+        upload('New.srt');
+        expect(service.uploadSubtitles).toHaveBeenCalledTimes(1);
+        finish();
+        await screen.findByText('4 files');
+        expect(side('New.srt')).toHaveAttribute('aria-pressed', 'true');
+    });
 
-        const deleteBtn = screen.getByRole('button', { name: /delete inception_2010\.srt/i });
-        expect(deleteBtn).toBeInTheDocument();
-        expect(deleteBtn.className).toContain('deleteButton');
-        expect(deleteBtn.className).not.toContain('binButton');
+    it('does not send a file with a name the server refuses', async () => {
+        renderPage();
+        await screen.findByText('3 files');
+        upload('мой фильм.srt');
+        expect(screen.getByRole('alert')).toHaveTextContent('Invalid file name');
+        expect(service.uploadSubtitles).not.toHaveBeenCalled();
+    });
 
-        fireEvent.click(deleteBtn);
-        expect(SubtitleService.deleteSubtitlesByName).toHaveBeenCalledWith('Inception_2010.srt');
-        expect(deleteBtn).toBeDisabled();
-        expect(deleteBtn.querySelector('.deleteSpinner')).toBeInTheDocument();
+    it('asks for no files of a guest and offers to upload the first one', async () => {
+        renderPage(FILES, null);
+        expect(await screen.findByText('No subtitles yet')).toBeInTheDocument();
+        expect(service.fetchAllSubtitles).not.toHaveBeenCalled();
+    });
 
-        resolveDelete();
-        await waitFor(() => {
-            expect(screen.queryByText('Inception_2010.srt')).not.toBeInTheDocument();
-        });
+    it('can load the list again after a failure', async () => {
+        service.fetchAllSubtitles.mockRejectedValueOnce(new Error('no'));
+        renderPage();
+        fireEvent.click(await screen.findByRole('button', { name: 'Load again' }));
+        expect(await screen.findByText('3 files')).toBeInTheDocument();
     });
 });

@@ -44,7 +44,9 @@ function splitLongParagraph(paragraph: string, maxChars: number): string[] {
         return [paragraph];
     }
 
-    const sentences = paragraph.match(/[^.!?…]+[.!?…]+["”'»)]*\s*|[^.!?…]+$/g) || [paragraph];
+    const sentences = (paragraph.match(/\S.*?[.!?…]["”'»)]*(?=\s|$)|\S.*$/g) || [paragraph])
+        // A sentence longer than a page (a text without full stops) is divided between its words.
+        .flatMap((sentence) => (sentence.length <= maxChars ? [sentence] : sentence.match(/\S+/g) || [sentence]));
     const chunks: string[] = [];
     let current = '';
 
@@ -69,19 +71,34 @@ function splitLongParagraph(paragraph: string, maxChars: number): string[] {
     return chunks.length > 0 ? chunks : [paragraph];
 }
 
+/** How many letters a line of a page holds and how many lines a page has. */
+export interface PageRoom {
+    readonly perLine: number;
+    readonly lines: number;
+}
+
+/** The end of a line is lost to the word that did not fit. */
+const LOST_LETTERS = 3;
+/** The gap after a paragraph and the title of a chapter, in lines. */
+const GAP = 0.45;
+const TITLE = 3.4;
+
 /**
  * Deterministically paginates a Book into:
  *  - Page 0: Front cover
  *  - Pages 1..N: Balanced chapter reading pages scaled to `fontSize`
  *  - Page N+1: Editorial back cover / colophon
  */
-export function paginateBook(book: Book, fontSize: number): PaginatedBook {
+export function paginateBook(book: Book, fontSize: number, room?: PageRoom): PaginatedBook {
     const safeFontSize = Math.min(26, Math.max(14, fontSize || 16));
     // Higher font sizes fit fewer characters per page; baseline 16px targets ~560 chars/page
     const scale = Math.pow(16 / safeFontSize, 1.35);
-    const continuationBudget = Math.max(240, Math.round(560 * scale));
-    const chapterStartBudget = Math.max(200, Math.round(450 * scale));
-    const paragraphOverhead = 52;
+    // A measured page is counted in lines, any other one in characters.
+    const letters = room ? Math.max(8, room.perLine - LOST_LETTERS) : 1;
+    const continuationBudget = room ? Math.max(3, room.lines) : Math.max(240, Math.round(560 * scale));
+    const chapterStartBudget = room ? Math.max(2, room.lines - TITLE) : Math.max(200, Math.round(450 * scale));
+    const paragraphOverhead = room ? GAP : 52;
+    const costOf = (text: string) => (room ? Math.ceil(text.length / letters) : text.length);
 
     const pages: BookPageItem[] = [{ kind: 'cover', pageIndex: 0 }];
     const chapterStartPageIndices: number[] = [];
@@ -97,7 +114,7 @@ export function paginateBook(book: Book, fontSize: number): PaginatedBook {
 
         const normalizedParagraphs: string[] = [];
         for (const para of rawParagraphs) {
-            const chunks = splitLongParagraph(para, continuationBudget);
+            const chunks = splitLongParagraph(para, Math.floor(room ? chapterStartBudget : continuationBudget) * letters);
             normalizedParagraphs.push(...chunks);
         }
 
@@ -107,19 +124,31 @@ export function paginateBook(book: Book, fontSize: number): PaginatedBook {
 
         const chapterBuckets: string[][] = [];
         let bucket: string[] = [];
-        let usedChars = 0;
+        let used = 0;
 
-        for (const para of normalizedParagraphs) {
+        const queue = [...normalizedParagraphs];
+        while (queue.length > 0) {
+            let para = queue.shift() ?? '';
             const budget = chapterBuckets.length === 0 ? chapterStartBudget : continuationBudget;
-            const paraCost = para.length + (bucket.length > 0 ? paragraphOverhead : 0);
+            const paraCost = costOf(para) + (bucket.length > 0 ? paragraphOverhead : 0);
 
-            if (bucket.length > 0 && usedChars + paraCost > budget) {
+            if (room && bucket.length > 0 && used + paraCost > budget) {
+                // Like in a printed book: a long paragraph begins on this page and goes on on the next one.
+                const free = Math.floor(budget - used - paragraphOverhead);
+                const [start, ...rest] = free >= 2 ? splitLongParagraph(para, free * letters) : [para];
+                if (rest.length > 0 && costOf(start) <= free) {
+                    bucket.push(start);
+                    para = rest.join(' ');
+                }
+            }
+
+            if (bucket.length > 0 && used + paraCost > budget) {
                 chapterBuckets.push(bucket);
                 bucket = [para];
-                usedChars = para.length;
+                used = costOf(para);
             } else {
                 bucket.push(para);
-                usedChars += paraCost;
+                used += paraCost;
             }
         }
 
@@ -128,7 +157,7 @@ export function paginateBook(book: Book, fontSize: number): PaginatedBook {
         }
 
         // Prevent a tiny orphan trailing page when the last bucket fits cleanly on the prior page
-        if (chapterBuckets.length >= 2) {
+        if (!room && chapterBuckets.length >= 2) {
             const lastBucket = chapterBuckets[chapterBuckets.length - 1];
             const prevBucket = chapterBuckets[chapterBuckets.length - 2];
             const lastChars = lastBucket.reduce((sum, p) => sum + p.length, 0);

@@ -60,7 +60,22 @@ export interface PageFlipProps {
     formatPosition?: (pages: string, total: number) => string;
     /** Hide built-in Previous / Next controls below the book. */
     hideNav?: boolean;
+    /** What the book is made of: drawn under its pages and moves with them. */
+    base?: (state: PageFlipState) => ReactNode;
+    /** Stand at both ends of the controls below the book. */
+    navStart?: ReactNode;
+    navEnd?: ReactNode;
     className?: string;
+}
+
+export interface PageFlipState {
+    /** Which halves are there: a closed book has only one. */
+    left: boolean;
+    right: boolean;
+    /** The part of the book that has been turned over, 0 to 1. */
+    turned: number;
+    /** One page at a time. */
+    single: boolean;
 }
 
 /** Below this frame width (px), the book shows one page at a time. */
@@ -269,6 +284,9 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
             nextLabel = 'Next page',
             formatPosition = (visible, total) => `${visible} of ${total}`,
             hideNav = false,
+            base,
+            navStart,
+            navEnd,
             className,
         },
         ref
@@ -657,11 +675,14 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
         // A closed book sits centered: the cover alone, or the back alone.
         const shift = single ? 0 : centerShift(twoPages(pages, heading ?? spread));
         const first = single ? spread + 1 : Math.max(1, 2 * spread);
+        const closing = heading ?? spread;
+        const halves = twoPages(pages, closing);
         const last = single ? spread + 1 : Math.min(pages.length, 2 * spread + 1);
 
         return (
             <div
                 className={cn(styles.frame, className)}
+                data-solid={base ? true : undefined}
                 ref={frameRef}
                 role="region"
                 aria-label={ariaLabel}
@@ -683,6 +704,12 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                         onPointerUp={onPointerUp}
                         ref={bookRef}
                     >
+                        {base?.({
+                            left: !single && halves.left !== undefined,
+                            right: single || halves.right !== undefined,
+                            turned: spreads > 1 ? closing / (spreads - 1) : 0,
+                            single,
+                        })}
                         {left !== undefined && <Paper side="left">{left}</Paper>}
                         {right !== undefined && <Paper side="right">{right}</Paper>}
                         {turn && fold && turning !== undefined && (
@@ -714,7 +741,9 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                 </div>
 
                 {!hideNav && (
-                    <div className={styles.navBar}>
+                    <div className={styles.navBar} data-ends={Boolean(navStart || navEnd)}>
+                        {navStart}
+                        <span className={styles.navSteps}>
                         <NavButton
                             disabled={spread === 0}
                             label={previousLabel}
@@ -734,6 +763,8 @@ export const PageFlip = React.forwardRef<PageFlipHandle, PageFlipProps>(
                         >
                             <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
                         </NavButton>
+                        </span>
+                        {navEnd}
                     </div>
                 )}
             </div>

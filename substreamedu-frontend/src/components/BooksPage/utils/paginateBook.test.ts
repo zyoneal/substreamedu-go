@@ -29,4 +29,26 @@ describe('paginateBook', () => {
 
         expect(large.readingPageCount).toBeGreaterThan(small.readingPageCount);
     });
+
+    it('fills a measured page and loses no word', () => {
+        const words = (text: string) => text.split(/\s+/).filter(Boolean);
+        CURATED_BOOKS.forEach(book => {
+            const read = paginateBook(book, 18, { perLine: 24, lines: 9 }).pages.flatMap(page => (page.kind === 'chapter-page' ? page.paragraphs : []));
+            expect(words(read.join(' '))).toEqual(book.chapters.flatMap(chapter => words(chapter.content)));
+        });
+        const { pages } = paginateBook(littlePrince, 18, { perLine: 38, lines: 14 });
+        pages.forEach(page => {
+            if (page.kind !== 'chapter-page') return;
+            const lines = page.paragraphs.reduce((sum, text) => sum + Math.ceil(text.length / 35), 0);
+            expect(lines).toBeLessThanOrEqual(page.isChapterStart ? 10 : 14);
+        });
+    });
+
+    it('divides a text without full stops between its words', () => {
+        const book = { ...littlePrince, chapters: [{ ...littlePrince.chapters[0], content: 'word '.repeat(800) }] };
+        const { pages } = paginateBook(book, 18, { perLine: 38, lines: 14 });
+        const read = pages.flatMap(page => (page.kind === 'chapter-page' ? page.paragraphs : []));
+        expect(Math.max(...read.map(text => text.length))).toBeLessThanOrEqual(35 * 14);
+        expect(read.join(' ').split(' ')).toHaveLength(800);
+    });
 });
