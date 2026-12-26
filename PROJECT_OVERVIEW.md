@@ -97,7 +97,7 @@ graph LR
   - `Escape` — закрытие всплывающего перевода.
 - **Выделение слов/фраз и всплывающее окно (`SubtitleOverlay`, `VideoTranslationPopover`)**:
   - выделение любого слова или фразы мышью/тачем (`window.getSelection()`);
-  - перевод в контексте с сеткой вариантов перевода (`TranslationOptionsGrid`), озвучкой (TTS, `useTTS`), кнопкой сохранения в словарь (`onSaveToDict`);
+  - перевод в контексте: общий для всех страниц попап `TranslationPopover` (Spec 204), объёмный брусок поворачивается от слова к переводу, рядом куб сохранения (`onSaveToDict`), на листе озвучка (TTS, `useTTS`), другие значения, пример и история встреч;
   - **Грамматика**: локальный детектор грамматических конструкций (`grammarDetector.ts`), модалки `GrammarSpotlightModal` (разбор конкретной фразы через AI) и `VideoGrammarIndexModal` (все найденные конструкции в видео);
   - **Lesson Studio (`LessonStudioModal`)**: генерация интерактивного плана урока по видео (через AI) с сохранением и получением публичной ссылки;
   - **Reel Generator (`ReelGeneratorModal`)**: встроенный генератор вертикальных видео-клипов (Reels/Shorts/TikTok) с субтитрами: выбор темы (`classic-cyan`, `cinematic-gold`, `minimal-dark`), режима кадрирования (`cinema-focus` и др.), включение направляющих интерфейса TikTok (`showTikTokGuides`), кнопки Play/Pause, Restart и скачивание готового файла (`.mp4` / `.webm`);

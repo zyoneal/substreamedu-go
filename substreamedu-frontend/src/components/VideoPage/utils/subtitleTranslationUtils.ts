@@ -1,5 +1,9 @@
 import { cleanSubtitleText, cleanSubtitleSelection } from '../../../utils/subtitleCleaner';
+import { popoverPosition } from '../../shared/popoverPosition';
 import { SelectionPosition } from '../types';
+
+/** The upper side of the subtitle bar. */
+const SUBTITLE_DEPTH = 14;
 
 /**
  * Gets extended subtitle context by combining previous, current, and next subtitles.
@@ -96,78 +100,13 @@ export const findSentenceForSubtitle = (
     }
 };
 
-/**
- * Calculates popover positioning relative to portalParent and viewport boundaries.
- */
-export const calculatePopoverPosition = (
-    range: Range,
-    subtitleContainerClass?: string
-): SelectionPosition | null => {
-    try {
-        const rect = range.getBoundingClientRect();
-        if (!rect || rect.width === 0) return null;
-
-        const portalParent = (document.fullscreenElement || document.body) as HTMLElement;
-        const parentRect = portalParent.getBoundingClientRect();
-
-        const node = range.commonAncestorContainer;
-        const element = node.nodeType === 1 ? (node as HTMLElement) : node.parentElement;
-        const subtitleContainerEl = subtitleContainerClass
-            ? (element?.closest(`.${subtitleContainerClass}`) as HTMLElement | null)
-            : (element?.closest('[class*="currentSubtitleContainer"]') as HTMLElement | null);
-        const containerRect = subtitleContainerEl?.getBoundingClientRect();
-
-        const estimatedPopoverHeight = 350;
-        const minPopoverHeight = 150;
-        const minPopoverWidth = 160;
-
-        let showBelow = false;
-        let isConstrained = false;
-        let maxHeight: number | undefined = undefined;
-
-        const topBoundary = containerRect ? containerRect.top : rect.top;
-        const bottomBoundary = containerRect ? containerRect.bottom : rect.bottom;
-
-        const spaceAbove = topBoundary;
-        const spaceBelow = window.innerHeight - bottomBoundary;
-        const GAP = 8;
-
-        let x = rect.left - parentRect.left + (rect.width / 2);
-        const minX = -parentRect.left + minPopoverWidth;
-        const maxX = -parentRect.left + window.innerWidth - minPopoverWidth;
-        if (x < minX) x = minX;
-        if (x > maxX) x = maxX;
-
-        const HEADER_CLEARANCE = 64; // SubStreamEdu fixed header (56px) + safe margin
-        let y: number;
-        if (spaceAbove >= estimatedPopoverHeight) {
-            y = topBoundary - parentRect.top - GAP;
-            showBelow = false;
-            maxHeight = Math.max(spaceAbove - HEADER_CLEARANCE - GAP, minPopoverHeight);
-        } else if (spaceBelow >= estimatedPopoverHeight) {
-            showBelow = true;
-            y = bottomBoundary - parentRect.top + GAP;
-            maxHeight = Math.max(spaceBelow - 20, minPopoverHeight);
-        } else if (spaceBelow > spaceAbove) {
-            showBelow = true;
-            isConstrained = true;
-            y = bottomBoundary - parentRect.top + GAP;
-            maxHeight = Math.max(spaceBelow - 20, minPopoverHeight);
-        } else {
-            showBelow = false;
-            isConstrained = true;
-            y = topBoundary - parentRect.top - GAP;
-            maxHeight = Math.max(spaceAbove - HEADER_CLEARANCE - GAP, minPopoverHeight);
-        }
-
-        return {
-            x,
-            y,
-            showBelow,
-            isConstrained,
-            maxHeight,
-        };
-    } catch {
-        return null;
-    }
+/** Stands above or below the whole subtitle, so that the sentence stays in sight. */
+export const calculatePopoverPosition = (range: Range, showBelow?: boolean): SelectionPosition | null => {
+    const node = range.commonAncestorContainer;
+    const element = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement;
+    const subtitle = element?.closest('[class*="currentSubtitleContainer"]')?.getBoundingClientRect();
+    return popoverPosition(range.getBoundingClientRect(), {
+        block: subtitle && { top: subtitle.top - SUBTITLE_DEPTH, bottom: subtitle.bottom },
+        showBelow,
+    });
 };

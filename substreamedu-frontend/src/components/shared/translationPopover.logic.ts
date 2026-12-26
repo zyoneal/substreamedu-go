@@ -1,0 +1,57 @@
+import type { TranslationOption } from '../VideoPage/types';
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** "бег (спорт)" becomes a translation and a note about it. The translation itself goes first, so that one can return to it. */
+export function meaningOptions(primary: string | null, meanings: string[] | null | undefined): TranslationOption[] {
+    const options: TranslationOption[] = primary?.trim() ? [{ text: primary.trim(), isPrimary: true, source: 'primary' }] : [];
+    (meanings ?? []).forEach(meaning => {
+        const [, text = '', note] = meaning?.match(/^([^(]+)(?:\((.*)\))?$/) ?? [];
+        const clean = text.trim() || meaning?.trim();
+        if (clean && !options.some(option => same(option.text, clean))) {
+            options.push({ text: clean, definition: note?.trim() || undefined, source: 'also' });
+        }
+    });
+    return options;
+}
+
+/** Phrases to translate instead of the chosen words: the longest one of this sentence, then the common ones. */
+export function phraseHints(selected: string, sentence: string | null | undefined, recommended: string[] | null, chunks: string[] | null): string[] {
+    const line = sentence?.toLowerCase() ?? '';
+    const [best] = (recommended ?? []).filter(phrase => line.includes(phrase.toLowerCase())).sort((a, b) => b.length - a.length);
+    return [...(best ? [best] : []), ...(chunks ?? [])]
+        .filter((phrase, index, all) => phrase.trim() && !same(phrase, selected) && all.findIndex(other => same(other, phrase)) === index)
+        .slice(0, 4);
+}
+
+export type Outcome = 'translated' | 'failed' | 'limit';
+
+/** The server and the pages report a failure in the place of the translation. */
+export function outcomeOf(translation: string | null, failures: string[]): Outcome {
+    if (translation?.startsWith('You have reached')) return 'limit';
+    const failed = translation?.includes('could not translate') || translation?.includes('Error fetching translation');
+    return failed || (translation && failures.includes(translation)) ? 'failed' : 'translated';
+}
+
+/**
+ * Shows as many parts as fit, beginning with `from`, so that nobody scrolls a translation. Returns where the next page begins,
+ * or null when nothing is left. The button to another page takes its place too, so it is shown before the rest is measured.
+ */
+export function fitParts(sheet: HTMLElement, parts: HTMLElement[], more: HTMLElement, from: number, isFirst: boolean): number | null {
+    parts.forEach((part, index) => { part.hidden = index < from; });
+    more.hidden = isFirst;
+    let end = parts.length;
+    // The first page may show the word alone; any other one has to show something new.
+    const least = isFirst ? 0 : from + 1;
+    let next: number | null = null;
+    while (end > least && sheet.scrollHeight > sheet.clientHeight + 1) {
+        end -= 1;
+        // An empty part, such as a word without saved examples, is not worth a button.
+        if (parts[end].childElementCount) {
+            more.hidden = false;
+            next = end;
+        }
+        parts[end].hidden = true;
+    }
+    return next;
+}

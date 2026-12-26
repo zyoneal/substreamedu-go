@@ -213,7 +213,8 @@ it.each([0, 83950])('links the dictionary entry to the selected cue at %i ms aft
     jest.mocked(SubtitleService.getTranslationProd).mockResolvedValue({
         translation: 'дождь', definition: 'water falling from clouds', transcription: 'reɪn', imageUrl: '',
     });
-    await act(async () => result.current.processSelection('rain', document.createRange()));
+    const range = Object.assign(document.createRange(), { getBoundingClientRect: () => ({ left: 200, right: 250, top: 400, bottom: 420, width: 50, height: 20 }) });
+    await act(async () => result.current.processSelection('rain', range));
     expect(AnalyticsService.trackFirstLesson).toHaveBeenCalledWith('translation');
     sessionStorage.setItem('videoUrl', 'https://youtu.be/d9gkFenaKFs');
     rerender({ loggedIn: false });

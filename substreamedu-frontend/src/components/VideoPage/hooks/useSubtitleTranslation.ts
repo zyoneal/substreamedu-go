@@ -575,7 +575,7 @@ export const useSubtitleTranslation = ({
     useEffect(() => {
         const handleScroll = () => {
             if (activeSelection) {
-                showSelectionTooltip(activeSelection.range);
+                setSelectionPosition(previous => calculatePopoverPosition(activeSelection.range, previous?.showBelow) ?? previous);
             }
         };
 
@@ -586,7 +586,7 @@ export const useSubtitleTranslation = ({
         return () => {
             window.removeEventListener('scroll', handleScroll, true);
         };
-    }, [isPopoverOpen, activeSelection, showSelectionTooltip]);
+    }, [isPopoverOpen, activeSelection]);
 
     return {
         translationData,

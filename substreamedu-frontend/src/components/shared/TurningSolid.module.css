@@ -1,0 +1,21 @@
+/* A solid that turns to its next side. It is solid from the first frame: `opacity`, `filter` and `overflow` never touch it (solids.test.ts). */
+.place { position: relative; min-width: 0; height: var(--h); perspective: 1100px; perspective-origin: -160px -190px; }
+.place, .side { --tone: var(--solid-word); --on-tone: var(--solid-on-word); }
+.place[data-tone='translation'], .side[data-tone='translation'] { --tone: var(--solid-translation); --on-tone: var(--solid-on-translation); }
+.place[data-tone='action'], .side[data-tone='action'] { --tone: var(--scene-memory-front); --on-tone: var(--scene-memory-top); }
+.place[data-tone='done'], .side[data-tone='done'] { --tone: var(--scene-book-room); --on-tone: var(--scene-memory-top); }
+.solid { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--h) / -2)) rotateX(calc(var(--turn) * 90deg)); transition: transform 460ms cubic-bezier(0.4, -0.1, 0.2, 1.08); }
+.side { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; backface-visibility: hidden; background-color: color-mix(in srgb, var(--tone) 52%, white); color: var(--on-tone); transform: rotateX(calc(var(--side) * -90deg)) translateZ(calc(var(--h) / 2)); transition: background-color 460ms ease; }
+/* The light falls from above: a side is pale only while it lies on top. */
+.side[data-front='true'] { background-color: var(--tone); }
+/* What was written fades on its way up; hidden, it cannot be pressed either. */
+.content { display: flex; flex: 1; align-items: center; min-width: 0; height: 100%; box-sizing: border-box; }
+.side[data-front='false'] .content { opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s 260ms; }
+.cap { position: absolute; top: 0; left: 0; width: var(--h); height: 100%; background-color: color-mix(in srgb, var(--tone) 58%, black); transform: translateX(-50%) rotateY(-90deg); backface-visibility: hidden; transition: background-color 460ms ease; }
+.solid[data-busy='true'] { animation: rock 620ms ease-in-out infinite alternate; }
+@keyframes rock { from { rotate: x -5deg; } to { rotate: x 7deg; } }
+.text { flex: 1; min-width: 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) {
+  .solid, .side, .content, .cap { animation: none !important; transition: none; }
+}

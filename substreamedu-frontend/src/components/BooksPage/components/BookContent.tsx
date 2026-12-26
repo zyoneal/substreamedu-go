@@ -13,6 +13,7 @@ import { BookOpen, Check, Clock, FileText, RotateCcw } from 'lucide-react';
 import { SubtitleService, TranslationProdResponse } from '../../../services/SubtitleService';
 import { useSaveWord, SaveWordData, useUserDictionaryItemsLight } from '../../../hooks/useDictionary';
 import { TranslationPopover } from '../../shared/TranslationPopover';
+import { popoverPosition } from '../../shared/popoverPosition';
 import { getSrsTier, SrsTier } from '../../../utils/srsStatusUtils';
 import { SelectionPosition, TranslationData, INITIAL_TRANSLATION_DATA } from '../../VideoPage/types';
 import { PageFlip, PageFlipHandle } from '../../ui/PageFlip';
@@ -206,44 +207,6 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
             return selected;
         };
 
-        const getPopoverPositionFromRect = useCallback(
-            (
-                rect: DOMRect | { left: number; top: number; width: number; bottom: number } | null
-            ): SelectionPosition | null => {
-                if (!rect || rect.width === 0) return null;
-
-                let x = rect.left + rect.width / 2;
-                const popoverWidth = 320;
-                const margin = 10;
-                const screenMiddle = window.innerHeight / 2;
-
-                if (x < popoverWidth / 2) {
-                    x = popoverWidth / 2;
-                } else if (x > window.innerWidth - popoverWidth / 2) {
-                    x = window.innerWidth - popoverWidth / 2;
-                }
-
-                let y: number;
-                let showBelow = false;
-
-                if (rect.top >= screenMiddle) {
-                    y = rect.top - margin;
-                    if (y < 0) y = margin;
-                    showBelow = false;
-                } else {
-                    y = rect.bottom + margin;
-                    showBelow = true;
-                }
-
-                return {
-                    x: x + window.pageXOffset,
-                    y: y + window.pageYOffset,
-                    showBelow,
-                };
-            },
-            []
-        );
-
         const translationRequest = useRef(0);
         const fetchTranslation = useCallback(
             async (text: string, sentence: string) => {
@@ -298,7 +261,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 if (rawSelected.length < 2) return;
 
                 const range = selection.getRangeAt(0);
-                const position = getPopoverPositionFromRect(range.getBoundingClientRect());
+                const position = popoverPosition(range.getBoundingClientRect());
                 if (!position) return;
 
                 const sentence = findSentenceForText(chapterContent, rawSelected);
@@ -309,7 +272,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
 
                 fetchTranslation(rawSelected, sentence);
             },
-            [fetchTranslation, getPopoverPositionFromRect]
+            [fetchTranslation]
         );
 
         // Single-click lookup for individual words
@@ -329,7 +292,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 if (cleanWord.length < 2) return;
 
                 const target = e.currentTarget as HTMLElement;
-                const position = getPopoverPositionFromRect(target.getBoundingClientRect());
+                const position = popoverPosition(target.getBoundingClientRect());
                 if (!position) return;
 
                 const sentence = findSentenceForText(paragraphText || chapterContent, cleanWord);
@@ -340,7 +303,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
 
                 fetchTranslation(cleanWord, sentence);
             },
-            [fetchTranslation, getPopoverPositionFromRect]
+            [fetchTranslation]
         );
 
         // Tooltip mouse handlers for underlined dictionary items
@@ -699,25 +662,24 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 </div>
 
                 {/* Translation Popover on Text Selection */}
-                {isPopoverOpen && selectionPosition && (
-                    <TranslationPopover
-                        selectionPosition={selectionPosition}
-                        isPopoverOpen={isPopoverOpen}
-                        isLoading={isLoadingTranslation}
-                        selectedText={selectedText}
-                        selectedSentence={selectedSentence}
-                        onChunkClick={term => {
-                            if (!selectedSentence) return;
-                            setSelectedText(term);
-                            void fetchTranslation(term, selectedSentence);
-                        }}
-                        translationData={translationData || undefined}
-                        onSaveToDict={handleSaveToDict}
-                        onClose={() => setIsPopoverOpen(false)}
-                        isSaving={saveWordMutation.isPending}
-                        showSubmitButton={Boolean(translationData?.translation && translationData.translation !== intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }))}
-                    />
-                )}
+                <TranslationPopover
+                    selectionPosition={selectionPosition}
+                    isPopoverOpen={isPopoverOpen}
+                    isLoading={isLoadingTranslation}
+                    selectedText={selectedText}
+                    selectedSentence={selectedSentence}
+                    onChunkClick={term => {
+                        if (!selectedSentence) return;
+                        setSelectedText(term);
+                        void fetchTranslation(term, selectedSentence);
+                    }}
+                    translationData={translationData || undefined}
+                    onSaveToDict={handleSaveToDict}
+                    onSelectMeaning={translation => setTranslationData(data => data && { ...data, translation })}
+                    onClose={() => setIsPopoverOpen(false)}
+                    isSaving={saveWordMutation.isPending}
+                    showSubmitButton={Boolean(translationData?.translation && translationData.translation !== intl.formatMessage({ id: 'books.translationFailed', defaultMessage: 'Could not fetch translation' }))}
+                />
 
                 {/* Toast Notification */}
                 {notification && (

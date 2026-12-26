@@ -1,15 +1,24 @@
-import React, { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { AuthContext } from '../../store/AuthContext';
 import { DictionaryService, Encounter } from '../../services/DictionaryService';
-import styles from './SelectionTools.module.css';
+import styles from './TranslationPopover.module.css';
 
-export function EncounterHistory({ term }: { term: string }) {
-    const { isLoggedIn } = useContext(AuthContext);
-    return isLoggedIn && term.trim() ? <SavedEncounters key={term} term={term} /> : null;
+interface Props {
+    term: string;
+    /** The list has come, was opened or closed: the popover has to find room for it. */
+    onChange?: (isOpen: boolean) => void;
 }
 
-function SavedEncounters({ term }: { term: string }) {
+/** More of them do not fit into a popover. The dictionary has the rest. */
+const SHOWN = 3;
+
+export function EncounterHistory({ term, onChange }: Props) {
+    const { isLoggedIn } = useContext(AuthContext);
+    return isLoggedIn && term.trim() ? <SavedEncounters key={term} term={term} onChange={onChange} /> : null;
+}
+
+function SavedEncounters({ term, onChange }: Props) {
     const intl = useIntl();
     const [open, setOpen] = useState(false);
     const [items, setItems] = useState<Encounter[]>([]);
@@ -24,13 +33,15 @@ function SavedEncounters({ term }: { term: string }) {
         return () => { active = false; };
     }, [term]);
 
+    useEffect(() => { onChange?.(open); }, [items, onChange, open]);
+
     if (!items.length) return null;
 
     return <div className={styles.history}>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-            {intl.formatMessage({ id: 'selection.history' })} {open ? '−' : '+'}
+        <button type="button" className={styles.link} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+            {intl.formatMessage({ id: 'selection.history' })} <span aria-hidden="true">{open ? '−' : '+'}</span>
         </button>
-        {open && items.map(item => (
+        {open && items.slice(0, SHOWN).map(item => (
             <article key={item.source}>
                 <div>{item.source} · <time dateTime={item.createdAt}>{intl.formatDate(item.createdAt)}</time></div>
                 <strong>{item.translation}</strong>

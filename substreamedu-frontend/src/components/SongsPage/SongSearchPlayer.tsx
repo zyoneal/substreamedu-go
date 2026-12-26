@@ -14,6 +14,8 @@ import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
 import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import { createPortal } from 'react-dom';
 import { TranslationPopover } from '../shared/TranslationPopover';
+import { popoverPosition } from '../shared/popoverPosition';
+import type { SelectionPosition } from '../VideoPage/types';
 import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItems } from '../../hooks/useDictionary';
 import { useQueryClient } from '@tanstack/react-query';
 import { SongKeys } from './SongKeys';
@@ -44,18 +46,6 @@ interface RawSongDictionaryItem {
     translatedText?: string;
     context?: string;
     definition?: string;
-}
-
-interface SelectionPosition {
-    x: number;
-    y: number;
-    showBelow?: boolean;
-}
-
-interface ErrorResponse {
-    status: number;
-    message: string;
-    localDateTime: string;
 }
 
 interface MutationError {
@@ -519,63 +509,23 @@ export default function SongSearchPlayer() {
         }
     };
 
-    const getPopoverPosition = useCallback((range: Range) => {
-        const rect = range.getBoundingClientRect();
-        if (!rect || rect.width === 0) return null;
-
-        let x = rect.left + (rect.width / 2);
-        let y: number;
-        let transform: string;
-
-        const popoverWidth = 300;
-        const margin = 10;
-        const windowHeight = window.innerHeight;
-        const screenMiddle = windowHeight / 2;
-
-        if (x < popoverWidth / 2) {
-            x = popoverWidth / 2;
-        } else if (x > window.innerWidth - popoverWidth / 2) {
-            x = window.innerWidth - popoverWidth / 2;
-        }
-
-        let showBelow = false;
-        if (rect.top >= screenMiddle) {
-            y = rect.top - margin;
-            transform = 'translate(-50%, -100%)';
-            if (y < 0) y = margin;
-            showBelow = false;
-        } else {
-            y = rect.bottom + margin;
-            transform = 'translateX(-50%)';
-            showBelow = true;
-        }
-
-        return { x, y, transform, showBelow };
-    }, []);
-
     const showSelectionTooltip = useCallback((range: Range) => {
         try {
-            const position = getPopoverPosition(range);
+            const position = popoverPosition(range.getBoundingClientRect());
             if (position) {
-                setSelectionPosition({ x: position.x + window.pageXOffset, y: position.y + window.pageYOffset, showBelow: position.showBelow });
+                setSelectionPosition(position);
                 setIsPopoverOpen(true);
             }
         } catch (err) {
             debugError('Error showing selection tooltip:', err);
         }
-    }, [getPopoverPosition]);
+    }, []);
 
     useEffect(() => {
         const handleScroll = () => {
             if (activeSelection) {
-                const position = getPopoverPosition(activeSelection.range);
-                if (position) {
-                    setSelectionPosition({
-                        x: position.x + window.pageXOffset,
-                        y: position.y + window.pageYOffset,
-                        showBelow: position.showBelow
-                    });
-                }
+                const word = activeSelection.range.getBoundingClientRect();
+                setSelectionPosition(previous => popoverPosition(word, { showBelow: previous?.showBelow }) ?? previous);
             }
         };
 
@@ -588,7 +538,7 @@ export default function SongSearchPlayer() {
             window.removeEventListener('scroll', handleScroll, true);
             window.removeEventListener('touchmove', handleScroll, true);
         };
-    }, [isPopoverOpen, activeSelection, getPopoverPosition]);
+    }, [isPopoverOpen, activeSelection]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -756,6 +706,12 @@ export default function SongSearchPlayer() {
 
             return { previousItems, previousHighlightedWords };
         },
+        onSuccess: (_saved: unknown, word: SaveWordData) => {
+            // Another word may have been chosen while this one was being saved.
+            if (word.highlightedText !== selectedText) return;
+            setIsPopoverOpen(false);
+            resetPopoverState();
+        },
         onError: (err: unknown, _variables: SaveWordData, context: SaveWordContext | undefined) => {
             if (context?.previousItems) {
                 setDictionaryItems(context.previousItems);
@@ -763,16 +719,12 @@ export default function SongSearchPlayer() {
             if (context?.previousHighlightedWords) {
                 setHighlightedWords(context.previousHighlightedWords);
             }
-            const errorResponse = err as ErrorResponse;
             const mutErr = err as MutationError;
             const status = mutErr?.status || mutErr?.response?.status;
             const message = (mutErr?.message || mutErr?.response?.data?.message || '').toLowerCase();
 
             if (status === 403 || message.includes('save limit') || message.includes('word save')) {
                 window.dispatchEvent(new CustomEvent('substreamedu:premium_limit_reached', { detail: { type: 'save' } }));
-            } else if (errorResponse?.status === 503 && errorResponse?.message) {
-                setTranslation(errorResponse.message);
-                setShowSubmitButton(false);
             } else {
                 showNotification(intl.formatMessage({ id: 'common.saveWordFailed', defaultMessage: 'Failed to save word. Please try again.' }));
             }
@@ -795,10 +747,6 @@ export default function SongSearchPlayer() {
             definition: definition || '',
             imageUrl: (showImage ? imageUrl : null) || ''
         };
-
-        // Close popover immediately on the current frame before running optimistic lyric re-highlighting
-        setIsPopoverOpen(false);
-        resetPopoverState();
 
         saveWordMutation.mutate(payload);
     };

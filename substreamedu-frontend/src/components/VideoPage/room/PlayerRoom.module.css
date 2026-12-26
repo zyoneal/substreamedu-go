@@ -227,10 +227,6 @@
   .cube svg, .turn svg { width: 24px; height: 24px; }
 }
 
-/* The translation of a chosen word is shared with other pages; here it is a flat sheet like everything else. */
-:global(html[data-lights] #popover-id) { border: 0 !important; border-radius: 0 !important; font-family: 'Sofia Sans', var(--font-display); }
-:global(html[data-lights] #popover-id :is(button, img)) { border-radius: 0; font-family: inherit; letter-spacing: 0; }
-
 @media (prefers-reduced-motion: reduce) {
   .room, .room *, .room *::after { animation: none; transition: none; }
 }
