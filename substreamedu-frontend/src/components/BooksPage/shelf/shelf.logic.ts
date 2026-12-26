@@ -29,6 +29,9 @@ const GAP = 0.014;
 /** How wide the chosen book stands when it has turned its cover to the visitor. */
 const OPEN = 0.76;
 const EDGES = 0.14;
+/** A letter of a label on the edge of the shelf, and the gap after a label. */
+const LABEL_LETTER = 0.044;
+const LABEL_GAP = 0.05;
 
 /** A longer book is thicker: from a short story to a novel of 200 000 words. */
 export function thickness(words: number): number {
@@ -70,7 +73,10 @@ export function shelvesOf(books: readonly Book[], chosen: string | null, width: 
       const places = row.map(book => {
         const thick = thickness(book.totalWords);
         const text = labelOf(book);
-        if (labels[labels.length - 1]?.text !== text) labels.push({ text, left });
+        const before = labels[labels.length - 1];
+        // The name of a small group can be longer than its books are thick: the next one makes room for it.
+        const free = before ? before.left + Array.from(before.text).length * LABEL_LETTER + LABEL_GAP : 0;
+        if (before?.text !== text) labels.push({ text, left: Math.max(left, free) });
         const place = { book, thick, left };
         left += thick + GAP + (book.id === chosen ? OPEN : 0);
         return place;

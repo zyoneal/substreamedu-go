@@ -28,6 +28,7 @@
 - Попутно исправлен красный CI в main: в кабинете учителя нажатие «Готово» сразу после отправки задания могло потеряться
   (`TeacherAssignments.tsx`), из-за этого же падал `TeacherWorkspace.test.tsx`.
 - CSS 3D без WebGL. Бэкенд, контракты и `package.json` не меняются.
+- Порядок CSS-файлов в готовой сборке не задан: правило страницы, которое меняет общее из `RoomPage.module.css`, должно быть сильнее его.
 
 ## Allowed files
 - `context/feature_specs/214_books_subtitles_plans.md`
@@ -41,6 +42,7 @@
 - `substreamedu-frontend/src/components/LessonPage/TeacherAssignments.tsx`
 - `substreamedu-frontend/src/components/LessonPage/TeacherWorkspace.test.tsx`
 - `substreamedu-frontend/src/components/shared/RoomPage.module.css`
+- `substreamedu-frontend/src/components/shared/RoomPage.test.ts`
 - `substreamedu-frontend/src/components/shared/useFileDrop.ts`
 - `substreamedu-frontend/src/components/ui/PageFlip.tsx`
 - `substreamedu-frontend/src/components/ui/PageFlip.module.css`
