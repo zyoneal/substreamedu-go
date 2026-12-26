@@ -46,7 +46,7 @@ export const LoadingToSuccessButton: React.FC<LoadingToSuccessButtonProps> = ({
       disabled={disabled || isLoading}
       aria-busy={isLoading}
       aria-label={ariaLabel}
-      title={title}
+      data-tip={title}
       data-state={state}
       className={cn(
         styles.button,

@@ -77,7 +77,7 @@ export const DueForecastChart: React.FC<DueForecastChartProps> = ({
                             className={styles.col}
                             data-today={isToday}
                             data-empty={count === 0}
-                            title={`${dayLabels[idx]}: ${count}`}
+                            data-tip={`${dayLabels[idx]}: ${count}`}
                         >
                             <span className={styles.value} aria-hidden="true">
                                 {count > 0 && !(isToday && hideTodayValue) ? count : ''}

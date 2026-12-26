@@ -14,6 +14,7 @@ import { LanguageContext } from "./components/LanguageContext";
 import LoadingPage from "./components/LoadingPage/LoadingPage";
 import { FormattedMessage, IntlProvider, useIntl } from 'react-intl';
 import PremiumLimitModal from './components/PremiumLimitModal';
+import { TooltipLayer } from './components/ui/Tooltip';
 import ScrollToTop from './components/ScrollToTop';
 import { isMemberPath } from './routes/memberPaths';
 import { SUPPORTED_LANGUAGES } from './constants/languageConfig';
@@ -269,6 +270,7 @@ const App: React.FC = () => {
                                     </div>
                                 </main>
                             </div>
+                            <TooltipLayer />
                             <PremiumLimitModal
                                 type={premiumLimitType}
                                 onClose={() => setPremiumLimitType(null)}

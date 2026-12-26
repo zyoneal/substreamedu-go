@@ -393,27 +393,6 @@ letter-spacing: 0.08em;
     stroke-width: 2.2;
 }
 
-.tooltip {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 6px 10px;
-    background: var(--color-ink);
-    color: var(--color-canvas);
-    font-size: 0.75rem;
-    border-radius: 6px;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-    font-family: var(--font-body);
-}
-
-.actionButton:hover .tooltip {
-    opacity: 1;
-}
-
 @media (max-width: 768px) {
     .modalContainer {
         max-width: calc(100vw - 24px);
@@ -604,10 +583,6 @@ letter-spacing: 0.08em;
         min-width: 36px;
         min-height: 36px;
         padding: 8px;
-    }
-
-    .tooltip {
-        display: none;
     }
 
     .emptyTitle {

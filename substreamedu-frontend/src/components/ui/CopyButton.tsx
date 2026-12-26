@@ -96,7 +96,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       type="button"
       onClick={handleCopy}
       aria-label={resolvedAriaLabel}
-      title={resolvedAriaLabel}
+      data-tip={resolvedAriaLabel}
       data-copied={copied ? 'true' : 'false'}
       className={cn(
         styles.button,

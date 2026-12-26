@@ -100,7 +100,7 @@ export const OnboardingGuideBar: React.FC<OnboardingGuideBarProps> = ({
                                 id: 'common.close',
                                 defaultMessage: 'Close'
                             })}
-                            title={intl.formatMessage({ id: 'guide.dismiss', defaultMessage: 'Dismiss guide' })}
+                            data-tip={intl.formatMessage({ id: 'guide.dismiss', defaultMessage: 'Dismiss guide' })}
                         >
                             <X size={15} />
                         </button>

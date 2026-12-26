@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Lightbulb, ArrowRight, Play, MousePointer2, Bookmark, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import styles from '../css/DashboardPage.module.css';
+import { useDialog } from '../../../hooks/useDialog';
 
 interface WelcomeModalProps {
     isOpen: boolean;
@@ -14,16 +15,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
     const navigate = useNavigate();
     const intl = useIntl();
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                onClose();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, onClose]);
+    const dialog = useDialog(isOpen, onClose);
 
     const handleStart = () => {
         onClose();
@@ -43,6 +35,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
                     />
 
                     <motion.div
+                        ref={dialog}
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="welcome-modal-title"

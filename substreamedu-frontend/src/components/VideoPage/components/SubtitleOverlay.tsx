@@ -299,7 +299,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
                                     onPauseVideo();
                                     onExploreGrammar(activeGrammarPoint, currentSubtitle || '');
                                 }}
-                                title={intl.formatMessage({ id: 'grammar.explore', defaultMessage: 'Explore grammar: {name} ({level})' }, { name: activeGrammarPoint.name, level: activeGrammarPoint.cefrLevel })}
+                                data-tip={intl.formatMessage({ id: 'grammar.explore', defaultMessage: 'Explore grammar: {name} ({level})' }, { name: activeGrammarPoint.name, level: activeGrammarPoint.cefrLevel })}
                                 aria-label={intl.formatMessage({ id: 'grammar.explore', defaultMessage: 'Explore grammar: {name} ({level})' }, { name: activeGrammarPoint.name, level: activeGrammarPoint.cefrLevel })}
                             >
                                 <span className={styles.grammarBadgeIconWrapper}>

@@ -24,8 +24,9 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
     const prefersReducedMotion = useReducedMotion();
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
 
-    
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -39,6 +40,13 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
+    }, [isOpen]);
+
+    // The list opens on the chosen language.
+    useEffect(() => {
+        if (!isOpen) return;
+        const list = listRef.current;
+        (list?.querySelector<HTMLElement>('[aria-selected="true"]') ?? list?.querySelector<HTMLElement>('[role="option"]'))?.focus({ preventScroll: true });
     }, [isOpen]);
 
     const recommendedLanguages = useMemo(() =>
@@ -58,12 +66,48 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
         if (code === 'en') return;
         rememberChosenLanguage(code);
         onLanguageSelect(code);
+        close();
+    };
+
+    const close = () => {
         setIsOpen(false);
+        buttonRef.current?.focus();
+    };
+
+    /** The keys of a list, as in Radix Select: arrows, Home and End move, a letter jumps, Escape and Tab close. */
+    const handleKeyDown = (event: React.KeyboardEvent) => {
+        if (!isOpen) {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            setIsOpen(true);
+            return;
+        }
+        if (event.key === 'Tab') return close();
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            return close();
+        }
+        const options = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+        const current = options.indexOf(document.activeElement as HTMLElement);
+        let next = -1;
+        if (event.key === 'ArrowDown') next = Math.min(current + 1, options.length - 1);
+        else if (event.key === 'ArrowUp') next = Math.max(current - 1, 0);
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = options.length - 1;
+        else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            const letter = event.key.toLowerCase();
+            const order = [...options.slice(current + 1), ...options.slice(0, current + 1)];
+            next = options.indexOf(order.find(option => option.textContent?.trim().toLowerCase().startsWith(letter)) as HTMLElement);
+        } else return;
+        event.preventDefault();
+        options[next]?.focus();
     };
 
     return (
-        <div className={styles.container} ref={containerRef}>
+        <div className={styles.container} ref={containerRef} onKeyDown={handleKeyDown}>
             <button
+                ref={buttonRef}
+                type="button"
                 className={styles.button}
                 onClick={() => setIsOpen(!isOpen)}
                 aria-haspopup="listbox"
@@ -84,7 +128,7 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
                             : { type: 'spring', stiffness: 420, damping: 28, mass: 0.7 }
                     }
                 >
-                    <ChevronDown size={16} strokeWidth={2.5} className={`${styles.chevronIcon} ${!isLanguageSelected ? styles.notSelectedChevron : ''}`} />
+                    <ChevronDown size={16} className={`${styles.chevronIcon} ${!isLanguageSelected ? styles.notSelectedChevron : ''}`} />
                 </motion.div>
             </button>
 
@@ -92,6 +136,7 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
                 {isOpen && (
                     <motion.div
                         data-sheet
+                        ref={listRef}
                         className={`${styles.dropdown} ${placement === 'top' ? styles.dropdownTop : ''}`.trim()}
                         role="listbox"
                         initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: placement === 'top' ? 6 : -6 }}
@@ -118,6 +163,7 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
                                                 style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left' }}
                                                 onClick={() => handleSelect(lang.code)}
                                                 role="option"
+                                                tabIndex={-1}
                                                 aria-selected={currentLanguage === lang.code}
                                                 dir={lang.dir}
                                             >
@@ -146,6 +192,7 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
                                             style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left' }}
                                             onClick={() => handleSelect(lang.code)}
                                             role="option"
+                                                tabIndex={-1}
                                             aria-selected={currentLanguage === lang.code}
                                             dir={lang.dir}
                                         >

@@ -169,7 +169,7 @@ const Header = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={supportLabel}
-                        title={supportLabel}
+                        data-tip={supportLabel}
                         className={styles.utilityIconButton}
                     >
                         <TelegramIcon size={18} />
@@ -180,7 +180,7 @@ const Header = () => {
                     <Link
                         to="/profile"
                         aria-label={profileLabel}
-                        title={profileLabel}
+                        data-tip={profileLabel}
                         className={`${styles.utilityIconButton} ${location.pathname === '/profile' ? styles.utilityIconButtonActive : ''} ${location.pathname !== '/dashboard' && location.pathname !== '/' ? styles.desktopOnly : ''}`.trim()}
                     >
                         <User size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -197,7 +197,7 @@ const Header = () => {
 
                 {isLoggedIn && (
                     <div className={`${styles.user_container} ${location.pathname !== '/dashboard' && location.pathname !== '/' ? styles.desktopOnly : ''}`}>
-                        <button type="button" aria-label={logoutLabel} title={logoutLabel}
+                        <button type="button" aria-label={logoutLabel} data-tip={logoutLabel}
                             className={styles.userProfile} onClick={handleLogout}>
                             <span className={styles.logoutIconButton}>
                                 <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />

@@ -1031,7 +1031,7 @@ const TextPasteHighlighter: React.FC = () => {
                         }))}
                     </h1>
 
-                    <div className={styles.knownWordsBadge} title={intl.formatMessage({ id: 'textPasteHighlighter.knownWords', defaultMessage: 'known words in text' })}>
+                    <div className={styles.knownWordsBadge} data-tip={intl.formatMessage({ id: 'textPasteHighlighter.knownWords', defaultMessage: 'known words in text' })}>
                         <span className={styles.counterDot} />
                         <span className={styles.counterText}>
                             {intl.formatMessage({ id: 'text.knownCount', defaultMessage: '{count, plural, one {# known word} other {# known words}}' }, { count: foundWordsCount })}
@@ -1066,7 +1066,7 @@ const TextPasteHighlighter: React.FC = () => {
                                     className={`${styles.levelButton} ${selectedLevel === level ? styles.levelButtonActive : ''}`}
                                     onClick={() => handleLevelClick(level)}
                                     disabled={isGenerating}
-                                    title={intl.formatMessage({ id: `textPasteHighlighter.level${level}`, defaultMessage: `Generate ${level} level text` })}
+                                    data-tip={intl.formatMessage({ id: `textPasteHighlighter.level${level}`, defaultMessage: `Generate ${level} level text` })}
                                 >
                                     {level}
                                 </button>
@@ -1080,7 +1080,7 @@ const TextPasteHighlighter: React.FC = () => {
                             className={styles.pasteButton}
                             onClick={pasteFromClipboard}
                             disabled={isGenerating}
-                            title={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
+                            data-tip={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
                             aria-label={intl.formatMessage({ id: 'textPasteHighlighter.pasteButton', defaultMessage: 'Paste from clipboard' })}
                         >
                             <Clipboard size={15} />
@@ -1091,7 +1091,7 @@ const TextPasteHighlighter: React.FC = () => {
                             className={styles.trashButton}
                             onClick={clearText}
                             disabled={isGenerating || !inputText}
-                            title={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
+                            data-tip={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
                             aria-label={intl.formatMessage({ id: 'textPasteHighlighter.clearButton', defaultMessage: 'Clear text' })}
                         >
                             <Trash2 size={15} />

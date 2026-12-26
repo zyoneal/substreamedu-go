@@ -456,7 +456,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                         onClick={handlePrev} 
                         disabled={currentIndex === 0}
                         className={styles.navArrow}
-                        title={intl.formatMessage({ id: 'practice.previousWord', defaultMessage: 'Previous Word' })}
+                        data-tip={intl.formatMessage({ id: 'practice.previousWord', defaultMessage: 'Previous Word' })}
                             aria-label={intl.formatMessage({ id: 'practice.previousWord', defaultMessage: 'Previous Word' })}
                     >
                         <ChevronLeft size={16} />
@@ -468,7 +468,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                         onClick={handleNext} 
                         disabled={currentIndex === exercises.length - 1}
                         className={styles.navArrow}
-                        title={intl.formatMessage({ id: 'practice.nextWord', defaultMessage: 'Next Word' })}
+                        data-tip={intl.formatMessage({ id: 'practice.nextWord', defaultMessage: 'Next Word' })}
                             aria-label={intl.formatMessage({ id: 'practice.nextWord', defaultMessage: 'Next Word' })}
                     >
                         <ChevronRight size={16} />
@@ -508,7 +508,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                 <button
                                     onClick={() => playTTS(currentExercise?.target_word || currentWordItem?.word, currentIndex, learningLanguage || 'en')}
                                     className={styles.ttsButton}
-                                    title={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
+                                    data-tip={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
                                     aria-label={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
                                 >
                                     <Volume2 size={16} />
@@ -520,7 +520,7 @@ export const ActivePractice: React.FC<ActivePracticeProps> = ({
                                 <button
                                     onClick={() => playTTS(currentExercise?.target_word || currentWordItem?.word, currentIndex, learningLanguage || 'en')}
                                     className={styles.ttsButton}
-                                    title={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
+                                    data-tip={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
                                     aria-label={intl.formatMessage({ id: 'common.listen', defaultMessage: 'Listen to pronunciation' })}
                                 >
                                     <Volume2 size={16} />

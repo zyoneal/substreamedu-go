@@ -196,7 +196,7 @@ function Popover(props: PopoverProps) {
                 {canSave && (
                     <button type="button" className={styles.save} disabled={isLoading || isSaving || isSaved} onClick={onSaveToDict}
                         data-waiting={isLoading} data-hint={props.isOnboarding && isTranslated && !isSaving && !isSaved}
-                        title={intl.formatMessage({ id: 'selection.dictionary', defaultMessage: 'Save to your dictionary' })}>
+                        data-tip={intl.formatMessage({ id: 'selection.dictionary', defaultMessage: 'Save to your dictionary' })}>
                         <TurningSolid face={saveFace} isBusy={isSaving && !isSaved} />
                     </button>
                 )}

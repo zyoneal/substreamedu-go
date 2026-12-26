@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useIntl, FormattedMessage } from 'react-intl';
 import { BookOpen, X, Copy, Download, Check, Share2, Send, ExternalLink, FileText } from 'lucide-react';
 import styles from './StreakShareModal.module.css';
+import { useDialog } from '../../../hooks/useDialog';
 
 export type StreakTheme = 'solar' | 'cosmic' | 'onyx' | 'emerald';
 
@@ -152,14 +153,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
         window.setTimeout(() => setToastMessage(null), 2400);
     }, []);
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isOpen, onClose]);
+    const dialog = useDialog(isOpen && (streakDays > 0 || totalWords > 0), onClose);
 
     if (!isOpen || typeof document === 'undefined' || !(streakDays > 0 || totalWords > 0)) return null;
 
@@ -391,6 +385,7 @@ export const StreakShareModal: React.FC<StreakShareModalProps> = ({
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={title}

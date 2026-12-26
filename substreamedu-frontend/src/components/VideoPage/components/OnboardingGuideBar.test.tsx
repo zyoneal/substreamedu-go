@@ -44,7 +44,7 @@ describe('OnboardingGuideBar Component', () => {
     it('calls onDismiss when close button is clicked', () => {
         const onDismiss = jest.fn();
         renderComponent(1, onDismiss);
-        const closeBtn = screen.getByTitle(/Dismiss guide/i);
+        const closeBtn = screen.getByRole('button', { name: 'Close' });
         fireEvent.click(closeBtn);
         expect(onDismiss).toHaveBeenCalledTimes(1);
     });

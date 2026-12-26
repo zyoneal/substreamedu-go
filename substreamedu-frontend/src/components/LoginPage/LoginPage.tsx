@@ -381,7 +381,7 @@ const LoginPage: React.FC = () => {
                                         onClick={handleBackToEmail}
                                         disabled={otpLoading || entering}
                                         aria-label={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
-                                        title={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
+                                        data-tip={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
                                     >
                                         <Edit2 size={18} aria-hidden="true" />
                                     </button>

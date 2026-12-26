@@ -35,7 +35,7 @@ video, your vocabulary) supplies the visual interest. The UI's job is to stay ou
 | Primitives | `src/components/ui/` (`button.tsx`, `card.tsx`, `input.tsx`, `modal.tsx`, `SegmentedControl`, …) | Pages compose these. Pages never re-style them. |
 | Page CSS | `*.module.css` | Only layout and grid. Colors, radii, shadows, and durations come from tokens. |
 | Motion | CSS transitions for state changes, `framer-motion` springs for anything spatial or gesture-driven | See §7. `gsap` / `lenis` are not used on product surfaces. |
-| Icons | `lucide-react` (already installed; changing it would touch the protected `package.json`) | One stroke width (`1.75`), sizes 16/20 only, color `currentColor`. |
+| Icons | `lucide-react` (already installed; changing it would touch the protected `package.json`) | One stroke width (`1.75`, set once in `index.css`; heavier only for checks up to 16px), sizes 16/20 only, color `currentColor`. |
 | Guards | `.harness/scripts/check-design-tokens.sh` | Still applies: no raw hex, no emojis, no banned Tailwind palettes in `src/components/`. |
 
 ---
@@ -112,6 +112,8 @@ Elevation on dark comes from a lighter surface, never a shadow.
 - **Sans:** `Geist` (self-hosted `woff2`, weights 400/500/600, Latin + Cyrillic), with fallbacks
   `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`.
 - **Mono:** `Geist Mono` (400/500) for timestamps, IPA, IDs, and keyboard hints. JetBrains Mono is retired.
+- **Transcription:** `--font-ipa` (`Inter IPA`, 8 KB subset of Inter, OFL). Geist has no phonetic letters (ɪ ʃ θ ʒ ʌ), so they came
+  from a system font in the middle of a word.
 - One family does every job. No serif, no second display face. Weights 700, 300, and 100 are not used.
 - **Token & Web Floor hygiene (Spec 114):** Legacy raw `#hex` literals in `src/components/**/*.css` are now **0**, and `text-transform: uppercase` is **0**. `.harness/scripts/check-design-tokens.sh` guards new diffs against raw `#hex`, banned AI Tailwind palettes, UI emojis, bare `outline: none` (`focus-removed`), and vague `"Oops"`/`"Something went wrong"` error copy.
 
@@ -219,7 +221,8 @@ Honor `prefers-reduced-transparency` by making them solid.
 | **Tabs / Filters** | Text tabs with a 2px ink underline for active state (Linear). No chip rows of pills. |
 | **Card** | Variants collapse to `plain` (hairline ring) and `muted` (`surface-elevated` fill). `bento`, `elevated`, `interactive`-lift, and `dashed` are retired. |
 | **Row** (new) | 48 to 56px min height, 16px horizontal padding, hairline bottom, hover `surface-hover`, whole row is the hit target. |
-| **Modal** | Radius `lg`, `--shadow-overlay`, max 560px, 24px padding, title `title-3`. Enter: opacity 0→1 + scale .98→1, 200ms. Exit 150ms. Solid scrim. Prefer inline or slide-over for simple tasks. |
+| **Modal** | Radius `lg`, `--shadow-overlay`, max 560px, 24px padding, title `title-3`. Enter: opacity 0→1 + scale .98→1, 200ms. Exit 150ms. Solid scrim. Every `role="dialog"` with `aria-modal` uses `useDialog`: focus moves in, stays in and returns, Escape closes the upper window. Prefer inline or slide-over for simple tasks. |
+| **Hint** (`TooltipLayer`) | `data-tip="text"` on the element, never `title`. Ink box, 13px, 8px from the control. 500 ms for the mouse, at once for Tab and along a row, never by touch. |
 | **Header** | 56px, logo left, text nav (`label`, `mute` → `ink` active with no pill), actions right. Hairline appears only after scroll. |
 | **Word popover** (`TranslationPopover`) | A solid bar at the word that rolls to the translation, a cube that saves, and a sheet with the details (§12). Never scrolls, never covers the word. |
 | **Empty / Loading / Error** | Skeletons mirror the final layout. Empty state = one sentence + one action, no illustration by default. Errors are specific and active-voice ("Couldn't load subtitles. Retry."). |

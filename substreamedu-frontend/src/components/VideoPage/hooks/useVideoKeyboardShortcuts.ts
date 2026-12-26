@@ -189,6 +189,8 @@ export const useVideoKeyboardShortcuts = ({
         if (activeElement && (activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'INPUT')) {
             return;
         }
+        // Space presses the button of an open window or a list item, not the video behind it.
+        if (activeElement?.closest('[aria-modal="true"], [role="listbox"]')) return;
 
         if (event.code === 'Escape') {
             resetPopoverState();

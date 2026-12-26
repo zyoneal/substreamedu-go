@@ -2,6 +2,7 @@ import React from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import styles from './MobileHint.module.css';
 import { MobileHintProps, DEFAULT_MOBILE_HINT_KEYS } from './MobileHint.types';
+import { useDialog } from '../../hooks/useDialog';
 
 const MobileHint: React.FC<MobileHintProps> = ({
     isVisible,
@@ -11,6 +12,7 @@ const MobileHint: React.FC<MobileHintProps> = ({
     closeButtonKey = DEFAULT_MOBILE_HINT_KEYS.CLOSE_BUTTON
 }) => {
     const intl = useIntl();
+    const dialog = useDialog(isVisible, onClose);
 
     if (!isVisible) return null;
 
@@ -20,17 +22,11 @@ const MobileHint: React.FC<MobileHintProps> = ({
         }
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === 'Escape') {
-            onClose();
-        }
-    };
-
     return (
         <div
             className={styles.mobileHint}
             onMouseDown={handleBackdropClick}
-            onKeyDown={handleKeyDown}
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-hint-title"

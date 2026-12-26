@@ -60,7 +60,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         type="button"
                         onClick={() => onListen(word.highlightedText || '')}
                         className={styles.wordClickableTitle}
-                        title={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
+                        data-tip={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
                     >
                         <span>{word.highlightedText || intl.formatMessage({ id: 'dictionary.untitledWord', defaultMessage: 'Untitled Word' })}</span>
@@ -104,7 +104,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                 )}
 
                 <div className={styles.wordMetaRow}>
-                    <span className={styles.sourcePill} title={sourceLabel}>
+                    <span className={styles.sourcePill} data-tip={sourceLabel}>
                         <Folder size={14} aria-hidden="true" />
                         <span className={styles.sourcePillText}>{sourceLabel}</span>
                     </span>
@@ -117,7 +117,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                                 <Link
                                     to={jumpUrl}
                                     className={styles.timestampJumpLink}
-                                    title={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
+                                    data-tip={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
                                     aria-label={intl.formatMessage({ id: 'common.jumpToVideo', defaultMessage: 'Jump to {time} in video' }, { time: formatted })}
                                 >
                                     <Clock size={14} aria-hidden="true" />
@@ -153,7 +153,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         type="button"
                         className={styles.actionIconBtn}
                         onClick={() => onEdit(word)}
-                        title={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
+                        data-tip={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
                     >
                         <Edit size={18} aria-hidden="true" />
@@ -162,7 +162,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         type="button"
                         className={`${styles.actionIconBtn} ${styles.actionIconBtnDelete}`}
                         onClick={() => onDelete(word.resourceName, word.id)}
-                        title={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
+                        data-tip={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
                     >
                         <Trash2 size={18} aria-hidden="true" />

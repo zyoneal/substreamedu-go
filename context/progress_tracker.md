@@ -16,6 +16,7 @@
   - **Spec 202**: Watching as a cinema room: the light goes out while the video plays, the subtitle is a bar that turns to the translation, saved words mark the timeline.
   - **Spec 203**: Songs as a solid equalizer: a key is a song, a press opens it at once, a word of the lyrics is translated by one press.
   - **Spec 204**: The translation popover as a solid bar at the word that rolls to the translation, the same on every page; nothing in it scrolls.
+  - **Spec 205**: Open-source UI review: Radix rules for windows (`useDialog`) and hints (`data-tip`), an Inter subset for transcription, one Lucide stroke, keyboard in lists.
   - **Spec 161 (ADR-179)**: Security & scheduling fixes: per-client gateway limit, Spotify removed, JWT revocation on logout, guest AI quota, rollback-safe migrations, mandatory pre-deploy dumps, fast answers graded GOOD.
   - **Spec 114**: Unslop Web Floor Sweep, Action-First Dashboard & Quiet Instrument HomePage.
   - **Spec 113 (ADR-178)**: Teacher Learning Groups MVP & Hardening (Phase 0) — added migration `000010_create_learning_groups` (`learning_groups`, `group_members`, `group_lessons`) in `dictionary-service`, JWT-authenticated `/api/dictionary/groups` API with Crockford `XXXX-XXXX` invite codes, member-scoped progress CTE (`card_type = 0`), join rate-limit (10/min), group/member caps (100/200), `/profile`, `/groups`, `/groups/:groupId`, and redesigned `DashboardPage`.

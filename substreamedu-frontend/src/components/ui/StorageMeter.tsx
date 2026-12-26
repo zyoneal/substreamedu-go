@@ -62,7 +62,7 @@ export const StorageMeter: React.FC<StorageMeterProps> = ({
               }
               onMouseEnter={() => setHoveredId(seg.id)}
               onMouseLeave={() => setHoveredId(null)}
-              title={`${seg.label}: ${seg.value.toLocaleString()} (${Math.round(pct)}%)`}
+              data-tip={`${seg.label}: ${seg.value.toLocaleString()} (${Math.round(pct)}%)`}
               data-segment-id={seg.id}
             />
           );

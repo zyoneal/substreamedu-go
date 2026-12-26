@@ -67,6 +67,8 @@
   --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Transcription only: Geist has no phonetic letters such as ɪ, ʃ or θ. */
+  --font-ipa: 'Inter IPA', var(--font-body);
 
   /* 4px / 8px Spacing Cadence */
   --spacing-xxs: 2px;

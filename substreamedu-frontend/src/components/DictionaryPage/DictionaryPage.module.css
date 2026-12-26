@@ -178,7 +178,7 @@
 .wordTitleRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .wordClickableTitle { display: inline-flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: 900 clamp(24px, 2.2vw, 36px)/1.1 var(--font-scene); letter-spacing: -0.02em; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .soundWaveIcon { flex: none; width: 20px; height: 20px; }
-.wordTranscription { font: 500 15px/1.3 var(--font-mono); }
+.wordTranscription { font: 500 15px/1.3 var(--font-ipa); }
 .wordDefinitionBox { margin-top: 6px; overflow-wrap: anywhere; }
 .wordTranslationText { font-weight: 700; font-size: 1.12em; }
 .wordDefinitionText { font-size: 0.94em; }

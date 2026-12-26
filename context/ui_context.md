@@ -38,7 +38,8 @@ All colors must reference CSS variables or Tailwind semantic tokens (enforced on
 
 ### 2.2 Typography
 - **Single UI Family**: Self-hosted `Geist` (`400 / 500 / 600` only) with system-ui fallback. Tight negative tracking on headings (`-0.035em` to `-0.01em`), `1.6` body line-height, `68ch` reading measure, sentence case everywhere.
-- **Metrics & Timecodes**: Self-hosted `Geist Mono` (`400 / 500`) with `tabular-nums` for timestamps, IPA, counters, and FSRS intervals.
+- **Metrics & Timecodes**: Self-hosted `Geist Mono` (`400 / 500`) with `tabular-nums` for timestamps, counters, and FSRS intervals.
+- **Transcription**: `--font-ipa` (Inter subset): Geist has no phonetic letters.
 - **Role Scale**: Defined in `src/typography.css` and `DESIGN.md §3.2`.
 
 ### 2.3 Spacing Rhythm, Radii & Elevation
@@ -50,7 +51,7 @@ All colors must reference CSS variables or Tailwind semantic tokens (enforced on
 
 ## 3. Canonical Code UI Kit (`src/components/ui/index.ts`)
 Compose screens from canonical primitives rather than reinventing controls in page CSS modules:
-- **Foundation**: `Button`, `Card`, `Input`, `Textarea`, `Badge`, `PageHeader`, `EmptyState`, `Skeleton`, `Modal`, `ConfirmModal`.
+- **Foundation**: `Button`, `Card`, `Input`, `Textarea`, `Badge`, `PageHeader`, `EmptyState`, `Skeleton`, `Modal`, `ConfirmModal`, `TooltipLayer` (`data-tip`), hook `useDialog`.
 - **Physics Motion**: `ToggleSwitch`, `ExpandCard`, `SwipeDeck`, `DynamicText`, `PaginationDots`, `SegmentedControl`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, `ReadAlongText`.
 - **Design Scaling Skill**: Follow [`.agents/skills/substreamedu-design-scaling/SKILL.md`](file:///Users/test/Desktop/substreamedu-go/.agents/skills/substreamedu-design-scaling/SKILL.md) and [`DESIGN.md`](file:///Users/test/Desktop/substreamedu-go/DESIGN.md).
 

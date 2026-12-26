@@ -721,7 +721,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                     className={room.textButton}
                                     aria-label={intl.formatMessage({ id: 'videoPage.backToHome', defaultMessage: 'Back to Home' })}
                                 >
-                                    <ArrowLeft size={16} strokeWidth={2.5} />
+                                    <ArrowLeft size={16} />
                                     <span>
                                         <FormattedMessage id="videoPage.backToHome" defaultMessage="Back to Home" />
                                     </span>
@@ -731,7 +731,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                     <span>
                                         <FormattedMessage id="videoPage.startFreeCta" defaultMessage="Start Free" />
                                     </span>
-                                    <ArrowRight size={13} strokeWidth={2.5} />
+                                    <ArrowRight size={13} />
                                 </Link>
                             </div>
                         ) : (
@@ -743,7 +743,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                         className={room.textButton}
                                         aria-label={intl.formatMessage({ id: 'exit', defaultMessage: 'Exit' })}
                                     >
-                                        <ArrowLeft size={18} strokeWidth={2.5} />
+                                        <ArrowLeft size={18} />
                                         <span>
                                             <FormattedMessage id="exit" defaultMessage="Exit" />
                                         </span>
@@ -755,7 +755,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                             className={room.textButton}
                                             aria-label={intl.formatMessage({ id: 'videoPage.selectAnotherVideo', defaultMessage: 'Replace' })}
                                         >
-                                            <ArrowLeft size={18} strokeWidth={2.5} />
+                                            <ArrowLeft size={18} />
                                             <span>
                                                 <FormattedMessage id="videoPage.selectAnotherVideo" defaultMessage="Replace" />
                                             </span>
@@ -964,7 +964,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                             aria-pressed={turned}
                                             aria-busy={isTurning}
                                             aria-label={turnLabel}
-                                            title={turnLabel}
+                                            data-tip={turnLabel}
                                         >
                                             <Languages strokeWidth={1.75} aria-hidden="true" />
                                         </button>

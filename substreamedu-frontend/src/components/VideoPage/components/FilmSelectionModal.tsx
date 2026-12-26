@@ -9,6 +9,7 @@ import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
 import Search from 'lucide-react/dist/esm/icons/search';
 import styles from './FilmSelectionModal.module.css';
+import { useDialog } from '../../../hooks/useDialog';
 
 interface FilmSelectionModalProps {
     isOpen: boolean;
@@ -30,6 +31,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
     onSearchAgain,
 }) => {
     const intl = useIntl();
+    const dialog = useDialog(isOpen, onClose);
     const [inputQuery, setInputQuery] = useState(searchQuery || '');
 
     useEffect(() => {
@@ -61,7 +63,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            <div className={styles.modalContainer} role="dialog" aria-modal="true" aria-label={intl.formatMessage({ id: 'film.dialog', defaultMessage: 'Select film title' })}>
+            <div ref={dialog} className={styles.modalContainer} role="dialog" aria-modal="true" aria-label={intl.formatMessage({ id: 'film.dialog', defaultMessage: 'Select film title' })}>
                 <div className={styles.modalHeader}>
                     <div>
                         <h2 className={styles.modalTitle}>
@@ -98,7 +100,7 @@ export const FilmSelectionModal: React.FC<FilmSelectionModalProps> = ({
                                     type="button"
                                     onClick={() => setInputQuery('')}
                                     className={styles.clearSearchButton}
-                                    title={intl.formatMessage({ id: 'film.clear', defaultMessage: 'Clear search' })}
+                                    data-tip={intl.formatMessage({ id: 'film.clear', defaultMessage: 'Clear search' })}
                                     aria-label={intl.formatMessage({ id: 'film.clearLabel', defaultMessage: 'Clear search input' })}
                                 >
                                     <X size={14} />
