@@ -118,7 +118,7 @@
 .name[data-lines='2'] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: min(calc(var(--bench) * 0.34), calc(var(--w) * var(--size))); text-wrap: balance; }
 .facts { font: 700 clamp(14px, calc(var(--bench) * 0.17), 22px)/1.2 var(--font-scene); }
 .facts:empty { display: none; }
-.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 40em; margin: 0 var(--pad) 14px 4cqw; overflow-wrap: anywhere; }
+.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 40em; margin: 0 var(--pad) 14px 4cqw; overflow-wrap: anywhere; animation: appear 240ms linear calc(var(--b) * 90ms + 560ms) backwards; }
 
 .view[data-leaving='true'] .description { opacity: 0; transition: opacity 160ms linear; }
 
@@ -139,9 +139,9 @@
   transform-origin: 50% 100%;
   animation: stand 520ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--b) * 90ms + var(--i) * 24ms + 480ms) backwards;
 }
-/* They come up out of the bench, so nobody ever crosses another class. */
+/* They come up out of the bench, so nobody ever crosses another class. Before that the tallest one fits inside it, the lower bench of one class too: classes.logic.test.ts. */
 @keyframes stand {
-  from { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.95)) scaleY(0.35); }
+  from { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.92)) scaleY(0.35); }
   70% { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(-16%) scaleY(1.04); animation-timing-function: ease-in-out; }
 }
 .place:nth-of-type(3n) { --hair: var(--scene-class-person); }
@@ -169,7 +169,7 @@
 .place[data-chosen='true']:not([data-who='you']) { --body: var(--home-ink); --light: var(--scene-class-front); }
 .place[data-chosen='true'] .person { animation: hop 420ms ease-out; }
 @media (hover: hover) { .place:has(button:hover) .person { animation: hop 420ms ease-out; } }
-[data-opening='true'] .place { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.95)) scaleY(0.35); }
+[data-opening='true'] .place { transform: translateZ(calc(var(--p) * (-0.35 - var(--row) * 1.05))) translateY(calc(var(--bench) * 0.92)) scaleY(0.35); }
 @media (hover: hover) { a.bench:hover .person { animation: hop 420ms ease-out calc(var(--i) * 22ms); } }
 .page .bench:focus-visible { outline: none; }
 .bench:focus-visible .front { outline: 5px solid var(--scene-class-person); outline-offset: -5px; }
