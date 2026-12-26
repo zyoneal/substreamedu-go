@@ -90,16 +90,63 @@ export const isMarked = (page: HTMLElement, known: readonly KnownWord[]) => {
     && marks.every((mark, index) => mark.textContent === known[index].text && mark.dataset.translation === known[index].translation);
 };
 
-/** The caret counted in letters from the beginning, or null when it is somewhere else. */
-export function readCaret(page: HTMLElement): number | null {
+/** The text of the page with its line breaks. A block that the browser has made for a new line is a break too. */
+export const textOf = (page: HTMLElement) => page.innerText ?? page.textContent ?? '';
+
+const CARET = '\uE000';
+
+/**
+ * The text before and after the caret, the selected part is taken out; null when the caret is somewhere else.
+ * The caret is read as a letter of the text, so both are counted in the same way whatever the breaks are made of.
+ * The page has to be written anew after this.
+ */
+export function splitAtCaret(page: HTMLElement, keepsSelected = false): [string, string] | null {
   const selection = window.getSelection();
   if (!selection?.rangeCount) return null;
-  const { startContainer, startOffset } = selection.getRangeAt(0);
-  if (!page.contains(startContainer)) return null;
-  const before = document.createRange();
-  before.selectNodeContents(page);
-  before.setEnd(startContainer, startOffset);
-  return before.toString().length;
+  const range = selection.getRangeAt(0).cloneRange();
+  if (!page.contains(range.commonAncestorContainer)) return null;
+  if (keepsSelected) range.collapse(true);
+  else range.deleteContents();
+  range.insertNode(document.createTextNode(CARET));
+  const [before, after = ''] = textOf(page).split(CARET);
+  return [before, after];
+}
+
+/** Where the caret stands after one text has become another: at the end of what is different. */
+export function changeEnd(from: string, to: string): number {
+  const shorter = Math.min(from.length, to.length);
+  let start = 0;
+  while (start < shorter && from[start] === to[start]) start += 1;
+  let end = 0;
+  while (end < shorter - start && from[from.length - 1 - end] === to[to.length - 1 - end]) end += 1;
+  return to.length - end;
+}
+
+const STEPS = 100;
+const PAUSE_MS = 700;
+
+/** Undo and redo of the texts. The page is written anew to mark known words, and the browser forgets its own steps then. */
+export function createHistory(now: () => number = Date.now) {
+  let past: string[] = [];
+  let future: string[] = [];
+  let typedAt = -Infinity;
+  return {
+    /** `isTyped`: letters typed without a pause are one step. */
+    add(before: string, isTyped = false) {
+      const time = now();
+      if (!isTyped || time - typedAt > PAUSE_MS) past = [...past, before].slice(-STEPS);
+      typedAt = isTyped ? time : -Infinity;
+      future = [];
+    },
+    /** The text to go to, or null when there is none. */
+    step(current: string, isBack: boolean): string | null {
+      const text = (isBack ? past : future).pop();
+      if (text === undefined) return null;
+      (isBack ? future : past).push(current);
+      typedAt = -Infinity;
+      return text;
+    },
+  };
 }
 
 export function placeCaret(page: HTMLElement, caret: number) {

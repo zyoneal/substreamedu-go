@@ -1,4 +1,4 @@
-import React, { ClipboardEvent, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { ClipboardEvent, KeyboardEvent, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { ClipboardPaste, Eraser, Undo2 } from 'lucide-react';
 import { translateKnown } from '../../locales/knownMessages';
@@ -14,7 +14,7 @@ import MobileHint from '../shared/MobileHint';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { WordTooltip, WordTooltipState } from '../shared/WordTooltip';
-import { countTerms, countWords, findKnownWords, isMarked, KnownItem, Level, markedText, placeCaret, readCaret } from './text.logic';
+import { changeEnd, countTerms, countWords, createHistory, findKnownWords, isMarked, KnownItem, Level, markedText, placeCaret, splitAtCaret, textOf } from './text.logic';
 import { Notice, Typewriter } from './Typewriter';
 import { useWordTranslation } from './useWordTranslation';
 import styles from './TextPaste.module.css';
@@ -25,7 +25,17 @@ const NOTICE_MS = 5000;
 const GHOST_LINES = [0.92, 0.78, 1, 0.64, 0.88, 0.97, 0.52];
 
 const isPhone = () => window.innerWidth <= 768;
-const textOf = (page: HTMLElement) => page.innerText ?? page.textContent ?? '';
+
+/** The caret stays between the header and the machine. */
+const showCaret = (page: HTMLElement) => {
+  const caret = window.getSelection()?.getRangeAt(0).getClientRects?.()[0];
+  const machine = page.closest('section')?.querySelector('[data-lowered]')?.getBoundingClientRect();
+  if (!caret || !machine) return;
+  const lower = caret.bottom - (machine.top - 60);
+  const upper = caret.top - 80;
+  if (lower > 0) window.scrollBy(0, lower);
+  else if (upper < 0) window.scrollBy(0, upper);
+};
 
 /** Own texts on the paper of a typewriter that prints new ones by itself (Spec 211, DESIGN.md §12). */
 const TextPasteHighlighter: React.FC = () => {
@@ -57,6 +67,7 @@ const TextPasteHighlighter: React.FC = () => {
   const sheet = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   const latest = useRef('');
+  const [history] = useState(() => createHistory());
   const [text, setText] = useState('');
   const [settled, setSettled] = useState({ text: '' });
   const [previous, setPrevious] = useState('');
@@ -86,7 +97,7 @@ const TextPasteHighlighter: React.FC = () => {
   useLayoutEffect(() => {
     const page = editor.current;
     if (!page || latest.current !== settled.text || isMarked(page, known)) return;
-    const caret = readCaret(page);
+    const caret = splitAtCaret(page, true)?.[0].length ?? null;
     page.replaceChildren(markedText(settled.text, known, styles.known));
     if (caret !== null) placeCaret(page, caret);
   }, [settled, known]);
@@ -113,17 +124,33 @@ const TextPasteHighlighter: React.FC = () => {
     },
   });
 
-  /** A new sheet comes out of the machine with this text. */
-  const print = (next: string) => {
-    if (latest.current.trim()) setPrevious(latest.current);
-    words.close();
-    setTooltip(null);
-    setAsked(null);
-    setIsRaised(false);
+  const setPage = (next: string) => {
     latest.current = next;
     setText(next);
     setSettled({ text: next });
     if (editor.current) editor.current.textContent = next;
+  };
+
+  /** The text is changed on the same sheet. */
+  const edit = (next: string, caret: number) => {
+    words.close();
+    setTooltip(null);
+    setNotice(null);
+    setPage(next);
+    if (!editor.current) return;
+    placeCaret(editor.current, caret);
+    showCaret(editor.current);
+  };
+
+  /** A new sheet comes out of the machine with this text. */
+  const print = (next: string) => {
+    if (latest.current.trim()) setPrevious(latest.current);
+    if (latest.current !== next) history.add(latest.current);
+    words.close();
+    setTooltip(null);
+    setAsked(null);
+    setIsRaised(false);
+    setPage(next);
     if (next) setHint(current => (current === 'waiting' ? 'open' : current));
     window.scrollTo(0, 0);
     if (!prefersReducedMotion()) {
@@ -133,19 +160,56 @@ const TextPasteHighlighter: React.FC = () => {
 
   const handleInput = () => {
     if (!editor.current) return;
-    latest.current = textOf(editor.current);
+    const typed = textOf(editor.current);
+    if (typed !== latest.current) history.add(latest.current, true);
+    latest.current = typed;
     setText(latest.current);
     setNotice(null);
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
     event.preventDefault();
-    const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trim();
-    if (!pasted) return;
+    const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+    if (!pasted.trim()) return;
     setNotice(null);
-    // Into a text it goes where the caret is, and Ctrl+Z takes it back.
-    if (!hasText || !document.execCommand?.('insertText', false, pasted)) print(pasted);
+    if (!hasText || !editor.current) {
+      print(pasted.trim());
+      return;
+    }
+    // Into a text it goes where the caret is.
+    const before = latest.current;
+    const [start, end] = splitAtCaret(editor.current) ?? [before, ''];
+    history.add(before);
+    edit(start + pasted + end, start.length + pasted.length);
   };
+
+  const step = (isBack: boolean) => {
+    const current = latest.current;
+    const next = history.step(current, isBack);
+    if (next !== null) edit(next, changeEnd(current, next));
+  };
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    // On a Cyrillic keyboard the same key gives another letter.
+    const key = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : event.code.replace('Key', '').toLowerCase();
+    const isRedo = (key === 'z' && event.shiftKey) || (key === 'y' && event.ctrlKey);
+    if (key !== 'z' && !isRedo) return;
+    event.preventDefault();
+    step(!isRedo);
+  };
+  // The same from the menu of the browser and from the gestures of a phone.
+  const latestStep = useRef(step);
+  useEffect(() => { latestStep.current = step; });
+  useEffect(() => {
+    const page = editor.current;
+    const handleHistory = (event: InputEvent) => {
+      if (event.inputType !== 'historyUndo' && event.inputType !== 'historyRedo') return;
+      event.preventDefault();
+      latestStep.current(event.inputType === 'historyUndo');
+    };
+    page?.addEventListener('beforeinput', handleHistory);
+    return () => page?.removeEventListener('beforeinput', handleHistory);
+  }, []);
 
   const pasteFromClipboard = async () => {
     setNotice(null);
@@ -289,6 +353,7 @@ const TextPasteHighlighter: React.FC = () => {
             onContextMenu={event => { if (isMobile) event.preventDefault(); }}
             onInput={handleInput}
             onPaste={handlePaste}
+            onKeyDown={handleKeyDown}
             onMouseUp={words.handleSelection}
             onTouchEnd={words.handleSelection}
             onMouseOver={event => showKnown(event.target)}
