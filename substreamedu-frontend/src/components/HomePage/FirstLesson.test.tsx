@@ -99,3 +99,24 @@ it('ignores an older response after the selection changes', async () => {
   expect(await screen.findByText(/stop working/i)).toBeVisible();
   expect(screen.queryByText('stale')).toBeNull();
 });
+
+it('sends a guest to sign in when the translations of the day are over', async () => {
+  (SubtitleService.getTranslationProd as jest.Mock).mockRejectedValueOnce({ response: { status: 429, data: { code: 'guest_quota_exceeded' } } });
+  openPhrase();
+  selectText('four hours');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Daily guest limit reached. Sign in to continue.');
+  expect(screen.getByRole('button', { name: 'Show an example' })).toBeInTheDocument();
+  // A press on the button drops the selection before the click.
+  window.getSelection()!.removeAllRanges();
+  fireEvent(document, new Event('selectionchange'));
+  fireEvent.click(screen.getByRole('link', { name: 'Sign in' }));
+  expect(screen.getByText('Login page')).toBeInTheDocument();
+});
+
+it('keeps the general message for any other failure', async () => {
+  (SubtitleService.getTranslationProd as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+  openPhrase();
+  selectText('four hours');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Translation unavailable');
+  expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+});
