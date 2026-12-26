@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Trash2, ArrowUpRight } from 'lucide-react';
 import { Book, CEFRLevel, ReadingProgress } from '../types/book.types';
-import { Badge } from '../../ui';
 import { translateKnown } from '../../../locales/knownMessages';
 import styles from '../css/BooksCatalog.module.css';
 
@@ -38,22 +37,20 @@ export const BookFolioCard: React.FC<BookFolioCardProps> = ({
                     tabIndex={-1}
                     aria-hidden="true"
                 >
-                    <span className={styles.coverEditionStamp}>
-                        {book.isCustom ? 'EPUB' : book.level}
-                    </span>
-                    <span className={styles.coverMiniAuthor}>{translateKnown(intl, book.author)}</span>
+                    {!book.isCustom && <span className={styles.coverEditionStamp}>{book.level}</span>}
                 </Link>
 
                 <div className={styles.bookDossier}>
-                    <div className={styles.dossierMetaTop}>
-                        <Badge variant="cefr">
-                            {book.isCustom ? intl.formatMessage({ id: 'books.custom', defaultMessage: 'Custom' }) : book.level}
-                        </Badge>
-                        <span className={styles.cardMeta}>
-                            {!book.isCustom && `${levelSubtitle(book.level)} · `}
-                            {intl.formatMessage({ id: 'books.minutes', defaultMessage: '{count} min' }, { count: book.estimatedMinutes })} · {intl.formatMessage({ id: 'books.chapterCount', defaultMessage: '{count, plural, one {# chapter} other {# chapters}}' }, { count: book.chapters.length })}
-                        </span>
-                    </div>
+                    <span className={styles.cardMeta}>
+                        {!book.isCustom && <span className="sr-only">{book.level} </span>}
+                        {book.isCustom
+                            ? intl.formatMessage({ id: 'books.custom', defaultMessage: 'Custom' })
+                            : levelSubtitle(book.level)}
+                        {', '}
+                        {intl.formatMessage({ id: 'books.minutes', defaultMessage: '{count} min' }, { count: book.estimatedMinutes })}
+                        {', '}
+                        {intl.formatMessage({ id: 'books.chapterCount', defaultMessage: '{count, plural, one {# chapter} other {# chapters}}' }, { count: book.chapters.length })}
+                    </span>
 
                     <h2 className={styles.bookTitle}>
                         <Link to={`/books/${book.id}`} className={styles.bookTitleLink}>

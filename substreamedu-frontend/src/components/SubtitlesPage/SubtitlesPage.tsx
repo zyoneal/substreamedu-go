@@ -4,7 +4,8 @@ import { SubtitleService } from '../../services/SubtitleService';
 import { AuthService } from '../../services/AuthService';
 import styles from './css/SubtitlesPage.module.css';
 import { useIntl } from 'react-intl';
-import { Search, Upload, FileText, X, Trash2, Loader2 } from 'lucide-react';
+import { ChevronRight, Upload, X, Trash2, Loader2 } from 'lucide-react';
+import { Button, EmptyState, Input, PageHeader, Row, RowList } from '../ui';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 
 interface SubtitleDto {
@@ -18,6 +19,9 @@ const SubtitlesPage: React.FC = () => {
 	const [searchQuery, setSearchQuery] = useState('');
 	const [error, setError] = useState<string>('');
 	const [deletingName, setDeletingName] = useState<string | null>(null);
+	const fileInput = React.useRef<HTMLInputElement>(null);
+	const searchInput = React.useRef<HTMLInputElement>(null);
+	const [uploading, setUploading] = useState(false);
 	const intl = useIntl();
 
 	const fetchSubtitles = async () => {
@@ -30,7 +34,7 @@ const SubtitlesPage: React.FC = () => {
 		}
 		try {
 			const resources = await SubtitleService.fetchAllSubtitles();
-			setSubtitles(resources);
+			setSubtitles(Array.isArray(resources) ? resources : []);
 		} catch {
 			setError(intl.formatMessage({ id: 'subs.listFailed', defaultMessage: 'Failed to load subtitles. Please try again later.' }));
 		} finally {
@@ -50,7 +54,7 @@ const SubtitlesPage: React.FC = () => {
 	};
 
 	const handleFileUpload = async (files: FileList | null) => {
-		if (!files || !files[0]) return;
+		if (uploading || !files || !files[0]) return;
 		const file = files[0];
 
 		const fileNameValidationError = validateFileName(file.name);
@@ -59,14 +63,19 @@ const SubtitlesPage: React.FC = () => {
 			return;
 		}
 
+		setUploading(true);
+		setError('');
 		try {
 			const formData = new FormData();
 			formData.append('file', file);
 
 			await SubtitleService.uploadSubtitles(formData);
+			setSearchQuery('');
 			await fetchSubtitles();
 		} catch {
 			setError(intl.formatMessage({ id: 'subs.uploadFailed', defaultMessage: 'Failed to upload subtitles. Please try again.' }));
+		} finally {
+			setUploading(false);
 		}
 	};
 
@@ -90,145 +99,89 @@ const SubtitlesPage: React.FC = () => {
 		fetchSubtitles();
 	}, []);
 
-	const filteredResources = Array.isArray(subtitles)
-		? subtitles.filter((subtitle) =>
-				subtitle.name.toLowerCase().includes(searchQuery.toLowerCase())
-		  )
-		: [];
-
-	const stripDoTags = (message: string): string => {
-		return message.replace(/<\/?do>/g, '');
-	};
+	const query = searchQuery.trim().toLowerCase();
+	const filteredResources = subtitles.filter(file => file.name.toLowerCase().includes(query));
+	const uploadLabel = intl.formatMessage({ id: 'uploadSubtitles', defaultMessage: 'Upload subtitles' });
+	const searchLabel = intl.formatMessage({ id: 'searchSubtitle', defaultMessage: 'Search subtitle by name' });
+	const busy = uploading || isLoading || deletingName !== null;
 
 	return (
 		<div className={styles.container}>
 			<div className="pixzenGrain" aria-hidden="true" />
 			<div className={styles.content}>
-				<div className={styles.topBar}>
-					<h1 className={styles.pageTitle}>
-						{stripDoTags(
-							intl.formatMessage({
-								id: 'subtitlesTitle',
-								defaultMessage: 'My Subtitles',
-							})
-						)}
-					</h1>
-					<div className={styles.countBadge}>
-						<span className={styles.counterDot} aria-hidden="true" />
-						<span>
-							{intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: filteredResources.length })}
-						</span>
-					</div>
-				</div>
-
-				<div className={styles.toolbar}>
-					<div className={styles.searchInputWrapper}>
-						<Search className={styles.searchIcon} size={18} aria-hidden="true" />
-						<input
-							type="text"
-							placeholder={intl.formatMessage({
-								id: 'searchSubtitle',
-								defaultMessage: 'Search subtitle by name...',
-							})}
-							aria-label={intl.formatMessage({
-								id: 'searchSubtitle',
-								defaultMessage: 'Search subtitle by name',
-							})}
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							className={styles.searchInput}
-						/>
-						{searchQuery && (
-							<button
-								type="button"
-								onClick={() => setSearchQuery('')}
-								className={styles.clearButton}
-								aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}
-							>
-								<X size={16} />
-							</button>
-						)}
-					</div>
-					<label className={styles.uploadButton}>
-						<Upload size={15} aria-hidden="true" />
-						<span>
-							{intl.formatMessage({
-								id: 'uploadSubtitles',
-								defaultMessage: 'Upload Subtitles',
-							})}
-						</span>
-						<input
-							type="file"
-							accept=".srt,.vtt"
-							aria-label={intl.formatMessage({
-								id: 'uploadSubtitles',
-								defaultMessage: 'Upload Subtitles',
-							})}
-							onChange={(e) => handleFileUpload(e.target.files)}
-							className={styles.uploadInput}
-						/>
-					</label>
-				</div>
-
-				{error && <p className={styles.errorMessage}>{error}</p>}
-
-				<div className={styles.subtitlesWrapper}>
-					{isLoading ? (
-						<div className={styles.loadingState}>
-							<div className={styles.spinner} aria-hidden="true" />
-							<p className={styles.loadingText}>{intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })}</p>
-						</div>
-					) : filteredResources.length > 0 ? (
-						<div className={styles.subtitlesList}>
-							{filteredResources.map((subtitle, index) => (
-								<div key={index} className={styles.subtitleCard}>
-									<div className={styles.subtitleContent}>
-										<Link
-											to={`/subtitles/${subtitle.name}`}
-											className={styles.subtitleLink}
-										>
-											<div className={styles.subtitleIconBox} aria-hidden="true">
-												<FileText size={18} />
-											</div>
-											<div className={styles.subtitleMeta}>
-												<h3 className={styles.subtitleName}>{subtitle.name}</h3>
-												<span className={styles.subtitleFormat}>SRT · VTT</span>
-											</div>
-										</Link>
-										<button
-											type="button"
-											className={styles.deleteButton}
-											aria-label={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
-											title={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name: subtitle.name })}
-											disabled={deletingName === subtitle.name}
-											onClick={(e) => {
-												e.preventDefault();
-												e.stopPropagation();
-												deleteSubtitlesByName(subtitle.name);
-											}}
-										>
-											{deletingName === subtitle.name ? (
-												<Loader2 size={15} className={styles.deleteSpinner} aria-hidden="true" />
-											) : (
-												<Trash2 size={15} aria-hidden="true" />
-											)}
-										</button>
-									</div>
-								</div>
-							))}
-						</div>
-					) : (
-						<div className={styles.emptyState}>
-							<div className={styles.emptyIconBox} aria-hidden="true">
-								<FileText size={22} />
+				<PageHeader
+					title={intl.formatMessage({ id: 'nav.Subtitles', defaultMessage: 'Subtitles' })}
+					actions={
+						<Button type="button" disabled={busy} aria-busy={uploading} onClick={() => fileInput.current?.click()}>
+							{uploading ? <Loader2 className={styles.spinner} aria-hidden /> : <Upload aria-hidden />}
+							{uploadLabel}
+						</Button>
+					}
+				/>
+				<input
+					ref={fileInput}
+					hidden
+					type="file"
+					accept=".srt,.vtt"
+					aria-label={uploadLabel}
+					disabled={busy}
+					onChange={event => {
+						handleFileUpload(event.target.files);
+						event.target.value = '';
+					}}
+				/>
+				{error && <p role="alert" className={styles.errorMessage}>{error}</p>}
+				{isLoading ? (
+					<p role="status">{intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles...' })}</p>
+				) : subtitles.length > 0 ? (
+					<>
+						<div className={styles.toolbar}>
+							<div className={styles.search}>
+								<Input ref={searchInput} aria-label={searchLabel} placeholder={searchLabel}
+									className="pr-12 max-sm:h-11" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+								{searchQuery && (
+									<Button type="button" size="icon" variant="ghost" className={styles.clear}
+										aria-label={intl.formatMessage({ id: 'common.clearSearch', defaultMessage: 'Clear search query' })}
+										onClick={() => { setSearchQuery(''); searchInput.current?.focus(); }}>
+										<X aria-hidden />
+									</Button>
+								)}
 							</div>
-							<h3 className={styles.emptyTitle}>{intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles found' })}</h3>
-							<p className={styles.emptyDescription}>
-								{intl.formatMessage({ id: 'subs.emptyHint', defaultMessage: 'Upload your first subtitle file (.srt or .vtt) to begin reading and translating.' })}
-							</p>
+							{filteredResources.length > 0 && (
+								<span role="status">
+									{intl.formatMessage({ id: 'subs.fileCount', defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: filteredResources.length })}
+								</span>
+							)}
 						</div>
-					)}
-				</div>
+						{filteredResources.length === 0 ? (
+							<EmptyState compact title={intl.formatMessage({ id: 'subs.noResults', defaultMessage: 'No results for “{query}”' }, { query: searchQuery })} />
+						) : (
+							<RowList>
+								{filteredResources.map(({ name }) => (
+									<Row key={name} className={styles.fileRow}
+										title={
+											<Link to={`/subtitles/${encodeURIComponent(name)}`} className={styles.fileLink}>
+												{name} <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
+											</Link>
+										}
+										trailing={
+											<Button type="button" size="icon" variant="ghost" className={styles.deleteButton}
+												aria-label={intl.formatMessage({ id: 'subs.delete', defaultMessage: 'Delete {name}' }, { name })}
+												disabled={busy} onClick={() => deleteSubtitlesByName(name)}>
+												{deletingName === name ? <Loader2 className={styles.deleteSpinner} aria-hidden /> : <Trash2 aria-hidden />}
+											</Button>
+										}
+									/>
+								))}
+							</RowList>
+						)}
+					</>
+				) : !error && (
+					<EmptyState
+						title={intl.formatMessage({ id: 'subs.empty', defaultMessage: 'No subtitles yet' })}
+						description={intl.formatMessage({ id: 'subs.emptyHint', defaultMessage: 'Upload your first subtitle file (.srt or .vtt) to begin reading and translating.' })}
+					/>
+				)}
 			</div>
 		</div>
 	);

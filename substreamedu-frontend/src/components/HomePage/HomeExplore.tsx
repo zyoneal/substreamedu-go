@@ -8,10 +8,10 @@ import styles from './HomeExplore.module.css';
 const formats = [
   ['Videos', '/videos', Video, 'YouTube'],
   ['Movies', '/videos?tab=upload', Clapperboard, 'MP4'],
-  ['Books', '/books', BookOpen, 'EPUB · TXT'],
+  ['Books', '/books', BookOpen, 'EPUB, TXT'],
   ['Songs', '/songs-demo', Music, ''],
   ['Texts', '/texts-demo', FileText, 'TXT'],
-  ['Subtitles', '/subtitles-demo', Captions, 'SRT · VTT'],
+  ['Subtitles', '/subtitles-demo', Captions, 'SRT, VTT'],
 ] as const;
 
 export function HomeExplore() {
@@ -41,7 +41,7 @@ export function HomeExplore() {
       <section className={styles.row}>
         <h2><FormattedMessage id="nav.Dictionary" defaultMessage="Dictionary" /></h2>
         <div>
-          <p><FormattedMessage id="homePage.dictionary.summary" defaultMessage="Save a phrase with its original sentence. FSRS schedules each review based on what you remember." /></p>
+          <p><FormattedMessage id="homePage.dictionary.summary" defaultMessage="Save phrases with the sentences they came from." /></p>
           <Link to="/review-demo"><FormattedMessage id="homePage.dictionary.practice" defaultMessage="Try a short review" /><ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </section>

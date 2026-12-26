@@ -11,10 +11,10 @@ describe('BooksCatalogPage', () => {
         jest.restoreAllMocks();
     });
 
-    const renderComponent = () => {
+    const renderComponent = (path = "/books") => {
         return render(
             <IntlProvider locale="en" messages={enMessages}>
-                <MemoryRouter>
+                <MemoryRouter initialEntries={[path]}>
                     <BooksCatalogPage />
                 </MemoryRouter>
             </IntlProvider>
@@ -24,15 +24,18 @@ describe('BooksCatalogPage', () => {
     it('renders the catalog header, Reading Desk hero, and curated books', async () => {
         renderComponent();
 
-        expect(screen.getByText(/Learn with/i)).toBeInTheDocument();
-        expect(screen.getByText('Books')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Books' })).toBeInTheDocument();
+        const upload = screen.getByRole('button', { name: /^upload book$/i });
+        expect(upload).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(upload);
+        expect(upload).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getByTestId('book-continue-desk')).toBeInTheDocument();
         expect(screen.getByText('Recommended Start')).toBeInTheDocument();
         expect(screen.getByText('Open Chapter 1')).toBeInTheDocument();
 
         // Curated books should be displayed
         await waitFor(() => {
-            expect(screen.getByText('The Little Prince')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'The Little Prince' })).toBeInTheDocument();
             expect(screen.getByText('Dracula')).toBeInTheDocument();
         });
     });
@@ -61,7 +64,7 @@ describe('BooksCatalogPage', () => {
         renderComponent();
 
         await waitFor(() => {
-            expect(screen.getByText('The Little Prince')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'The Little Prince' })).toBeInTheDocument();
         });
 
         // Click A1 filter
@@ -76,6 +79,12 @@ describe('BooksCatalogPage', () => {
         fireEvent.click(c1Pill);
 
         expect(screen.getByText('Dracula')).toBeInTheDocument();
+        expect(screen.queryByText('The Little Prince')).not.toBeInTheDocument();
+    });
+
+    it('opens a shared level filter', () => {
+        renderComponent('/books?level=C1');
+        expect(screen.getByRole('button', { name: 'C1' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.queryByText('The Little Prince')).not.toBeInTheDocument();
     });
 

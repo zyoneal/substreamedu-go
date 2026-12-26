@@ -1,11 +1,18 @@
 {
-  "version": 1,
   "skills": {
     "autopilot": {
-      "source": "nick-vels/skills",
-      "sourceType": "github",
+      "computedHash": "918d6306d3c6e445a21ec52ffc48598816ff71c0972b24b0a16a053d7588aa3c",
       "skillPath": "skills/autopilot/SKILL.md",
-      "computedHash": "918d6306d3c6e445a21ec52ffc48598816ff71c0972b24b0a16a053d7588aa3c"
+      "source": "nick-vels/skills",
+      "sourceType": "github"
+    },
+    "deslop-ui": {
+      "commit": "bccaa78faec6bbc4ea8eb2b726323bed6b570739",
+      "computedHash": "6553325893c3019e49206d2d343ff8c6398cae132b87bef7fc6e7b3dc0a76583",
+      "skillPath": "skills/deslop-ui/SKILL.md",
+      "source": "gwevans/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

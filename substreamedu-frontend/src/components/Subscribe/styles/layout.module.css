@@ -42,23 +42,6 @@
     gap: 14px;
 }
 
-.headerGroup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 10px;
-    width: 100%;
-}
-
-.eyebrow {
-    font-family: var(--font-display);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-color: var(--color-mute);
-}
-
 .displayTitle {
     font-family: var(--font-display);
     font-size: clamp(32px, 3.8vw, 48px);

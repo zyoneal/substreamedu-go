@@ -80,14 +80,11 @@ const SubscribePage: React.FC = () => {
                 <main className={styles.mainContent}>
                     <section className={styles.heroSection}>
                         <div className={styles.heroContent}>
-                            <div className={styles.headerGroup}>
-                                <span className={styles.eyebrow}>{intl.formatMessage({ id: 'paymentPage.beta.eyebrow', defaultMessage: 'OPEN BETA' })}</span>
-                                <h1 className={styles.displayTitle}>
-                                    {intl.formatMessage({ id: 'paymentPage.beta.title', defaultMessage: 'Everything is free during beta.' })}
-                                </h1>
-                            </div>
+                            <h1 className={styles.displayTitle}>
+                                {intl.formatMessage({ id: 'paymentPage.beta.title', defaultMessage: 'Everything is free during beta.' })}
+                            </h1>
                             <p className={styles.description}>
-                                {intl.formatMessage({ id: 'paymentPage.beta.description', defaultMessage: 'Paid plans and usage limits are paused while SubStreamEdu is in open beta. Enjoy unlimited contextual AI translations, dictionary saves, FSRS flashcards, and teacher workspaces at no cost.' })}
+                                {intl.formatMessage({ id: 'paymentPage.beta.description', defaultMessage: 'Translate phrases, save words, review flashcards and create lessons without limits.' })}
                             </p>
                             <Link to="/youtube-demo?onboarding=true" className={styles.teacherBannerLink}>
                                 {intl.formatMessage({ id: 'paymentPage.beta.cta', defaultMessage: 'Start learning for free' })}
@@ -105,21 +102,9 @@ const SubscribePage: React.FC = () => {
             <main className={styles.mainContent}>
                 <section className={styles.heroSection}>
                     <div className={styles.heroContent}>
-                        <div className={styles.headerGroup}>
-                            <span className={styles.eyebrow}>{intl.formatMessage({ id: 'paymentPage.eyebrow', defaultMessage: 'PLANS & PRICING' })}</span>
-                            <h1 className={styles.displayTitle}>
-                                <FormattedMessage
-                                    id="paymentPage.title"
-                                    defaultMessage="Get full access to your learning potential."
-                                />
-                            </h1>
-                        </div>
-                        <p className={styles.description}>
-                            <FormattedMessage
-                                id="paymentPage.description"
-                                defaultMessage="Experience the future of language learning with our advanced AI-driven tools. Choose a plan that matches your ambition."
-                            />
-                        </p>
+                        <h1 className={styles.displayTitle}>
+                            <FormattedMessage id="paymentPage.title" defaultMessage="Choose your plan" />
+                        </h1>
                     </div>
                 </section>
 

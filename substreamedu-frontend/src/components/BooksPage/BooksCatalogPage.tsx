@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useIntl, FormattedMessage } from 'react-intl';
 import { Book as BookIcon, Upload, Search } from 'lucide-react';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
@@ -16,7 +17,7 @@ import styles from './css/BooksCatalog.module.css';
 
 type FilterTab = 'ALL' | CEFRLevel | 'MY_BOOKS';
 
-const FILTER_TABS: readonly FilterTab[] = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'MY_BOOKS'];
+const FILTER_TABS: readonly FilterTab[] = ['ALL', 'MY_BOOKS', 'A1', 'A2', 'B1', 'B2', 'C1'];
 
 export const BooksCatalogPage: React.FC = () => {
     usePixzenTheme();
@@ -25,14 +26,19 @@ export const BooksCatalogPage: React.FC = () => {
 
     const [customBooks, setCustomBooks] = useState<Book[]>([]);
     const [progressMap, setProgressMap] = useState<Record<string, ReadingProgress>>({});
-    const [activeFilter, setActiveFilter] = useState<FilterTab>('ALL');
+    const [params, setParams] = useSearchParams();
+    const activeFilter = FILTER_TABS.find(tab => tab === params.get('level')) ?? 'ALL';
+    const setActiveFilter = (tab: FilterTab) => {
+        const next = new URLSearchParams(params);
+        if (tab === 'ALL') next.delete('level');
+        else next.set('level', tab);
+        setParams(next);
+    };
     const [searchQuery, setSearchQuery] = useState('');
     const [isDragging, setIsDragging] = useState(false);
     const [isUploadExpanded, setIsUploadExpanded] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -71,7 +77,7 @@ export const BooksCatalogPage: React.FC = () => {
             if (activeFilter === 'MY_BOOKS' && !book.isCustom) return false;
             if (activeFilter !== 'ALL' && activeFilter !== 'MY_BOOKS' && book.level !== activeFilter) return false;
             if (searchQuery.trim()) {
-                const query = searchQuery.toLowerCase();
+                const query = searchQuery.trim().toLowerCase();
                 return book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query);
             }
             return true;
@@ -96,14 +102,15 @@ export const BooksCatalogPage: React.FC = () => {
             }
             await BookStorage.saveCustomBook(parsedBook);
             setCustomBooks((prev) => [parsedBook, ...prev]);
+            setSearchQuery('');
             setActiveFilter('MY_BOOKS');
             setIsUploadExpanded(false);
         } catch (err: unknown) {
+            setIsUploadExpanded(true);
             setErrorMessage(err instanceof Error ? translateKnown(intl, err.message) : intl.formatMessage({ id: 'books.uploadFailed', defaultMessage: 'Failed to parse book file.' }));
         } finally {
             setIsUploading(false);
             setIsDragging(false);
-            if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
@@ -123,24 +130,13 @@ export const BooksCatalogPage: React.FC = () => {
         <div className={styles.catalogContainer}>
             <div className={styles.contentWrapper}>
                 <PageHeader
-                    title={
-                        <>
-                            <FormattedMessage id="books.catalogTitle" defaultMessage="Learn with" />{' '}
-                            <span>
-                                <FormattedMessage id="books.catalogHighlight" defaultMessage="Books" />
-                            </span>
-                        </>
-                    }
-                    subtitle={
-                        <FormattedMessage
-                            id="books.catalogSubtitle"
-                            defaultMessage="Read adapted classics and modern stories curated by language proficiency, or upload your own e-books to read and save vocabulary in-context."
-                        />
-                    }
+                    title={<FormattedMessage id="nav.Books" defaultMessage="Books" />}
                     actions={
                         <Button
                             type="button"
                             variant="secondary"
+                            aria-expanded={isDragging || isUploadExpanded}
+                            disabled={isUploading}
                             onClick={() => setIsUploadExpanded((prev) => !prev)}
                         >
                             <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -148,15 +144,6 @@ export const BooksCatalogPage: React.FC = () => {
                         </Button>
                     }
                 />
-
-                {activeFilter === 'ALL' && !searchQuery.trim() && featuredDeskBook && (
-                    <BookContinueDesk
-                        book={featuredDeskBook}
-                        progress={progressMap[featuredDeskBook.id]}
-                        levelSubtitle={getLevelSubtitle}
-                        onOpenUpload={() => setIsUploadExpanded((prev) => !prev)}
-                    />
-                )}
 
                 {(isDragging || isUploadExpanded) && (
                     <div className={styles.dropzoneWrap}>
@@ -167,7 +154,6 @@ export const BooksCatalogPage: React.FC = () => {
                             isBusy={isUploading}
                             busyTitle={<FormattedMessage id="books.uploading" defaultMessage="Parsing and importing book..." />}
                             title={<FormattedMessage id="books.dropzonePrompt" defaultMessage="Drop your EPUB or TXT file here, or click to browse" />}
-                            hint={<FormattedMessage id="books.dropzoneSupported" defaultMessage="Supports .epub and .txt with automatic chapter separation" />}
                             error={errorMessage}
                             onFilesSelected={(files) => handleFileUpload(files)}
                             onDragStateChange={setIsDragging}
@@ -175,13 +161,13 @@ export const BooksCatalogPage: React.FC = () => {
                     </div>
                 )}
 
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".epub,.txt"
-                    className={styles.uploadInputHidden}
-                    onChange={(e) => handleFileUpload(e.target.files)}
-                />
+                {activeFilter === 'ALL' && !searchQuery.trim() && featuredDeskBook && (
+                    <BookContinueDesk
+                        book={featuredDeskBook}
+                        progress={progressMap[featuredDeskBook.id]}
+                        levelSubtitle={getLevelSubtitle}
+                    />
+                )}
 
                 <div className={styles.controlBar}>
                     <div className={styles.levelFilters} role="group" aria-label={intl.formatMessage({ id: 'books.filterLabel', defaultMessage: 'Filter by level' })}>
@@ -229,13 +215,6 @@ export const BooksCatalogPage: React.FC = () => {
                             ) : (
                                 <FormattedMessage id="books.emptyFilter" defaultMessage="No books available in this level." />
                             )
-                        }
-                        action={
-                            activeFilter === 'MY_BOOKS' ? (
-                                <Button type="button" variant="primary" size="sm" onClick={() => setIsUploadExpanded(true)}>
-                                    <FormattedMessage id="books.uploadBtn" defaultMessage="Upload Book" />
-                                </Button>
-                            ) : undefined
                         }
                     />
                 ) : (

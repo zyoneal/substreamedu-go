@@ -77,7 +77,7 @@ export function HomeScene() {
             <p>
               <FormattedMessage
                 id="homePage.hero.subtitle"
-                defaultMessage="Watch a scene, select a phrase like you would to copy it, and see what it means in context."
+                defaultMessage="Select a phrase in the subtitles to see what it means in this scene."
               />
             </p>
           </div>
@@ -131,10 +131,10 @@ export function HomeScene() {
       <section className={styles.memory}>
         <div className={styles.pin} data-chapter="memory">
           <div className={styles.text}>
-            <h2><FormattedMessage id="homePage.scene.memoryTitle" defaultMessage="Memory crumbles" /></h2>
+            <h2><FormattedMessage id="homePage.scene.memoryTitle" defaultMessage="When to review" /></h2>
             <p>
               <FormattedMessage id="homePage.scene.memoryText"
-                defaultMessage="We bring a phrase back just as it starts to fade. Every review makes it last longer." />
+                defaultMessage="Your answers determine when each phrase appears again." />
             </p>
           </div>
           <p className={styles.day} aria-hidden="true">
