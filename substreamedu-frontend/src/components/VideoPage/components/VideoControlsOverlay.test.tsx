@@ -306,13 +306,13 @@ describe('VideoControlsOverlay Component', () => {
         const deck = document.body.appendChild(document.createElement('div'));
         const studyBar = document.body.appendChild(document.createElement('div'));
         const onTogglePlayPause = jest.fn();
-        render(<VideoControlsOverlay {...defaultProps} deck={deck} studyBar={studyBar} marks={[7, 20]} onTogglePlayPause={onTogglePlayPause} />);
+        render(<VideoControlsOverlay {...defaultProps} deck={deck} studyBar={studyBar} marks={[7, 20]} onToggleSkipSilence={jest.fn()} onTogglePlayPause={onTogglePlayPause} />);
         const play = within(deck).getByRole('button', { name: 'Play' });
         expect(play).toHaveAttribute('data-playing', 'false');
         fireEvent.click(play);
         expect(onTogglePlayPause).toHaveBeenCalledTimes(1);
         expect(deck.querySelectorAll('.mark')).toHaveLength(2);
-        ['Subtitles', 'Hide phrases', '2 s later', 'Grammar', 'Make a lesson', 'Repeat 3 times'].forEach(name =>
+        ['Subtitles', 'Hide phrases', '2 s later', 'Shorter pauses', 'Grammar', 'Make a lesson', 'Repeat 3 times'].forEach(name =>
             expect(within(studyBar).getByText(name)).toBeInTheDocument());
         deck.remove();
         studyBar.remove();

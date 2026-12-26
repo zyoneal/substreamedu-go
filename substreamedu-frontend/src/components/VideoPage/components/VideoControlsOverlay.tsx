@@ -259,7 +259,7 @@ export const VideoControlsOverlay: React.FC<VideoControlsOverlayProps> = ({
                             checked={skipSilence}
                             onChange={onToggleSkipSilence}
                             label={deck
-                                ? intl.formatMessage({ id: 'room.gap', defaultMessage: 'Pauses 2x' })
+                                ? intl.formatMessage({ id: 'room.gap', defaultMessage: 'Shorter pauses' })
                                 : intl.formatMessage({ id: 'player.gap', defaultMessage: '2x Gap' })}
                             size="sm"
                             title={skipSilence ? intl.formatMessage({ id: 'player.gapOn', defaultMessage: '2x silence speed-up active — click to disable' }) : intl.formatMessage({ id: 'player.gapOff', defaultMessage: 'Speed up to 2x during gaps without subtitles' })}

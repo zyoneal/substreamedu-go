@@ -1,4 +1,4 @@
-import React, { forwardRef, HTMLAttributes, useMemo } from 'react';
+import React, { forwardRef, HTMLAttributes, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import styles from './PlayerRoom.module.css';
 
 interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -8,6 +8,8 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   off: boolean;
   /** The phrase that stays hidden until it is looked at; empty when nothing is hidden. */
   text: string;
+  /** The phrase in front. */
+  phrase: string;
   size: number;
   back: string;
   backLanguage?: string;
@@ -18,11 +20,20 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 
 /** The subtitle as a solid bar in front of the screen: it turns to the phrase, to its translation and away (Spec 202). */
 export const PhraseBar = forwardRef<HTMLDivElement, Props>(function PhraseBar(
-  { face, off, text, size, back, backLanguage, onPeek, children, ...handlers }, ref) {
+  { face, off, text, phrase, size, back, backLanguage, onPeek, children, ...handlers }, ref) {
   const lines = useMemo(() => text.split('\n').map(line => line.split(/\s+/).filter(Boolean)), [text]);
+  // Only a text that really does not fit scrolls: where scroll bars are always visible, one would stand beside every phrase.
+  const solid = useRef<HTMLDivElement>(null);
+  const [isLong, setIsLong] = useState(false);
+  useLayoutEffect(() => {
+    const shown = face === 'hidden' ? null
+      : solid.current?.querySelector(face === 'back' ? `.${styles.back} > span` : `.${styles.currentSubtitle}`);
+    // Letters alone may stand out of their line by a few pixels.
+    setIsLong(!!shown && shown.scrollHeight - shown.clientHeight > size / 2);
+  }, [phrase, back, face, size]);
   return (
-    <div ref={ref} className={styles.currentSubtitleContainer} data-face={face} data-off={off} {...handlers}>
-      <div className={styles.solid} style={{ '--size': `${size}px` } as React.CSSProperties}>
+    <div ref={ref} className={styles.currentSubtitleContainer} data-face={face} data-off={off} data-long={isLong} {...handlers}>
+      <div ref={solid} className={styles.solid} style={{ '--size': `${size}px` } as React.CSSProperties}>
         <div className={styles.front}>{children}</div>
         <div className={styles.hidden} aria-hidden="true">
           <div onMouseMove={onPeek}>

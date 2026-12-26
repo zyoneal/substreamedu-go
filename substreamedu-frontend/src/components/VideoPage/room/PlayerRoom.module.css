@@ -41,8 +41,8 @@
 .room :focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 3px; }
 
 .view { display: flex; justify-content: center; }
-.wrapper { display: grid; grid-template: 'top' auto 'screen' auto 'deck' auto 'tools' auto / var(--deck-w); justify-content: center; }
-.room[data-wide='true'] .wrapper { grid-template: 'screen top' auto 'screen tools' 1fr 'deck tools' auto / var(--deck-w) 200px; column-gap: 32px; }
+.wrapper { display: grid; grid-template: 'top' auto 'screen' auto 'deck' auto 'check' auto 'tools' auto / var(--deck-w); justify-content: center; }
+.room[data-wide='true'] .wrapper { grid-template: 'screen check' auto 'screen top' auto 'screen tools' 1fr 'deck tools' auto / var(--deck-w) 200px; column-gap: 32px; }
 .scene { display: contents; }
 
 /* --- The screen --- */
@@ -80,8 +80,9 @@
 .currentSubtitleContainer :is(.front, .hidden, .back) { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 24px; color: transparent; font-size: var(--size); line-height: 1.2; text-align: center; }
 /* What is written on a side is seen only while that side looks at the visitor. */
 .currentSubtitleContainer .back { font-size: calc(var(--size) * 0.94); font-weight: 700; }
-.back > span { max-height: 100%; overflow-y: auto; }
-.currentSubtitle { max-height: 100%; margin: 0; color: inherit; font-size: inherit; line-height: inherit; overflow-y: auto; overflow-wrap: break-word; font-weight: 700; text-wrap: balance; cursor: text; user-select: text; animation: phrase 120ms ease-out; }
+.back > span { display: block; max-height: 100%; }
+.currentSubtitleContainer[data-long='true'][data-face='front'] .currentSubtitle, .currentSubtitleContainer[data-long='true'][data-face='back'] .back > span { overflow-y: auto; }
+.currentSubtitle { max-height: 100%; margin: 0; color: inherit; font-size: inherit; line-height: inherit; overflow-wrap: break-word; font-weight: 700; text-wrap: balance; cursor: text; user-select: text; animation: phrase 120ms ease-out; }
 @keyframes phrase { from { opacity: 0; } }
 .currentSubtitle ::selection { background: var(--text); color: var(--face); }
 /* A saved word: known by its line, not by a colour alone. */
@@ -187,10 +188,17 @@
 .panelButton { text-decoration: underline 2px; text-underline-offset: 0.24em; }
 .panelButton:disabled { opacity: 0.55; cursor: default; }
 
-.check { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 24px; margin: 0 20px 26px; padding: 8px 16px; background: var(--paper); color: var(--on-paper); --color-focus-ring: var(--on-paper); }
-.check p + p { font-weight: 500; font-size: 15px; }
-.checkActions { display: flex; gap: 16px; }
+/* Found subtitles are compared with the film: the question stands beside the screen and moves neither the screen nor the bar. */
+.check { grid-area: check; position: sticky; z-index: 2; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; margin-top: 10px; padding: 8px 16px; background: var(--paper); color: var(--on-paper); --color-focus-ring: var(--on-paper); font-size: 16px; line-height: 1.2; }
+.check > div:first-child { flex: 1 1 240px; min-width: 0; }
+.check p { font-size: 15px; line-height: 1.2; }
+.check p:first-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-weight: 700; }
+.checkActions { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .check .boxButton { background: var(--on-paper); color: var(--paper); }
+.room[data-wide='true'] .check { position: static; flex-direction: column; align-items: stretch; gap: 10px; margin: 0 0 12px; padding: 12px; }
+.room[data-wide='true'] .check > div:first-child { flex: none; }
+/* Under a narrow screen there is room only for the question itself, or it would lie on the play button. */
+.room[data-wide='false'] .check p + p { display: none; }
 .notification { position: fixed; z-index: var(--z-toast); right: 20px; bottom: 20px; max-width: min(24em, calc(100vw - 40px)); padding: 12px 18px; background: var(--paper); color: var(--on-paper); font-weight: 700; animation: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes rise { from { transform: translateY(80px); } }
 
