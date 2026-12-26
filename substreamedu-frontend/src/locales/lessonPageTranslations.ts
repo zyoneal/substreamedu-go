@@ -49,7 +49,7 @@ export const TEACHER_PAGE_TEXTS: LessonPageTexts = {
   clear: ['Wyczyść wyszukiwanie lub filtr poziomu.', 'Borra la búsqueda o el filtro de nivel.', 'Leeren Sie die Suche oder den Niveaufilter.', 'Limpe a busca ou o filtro de nível.', 'Aramayı veya düzey filtresini temizleyin.'],
   intro: ['Zacznij od artykułu, tekstu piosenki lub fragmentu książki.', 'Empieza con un artículo, una canción o un fragmento de libro.', 'Beginnen Sie mit einem Artikel, einem Songtext oder einem Buchauszug.', 'Comece com um artigo, uma música ou um trecho de livro.', 'Bir makale, şarkı sözü veya kitap bölümüyle başlayın.'],
   loadError: ['Nie udało się wczytać lekcji', 'No se pudieron cargar las lecciones', 'Lektionen konnten nicht geladen werden', 'Não foi possível carregar as aulas', 'Dersler yüklenemedi'],
-  workspace: ['Gabinet nauczyciela', 'Espacio del profesor', 'Lehrerzimmer', 'Espaço do professor', 'Öğretmen odası'],
+  workspace: ['Gabinet nauczyciela', 'Espacio del profesor', 'Raum für Lehrkräfte', 'Espaço do professor', 'Öğretmen odası'],
   description: ['Przygotowuj lekcje, zadawaj je klasom i sprawdzaj odpowiedzi.', 'Prepara lecciones, asígnalas a tus clases y revisa las respuestas.', 'Bereiten Sie Lektionen vor, geben Sie sie Klassen auf und prüfen Sie Antworten.', 'Prepare aulas, atribua às turmas e revise as respostas.', 'Ders hazırlayın, sınıflara verin ve yanıtları inceleyin.'],
   groups: ['Klasy', 'Clases', 'Klassen', 'Turmas', 'Sınıflar'],
   newLesson: ['Lekcja z tekstu', 'Lección desde un texto', 'Lektion aus Text', 'Aula a partir de texto', 'Metinden ders'],
