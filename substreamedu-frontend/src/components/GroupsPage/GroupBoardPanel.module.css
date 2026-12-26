@@ -1,116 +1,27 @@
-.wrapper {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--rounded-lg);
-    background-color: var(--color-surface);
-    overflow: hidden;
-}
+/* The whiteboard of a class in its room (Spec 207): a solid board, its tools stand over it. */
+.wrapper { --d: 14px; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.wrapperFullscreen { position: fixed; inset: 0; z-index: 60; padding: 0 0 0 var(--d); background: var(--scene-class-room); }
+.toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-bottom: calc(var(--d) + 8px); }
+.toolbar { pointer-events: none; }
+.toolbar > * { pointer-events: auto; }
+.toolbarGroup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.wrapperFullscreen .toolbar { padding-inline: 8px; }
+.statusText { padding: 0.4em 0.8em; background: var(--ink); color: var(--paper); font-weight: 700; }
+.insertGroup { display: inline-flex; align-items: center; gap: 12px; }
+.select { max-width: 230px; height: 44px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: 600 17px/1.2 var(--font-scene); }
+.tool { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 700 17px/1.2 var(--font-scene); text-decoration: underline 2px; text-underline-offset: 0.26em; cursor: pointer; }
+.wrapper :is(.select, .tool):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.wrapperFullscreen {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    border-radius: 0;
-    border: none;
-    background-color: var(--color-canvas);
-}
+.canvasHost { position: relative; flex: 1; min-height: 0; margin-left: var(--d); background: var(--paper); }
+.canvasHost::before, .canvasHost::after { content: ''; position: absolute; }
+.canvasHost::before { right: 0; bottom: 100%; left: 0; height: var(--d); background: var(--scene-class-top); transform-origin: 0 100%; transform: skewX(45deg); }
+.canvasHost::after { top: 0; right: 100%; bottom: 0; width: var(--d); background: var(--scene-class-side); transform-origin: 100% 0; transform: skewY(45deg); }
+.loadingHost { display: grid; place-items: center; height: 100%; font-weight: 700; }
+.errorBox { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; flex: 1; }
+.errorBox p { margin: 0; font-weight: 700; font-size: clamp(20px, 2vw, 30px); line-height: 1.2; }
+.retry { min-height: 56px; padding: 0.5em 1.2em; border: 0; background: var(--ink); color: var(--paper); font: 700 20px/1.2 var(--font-scene); cursor: pointer; }
 
-.toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-md);
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-bottom: 1px solid var(--color-hairline);
-    background-color: var(--color-surface-soft);
-    flex-wrap: wrap;
-}
-
-.toolbarGroup {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    flex-wrap: wrap;
-}
-
-.statusText {
-    font-size: 13px;
-    color: var(--color-mute);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-}
-
-.statusError {
-    color: var(--color-danger);
-}
-
-.insertGroup {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-}
-
-.select {
-    height: 32px;
-    max-width: 210px;
-    padding: 0 var(--spacing-sm);
-    border-radius: var(--rounded-md);
-    border: 1px solid var(--color-hairline);
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-size: 13px;
-    font-family: inherit;
-    transition: border-color var(--duration-fast) var(--ease-out);
-}
-
-.select:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-    border-color: var(--color-ink);
-}
-
-.select:focus {
-    border-color: var(--color-ink);
-}
-
-.canvasHost {
-    position: relative;
-    width: 100%;
-    height: 70vh;
-    min-height: 520px;
-    background-color: var(--color-canvas);
-}
-
-.wrapperFullscreen .canvasHost {
-    flex: 1;
-    height: auto;
-    min-height: 0;
-}
-
-.loadingHost {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-sm);
-    height: 100%;
-    color: var(--color-mute);
-    font-size: 14px;
-}
-
-.errorBox {
-    padding: var(--spacing-xxl);
-}
-
-@media (max-width: 768px) {
-    .canvasHost {
-        height: 62vh;
-        min-height: 420px;
-    }
-
-    .select {
-        max-width: 150px;
-    }
+@media (max-width: 760px) {
+  .toolbarGroup { gap: 4px 16px; }
+  .select { max-width: 150px; }
 }

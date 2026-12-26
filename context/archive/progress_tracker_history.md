@@ -1083,3 +1083,5 @@
 ## Moved from the tracker (Spec 199)
 
 - **Spec 99 (ADR-175)**: Flashcards 2-Card AI Sentence Pair Mode — extended `POST /api/dictionary/practice/evaluate-sentence` backward-compatibly for 1–5 target words (`words[]`, `word_checks`, `missing_words`), added inline `Swipe cards` / `2-Word Sentence` switcher on `/learning`, `pairSessionUtils.ts`, `handleBatchRating`, and tokenized Pixzen `SentencePairWorkspace`.
+
+- **Spec 111**: Frontend Dead Dependency Cleanup: 26 zero-usage packages removed.

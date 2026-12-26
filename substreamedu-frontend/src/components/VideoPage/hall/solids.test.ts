@@ -43,6 +43,7 @@ describe('CSS solids', () => {
     'shared/TurningSolid.module.css',
     'SongsPage/Songs.module.css',
     'GroupsPage/GroupsPage.module.css',
+    'GroupsPage/classroom/Classroom.module.css',
     'DictionaryItemsPage/DictionaryItemsPage.module.css',
   ])('stay solid while they move: %s', file => {
     const css = readFileSync(join(COMPONENTS, file), 'utf8');
