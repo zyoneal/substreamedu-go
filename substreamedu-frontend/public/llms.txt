@@ -10,7 +10,7 @@
 - [Graded & Custom Books](https://substreamedu.com/books): Read graded English books or your own local EPUB/TXT files with contextual word and phrase lookup.
 - [Custom & AI Texts](https://substreamedu.com/text-paste): Paste any text or generate CEFR-calibrated (A1-C1) reading exercises tailored to your topic.
 - [Smart FSRS Dictionary](https://substreamedu.com/dictionary): Spaced-repetition vocabulary builder storing pronunciation audio, phonetics, and original scene context.
-- [Pricing & Plans](https://substreamedu.com/subscribe): Free tier (100 translations, 50 saved words), Monthly Premium, and Lifetime access.
+- [Pricing & Plans](https://substreamedu.com/subscribe): Free during the open beta: with an account, translations and saved words are not capped. Guests have a daily limit on AI requests.
 
 ## Interactive Demos (No Signup Required)
 
