@@ -5,8 +5,6 @@
 .progressTrack { flex: 1; height: 6px; background: color-mix(in srgb, var(--color-ink) 20%, transparent); }
 .progressFill { height: 100%; background: var(--color-ink); transition: width 0.35s var(--ease-out); }
 
-.workspace { width: 100%; max-width: 860px; margin: 0 auto; padding: 24px var(--pad) 0; }
-
 /* ========== Session Filter Bar ========== */
 .filterBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .filterToggle { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; font: 700 16px/1.2 var(--font-body); cursor: pointer; }

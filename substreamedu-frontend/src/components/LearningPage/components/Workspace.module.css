@@ -1,0 +1,75 @@
+/* Practice with a sentence of one's own (Spec 215). The colours and the font come from room/Room.module.css. */
+.workspace {
+  --solid-word: var(--scene-video-front);
+  --solid-on-word: var(--home-ink-inverse);
+  --solid-translation: var(--home-ink);
+  --solid-on-translation: var(--home-ink-inverse);
+  --edge: 12px;
+  box-sizing: border-box;
+  display: grid;
+  gap: clamp(18px, 3vh, 34px);
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vh, 44px) var(--pad) 28px;
+}
+/* The green of a used word would disappear in the green room. */
+:global([data-room='book']) .workspace { --solid-done: color-mix(in srgb, var(--scene-book-room) 52%, var(--home-ink-inverse)); }
+.workspace p, .workspace h3 { margin: 0; }
+
+/* --- The words --- */
+.words { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px clamp(28px, 3vw, 48px); padding-left: var(--edge); }
+.words > li { min-width: 0; }
+.solid { --h: clamp(84px, 17vh, 150px); height: var(--h); }
+.side { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; box-sizing: border-box; padding: 0 clamp(14px, 1.6vw, 26px); }
+.side h2 { display: flex; flex: 1; min-width: 0; color: inherit; font: inherit; }
+.side svg { flex: none; }
+.press { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.press:focus-visible { outline: 3px solid currentColor; outline-offset: -8px; }
+.caption { display: flex; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 44px; padding-top: 4px; }
+.listen { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.listen:disabled { opacity: 0.6; cursor: default; }
+.listen svg, .mark svg { flex: none; }
+.listen span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 16px/1.2 var(--font-ipa); }
+.mark { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; max-width: 70%; font-weight: 600; text-align: right; }
+.mark[data-done='true'] { font-weight: 800; }
+.details { display: grid; justify-items: start; gap: 6px; overflow-wrap: anywhere; user-select: text; }
+.textButton { display: inline-flex; align-items: center; justify-self: start; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 700 1em/1.2 var(--font-scene); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.26em; cursor: pointer; }
+
+/* --- The sentence: a solid sheet of paper --- */
+.task { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; margin-bottom: calc(var(--edge) + 10px); }
+.label { font-weight: 800; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.2; text-wrap: balance; }
+.shortcut { font-weight: 600; font-size: 16px; }
+.sheet { --paper: var(--home-ink); --color-focus-ring: var(--home-ink-inverse); position: relative; display: flex; align-items: center; margin-left: var(--edge); background: var(--paper); color: var(--home-ink-inverse); }
+.sheet[data-tone='better'] { --paper: var(--scene-video-front); }
+.sheet::before { content: ''; position: absolute; right: 0; bottom: 100%; left: 0; height: var(--edge); background: color-mix(in srgb, var(--paper) 74%, var(--room)); transform: skewX(45deg); transform-origin: 0 100%; }
+.sheet::after { content: ''; position: absolute; top: 0; right: 100%; bottom: 0; width: var(--edge); background: color-mix(in srgb, var(--paper) 48%, var(--home-ink-inverse)); transform: skewY(45deg); transform-origin: 100% 0; }
+.sentence { flex: 1; min-width: 0; box-sizing: border-box; padding: 0.6em 0.75em; font: 700 clamp(21px, 2.1vw, 34px)/1.3 var(--font-scene); letter-spacing: -0.005em; overflow-wrap: anywhere; user-select: text; }
+textarea.sentence { display: block; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; resize: vertical; }
+/* Inside the sheet: outside, the frame would touch the edge of a phone. */
+.sheet textarea.sentence:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: -7px; }
+textarea.sentence::placeholder { color: inherit; opacity: 0.62; }
+.tools { display: flex; flex: none; padding-right: 8px; }
+.sheet .tools button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; opacity: 1; cursor: pointer; }
+.sheet .tools button:disabled { opacity: 0.5; cursor: default; }
+.error { display: flex; align-items: flex-start; gap: 10px; padding-top: 14px; font-weight: 700; scroll-margin-bottom: 110px; }
+.error svg { flex: none; }
+
+/* --- What the teacher says --- */
+/* The bar with the answers stands over the bottom of the window. */
+.review { display: grid; gap: 14px; scroll-margin-bottom: 110px; animation: appear 0.3s var(--ease-out) both; }
+@keyframes appear { from { opacity: 0; } }
+.verdict { display: flex; align-items: center; gap: 0.25em; color: inherit; font: 900 clamp(30px, 3.6vw, 58px)/1 var(--font-scene); letter-spacing: -0.025em; }
+.verdict svg { flex: none; width: 0.95em; height: 0.95em; stroke-width: 3.2; }
+.feedback { max-width: 46em; user-select: text; overflow-wrap: anywhere; }
+.review .label { margin: 8px 0 calc(var(--edge) + 10px); }
+
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .workspace { --edge: 8px; gap: 14px; padding-top: 24px; }
+  .words { gap: 6px 28px; }
+  .solid { --h: clamp(60px, 10.5vh, 110px); }
+  .task { margin-bottom: calc(var(--edge) + 6px); }
+}
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .shortcut { display: none; }
+}

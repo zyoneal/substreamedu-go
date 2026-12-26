@@ -131,6 +131,7 @@
   "flashcards.pair.statusIncorrect": "Потрібно виправити",
   "flashcards.pair.wordLabel": "Картка {index}",
   "flashcards.pair.included": "Використано",
+  "flashcards.pair.checkUsage": "перевірте вживання",
   "flashcards.pair.required": "Використайте в реченні",
   "flashcards.pair.hideHint": "Сховати значення",
   "flashcards.pair.showHint": "Показати значення",

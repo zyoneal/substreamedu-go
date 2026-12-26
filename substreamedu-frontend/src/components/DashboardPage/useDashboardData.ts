@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { DictionaryService } from '../../services/DictionaryService';
+import { savedDeck } from '../LearningPage/hooks/savedSession';
 import { useRecentVideos } from '../../hooks/useRecentVideos';
 import {
     DashboardStats,
     DerivedDashboardMetrics,
     deriveDashboardMetrics,
+    withOpenSession,
 } from './dashboardUtils';
 
 const ONBOARDING_MODAL_STORAGE_KEY = 'hasSeenOnboardingModal';
@@ -33,9 +35,13 @@ export const useDashboardData = (): UseDashboardDataResult => {
         let isMounted = true;
         const loadStats = async () => {
             try {
-                const data = await DictionaryService.fetchDashboardStats();
+                const [data, deck] = await Promise.all([
+                    DictionaryService.fetchDashboardStats(),
+                    // Without it the plan falls back to the count of the server.
+                    savedDeck().catch(() => null),
+                ]);
                 if (isMounted) {
-                    setStats(data);
+                    setStats(withOpenSession(data, deck));
                     setStatsLoading(false);
                 }
             } catch {

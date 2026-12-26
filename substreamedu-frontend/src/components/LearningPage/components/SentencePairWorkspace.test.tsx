@@ -1,21 +1,11 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { SentencePairWorkspace } from './SentencePairWorkspace';
 import { DictionaryService } from '../../../services/DictionaryService';
 import enMessages from '../../../locales/en.json';
 import type { DictionaryItem } from '../hooks/useFlashcardsSession';
 
-jest.mock('lucide-react/dist/esm/icons/volume-2', () => () => <span data-testid="icon-volume" />);
-jest.mock('lucide-react/dist/esm/icons/eye', () => () => <span data-testid="icon-eye" />);
-jest.mock('lucide-react/dist/esm/icons/eye-off', () => () => <span data-testid="icon-eye-off" />);
-jest.mock('lucide-react/dist/esm/icons/sparkles', () => () => <span data-testid="icon-sparkles" />);
-jest.mock('lucide-react/dist/esm/icons/check', () => () => <span data-testid="icon-check" />);
-jest.mock('lucide-react/dist/esm/icons/x', () => () => <span data-testid="icon-x" />);
-jest.mock('lucide-react/dist/esm/icons/arrow-right', () => () => <span data-testid="icon-arrow-right" />);
-jest.mock('lucide-react/dist/esm/icons/rotate-ccw', () => () => <span data-testid="icon-rotate-ccw" />);
-jest.mock('lucide-react/dist/esm/icons/alert-circle', () => () => <span data-testid="icon-alert-circle" />);
-jest.mock('lucide-react/dist/esm/icons/pen-line', () => () => <span data-testid="icon-pen-line" />);
 
 jest.mock('../../../services/DictionaryService', () => ({
     DictionaryService: {
@@ -100,7 +90,8 @@ describe('SentencePairWorkspace', () => {
         const hintButtons = screen.getAllByRole('button', { name: /show meaning/i });
         fireEvent.click(hintButtons[0]);
 
-        expect(screen.getByText('small statue or model (фигурка)')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'фигурка' })).toBeInTheDocument();
+        expect(screen.getByText('small statue or model')).toBeInTheDocument();
         expect(screen.getByText(/She placed the glass figurine on the shelf/i)).toBeInTheDocument();
     });
 
@@ -179,5 +170,50 @@ describe('SentencePairWorkspace', () => {
         fireEvent.click(nextBtn);
 
         expect(onCompletePair).toHaveBeenCalledWith([201, 202], 'good', expect.any(Number));
+    });
+
+    const verdict = { is_correct: false, status: 'incorrect', feedback: 'Add the article.', word_checks: [
+        { word: 'figurine', used: true, accurate: true },
+        { word: 'serendipity', used: true, accurate: false },
+    ] };
+    const write = (value: string) => fireEvent.change(screen.getByLabelText(/Write one sentence using both words/i), { target: { value } });
+
+    it('asks to correct the sentence first and offers a new check once it is changed', async () => {
+        const evaluate = (DictionaryService.evaluateSentencePair as jest.Mock).mockResolvedValue(verdict);
+        renderWorkspace();
+        write('Figurine was serendipity');
+        fireEvent.click(screen.getByRole('button', { name: /Check with AI/i }));
+        fireEvent.click(await screen.findByRole('button', { name: /Edit & re-check/i }));
+        expect(screen.getByLabelText(/Write one sentence using both words/i)).toHaveFocus();
+        expect(screen.getByTestId('pair-card-2')).toHaveTextContent('check usage');
+        write('The figurine was pure serendipity');
+        expect(screen.getByTestId('pair-card-2')).toHaveTextContent('Included');
+        fireEvent.click(screen.getByRole('button', { name: /Re-check with AI/i }));
+        await waitFor(() => expect(evaluate).toHaveBeenCalledTimes(2));
+        await screen.findByRole('button', { name: /Edit & re-check/i });
+    });
+
+    it('starts the next pair clean and drops the late answer about the last one', async () => {
+        let finish!: (value: unknown) => void;
+        (DictionaryService.evaluateSentencePair as jest.Mock).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+        const props = { learningLanguage: 'en', fluentLanguage: 'ru', playingItemId: null, onPlayPronunciation: jest.fn(), onWordClick: jest.fn(), onCompletePair: jest.fn() };
+        const page = (cards: DictionaryItem[]) => <IntlProvider locale="en" messages={enMessages}><SentencePairWorkspace cards={cards} {...props} /></IntlProvider>;
+        const { rerender } = render(page(pairCards));
+        fireEvent.click(screen.getAllByRole('button', { name: /show meaning/i })[0]);
+        write('Figurine was serendipity');
+        fireEvent.click(screen.getByRole('button', { name: /Check with AI/i }));
+        rerender(page([{ ...pairCards[0], id: 301, highlightedText: 'odd' }, { ...pairCards[1], id: 302, highlightedText: 'reluctant' }]));
+        await act(async () => finish(verdict));
+        expect(screen.getByRole('heading', { level: 2, name: 'odd' })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Write one sentence using both words/i)).toHaveValue('');
+        expect(screen.queryByTestId('ai-eval-feedback')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Check with AI/i })).toBeDisabled();
+    });
+
+    it('waits while the answer is being saved', () => {
+        renderWorkspace({ pending: true });
+        write('Figurine was serendipity');
+        expect(screen.getByRole('button', { name: /Check with AI/i })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Repeat later/i })).toBeDisabled();
     });
 });

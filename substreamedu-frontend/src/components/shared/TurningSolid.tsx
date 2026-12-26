@@ -51,7 +51,7 @@ const SMALLEST = 15;
 const SMALLEST_WORD = 11;
 
 /** Text on a side: as large as the side allows; only a really long one makes the bar higher. */
-export function SideText({ text, lang }: { text: string; lang?: string }) {
+export function SideText({ text, lang, largest = LARGEST }: { text: string; lang?: string; largest?: number }) {
     const ref = useRef<HTMLSpanElement>(null);
     useLayoutEffect(() => {
         const span = ref.current;
@@ -61,7 +61,7 @@ export function SideText({ text, lang }: { text: string; lang?: string }) {
             if (!span.closest('[data-front="true"]')) return;
             row.style.removeProperty('--h');
             const room = row.clientHeight - 16;
-            let letter = LARGEST;
+            let letter = largest;
             const isWide = () => span.scrollWidth > span.clientWidth;
             span.style.overflowWrap = 'normal';
             span.style.fontSize = `${letter}px`;
@@ -79,6 +79,6 @@ export function SideText({ text, lang }: { text: string; lang?: string }) {
             window.removeEventListener('resize', fit);
             document.fonts?.removeEventListener?.('loadingdone', fit);
         };
-    }, [text]);
+    }, [text, largest]);
     return <span ref={ref} className={styles.text} lang={lang}>{text}</span>;
 }

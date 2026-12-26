@@ -1,8 +1,14 @@
 import { RepeatRef, reviewId, useReviewSync } from './useReviewSync';
-import { account, AccountChanged, Review } from '../../../services/reviewQueue';
+import { account, Review } from '../../../services/reviewQueue';
 import { useState, useRef, useCallback } from 'react';
 import { DictionaryService, SRSSessionFilters, SRSItemKind } from '../../../services/DictionaryService';
 import { SessionWord } from '../utils/storyHighlightUtils';
+import {
+    DEFAULT_SRS_FILTERS, getFilterKey, hasActiveSrsFilters, openDeck, readSavedSession,
+    SESSION_STORAGE_KEY, sessionKey, StoredSessionState,
+} from './savedSession';
+
+export { DEFAULT_SRS_FILTERS, getFilterKey, hasActiveSrsFilters, SESSION_STORAGE_KEY };
 
 export interface DictionaryItem {
     id: number;
@@ -27,7 +33,6 @@ export interface DictionaryItem {
 
 export type Rating = 'again' | 'good';
 
-export const SESSION_STORAGE_KEY = 'srs_session_state';
 export const SESSION_CHECKPOINT = 20;
 export const READING_BASELINE_CHARS = 60;
 export const READING_ALLOWANCE_MS_PER_CHAR = 25;
@@ -57,26 +62,6 @@ export const normalizeRecallLatencyMs = (
     );
 };
 
-export const DEFAULT_SRS_FILTERS: SRSSessionFilters = {
-    resource: '',
-    category: '',
-    kind: 'all',
-};
-
-export const hasActiveSrsFilters = (filters: SRSSessionFilters): boolean =>
-    Boolean(
-        (filters.resource && filters.resource.trim()) ||
-        (filters.category && filters.category.trim()) ||
-        (filters.kind && filters.kind !== 'all')
-    );
-
-export const getFilterKey = (filters: SRSSessionFilters): string =>
-    JSON.stringify({
-        resource: (filters.resource || '').trim(),
-        category: (filters.category || '').trim(),
-        kind: filters.kind || 'all',
-    });
-
 const readInitialFiltersFromUrl = (): SRSSessionFilters => {
     if (typeof window === 'undefined') return DEFAULT_SRS_FILTERS;
     const params = new URLSearchParams(window.location.search);
@@ -88,17 +73,6 @@ const readInitialFiltersFromUrl = (): SRSSessionFilters => {
         kind,
     };
 };
-
-interface StoredSessionState {
-    sessionId: string;
-    filterKey?: string;
-    wordIds: number[];
-    repeats?: RepeatRef[];
-    currentIndex: number;
-    answeredIds: number[];
-    goodIds?: number[];
-    startTime: number;
-}
 
 export interface UseFlashcardsSessionReturn {
     reviewWords: DictionaryItem[];
@@ -228,7 +202,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         setLoading(true);
         const filters = filtersRef.current;
         const user = account();
-        snapshot.current = SESSION_STORAGE_KEY + ':' + user;
+        snapshot.current = sessionKey(user);
         let state: StoredSessionState | undefined;
         try {
             localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -237,12 +211,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
                 sessionStorage.removeItem(previous);
             }
             sessionStorage.setItem(SESSION_STORAGE_KEY, snapshot.current);
-            const raw = sessionStorage.getItem(snapshot.current);
-            if (raw) {
-                const saved: StoredSessionState = JSON.parse(raw);
-                if (new Date(saved.startTime).toDateString() === new Date(Date.now()).toDateString() &&
-                    saved.filterKey === getFilterKey(filters)) state = saved;
-            }
+            state = readSavedSession(user, filters);
         } catch { clearSnapshot(); }
 
         if (!state && !recovered) return fetchReviewWords(true);
@@ -250,32 +219,13 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         for (const item of recovered || []) {
             if ((refs.get(item.id)?.expectedReviews ?? -1) < item.expectedReviews) refs.set(item.id, item);
         }
-        const data = hasActiveSrsFilters(filters)
-            ? await DictionaryService.fetchSRSToday(filters)
-            : await DictionaryService.fetchSRSToday();
-        // Today's deck excludes cards already reviewed today. Restore those only
-        // when their last receipt still matches the current card on the server.
-        const words = new Map<number, DictionaryItem>(data.cards.map(card => [card.id, card]));
-        const verified = new Map<number, RepeatRef>();
-        for (const item of Array.from(refs.values())) {
-            if (user !== account()) throw new AccountChanged();
-            const card = await DictionaryService.fetchReviewRepeat(item.id, item.reviewId, item.expectedReviews);
-            if (card) {
-                words.set(item.id, card);
-                verified.set(item.id, item);
-            }
-        }
-        if (user !== account()) throw new AccountChanged();
-        repeatRefs.current = verified;
-        const cards = state && !recovered
-            ? state.wordIds.map(id => words.get(id)).filter((w): w is DictionaryItem => Boolean(w))
-            : [];
-        if (!cards.length) cards.push(...Array.from(words.values()));
+        const { cards, totalDictionarySize, repeats } = await openDeck(user, filters, recovered ? undefined : state?.wordIds, refs.values());
+        repeatRefs.current = repeats;
         const index = Math.max(0, Math.min(state?.currentIndex || 0, cards.length - 1));
         const good = new Set(state?.goodIds || []);
         const answered = new Set(state?.answeredIds || []);
         setReviewWords(cards);
-        setTotalDictionarySize(data.totalDictionarySize);
+        setTotalDictionarySize(totalDictionarySize);
         initialCardsCount.current = cards.length;
         setGoodIds(good);
         setAnsweredIds(answered);
