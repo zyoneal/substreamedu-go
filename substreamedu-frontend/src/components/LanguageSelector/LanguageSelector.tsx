@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useMemo, useRef, useState } from 'react';
+import React, { FC, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import { SUPPORTED_LANGUAGES } from '../../constants/languageConfig';
@@ -13,6 +13,9 @@ interface LanguageSelectorProps {
     detectedRegion?: string;
     placement?: 'bottom' | 'top';
 }
+
+/** Between the list and the edge of the screen, in pixels. */
+const SCREEN_GAP = 12;
 
 const LanguageSelector: FC<LanguageSelectorProps> = ({
     currentLanguage,
@@ -40,6 +43,20 @@ const LanguageSelector: FC<LanguageSelectorProps> = ({
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
+    }, [isOpen]);
+
+    // Wherever the button stands, the list stays on the screen. Its own place is measured without the opening animation.
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        if (!isOpen || !list) return undefined;
+        const keepOnScreen = () => {
+            const left = (containerRef.current?.getBoundingClientRect().left ?? 0) + list.offsetLeft;
+            const furthest = document.documentElement.clientWidth - list.offsetWidth - SCREEN_GAP;
+            list.style.translate = `${Math.max(SCREEN_GAP, Math.min(left, furthest)) - left}px`;
+        };
+        keepOnScreen();
+        window.addEventListener('resize', keepOnScreen);
+        return () => window.removeEventListener('resize', keepOnScreen);
     }, [isOpen]);
 
     // The list opens on the chosen language.
