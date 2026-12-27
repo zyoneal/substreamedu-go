@@ -38,7 +38,8 @@ export function useLessonDraft(onSaved: (preserved: boolean) => Promise<void>) {
   const [error, setError] = useState<string | null>(null);
   const checks = useQuestionChecks(Boolean(lesson));
 
-  const open = (next: LessonResponse, source = lessonEvidence(next.content)) => {
+  const open = (next: LessonResponse) => {
+    const source = lessonEvidence(next.content);
     checks.reset({ subtitles: reviewLines(source), level: next.target_level || 'B1' });
     setLesson(next);
     setFields(fieldsOf(next, source));

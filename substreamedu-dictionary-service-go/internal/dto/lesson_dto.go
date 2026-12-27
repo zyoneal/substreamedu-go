@@ -41,7 +41,6 @@ type GenerateLessonRequest struct {
 	TargetLevel string           `json:"target_level"` // "A2", "B1", "B2", "C1"
 	MediaSource string           `json:"media_source,omitempty"`
 	YoutubeID   string           `json:"youtube_id,omitempty"`
-	Transcript  string           `json:"transcript,omitempty"`
 	CustomFocus string           `json:"custom_focus,omitempty"`
 	Subtitles   []SubtitleCueDTO `json:"subtitles,omitempty"`
 }

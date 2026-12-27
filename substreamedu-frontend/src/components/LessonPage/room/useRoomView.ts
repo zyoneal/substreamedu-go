@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-export type RoomView = 'new' | 'edit' | 'preview' | 'assign' | 'results';
+export type RoomView = 'edit' | 'preview' | 'assign' | 'results';
 const PARAM = 'view';
 
 /**

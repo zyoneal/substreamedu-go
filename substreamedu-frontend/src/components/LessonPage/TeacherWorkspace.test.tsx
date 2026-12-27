@@ -85,15 +85,28 @@ it('assigns only to teaching groups, retries only failures and shows per-questio
     expect(screen.getByText(/Skipped · 1/)).toBeVisible();
 });
 
-it('keeps a generated lesson as a draft and validates new questions before saving', async () => {
-    (LessonService.generateLesson as jest.Mock).mockResolvedValue(lesson.content);
+it('makes a new lesson only from a video', async () => {
+    await mount();
+    expect(screen.getByRole('link', { name: 'New lesson from a video' })).toHaveAttribute('href', '/videos');
+    expect(screen.queryByText(/from text/)).toBeNull();
+});
+
+it('still edits a lesson that was made from a text', async () => {
+    const old = { ...lesson, media_source: 'Article / Text', youtube_id: '' };
+    (LessonService.getMyLessons as jest.Mock).mockResolvedValue([old]);
+    (LessonService.updateLesson as jest.Mock).mockResolvedValue(old);
+    render(<MemoryRouter><IntlProvider locale="en"><LessonLibraryPage /></IntlProvider></MemoryRouter>);
+    await click('Edit');
+    fireEvent.change(await screen.findByLabelText('Source for answer checks'), { target: { value: 'Jack called.' } });
+    await click('Save new version');
+    await waitFor(() => expect(LessonService.updateLesson).toHaveBeenCalledWith('original', expect.objectContaining({ media_source: 'Article / Text' })));
+});
+
+it('keeps a copy as a draft and validates new questions before saving', async () => {
     (LessonService.saveLesson as jest.Mock).mockResolvedValue({ ...lesson, id: 'fresh' });
     await mount();
-    await click('New lesson from text');
-    fireEvent.change(await screen.findByLabelText('English text, lyrics or book excerpt'), {
-        target: { value: 'When the phone rang, Jack answered and talked to Sam for an hour.' },
-    });
-    await click('Generate draft');
+    await click('Duplicate Choices');
+    fireEvent.change(await screen.findByLabelText('Source for answer checks'), { target: { value: 'Jack called and talked for one hour.' } });
     await click('Add question');
     expect(LessonService.saveLesson).not.toHaveBeenCalled();
     await click('Save lesson');
@@ -348,23 +361,10 @@ it('opens another lesson of the pile and shows its own actions', async () => {
     expect(screen.getByText('No matching lessons')).toBeVisible();
 });
 
-it('keeps the pasted text when a lesson could not be generated and makes it on the next try', async () => {
-    (LessonService.generateLesson as jest.Mock).mockRejectedValueOnce(new Error('424')).mockResolvedValueOnce(lesson.content);
-    await mount();
-    await click('New lesson from text');
-    const text = 'When the phone rang, Jack answered and talked to Sam for an hour.';
-    fireEvent.change(await screen.findByLabelText('English text, lyrics or book excerpt'), { target: { value: text } });
-    await click('Generate draft');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your text is still here');
-    expect(screen.getByLabelText('English text, lyrics or book excerpt')).toHaveValue(text);
-    await click('Generate draft');
-    expect(await screen.findByRole('button', { name: 'Save lesson' })).toBeVisible();
-});
-
-it('does not bring the teacher back when the lesson is ready after they went to another page', async () => {
+it('does not bring the teacher back when the lesson is saved after they went to another page', async () => {
     (LessonService.getMyLessons as jest.Mock).mockResolvedValue([lesson]);
-    let finish: (plan: unknown) => void = () => undefined;
-    (LessonService.generateLesson as jest.Mock).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    let finish: (saved: unknown) => void = () => undefined;
+    (LessonService.updateLesson as jest.Mock).mockReturnValue(new Promise(resolve => { finish = resolve; }));
     const Away = () => <Link to="/dashboard">Away</Link>;
     const Address = () => { const { pathname, search } = useLocation(); return <output>{pathname + search}</output>; };
     render(<MemoryRouter initialEntries={['/teacher']}>
@@ -373,13 +373,13 @@ it('does not bring the teacher back when the lesson is ready after they went to 
             <Route path="/dashboard" element={<p>Dashboard</p>} />
         </Routes></IntlProvider>
     </MemoryRouter>);
-    await click('New lesson from text');
-    fireEvent.change(document.getElementById('gen-text') as HTMLElement, { target: { value: 'word '.repeat(20) } });
-    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
-    await waitFor(() => expect(LessonService.generateLesson).toHaveBeenCalled());
+    await click('Edit');
+    fireEvent.change(await screen.findByLabelText('Source for answer checks'), { target: { value: 'Jack called.' } });
+    await click('Save new version');
+    await waitFor(() => expect(LessonService.updateLesson).toHaveBeenCalled());
     fireEvent.click(screen.getByText('Away'));
     await screen.findByText('Dashboard');
-    await act(async () => { finish(lesson.content); });
+    await act(async () => { finish(lesson); });
     expect(screen.getByRole('status')).toHaveTextContent(/^\/dashboard$/);
 });
 

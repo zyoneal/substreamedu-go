@@ -6,7 +6,7 @@ import base from '../../GroupsPage/GroupsPage.module.css';
 import { QuestionEditor } from '../QuestionEditor';
 import { Book } from './Book';
 import { lessonSize, thickness } from './lessonRoom.logic';
-import { LevelField } from './NewLesson';
+import { LevelField } from './LevelField';
 import type { useLessonDraft } from './useLessonDraft';
 import styles from './LessonRoom.module.css';
 
