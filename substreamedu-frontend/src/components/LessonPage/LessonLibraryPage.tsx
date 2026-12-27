@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Plus, Search } from 'lucide-react';
+import { ArrowRight, Clapperboard, Search } from 'lucide-react';
 import { LessonResponse, LessonService } from '../../services/LessonService';
 import { useTeacherCopy } from '../../locales/teacher';
 import { CEFR_LEVELS } from '../GroupsPage/classes.logic';
@@ -13,15 +13,12 @@ import { Book } from './room/Book';
 import { LessonEditor } from './room/LessonEditor';
 import { findLessons, thickness } from './room/lessonRoom.logic';
 import { LessonShelf } from './room/LessonShelf';
-import { LessonSource, LESSON_TEMPLATES, NewLesson } from './room/NewLesson';
 import { useLessonDraft } from './room/useLessonDraft';
 import { useRoomView } from './room/useRoomView';
 import { StudentLessonView } from './StudentLessonPage';
 import { TeacherAssignments, TeacherPanel } from './TeacherAssignments';
 import { useUnsavedWarning } from './useTeacherDrafts';
 import styles from './room/LessonRoom.module.css';
-
-const BLANK: LessonSource = { title: '', level: 'B1', template: 'article', text: '' };
 
 /** The teacher workspace: lessons are books, a lesson is given to a class in the room of the classes (Spec 209, DESIGN.md §12). */
 const LessonLibraryPage: React.FC = () => {
@@ -40,10 +37,6 @@ const LessonLibraryPage: React.FC = () => {
   const [duplicating, setDuplicating] = useState(false);
 
   const [panel, setPanel] = useState<TeacherPanel | null>(null);
-  const [source, setSource] = useState(BLANK);
-  const [generating, setGenerating] = useState(false);
-  const [sourceError, setSourceError] = useState<string | null>(null);
-
   const [toDelete, setToDelete] = useState<LessonResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -74,37 +67,9 @@ const LessonLibraryPage: React.FC = () => {
   const [panelWork, setPanelWork] = useState({ dirty: false, busy: false });
   const editing = view === 'edit' || view === 'preview';
   // While the student preview is open, "Back" returns to the draft and loses nothing.
-  work.current = view === 'new' ? { dirty: Boolean(source.text.trim()), busy: generating }
-    : view === 'edit' ? { dirty: draft.changed, busy: draft.saving }
-      : inClass ? panelWork : { dirty: false, busy: false };
-  useUnsavedWarning(editing ? draft.changed : view === 'new' ? Boolean(source.text.trim()) : inClass && panelWork.dirty);
-
-  const generate = async () => {
-    const text = source.text.trim();
-    if (text.length < 40) {
-      setSourceError(t.minimum);
-      return;
-    }
-    setGenerating(true);
-    setSourceError(null);
-    try {
-      const template = LESSON_TEMPLATES.find(({ id }) => id === source.template) ?? LESSON_TEMPLATES[0];
-      const title = source.title.trim() || `${t[template.name]} (${source.level})`;
-      const plan = await LessonService.generateLesson({
-        title, language: 'English', target_level: source.level, media_source: template.label, transcript: text, custom_focus: template.focus,
-      });
-      draft.open({
-        id: '', share_token: '', created_at: '', updated_at: '', title: plan.title || title,
-        target_level: source.level, media_source: t[template.name], youtube_id: '', content: plan,
-      }, text);
-      setSource(BLANK);
-      go('edit', true);
-    } catch {
-      setSourceError(t.notGenerated);
-    } finally {
-      setGenerating(false);
-    }
-  };
+  work.current = view === 'edit' ? { dirty: draft.changed, busy: draft.saving }
+    : inClass ? panelWork : { dirty: false, busy: false };
+  useUnsavedWarning(editing ? draft.changed : inClass && panelWork.dirty);
 
   const edit = (lesson: LessonResponse) => { setNotice(''); draft.open(lesson); go('edit'); };
   const show = (next: TeacherPanel) => { setNotice(''); setPanelWork({ dirty: false, busy: false }); setPanel(next); go(next.mode); };
@@ -150,12 +115,11 @@ const LessonLibraryPage: React.FC = () => {
   const shown = useMemo(() => findLessons(lessons, query, level), [lessons, query, level]);
   const opened = shown.some(({ id }) => id === chosen) ? chosen ?? null : chosen === null ? null : shown[0]?.id ?? null;
   const empty = status === 'ready' && !lessons.length;
-  const startNew = () => { setNotice(''); setSourceError(null); go('new'); };
 
   const question = <ConfirmModal
     isOpen={asking}
     onClose={stay}
-    onConfirm={() => { draft.close(); setSource(BLANK); leave(); }}
+    onConfirm={() => { draft.close(); leave(); }}
     title={t.unsaved}
     message={view === 'assign' ? t.unsentTask : view === 'results' ? t.unsentFeedback
       : intl.formatMessage({ id: 'lesson.unsaved', defaultMessage: 'The changes to this lesson have not been saved.' })}
@@ -174,9 +138,7 @@ const LessonLibraryPage: React.FC = () => {
 
   return (
     <section className={`${base.page} ${styles.page}`} aria-labelledby="lessons-title">
-      {view === 'new' ? (
-        <NewLesson value={source} onChange={value => { setSource(value); setSourceError(null); }} onSubmit={generate} onCancel={close} busy={generating} error={sourceError} />
-      ) : view === 'edit' && draft.lesson ? (
+      {view === 'edit' && draft.lesson ? (
         <LessonEditor draft={draft} onCancel={close} onPreview={() => { if (draft.validate()) go('preview'); }} />
       ) : <>
         <div className={base.panel}>
@@ -196,7 +158,7 @@ const LessonLibraryPage: React.FC = () => {
           </>}
           {notice && <p role="status" className={base.alert}>{notice}</p>}
           <div className={base.actions}>
-            <button type="button" className={base.boxButton} onClick={startNew}><Plus size={24} aria-hidden="true" />{t.newLesson}</button>
+            <Link to="/videos" className={base.boxButton}><Clapperboard size={24} aria-hidden="true" />{t.newLesson}</Link>
             <Link to="/groups" className={base.textButton}>{t.groups}<ArrowRight size={18} aria-hidden="true" /></Link>
           </div>
         </div>

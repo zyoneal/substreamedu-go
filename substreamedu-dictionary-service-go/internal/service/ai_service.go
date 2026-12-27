@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -1304,10 +1303,6 @@ func (s *AIService) AnalyzeGrammar(ctx context.Context, req dto.AnalyzeGrammarRe
 	return s.getGrammarFallback(req.Sentence, req.RuleHint, resolvedFluent), nil
 }
 
-// ErrLessonUnavailable means that AI gave no lesson for a plain text. A video has
-// its subtitles to build a lesson from without AI, a text has nothing.
-var ErrLessonUnavailable = errors.New("lesson generation is unavailable")
-
 func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLessonRequest) (*dto.LessonPlan, error) {
 	ctx, cancel := context.WithTimeout(ctx, 9500*time.Millisecond)
 	defer cancel()
@@ -1318,15 +1313,9 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 	}
 	req.Title = SanitizeLessonTitle(req.Title)
 
-	// A plain text has no subtitles: its own lines are the evidence.
-	fromText := len(req.Subtitles) == 0
-	lines := req.Subtitles
-	if fromText {
-		lines = textLines(req.Transcript)
-	}
 	var transcriptBuilder strings.Builder
 	// Preserve original indices, including skipped sound captions.
-	for _, cue := range sampleLessonLines(lines) {
+	for _, cue := range sampleLessonLines(req.Subtitles) {
 		fmt.Fprintf(&transcriptBuilder, "[%d] %s\n", cue.Index+1, cue.Text)
 	}
 
@@ -1359,7 +1348,7 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 		}
 
 		var plan dto.LessonPlan
-		if unmarshalErr := decodeVideoLesson([]byte(clean), &plan, lines); unmarshalErr == nil {
+		if unmarshalErr := decodeVideoLesson([]byte(clean), &plan, req.Subtitles); unmarshalErr == nil {
 			if plan.EstimatedTimeMin <= 0 {
 				plan.EstimatedTimeMin = 15
 			}
@@ -1373,22 +1362,13 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 			}
 
 			selectPractice(&plan)
-			grounded := GroundLessonPlan(&plan, lines, "ai")
-			s.repairLesson(ctx, grounded, lines, userPrompt)
-			completePractice(grounded, lines)
-			if fromText {
-				// Listening tasks are built from these references, and a text has no sound.
-				for i := range grounded.Vocabulary {
-					grounded.Vocabulary[i].CueRef = nil
-				}
-			}
-			if !fromText && len(grounded.Vocabulary)+len(grounded.GrammarFocus)+len(grounded.ComprehensionQuestions) == 0 {
+			grounded := GroundLessonPlan(&plan, req.Subtitles, "ai")
+			s.repairLesson(ctx, grounded, req.Subtitles, userPrompt)
+			completePractice(grounded, req.Subtitles)
+			if len(grounded.Vocabulary)+len(grounded.GrammarFocus)+len(grounded.ComprehensionQuestions) == 0 {
 				fallback := s.generateAlgorithmicLessonPlan(req)
 				fallback.DraftStatus.DroppedUnverified += grounded.DraftStatus.DroppedUnverified
 				return fallback, nil
-			}
-			if fromText && len(grounded.Vocabulary)+len(grounded.GrammarFocus)+len(grounded.ComprehensionQuestions)+len(grounded.SpeakingPrompts) == 0 {
-				return nil, ErrLessonUnavailable
 			}
 			return grounded, nil
 		} else if s.logger != nil {
@@ -1398,9 +1378,6 @@ func (s *AIService) GenerateLessonPlan(ctx context.Context, req dto.GenerateLess
 		s.logger.Warn("AI providers unavailable for GenerateLessonPlan, falling back to transcript-grounded generator", zap.Error(err))
 	}
 
-	if fromText {
-		return nil, ErrLessonUnavailable
-	}
 	return s.generateAlgorithmicLessonPlan(req), nil
 }
 

@@ -441,3 +441,13 @@ func TestStudioFallbackUsesOnlyRealChoices(t *testing.T) {
 		assert.NotContains(t, v.Definition, "Content vocabulary")
 	}
 }
+
+func TestGroundingKeepsAClockTimeInLinesWithoutTime(t *testing.T) {
+	plan := &dto.LessonPlan{ComprehensionQuestions: []dto.LessonQuestion{{
+		Question: "When does the last train leave?", Type: "multiple-choice", Options: []string{"at noon", "at 10:30"}, CorrectIndex: 1,
+		Explanation: `The line says "The last train leaves at 10:30 from the old station."`,
+	}}}
+	// The lesson editor sends lines without start and end.
+	got := GroundLessonPlan(plan, []dto.SubtitleCueDTO{{Text: "The last train leaves at 10:30 from the old station."}}, "ai")
+	require.Len(t, got.ComprehensionQuestions, 1)
+}

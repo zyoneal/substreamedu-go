@@ -6,7 +6,8 @@
 1. Урок это объёмная книга в комнате `lesson`. Чем больше в уроке материала, тем она толще. Оранжевая книга уже задана классу.
 2. Нажатая книга встаёт и показывает обложку: описание, счёт материала и действия (задать, результаты, открыть, изменить,
    поделиться, копия, удалить). Остальные лежат стопкой. Поиск и уровень фильтруют стопку.
-3. Урок из текста, правка, просмотр глазами ученика, назначение и результаты открываются на странице, без окна.
+3. Урок создаётся только из видео: кнопка ведёт на `/videos`, «Создать урок» есть в плеере. Урок из текста убран 27.12.2026 по просьбе владельца;
+   уже созданные такие уроки открываются, правятся и назначаются. Правка, просмотр глазами ученика, назначение и результаты открываются на странице, без окна.
    Вид хранится в адресе (`?view=`), «Назад» и Escape работают.
 4. Перед потерей несохранённой правки есть вопрос. Перед удалением урока тоже.
 5. Пока пишется название, оно появляется на корешке книги.
@@ -17,7 +18,7 @@
 
 ## Устройство
 - `LessonPage/LessonLibraryPage.tsx` (данные, вопросы), `TeacherAssignments.tsx`, `SubmissionReview.tsx`, `QuestionEditor.tsx`.
-- `LessonPage/room/`: `Book` (книга), `LessonShelf`, `NewLesson`, `LessonEditor`, `useLessonDraft`, `useRoomView`, `lessonRoom.logic`.
+- `LessonPage/room/`: `Book` (книга), `LessonShelf`, `LevelField`, `LessonEditor`, `useLessonDraft`, `useRoomView`, `lessonRoom.logic`.
 - CSS 3D без WebGL. `package.json` не меняется.
 - Дополнение: `GET /groups/{groupId}/assignments` отдаёт учителю `attempts[].displayName` из IAM. Поле необязательное: без IAM ответ приходит без имён.
 
@@ -31,6 +32,13 @@
 - `substreamedu-dictionary-service-go/internal/client/iam_client.go`
 - `substreamedu-dictionary-service-go/internal/handler/**`
 - `substreamedu-dictionary-service-go/internal/model/assignment.go`
+- `substreamedu-dictionary-service-go/internal/dto/lesson_dto.go`
+- `substreamedu-dictionary-service-go/internal/service/ai_service.go`
+- `substreamedu-dictionary-service-go/internal/service/ai_lesson_generator.go`
+- `substreamedu-dictionary-service-go/internal/service/lesson_text_test.go`
+- `substreamedu-dictionary-service-go/internal/service/ai_lesson_generator_test.go`
+- `substreamedu-frontend/src/services/LessonService.ts`
+- `docs/LESSON_STUDIO_LIVE_EVAL.md`
 - `substreamedu-frontend/src/services/GroupService.ts`
 - `substreamedu-frontend/src/components/GroupsPage/classroom/**`
 - `PROJECT_OVERVIEW.md`

@@ -12,8 +12,8 @@ const pages = (folder: string): string => readdirSync(folder, { withFileTypes: t
   return /\.tsx?$/.test(entry.name) && !entry.name.includes('.test.') ? readFileSync(path, 'utf8') : '';
 }).join('\n');
 
-/** Read by a computed name: the state of a class, the templates, the hints of the gaps, the draft. */
-const COMPUTED = ['checking', 'checkFailed', 'assigned', 'retry', 'assign', 'results', 'article', 'song', 'speakingClub', 'trailer',
+/** Read by a computed name: the state of a class, the hints of the gaps, the draft. */
+const COMPUTED = ['checking', 'checkFailed', 'assigned', 'retry', 'assign', 'results', 
   'additionClue', 'alternativeClue', 'contrastClue', 'causeClue', 'resultClue', 'conditionClue', 'futureClue', 'modalClue',
   'prepositionClue', 'verbClue', 'phraseClue', 'draftSaved', 'draftRestored', 'draftUnavailable'];
 /** Written the same way as in English. */

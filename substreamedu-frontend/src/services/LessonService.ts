@@ -69,7 +69,6 @@ export interface GenerateLessonRequest {
   media_source?: string;
   youtube_id?: string;
   subtitles?: Array<{ start: number; end: number; text: string }>;
-  transcript?: string;
   custom_focus?: string;
 }
 

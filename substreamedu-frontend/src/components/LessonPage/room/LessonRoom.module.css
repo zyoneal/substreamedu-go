@@ -23,7 +23,6 @@
 /* Beside a title or a form: room for the lid, no shadow over the words next to it. */
 .beside { margin-top: 26px; --shadow: none; }
 .lonely { justify-content: center; }
-.lonely .hint { margin: 34px 0 0 18px; font-weight: 700; }
 
 .cover { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: clamp(18px, 2.4vw, 34px) clamp(18px, 2.6vw, 38px) clamp(14px, 1.8vw, 24px); }
 .cover h2 { font: 900 clamp(32px, 4.2cqw, 58px)/0.98 var(--font-wall); letter-spacing: -0.005em; overflow-wrap: anywhere; text-wrap: balance; }
@@ -105,6 +104,7 @@
   .tall { padding-top: calc(var(--app-header-height) + 8px); }
   .view, .view[data-few='true'] { min-height: 0; padding: 26px 0 70px; }
   .lonely { padding-top: 40px; }
+  .view:not(.lonely) div.pile { margin-top: 24px; }
   .page .smallTitle { font-size: clamp(32px, 9vw, 56px); }
   .editor { max-width: none; padding: 34px 0 60px; }
   .brick { grid-template-columns: minmax(0, 1fr) 44px; }
