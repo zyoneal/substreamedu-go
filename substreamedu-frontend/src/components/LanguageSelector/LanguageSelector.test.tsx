@@ -56,4 +56,24 @@ describe('LanguageSelector (Spring Dropdown)', () => {
     expect(trigger).toHaveFocus();
     expect(onLanguageSelect).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['off the left edge', -41, '53px'],
+    ['off the right edge', 321, '-153px'],
+    ['inside the screen', 100, '0px'],
+  ])('keeps the list on a narrow screen: %s', (_name, left, moved) => {
+    const layout = [
+      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400),
+      jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(220),
+      jest.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(left),
+    ];
+    render(
+      <IntlProvider locale="en" messages={{}}>
+        <LanguageSelector currentLanguage="uk" onLanguageSelect={jest.fn()} />
+      </IntlProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /select language/i }));
+    expect((screen.getByRole('listbox').style as CSSStyleDeclaration & { translate: string }).translate).toBe(moved);
+    layout.forEach(spy => spy.mockRestore());
+  });
 });
