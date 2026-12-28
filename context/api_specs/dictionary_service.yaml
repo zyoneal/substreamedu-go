@@ -390,8 +390,12 @@ paths:
                       context:
                         type: string
       responses:
-        '200':
-          description: Import summary (imported, skipped, errors)
+        '201':
+          description: Import summary (importedCount, skippedCount)
+        '400':
+          description: Bad text left nothing to import
+        '500':
+          description: Database failure. Words saved before it stay; a repeated import skips them.
 
   /lessons/generate:
     post:

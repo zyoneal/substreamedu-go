@@ -133,20 +133,45 @@ func scanDictionaryCard(row pgx.Row) (*model.Dictionary, error) {
 	return &d, nil
 }
 
+// InvalidText reports text that PostgreSQL cannot store: 22021 is a NUL or
+// invalid UTF-8, 22P05 is \u0000 inside JSON, 22001 is text over the limit.
+func InvalidText(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && (pgErr.Code == "22021" || pgErr.Code == "22P05" || pgErr.Code == "22001")
+}
+
+// SaveNewPair stores both cards of a word or none of them.
+func (r *DictionaryRepository) SaveNewPair(ctx context.Context, recognition, production *model.Dictionary) error {
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if err := insertCard(ctx, tx, recognition); err != nil {
+			return err
+		}
+		return insertCard(ctx, tx, production)
+	})
+}
+
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func insertCard(ctx context.Context, db rowQuerier, d *model.Dictionary) error {
+	return db.QueryRow(ctx, `
+		INSERT INTO dictionary (user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
+		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
+		       created_on, difficulty_score, lapses, consecutive_success, 
+		       total_reviews, correct_reviews, hard_count, learning_step, learning_due, definition, image_url, is_leech, stability, retrievability, rolling_retention, card_type, category, timestamp_sec, source_url, note)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)
+		RETURNING id`,
+		d.UserID, d.Word, d.Translation, d.Transcription, d.Context, d.Source, d.Status,
+		d.EaseFactor, d.Interval, d.RepetitionLevel, d.LastReviewed, d.NextRepetitionDate,
+		time.Now(), d.DifficultyScore, d.Lapses, d.ConsecutiveSuccess,
+		d.TotalReviews, d.CorrectReviews, d.HardCount, d.LearningStep, d.LearningDue, d.Definition, d.ImageUrl, d.IsLeech, d.Stability, d.Retrievability, d.RollingRetention, d.CardType, d.Category, d.TimestampSec, d.SourceUrl, d.Note,
+	).Scan(&d.ID)
+}
+
 func (r *DictionaryRepository) Save(ctx context.Context, d *model.Dictionary) error {
 	if d.ID == 0 {
-		return r.db.QueryRow(ctx, `
-			INSERT INTO dictionary (user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
-			       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
-			       created_on, difficulty_score, lapses, consecutive_success, 
-			       total_reviews, correct_reviews, hard_count, learning_step, learning_due, definition, image_url, is_leech, stability, retrievability, rolling_retention, card_type, category, timestamp_sec, source_url, note)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)
-			RETURNING id`,
-			d.UserID, d.Word, d.Translation, d.Transcription, d.Context, d.Source, d.Status,
-			d.EaseFactor, d.Interval, d.RepetitionLevel, d.LastReviewed, d.NextRepetitionDate,
-			time.Now(), d.DifficultyScore, d.Lapses, d.ConsecutiveSuccess,
-			d.TotalReviews, d.CorrectReviews, d.HardCount, d.LearningStep, d.LearningDue, d.Definition, d.ImageUrl, d.IsLeech, d.Stability, d.Retrievability, d.RollingRetention, d.CardType, d.Category, d.TimestampSec, d.SourceUrl, d.Note,
-		).Scan(&d.ID)
+		return insertCard(ctx, r.db, d)
 	}
 
 	result, err := r.db.Exec(ctx, `

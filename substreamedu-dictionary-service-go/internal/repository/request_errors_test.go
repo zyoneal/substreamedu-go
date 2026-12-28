@@ -23,13 +23,12 @@ import (
 	"go.uber.org/zap"
 )
 
-func init() { repository.CheckRequestErrors = checkRequestErrors }
+func init() {
+	repository.CheckRequestErrors = checkRequestErrors
+	repository.CheckImportExport = checkImportExport
+}
 
-// A mistake in a request is answered with 4xx, never with 500.
-func checkRequestErrors(t *testing.T, dsn string) {
-	db, err := pgxpool.New(t.Context(), dsn)
-	require.NoError(t, err)
-	defer db.Close()
+func testRouter(db *pgxpool.Pool) http.Handler {
 	logger := zap.NewNop()
 	words := repository.NewDictionaryRepository(db)
 	learning := service.NewLearningService(words, service.NewOutboxService(repository.NewOutboxRepository(db), logger),
@@ -41,6 +40,15 @@ func checkRequestErrors(t *testing.T, dsn string) {
 	r := gin.New()
 	router.Setup(r, "/api", dh, nil, &handler.AdminHandler{}, &handler.HealthHandler{}, logger, "test-secret", "",
 		middleware.NewRateLimiter(1000, time.Minute), func(*gin.Context) {})
+	return r
+}
+
+// A mistake in a request is answered with 4xx, never with 500.
+func checkRequestErrors(t *testing.T, dsn string) {
+	db, err := pgxpool.New(t.Context(), dsn)
+	require.NoError(t, err)
+	defer db.Close()
+	r := testRouter(db)
 
 	var foreign int64
 	require.NoError(t, db.QueryRow(t.Context(), `INSERT INTO dictionary
@@ -79,6 +87,9 @@ func checkRequestErrors(t *testing.T, dsn string) {
 		{"PATCH", "/lessons/" + uuid.NewString(), `{"title":"a","content":{}}`, http.StatusNotFound},
 		{"DELETE", "/lessons/bad-id", "", http.StatusBadRequest},
 		{"DELETE", "/lessons/" + uuid.NewString(), "", http.StatusNotFound},
+		{"GET", "/resources/%00/export/csv", "", http.StatusBadRequest},
+		{"POST", "/import", `{"resourceName":"a\u0000","items":[{"word":"rain"}]}`, http.StatusBadRequest},
+		{"POST", "/import", `{"resourceName":"` + strings.Repeat("x", 300) + `","items":[{"word":"rain"}]}`, http.StatusBadRequest},
 		{"DELETE", "/resources/%00", "", http.StatusBadRequest},
 	} {
 		req := httptest.NewRequestWithContext(t.Context(), tc.method, "/api/dictionary"+tc.path, strings.NewReader(tc.body))
@@ -95,5 +106,69 @@ func checkRequestErrors(t *testing.T, dsn string) {
 		if tc.want == http.StatusBadRequest && !strings.HasSuffix(tc.path, "bad-id") {
 			assert.Contains(t, w.Body.String(), "invalid characters", tc.path)
 		}
+	}
+}
+
+// Import and CSV export must not report success when the database fails.
+func checkImportExport(t *testing.T, dsn string) {
+	db, err := pgxpool.New(t.Context(), dsn)
+	require.NoError(t, err)
+	defer db.Close()
+	user := uuid.NewString()
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, middleware.Claims{ID: user}).SignedString([]byte("test-secret"))
+	require.NoError(t, err)
+	call := func(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequestWithContext(t.Context(), method, "/api/dictionary"+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w
+	}
+	cards := func(word string) (n int) {
+		require.NoError(t, db.QueryRow(t.Context(), "SELECT count(*) FROM dictionary WHERE user_id=$1 AND highlighted_text=$2", user, word).Scan(&n))
+		return n
+	}
+	r := testRouter(db)
+
+	// The second card of "sun" fails: the word must not stay with one card.
+	_, err = db.Exec(t.Context(), `
+		CREATE FUNCTION fail_sun() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full' USING ERRCODE = '53100'; END $$;
+		CREATE TRIGGER fail_sun BEFORE INSERT ON dictionary FOR EACH ROW
+			WHEN (NEW.highlighted_text = 'sun' AND NEW.card_type = 1) EXECUTE FUNCTION fail_sun();`)
+	require.NoError(t, err)
+	words := `{"resourceName":"trip","items":[{"word":"rain","translation":"дощ"},{"word":"sun"}]}`
+	w := call(r, "POST", "/import", words)
+	assert.Equal(t, http.StatusInternalServerError, w.Code, w.Body)
+	assert.Equal(t, 2, cards("rain"))
+	assert.Equal(t, 0, cards("sun"))
+
+	_, err = db.Exec(t.Context(), "DROP TRIGGER fail_sun ON dictionary; DROP FUNCTION fail_sun()")
+	require.NoError(t, err)
+	w = call(r, "POST", "/import", words)
+	assert.Equal(t, http.StatusCreated, w.Code)
+	assert.JSONEq(t, `{"status":"success","message":"","data":{"importedCount":1,"skippedCount":1}}`, w.Body.String())
+	assert.Equal(t, 2, cards("sun"))
+
+	// One bad row does not stop the others.
+	w = call(r, "POST", "/import", `{"resourceName":"trip","items":[{"word":"a\u0000"},{"word":"wind"}]}`)
+	assert.Equal(t, http.StatusCreated, w.Code)
+	assert.JSONEq(t, `{"status":"success","message":"","data":{"importedCount":1,"skippedCount":1}}`, w.Body.String())
+
+	w = call(r, "GET", "/resources/trip/export/csv", "")
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Header().Get("Content-Type"), "text/csv")
+	assert.Contains(t, w.Body.String(), "rain;дощ;")
+
+	broken, err := pgxpool.New(t.Context(), dsn)
+	require.NoError(t, err)
+	broken.Close()
+	r = testRouter(broken)
+	assert.Equal(t, http.StatusInternalServerError, call(r, "POST", "/import", words).Code)
+	for _, path := range []string{"/export/csv", "/resources/trip/export/csv"} {
+		w = call(r, "GET", path, "")
+		assert.Equal(t, http.StatusInternalServerError, w.Code, path)
+		assert.Contains(t, w.Header().Get("Content-Type"), "application/json", path)
+		assert.Empty(t, w.Header().Get("Content-Disposition"), path)
 	}
 }
