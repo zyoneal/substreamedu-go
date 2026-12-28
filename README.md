@@ -128,7 +128,7 @@ graph TB
 ### Prerequisites
 * [Docker Engine](https://docs.docker.com/engine/install/) $\ge 24.0$ & [Docker Compose v2](https://docs.docker.com/compose/)
 * [Go](https://go.dev/dl/) $\ge 1.26$ *(optional, for native local host development)*
-* [Node.js](https://nodejs.org/) $\ge 20$ *(optional, for frontend client development)*
+* [Node.js](https://nodejs.org/) $\ge 24$ *(optional, for frontend client development)*
 
 ### 1. Clone & Configure
 ```bash

@@ -19,7 +19,7 @@ This skill encodes SubStreamEdu's two-stage design scaling workflow directly in 
    - Inspect live components side-by-side at `/ui-kit` before inventing any new CSS.
    - **NEVER** recreate `.btnPrimary`, `.card`, `.input`, `.badge`, `.emptyState`, or `.pageHeader` inside page CSS modules. Import from `../ui`:
      - Foundation: `Button`, `Card` (`default` | `bento` | `elevated` | `interactive` | `dashed`), `Input`, `Textarea`, `Badge` (`cefr`, `srs-new`, `srs-learning`, `srs-mastered`, `accent`, `success`, `danger`), `PageHeader`, `EmptyState`, `Skeleton`, `Modal`, `ConfirmModal`.
-     - Physics Motion: `SegmentedControl`, `ToggleSwitch`, `ExpandCard`, `SwipeDeck`, `DynamicText`, `PaginationDots`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, `ReadAlongText`.
+     - Physics Motion: `SegmentedControl`, `ToggleSwitch`, `ExpandCard`, `SwipeDeck`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, `ReadAlongText`.
 
 3. **Machine-Enforced Anti-Drift Rules (`.harness/scripts/check-design-tokens.sh`)**:
    - Zero raw `#hex` values in new/edited `.tsx` or `.module.css` under `src/components/`.

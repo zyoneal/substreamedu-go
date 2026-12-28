@@ -215,7 +215,7 @@ graph LR
 - `POST /dictionary/practice/generate-exercises`, `/practice/evaluate-sentence` — генерация упражнений и проверка предложений (с алгоритмическим fallback `generateAlgorithmicExercises`);
 - `POST /dictionary/grammar/analyze` — разбор грамматики (с локальным fallback `getGrammarFallback`);
 - `POST /dictionary/session-summary` — итог сессии;
-- `GenerateLeechAid` — мнемоническая помощь для трудных слов; подбор/загрузка картинок (`NounProjectService`, `vocabulary_image_downloader.go`).
+- подбор/загрузка картинок (`NounProjectService`, `vocabulary_image_downloader.go`).
 
 **Уроки, экспорт, админка**:
 - `POST /dictionary/lessons/generate` (с fallback `generateAlgorithmicLessonPlan`), `POST /dictionary/lessons`, `GET /lessons/my`, `DELETE /lessons/:id`, `GET /lessons/share/:shareToken`;
