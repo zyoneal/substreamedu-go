@@ -52,7 +52,7 @@ All colors must reference CSS variables or Tailwind semantic tokens (enforced on
 ## 3. Canonical Code UI Kit (`src/components/ui/index.ts`)
 Compose screens from canonical primitives rather than reinventing controls in page CSS modules:
 - **Foundation**: `Button`, `Card`, `Input`, `Textarea`, `Badge`, `PageHeader`, `EmptyState`, `Skeleton`, `Modal`, `ConfirmModal`, `TooltipLayer` (`data-tip`), hook `useDialog`.
-- **Physics Motion**: `ToggleSwitch`, `ExpandCard`, `SwipeDeck`, `DynamicText`, `PaginationDots`, `SegmentedControl`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, `ReadAlongText`.
+- **Physics Motion**: `ToggleSwitch`, `ExpandCard`, `SwipeDeck`, `SegmentedControl`, `CopyButton`, `LoadingToSuccessButton`, `AnimatedStatValue`, `StorageMeter`, `FileDropZone`, `StreamingText`, `FocusModeToggle`, `ReadAlongText`.
 - **Design Scaling Skill**: Follow [`.agents/skills/substreamedu-design-scaling/SKILL.md`](file:///Users/test/Desktop/substreamedu-go/.agents/skills/substreamedu-design-scaling/SKILL.md) and [`DESIGN.md`](file:///Users/test/Desktop/substreamedu-go/DESIGN.md).
 
 ---
