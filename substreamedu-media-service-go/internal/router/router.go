@@ -42,7 +42,7 @@ func Setup(r *gin.Engine, contextPath string, mediaHandler *handler.MediaHandler
 			}
 
 			admin := subtitles.Group("/admin")
-			admin.Use(middleware.AuthMiddleware(jwtSecret))
+			admin.Use(middleware.AuthMiddleware(jwtSecret), middleware.AdminMiddleware())
 			{
 				admin.GET("/users/:userId/media-stats", adminHandler.GetUserMediaStats)
 			}

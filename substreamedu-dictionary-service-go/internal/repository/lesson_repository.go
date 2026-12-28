@@ -15,6 +15,9 @@ import (
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 )
 
+// ErrLessonAssigned protects a lesson that a class has as homework.
+var ErrLessonAssigned = errors.New("cannot delete an assigned lesson")
+
 type LessonRepository struct {
 	db *pgxpool.Pool
 }
@@ -264,7 +267,7 @@ func (r *LessonRepository) UpdateLesson(ctx context.Context, lessonID string, us
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, errors.New("lesson not found or not owned by user")
+			return nil, err
 		}
 		return nil, fmt.Errorf("failed to update lesson: %w", err)
 	}
@@ -308,7 +311,7 @@ func (r *LessonRepository) DeleteByID(ctx context.Context, lessonID string, user
 		return err
 	}
 	if assigned {
-		return errors.New("cannot delete an assigned lesson")
+		return ErrLessonAssigned
 	}
 	if _, err = tx.Exec(ctx, "DELETE FROM lessons WHERE id=$1 AND user_id=$2", idUUID, userUUID); err != nil {
 		return err

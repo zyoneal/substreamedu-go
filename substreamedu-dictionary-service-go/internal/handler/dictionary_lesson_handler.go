@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 )
 
@@ -52,7 +53,7 @@ func (h *DictionaryHandler) SaveLessonPlan(c *gin.Context) {
 
 	lesson, err := h.lessonRepo.CreateLesson(ctx, userStr, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Failed to save lesson: " + err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -77,7 +78,7 @@ func (h *DictionaryHandler) GetSharedLessonPlan(c *gin.Context) {
 
 	lesson, err := h.lessonRepo.GetByShareToken(c.Request.Context(), shareToken)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Failed to query lesson: " + err.Error()})
+		respondError(c, err)
 		return
 	}
 	if lesson == nil {
@@ -132,13 +133,13 @@ func (h *DictionaryHandler) DeleteLessonPlan(c *gin.Context) {
 	}
 
 	lessonID := c.Param("id")
-	if lessonID == "" {
-		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Lesson ID is required"})
+	if uuid.Validate(lessonID) != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid lesson ID"})
 		return
 	}
 
 	if err := h.lessonRepo.DeleteByID(c.Request.Context(), lessonID, userID.String()); err != nil {
-		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -160,8 +161,8 @@ func (h *DictionaryHandler) UpdateLessonPlan(c *gin.Context) {
 	}
 
 	lessonID := c.Param("id")
-	if lessonID == "" {
-		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Lesson ID is required"})
+	if uuid.Validate(lessonID) != nil {
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid lesson ID"})
 		return
 	}
 
@@ -174,7 +175,7 @@ func (h *DictionaryHandler) UpdateLessonPlan(c *gin.Context) {
 
 	updated, err := h.lessonRepo.UpdateLesson(ctx, lessonID, userID.String(), req)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 

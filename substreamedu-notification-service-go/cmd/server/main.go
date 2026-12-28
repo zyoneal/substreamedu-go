@@ -130,10 +130,12 @@ func main() {
 	}
 
 	server := &http.Server{
-		Addr:		":" + cfg.Server.Port,
-		Handler:	router,
-		ReadTimeout:	15 * time.Second,
-		WriteTimeout:	15 * time.Second,
+		Addr:    ":" + cfg.Server.Port,
+		Handler: router,
+		// Longer than the 95s of the gateway: a slow client must fail there, not
+		// drop this connection and look like a dead service.
+		ReadTimeout:  120 * time.Second,
+		WriteTimeout: 120 * time.Second,
 	}
 
 	go func() {

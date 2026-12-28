@@ -31,7 +31,7 @@ func (h *DictionaryHandler) CategorizeWordsBatch(c *gin.Context) {
 
 	resp, err := h.categorizationService.CategorizeUserVocabularyBatch(c.Request.Context(), userID, req.Limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -53,7 +53,7 @@ func (h *DictionaryHandler) GetVocabularyCategories(c *gin.Context) {
 
 	categories, err := h.categorizationService.GetVocabularyCategories(c.Request.Context(), *userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 	if categories == nil {
@@ -97,7 +97,7 @@ func (h *DictionaryHandler) GetLexemesByCategory(c *gin.Context) {
 
 	lexemes, hasMore, err := h.categorizationService.GetLexemesByCategory(c.Request.Context(), *userID, category, cursor, limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 

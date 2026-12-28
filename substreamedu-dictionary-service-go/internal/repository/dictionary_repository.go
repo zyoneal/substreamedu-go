@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -104,6 +105,9 @@ func (r *DictionaryRepository) FindByID(ctx context.Context, id int64) (*model.D
 func FindReviewCard(ctx context.Context, tx pgx.Tx, user uuid.UUID, id int64) (*model.Dictionary, error) {
 	return scanDictionaryCard(tx.QueryRow(ctx, cardSelect+" WHERE id = $1 AND user_id = $2 FOR UPDATE", id, user))
 }
+
+// ErrCardForbidden is returned when a card belongs to another user.
+var ErrCardForbidden = errors.New("unauthorized: card does not belong to user")
 
 const cardSelect = `SELECT id, user_id, highlighted_text, translated_text, COALESCE(transcription, ''), context, resource_name, status,
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date,
@@ -726,7 +730,7 @@ func (r *DictionaryRepository) DeleteWordWithSiblings(ctx context.Context, userI
 		return nil, err
 	}
 	if word.UserID != userID {
-		return nil, fmt.Errorf("unauthorized: card does not belong to user")
+		return nil, ErrCardForbidden
 	}
 
 	_, err = r.db.Exec(ctx, `

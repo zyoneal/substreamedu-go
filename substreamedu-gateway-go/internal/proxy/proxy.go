@@ -57,7 +57,9 @@ func (h *ProxyHandler) initProxies() {
 		}
 
 		rp := httputil.NewSingleHostReverseProxy(targetURL)
-		rp.Transport = sharedTransport
+		breaker := NewCircuitBreaker(5, 30*time.Second)
+		h.breakers[route.ID] = breaker
+		rp.Transport = &breakerTransport{base: sharedTransport, breaker: breaker}
 
 		currRoute := route
 		originalDirector := rp.Director
@@ -77,22 +79,9 @@ func (h *ProxyHandler) initProxies() {
 			}
 		}
 
-		h.breakers[route.ID] = NewCircuitBreaker(5, 30*time.Second)
-		currBreaker := h.breakers[route.ID]
-
 		rp.BufferPool = newBufferPool()
 
-		rp.ModifyResponse = func(r *http.Response) error {
-			if r.StatusCode >= 500 {
-				currBreaker.Failure()
-			} else {
-				currBreaker.Success()
-			}
-			return nil
-		}
-
 		rp.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-			currBreaker.Failure()
 			h.logger.Error("Proxy error", zap.String("route", currRoute.ID), zap.Error(err))
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusBadGateway)

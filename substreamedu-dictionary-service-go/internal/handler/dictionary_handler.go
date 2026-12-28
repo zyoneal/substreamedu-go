@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -144,7 +143,7 @@ func (h *DictionaryHandler) AddWord(c *gin.Context) {
 
 	res, err := h.vocabularyService.AddWord(c.Request.Context(), userID, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -186,7 +185,7 @@ func (h *DictionaryHandler) GetDailyCards(c *gin.Context) {
 	}.Normalize()
 	res, err := h.learningService.GetDailyCardsWithFilter(c.Request.Context(), *userID, loc, filter)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -200,7 +199,7 @@ func (h *DictionaryHandler) RefreshSRS(c *gin.Context) {
 	}
 
 	if err := h.learningService.RefreshSession(c.Request.Context(), userID); err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -229,11 +228,7 @@ func (h *DictionaryHandler) ReviewCard(c *gin.Context) {
 	loc := h.resolveLocation(c)
 	res, err := h.learningService.ReviewCardWithUserAndLocation(c.Request.Context(), userID, cardID, req.Rating, req.ResponseTimeMs, loc)
 	if err != nil {
-		if strings.Contains(err.Error(), "unauthorized") {
-			c.JSON(http.StatusForbidden, dto.ApiResponse{Status: "error", Message: err.Error()})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -268,7 +263,7 @@ func (h *DictionaryHandler) GetAllLexemes(c *gin.Context) {
 
 	res, err := h.vocabularyService.GetAllLexemesPaginated(c.Request.Context(), *uid, cursor, limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -304,7 +299,7 @@ func (h *DictionaryHandler) GetAllLexemesLight(c *gin.Context) {
 
 	res, err := h.vocabularyService.GetAllLexemesLightPaginated(c.Request.Context(), *uid, cursor, limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -347,7 +342,7 @@ func (h *DictionaryHandler) GetByResource(c *gin.Context) {
 	start := time.Now()
 	res, err := h.vocabularyService.GetLexemesByResourcePaginated(c.Request.Context(), *uid, name, cursor, limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -371,7 +366,7 @@ func (h *DictionaryHandler) GetAllGroups(c *gin.Context) {
 
 	res, err := h.vocabularyService.GetVocabularyGroups(c.Request.Context(), *uid)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -390,7 +385,7 @@ func (h *DictionaryHandler) GetRandomWord(c *gin.Context) {
 	}
 	res, err := h.vocabularyService.GetRandomWord(c.Request.Context(), userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 	if res == nil {
@@ -443,7 +438,7 @@ func (h *DictionaryHandler) GetDictionaryStats(c *gin.Context) {
 	loc := h.resolveLocation(c)
 	stats, err := h.vocabularyService.GetDictionaryStats(c.Request.Context(), *userID, loc)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -474,11 +469,7 @@ func (h *DictionaryHandler) UpdateWord(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		if strings.Contains(err.Error(), "unauthorized") {
-			c.JSON(http.StatusForbidden, dto.ApiResponse{Status: "error", Message: "Forbidden"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -499,7 +490,7 @@ func (h *DictionaryHandler) ImportWords(c *gin.Context) {
 
 	res, err := h.vocabularyService.ImportWords(c.Request.Context(), userID, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -520,7 +511,7 @@ func (h *DictionaryHandler) DeleteWord(c *gin.Context) {
 	}
 
 	if err := h.vocabularyService.DeleteWord(c.Request.Context(), userID, wordID); err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -553,7 +544,7 @@ func (h *DictionaryHandler) DeleteResource(c *gin.Context) {
 	deletedCount, _ := h.vocabularyService.CountLexemesByResource(c.Request.Context(), userID, name)
 
 	if err := h.vocabularyService.DeleteResource(c.Request.Context(), userID, name); err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 

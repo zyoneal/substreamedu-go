@@ -67,7 +67,7 @@ func (h *DictionaryHandler) ExportAnki(c *gin.Context) {
 			})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -94,7 +94,7 @@ func (h *DictionaryHandler) ExportResourceAnki(c *gin.Context) {
 			})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: err.Error()})
+		respondError(c, err)
 		return
 	}
 

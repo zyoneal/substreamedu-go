@@ -532,7 +532,7 @@ func (s *VocabularyService) UpdateWord(ctx context.Context, userID uuid.UUID, ca
 		return nil, err
 	}
 	if card.UserID != userID {
-		return nil, fmt.Errorf("unauthorized: card does not belong to user")
+		return nil, repository.ErrCardForbidden
 	}
 
 	translation := strings.TrimSpace(req.TranslatedText)
