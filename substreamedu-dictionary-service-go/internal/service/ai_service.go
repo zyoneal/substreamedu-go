@@ -699,30 +699,6 @@ func (s *AIService) GenerateSessionSummary(ctx context.Context, req dto.SessionS
 	}, nil
 }
 
-func (s *AIService) GenerateLeechAid(ctx context.Context, word, context string) (string, error) {
-	prompt := fmt.Sprintf(
-		"The word \"%s\" is difficult for me to remember in this context: \"%s\".\n"+
-			"Please provide a mnemonically helpful explanation and a DIFFERENT, very simple sentence to help me understand and remember it.\n"+
-			"Format your response as a JSON object with: \"mnemonic\", \"simpleDefinition\", \"newContext\". English only.",
-		word, context)
-
-	dsReq := dto.DeepSeekRequest{
-		Model: groqChatModel,
-		Messages: []dto.DeepSeekMessage{
-			{Role: "user", Content: prompt},
-		},
-		MaxTokens:   300,
-		Temperature: 1.2,
-	}
-
-	return s.callWithFallback(ctx, dsReq)
-}
-
-// GenerateEmbedding is a no-op placeholder since embedding-service was decommissioned.
-func (s *AIService) GenerateEmbedding(ctx context.Context, text string) ([]float32, error) {
-	return nil, nil
-}
-
 func (s *AIService) GeneratePracticeExercises(ctx context.Context, req dto.PracticeExercisesRequest) (*dto.PracticeExercisesResponse, error) {
 	resolvedLearning := req.LearningLanguage
 	if val, ok := s.languageCache[req.LearningLanguage]; ok {
