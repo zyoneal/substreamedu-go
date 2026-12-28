@@ -301,9 +301,6 @@ jobs:
           npx react-app-rewired test --watchAll=false --ci
 
   # ----------------------------------------------------------------------------
-  # Job 4.5: Required CI Gate Aggregator (Prevents Fake-Green Skipped/Failed Jobs)
-  # ----------------------------------------------------------------------------
-  # ----------------------------------------------------------------------------
   # Job 3.5: AI Eval Gate (PRs touching AI prompts/providers/evals, with secrets)
   # ----------------------------------------------------------------------------
   ai-eval-gate:
@@ -399,6 +396,9 @@ jobs:
         if: steps.secrets_check.outputs.has_keys == 'true' && steps.compare.outcome == 'failure'
         run: exit 1
 
+  # ----------------------------------------------------------------------------
+  # Job 4.5: Required CI Gate Aggregator (Prevents Fake-Green Skipped/Failed Jobs)
+  # ----------------------------------------------------------------------------
   ci-gate:
     name: CI Gate (SHA Verification)
     needs: [changes, harness-guardrails, lint, test-backend, test-frontend, ai-eval-gate]
