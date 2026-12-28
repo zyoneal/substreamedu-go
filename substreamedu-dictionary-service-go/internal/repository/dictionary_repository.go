@@ -169,34 +169,6 @@ func insertCard(ctx context.Context, db rowQuerier, d *model.Dictionary) error {
 	).Scan(&d.ID)
 }
 
-func (r *DictionaryRepository) Save(ctx context.Context, d *model.Dictionary) error {
-	if d.ID == 0 {
-		return insertCard(ctx, r.db, d)
-	}
-
-	result, err := r.db.Exec(ctx, `
-		UPDATE dictionary SET 
-			status=$1, ease_factor=$2, interval=$3, repetition_level=$4, last_reviewed=$5, 
-			next_repetition_date=$6, difficulty_score=$7, lapses=$8, 
-			consecutive_success=$9, total_reviews=$10, correct_reviews=$11, hard_count=$12, 
-			learning_step=$13, learning_due=$14, definition=$15, image_url=$16, is_leech=$17,
-			stability=$18, retrievability=$19, rolling_retention=$20, card_type=$21, category=$22
-		WHERE id = $23`,
-		d.Status, d.EaseFactor, d.Interval, d.RepetitionLevel, d.LastReviewed,
-		d.NextRepetitionDate, d.DifficultyScore, d.Lapses,
-		d.ConsecutiveSuccess, d.TotalReviews, d.CorrectReviews, d.HardCount,
-		d.LearningStep, d.LearningDue, d.Definition, d.ImageUrl, d.IsLeech,
-		d.Stability, d.Retrievability, d.RollingRetention, d.CardType, d.Category, d.ID,
-	)
-	if err == nil {
-		rows := result.RowsAffected()
-		if rows == 0 {
-			return fmt.Errorf("zero rows affected when updating card %d", d.ID)
-		}
-	}
-	return err
-}
-
 func (r *DictionaryRepository) SaveTx(ctx context.Context, tx DB, d *model.Dictionary) error {
 	result, err := tx.Exec(ctx, `
 		UPDATE dictionary SET 

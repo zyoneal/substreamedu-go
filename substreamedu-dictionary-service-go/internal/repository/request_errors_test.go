@@ -142,6 +142,9 @@ func checkImportExport(t *testing.T, dsn string) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code, w.Body)
 	assert.Equal(t, 2, cards("rain"))
 	assert.Equal(t, 0, cards("sun"))
+	sun := `{"highlightedText":"sun","translation":"сонце","context":"sun","resourceName":"trip"}`
+	assert.Equal(t, http.StatusInternalServerError, call(r, "POST", "/translated", sun).Code)
+	assert.Equal(t, 0, cards("sun"))
 
 	_, err = db.Exec(t.Context(), "DROP TRIGGER fail_sun ON dictionary; DROP FUNCTION fail_sun()")
 	require.NoError(t, err)
@@ -149,6 +152,15 @@ func checkImportExport(t *testing.T, dsn string) {
 	assert.Equal(t, http.StatusCreated, w.Code)
 	assert.JSONEq(t, `{"status":"success","message":"","data":{"importedCount":1,"skippedCount":1}}`, w.Body.String())
 	assert.Equal(t, 2, cards("sun"))
+
+	// An edit of a saved word that cannot be stored is not a success either.
+	longImage := `{"highlightedText":"sun","translation":"сонце","context":"sun","resourceName":"trip","imageUrl":"` + strings.Repeat("x", 300) + `"}`
+	assert.Equal(t, http.StatusBadRequest, call(r, "POST", "/translated", longImage).Code)
+	w = call(r, "POST", "/translated", sun)
+	assert.Equal(t, http.StatusCreated, w.Code, w.Body)
+	assert.Equal(t, 2, cards("sun"))
+	assert.Equal(t, http.StatusCreated, call(r, "POST", "/translated", strings.ReplaceAll(sun, `"sun"`, `"moon"`)).Code)
+	assert.Equal(t, 2, cards("moon"))
 
 	// One bad row does not stop the others.
 	w = call(r, "POST", "/import", `{"resourceName":"trip","items":[{"word":"a\u0000"},{"word":"wind"}]}`)
@@ -165,6 +177,7 @@ func checkImportExport(t *testing.T, dsn string) {
 	broken.Close()
 	r = testRouter(broken)
 	assert.Equal(t, http.StatusInternalServerError, call(r, "POST", "/import", words).Code)
+	assert.Equal(t, http.StatusInternalServerError, call(r, "POST", "/translated", sun).Code)
 	for _, path := range []string{"/export/csv", "/resources/trip/export/csv"} {
 		w = call(r, "GET", path, "")
 		assert.Equal(t, http.StatusInternalServerError, w.Code, path)

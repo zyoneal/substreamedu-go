@@ -63,14 +63,26 @@ func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req d
 	sourceURL := sanitizeSourceURL(req.SourceUrl)
 
 	// 1. Check deduplication for recognition card in the same resource
-	existingRecognition, _ := s.repo.FindExistingLexeme(ctx, userID, req.HighlightedText, req.ResourceName, 0)
+	existingRecognition, err := s.repo.FindExistingLexeme(ctx, userID, req.HighlightedText, req.ResourceName, 0)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
 	if existingRecognition != nil {
 		// Update existing recognition and production cards in place
-		_ = s.repo.UpdateLexemeContent(ctx, existingRecognition.ID, req.Translation, req.Transcription, req.Context, req.Definition, req.ImageUrl, req.Category, req.Note, req.ExtendedContext)
-		_ = s.repo.UpdateLexemeVideoLocation(ctx, existingRecognition.ID, timestampSec, sourceURL)
-		if existingProduction, _ := s.repo.FindExistingLexeme(ctx, userID, req.HighlightedText, req.ResourceName, 1); existingProduction != nil {
-			_ = s.repo.UpdateLexemeContent(ctx, existingProduction.ID, req.Translation, req.Transcription, req.Context, req.Definition, req.ImageUrl, req.Category, req.Note, req.ExtendedContext)
-			_ = s.repo.UpdateLexemeVideoLocation(ctx, existingProduction.ID, timestampSec, sourceURL)
+		cards := []int64{existingRecognition.ID}
+		existingProduction, err := s.repo.FindExistingLexeme(ctx, userID, req.HighlightedText, req.ResourceName, 1)
+		if err == nil {
+			cards = append(cards, existingProduction.ID)
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+		for _, id := range cards {
+			if err := s.repo.UpdateLexemeContent(ctx, id, req.Translation, req.Transcription, req.Context, req.Definition, req.ImageUrl, req.Category, req.Note, req.ExtendedContext); err != nil {
+				return nil, err
+			}
+			if err := s.repo.UpdateLexemeVideoLocation(ctx, id, timestampSec, sourceURL); err != nil {
+				return nil, err
+			}
 		}
 		if req.ImageUrl != "" && strings.HasPrefix(req.ImageUrl, "http") {
 			s.downloadAndStoreImageAsync(existingRecognition.ID, 0, req.ImageUrl)
@@ -138,11 +150,8 @@ func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req d
 		_ = s.EnsureGroupCountsCache(ctx, userID)
 	}
 
-	if err := s.repo.Save(ctx, cardRecognition); err != nil {
+	if err := s.repo.SaveNewPair(ctx, cardRecognition, cardProduction); err != nil {
 		return nil, err
-	}
-	if err := s.repo.Save(ctx, cardProduction); err != nil {
-		s.logger.Error("Failed to save production card", zap.Error(err))
 	}
 
 	if req.ImageUrl != "" && strings.HasPrefix(req.ImageUrl, "http") {
