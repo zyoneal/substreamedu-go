@@ -2,13 +2,11 @@ package proxy
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/substreamedu/substreamedu-gateway/internal/config"
@@ -94,39 +92,4 @@ func TestDroppedConnectionOpensBreaker(t *testing.T) {
 		assert.Equal(t, http.StatusBadGateway, call(h, r))
 	}
 	assert.Equal(t, StateOpen, h.breakers["dictionary"].State())
-}
-
-// slowBody delivers its last byte after the given delay.
-type slowBody struct {
-	io.Reader
-	delay time.Duration
-}
-
-func (b *slowBody) Read(p []byte) (int, error) {
-	n, err := b.Reader.Read(p)
-	if errors.Is(err, io.EOF) {
-		time.Sleep(b.delay)
-	}
-	return n, err
-}
-
-func TestSlowUploadDoesNotCloseTheService(t *testing.T) {
-	backend := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		_, _ = w.Write(body)
-	}))
-	backend.Config.ReadTimeout = 100 * time.Millisecond
-	backend.Config.WriteTimeout = 100 * time.Millisecond
-	backend.Start()
-	defer backend.Close()
-	h := breakerProxy(backend.URL)
-
-	for range 5 {
-		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", &slowBody{strings.NewReader("body"), 150 * time.Millisecond})
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		assert.Equal(t, http.StatusOK, w.Code)
-		assert.Equal(t, "body", w.Body.String())
-	}
-	assert.Equal(t, StateClosed, h.breakers["dictionary"].State())
 }

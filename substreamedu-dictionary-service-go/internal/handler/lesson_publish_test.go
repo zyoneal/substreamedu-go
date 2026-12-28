@@ -18,7 +18,7 @@ func TestBlockUnreviewedPublication(t *testing.T) {
 			w := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(w)
 			c.Set("userID", "e653b33b-8ef8-4396-aaba-48c88a3f1a23")
-			c.Params = gin.Params{{Key: "id", Value: "test"}}
+			c.Params = gin.Params{{Key: "id", Value: "5b0c3f0e-6d0f-4c53-9a53-0f1f7d1b2c3d"}}
 			c.Request = httptest.NewRequest(method, "/lessons", strings.NewReader(`{"title":"Trip","content":{"comprehension_questions":[{"question":"Where?","options":["A","B"],"status":"verified"`+key+`}]}}`))
 			if method == "POST" {
 				h.SaveLessonPlan(c)

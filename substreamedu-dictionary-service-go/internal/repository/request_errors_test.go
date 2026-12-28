@@ -47,8 +47,12 @@ func checkRequestErrors(t *testing.T, dsn string) {
 		(user_id, resource_name, highlighted_text, translated_text, transcription, context, status)
 		VALUES ($1, 'book', 'rain', 'дощ', '', '', 'new') RETURNING id`, uuid.New()).Scan(&foreign))
 	card := strconv.FormatInt(foreign, 10)
-	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, middleware.Claims{ID: uuid.NewString()}).SignedString([]byte("test-secret"))
+	user := uuid.NewString()
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, middleware.Claims{ID: user}).SignedString([]byte("test-secret"))
 	require.NoError(t, err)
+	var own string
+	require.NoError(t, db.QueryRow(t.Context(), `INSERT INTO lessons (user_id, share_token, title, target_level, content)
+		VALUES ($1, $2, 'a', 'B1', '{}') RETURNING id`, user, uuid.NewString()[:24]).Scan(&own))
 
 	const missing = "9000000000"
 	review, edit := `{"rating":"remember","responseTimeMs":800}`, `{"translatedText":"злива"}`
@@ -69,8 +73,10 @@ func checkRequestErrors(t *testing.T, dsn string) {
 		{"DELETE", "/resources/book/items/" + missing, "", http.StatusNotFound},
 		{"DELETE", "/resources/book/items/" + card, "", http.StatusForbidden},
 		{"GET", "/resources/items/encounters?term=a%00b", "", http.StatusBadRequest},
-		{"POST", "/translated", `{"word":"rain","translation":"дощ","context":"rain","resourceName":"` + strings.Repeat("x", 300) + `"}`, http.StatusBadRequest},
-		{"POST", "/translated", `{"word":"rain","translation":"дощ","context":"rain","resourceName":"a\u0000"}`, http.StatusBadRequest},
+		{"POST", "/translated", `{"highlightedText":"rain","translation":"дощ","context":"rain","resourceName":"` + strings.Repeat("x", 300) + `"}`, http.StatusBadRequest},
+		{"POST", "/translated", `{"highlightedText":"rain","translation":"дощ","context":"rain","resourceName":"a\u0000"}`, http.StatusBadRequest},
+		{"PATCH", "/lessons/" + own, `{"title":"a\u0000","content":{}}`, http.StatusBadRequest},
+		{"PATCH", "/lessons/" + uuid.NewString(), `{"title":"a","content":{}}`, http.StatusNotFound},
 		{"DELETE", "/lessons/bad-id", "", http.StatusBadRequest},
 		{"DELETE", "/lessons/" + uuid.NewString(), "", http.StatusNotFound},
 		{"DELETE", "/resources/%00", "", http.StatusBadRequest},
@@ -85,5 +91,9 @@ func checkRequestErrors(t *testing.T, dsn string) {
 		r.ServeHTTP(w, req)
 		assert.Equal(t, tc.want, w.Code, "%s %s: %s", tc.method, tc.path, w.Body)
 		assert.NotContains(t, w.Body.String(), "SQLSTATE", tc.path)
+		// The request must reach the database, not fail on validation.
+		if tc.want == http.StatusBadRequest && !strings.HasSuffix(tc.path, "bad-id") {
+			assert.Contains(t, w.Body.String(), "invalid characters", tc.path)
+		}
 	}
 }

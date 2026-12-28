@@ -2,11 +2,11 @@
 package proxy
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"io"
 	"net/http"
+	"sync/atomic"
 )
 
 // breakerTransport opens the breaker only when a backend cannot be reached.
@@ -18,23 +18,35 @@ type breakerTransport struct {
 }
 
 func (t *breakerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	var body *clientBody
 	if r.Body != nil {
-		// A body that arrives slowly must not use up the deadline of the backend,
-		// so it is read in full first. MaxBodySize limits it before the proxy.
-		body, err := io.ReadAll(r.Body)
-		if err = errors.Join(err, r.Body.Close()); err != nil {
-			return nil, err
-		}
+		body = &clientBody{ReadCloser: r.Body}
 		r = r.WithContext(r.Context())
-		r.Body = io.NopCloser(bytes.NewReader(body))
-		r.ContentLength = int64(len(body))
-		r.TransferEncoding = nil
+		r.Body = body
 	}
 	resp, err := t.base.RoundTrip(r)
-	if err == nil {
+	switch {
+	case err == nil:
 		t.breaker.Success()
-	} else if !errors.Is(r.Context().Err(), context.Canceled) { // The client has not left.
+	case errors.Is(r.Context().Err(), context.Canceled), body != nil && body.failed.Load():
+		// The client left or sent a bad body. This says nothing about the backend.
+	default:
 		t.breaker.Failure()
 	}
 	return resp, err
+}
+
+// clientBody remembers that reading the request from the client failed.
+type clientBody struct {
+	io.ReadCloser
+	failed atomic.Bool
+}
+
+func (b *clientBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	// The transport closes the body itself when the backend fails.
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, http.ErrBodyReadAfterClose) {
+		b.failed.Store(true)
+	}
+	return n, err
 }
