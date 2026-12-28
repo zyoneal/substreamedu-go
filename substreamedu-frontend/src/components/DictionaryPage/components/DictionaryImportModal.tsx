@@ -75,8 +75,8 @@ export const DictionaryImportModal: React.FC<DictionaryImportModalProps> = ({
             }));
             await onImportComplete();
             setRawText('');
-        } catch (err) {
-            setError(err instanceof Error ? err.message : intl.formatMessage({ id: 'dictionary.importFailed', defaultMessage: 'Failed to import words.' }));
+        } catch {
+            setError(intl.formatMessage({ id: 'dictionary.importFailed', defaultMessage: 'Failed to import words.' }));
         } finally {
             setIsImporting(false);
         }

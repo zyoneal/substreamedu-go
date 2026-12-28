@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/service"
-	"go.uber.org/zap"
 )
 
 func (h *DictionaryHandler) ExportCsv(c *gin.Context) {
@@ -20,12 +19,9 @@ func (h *DictionaryHandler) ExportCsv(c *gin.Context) {
 
 	c.Header("Content-Type", "text/csv; charset=utf-8")
 	c.Header("Content-Disposition", "attachment; filename=dictionary.csv")
-	c.Status(http.StatusOK)
 
 	if err := h.vocabularyService.StreamDictionaryAsCsv(c.Request.Context(), userID, c.Writer); err != nil {
-		if logger, ok := c.Get("logger"); ok {
-			logger.(*zap.Logger).Error("Failed to stream CSV export", zap.Error(err))
-		}
+		failCsv(c, err)
 	}
 }
 
@@ -43,13 +39,21 @@ func (h *DictionaryHandler) ExportResourceCsv(c *gin.Context) {
 	safeFilename := url.PathEscape(name)
 	c.Header("Content-Type", "text/csv; charset=utf-8")
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"dictionary_%s.csv\"; filename*=UTF-8''dictionary_%s.csv", safeFilename, safeFilename))
-	c.Status(http.StatusOK)
 
 	if err := h.vocabularyService.StreamResourceAsCsv(c.Request.Context(), userID, name, c.Writer); err != nil {
-		if logger, ok := c.Get("logger"); ok {
-			logger.(*zap.Logger).Error("Failed to stream resource CSV export", zap.Error(err))
-		}
+		failCsv(c, err)
 	}
+}
+
+// failCsv sends the error in place of the file. All words are loaded before the
+// first byte, so after it only a lost connection can fail.
+func failCsv(c *gin.Context, err error) {
+	if c.Writer.Written() {
+		return
+	}
+	c.Writer.Header().Del("Content-Type")
+	c.Writer.Header().Del("Content-Disposition")
+	respondError(c, err)
 }
 
 func (h *DictionaryHandler) ExportAnki(c *gin.Context) {

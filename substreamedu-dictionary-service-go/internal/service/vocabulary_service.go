@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/model"
@@ -560,6 +561,9 @@ func (s *VocabularyService) UpdateWord(ctx context.Context, userID uuid.UUID, ca
 	return s.mapModelToDto(card), nil
 }
 
+// ImportWords skips duplicates and rows whose text cannot be stored. It fails
+// when the database does, or when bad text left nothing to import. Words saved
+// before a failure stay, and a repeated import skips them.
 func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, req dto.ImportWordsRequestDto) (*dto.ImportWordsResponseDto, error) {
 	resourceName := strings.TrimSpace(req.ResourceName)
 	if resourceName == "" {
@@ -569,7 +573,13 @@ func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, r
 	imported := 0
 	skipped := 0
 	now := time.Now()
+	defer func() {
+		if imported > 0 {
+			s.invalidateAfterImport(context.WithoutCancel(ctx), userID, resourceName)
+		}
+	}()
 
+	var badText error
 	for _, item := range req.Items {
 		word := strings.TrimSpace(item.Word)
 		if word == "" {
@@ -577,10 +587,18 @@ func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, r
 			continue
 		}
 
-		existing, _ := s.repo.FindExistingLexeme(ctx, userID, word, resourceName, 0)
-		if existing != nil {
+		_, err := s.repo.FindExistingLexeme(ctx, userID, word, resourceName, 0)
+		if err == nil {
 			skipped++
 			continue
+		}
+		if repository.InvalidText(err) {
+			badText = err
+			skipped++
+			continue
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
 		}
 
 		translation := strings.TrimSpace(item.Translation)
@@ -603,10 +621,6 @@ func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, r
 			CardType:	0,
 			Note:		note,
 		}
-		if err := s.repo.Save(ctx, cardRecognition); err != nil {
-			skipped++
-			continue
-		}
 
 		cardProduction := &model.Dictionary{
 			UserID:		userID,
@@ -623,20 +637,18 @@ func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, r
 			CardType:	1,
 			Note:		note,
 		}
-		if err := s.repo.Save(ctx, cardProduction); err != nil {
-			s.logger.Warn("Failed to save production card during import", zap.String("word", word), zap.Error(err))
+		if err := s.repo.SaveNewPair(ctx, cardRecognition, cardProduction); err != nil {
+			if !repository.InvalidText(err) {
+				return nil, err
+			}
+			badText = err
+			skipped++
+			continue
 		}
 		imported++
 	}
-
-	if imported > 0 {
-		s.learningService.InvalidateCache(ctx, userID)
-		s.invalidateLexemesLightCache(ctx, userID)
-		s.InvalidateSRSStatsCache(ctx, userID)
-		s.invalidateResourceCount(ctx, userID, resourceName)
-		if s.redis != nil {
-			s.redis.Del(ctx, "groups:"+userID.String())
-		}
+	if imported == 0 && badText != nil {
+		return nil, badText
 	}
 
 	return &dto.ImportWordsResponseDto{
@@ -645,4 +657,12 @@ func (s *VocabularyService) ImportWords(ctx context.Context, userID uuid.UUID, r
 	}, nil
 }
 
-
+func (s *VocabularyService) invalidateAfterImport(ctx context.Context, userID uuid.UUID, resourceName string) {
+	s.learningService.InvalidateCache(ctx, userID)
+	s.invalidateLexemesLightCache(ctx, userID)
+	s.InvalidateSRSStatsCache(ctx, userID)
+	s.invalidateResourceCount(ctx, userID, resourceName)
+	if s.redis != nil {
+		s.redis.Del(ctx, "groups:"+userID.String())
+	}
+}
