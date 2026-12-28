@@ -286,6 +286,10 @@ paths:
       responses:
         '200':
           description: Card successfully reviewed and rescheduled
+        '403':
+          description: Card belongs to another user
+        '404':
+          description: Card not found
 
   /translated:
     post:
@@ -496,6 +500,10 @@ paths:
       responses:
         '200':
           description: Complete interactive lesson plan
+        '400':
+          description: Token has characters that text cannot hold
+        '404':
+          description: Lesson not found
 
   /groups:
     get:

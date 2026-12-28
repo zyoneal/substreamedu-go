@@ -73,3 +73,15 @@ func OptionalAuthMiddleware(secretKey string) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// AdminMiddleware allows only administrators. It must run after AuthMiddleware.
+func AdminMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		role, _ := c.Get("userRole")
+		if role != "ADMIN" && role != "SYSTEM_ADMIN" {
+			c.AbortWithStatusJSON(403, gin.H{"success": false, "message": "Forbidden: Admin access required"})
+			return
+		}
+		c.Next()
+	}
+}

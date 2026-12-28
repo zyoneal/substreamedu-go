@@ -184,7 +184,7 @@ func (s *LearningService) ReviewCardWithUserAndLocation(ctx context.Context, use
 		return nil, err
 	}
 	if userID != uuid.Nil && card.UserID != userID {
-		return nil, fmt.Errorf("unauthorized: card does not belong to user")
+		return nil, repository.ErrCardForbidden
 	}
 
 	tx, err := s.db.Begin(ctx)

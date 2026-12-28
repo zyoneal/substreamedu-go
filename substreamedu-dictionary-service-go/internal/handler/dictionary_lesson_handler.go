@@ -52,7 +52,7 @@ func (h *DictionaryHandler) SaveLessonPlan(c *gin.Context) {
 
 	lesson, err := h.lessonRepo.CreateLesson(ctx, userStr, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Failed to save lesson: " + err.Error()})
+		respondError(c, err)
 		return
 	}
 
@@ -77,7 +77,7 @@ func (h *DictionaryHandler) GetSharedLessonPlan(c *gin.Context) {
 
 	lesson, err := h.lessonRepo.GetByShareToken(c.Request.Context(), shareToken)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Failed to query lesson: " + err.Error()})
+		respondError(c, err)
 		return
 	}
 	if lesson == nil {

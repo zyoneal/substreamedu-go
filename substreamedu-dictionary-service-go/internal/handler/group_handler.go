@@ -100,6 +100,8 @@ func mapGroupError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Maximum number of groups reached"})
 	case errors.Is(err, repository.ErrGroupFull):
 		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "This group has reached the maximum number of members"})
+	case invalidText(err):
+		c.JSON(http.StatusBadRequest, dto.ApiResponse{Status: "error", Message: "Invalid characters in request"})
 	default:
 		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Internal server error"})
 	}
