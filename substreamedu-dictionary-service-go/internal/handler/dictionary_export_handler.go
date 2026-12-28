@@ -49,7 +49,6 @@ func (h *DictionaryHandler) ExportResourceCsv(c *gin.Context) {
 // first byte, so after it only a lost connection can fail.
 func failCsv(c *gin.Context, err error) {
 	if c.Writer.Written() {
-		_ = c.Error(err)
 		return
 	}
 	c.Writer.Header().Del("Content-Type")
