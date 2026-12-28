@@ -428,7 +428,10 @@ jobs:
   publish-containers:
     name: Build & Publish Container (${{ matrix.image_name }})
     needs: [changes, ci-gate]
+    # Without a status function GitHub also skips this job whenever a job behind
+    # the gate was skipped, and the AI eval job never runs on main.
     if: |
+      !cancelled() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.ci-gate.result == 'success'
