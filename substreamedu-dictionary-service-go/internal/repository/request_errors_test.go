@@ -68,6 +68,11 @@ func checkRequestErrors(t *testing.T, dsn string) {
 		{"PATCH", "/items/" + card, edit, http.StatusForbidden},
 		{"DELETE", "/resources/book/items/" + missing, "", http.StatusNotFound},
 		{"DELETE", "/resources/book/items/" + card, "", http.StatusForbidden},
+		{"GET", "/resources/items/encounters?term=a%00b", "", http.StatusBadRequest},
+		{"POST", "/translated", `{"word":"rain","translation":"дощ","context":"rain","resourceName":"` + strings.Repeat("x", 300) + `"}`, http.StatusBadRequest},
+		{"POST", "/translated", `{"word":"rain","translation":"дощ","context":"rain","resourceName":"a\u0000"}`, http.StatusBadRequest},
+		{"DELETE", "/lessons/bad-id", "", http.StatusBadRequest},
+		{"DELETE", "/lessons/" + uuid.NewString(), "", http.StatusNotFound},
 		{"DELETE", "/resources/%00", "", http.StatusBadRequest},
 	} {
 		req := httptest.NewRequestWithContext(t.Context(), tc.method, "/api/dictionary"+tc.path, strings.NewReader(tc.body))

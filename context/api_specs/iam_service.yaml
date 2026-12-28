@@ -87,7 +87,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '424':
-          description: Revocation could not be stored. Not a 5xx, so the gateway circuit breaker keeps sign-in open.
+          description: Revocation could not be stored. Sign-in still works.
 
   /auth/promo:
     post:

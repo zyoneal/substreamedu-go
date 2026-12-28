@@ -25,7 +25,7 @@ func (h *DictionaryHandler) Encounters(c *gin.Context) {
 	defer cancel()
 	items, err := h.vocabularyService.Encounters(ctx, uid, term)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: "Could not load saved examples"})
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: items})

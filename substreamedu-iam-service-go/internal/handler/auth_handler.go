@@ -118,8 +118,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	}
 	if err := h.revoker.Revoke(c.Request.Context(), c.GetString("token"), expiresAt); err != nil {
 		h.logger.Error("Failed to revoke token", zap.Error(err))
-		// Not a 5xx: the gateway would count it against every /auth route and
-		// could close sign-in for everyone while Redis is down.
+		// Sign-in itself still works while Redis is down.
 		c.JSON(http.StatusFailedDependency, dto.Error[any]("Could not sign out, please try again"))
 		return
 	}
