@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.4
-FROM --platform=$BUILDPLATFORM node:18-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:24-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -26,7 +26,7 @@ COPY . .
 
 RUN npm run build
 
-FROM alpine:3.20 AS runtime
+FROM alpine:3.24 AS runtime
 
 LABEL org.opencontainers.image.title="substreamedu-frontend" \
       org.opencontainers.image.description="SubStreamEdu Web Client Application" \

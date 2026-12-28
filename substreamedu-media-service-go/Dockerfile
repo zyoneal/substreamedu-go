@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.4
-FROM --platform=$BUILDPLATFORM golang:alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 
 ENV CGO_ENABLED=0 \
     GO111MODULE=on \
@@ -36,7 +36,7 @@ RUN echo 'package main; import ("net/http"; "os"); func main() { url := "http://
     -trimpath -ldflags="-s -w -extldflags '-static'" \
     -o /out/healthcheck /build/healthcheck.go
 
-FROM alpine:3.20 AS runtime
+FROM alpine:3.24 AS runtime
 
 LABEL org.opencontainers.image.title="substreamedu-media-service" \
       org.opencontainers.image.description="SubStreamEdu Media Processing & Transcoding Service" \

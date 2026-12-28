@@ -7,13 +7,17 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# Concurrency management: Cancel redundant runs on rapid successive commits
+# Concurrency management: Cancel redundant runs on rapid successive commits.
+# Every commit on main gets a full run: only the components it changed are
+# published, so a cancelled run would leave their images out of date.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
+  # Keep both in step with the base images in the Dockerfiles.
   GO_VERSION: "1.26"
+  NODE_VERSION: "24"
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ghcr.io/${{ github.repository }}
 
@@ -171,7 +175,7 @@ jobs:
           done
 
       - name: Run Trivy Filesystem Security Scanner
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."
@@ -195,12 +199,29 @@ jobs:
             id: gateway
           - service: substreamedu-iam-service-go
             id: iam
+            postgres: true
           - service: substreamedu-dictionary-service-go
             id: dictionary
+            postgres: true
           - service: substreamedu-media-service-go
             id: media
           - service: substreamedu-notification-service-go
             id: notification
+            postgres: true
+    services:
+      # The image production uses. An empty name starts no container.
+      postgres:
+        image: ${{ matrix.postgres && needs.changes.outputs[matrix.id] == 'true' && 'pgvector/pgvector:pg15' || '' }}
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: review_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - name: Checkout Repository
         if: ${{ needs.changes.outputs[matrix.id] == 'true' }}
@@ -213,8 +234,27 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: ${{ matrix.service }}/go.sum
 
+      # The other PostgreSQL tests apply the migrations themselves.
+      - name: Prepare Test Databases
+        if: ${{ matrix.postgres && needs.changes.outputs[matrix.id] == 'true' }}
+        run: |
+          for service in dictionary notification; do
+            psql -v ON_ERROR_STOP=1 -qc "CREATE DATABASE ${service}_test" "$PG_URL/postgres"
+            for file in "substreamedu-$service-service-go"/internal/repository/migrations/*.up.sql; do
+              psql -v ON_ERROR_STOP=1 -qf "$file" "$PG_URL/${service}_test"
+            done
+          done
+        env:
+          PG_URL: postgres://postgres@127.0.0.1:5432
+
+      # Without these variables the PostgreSQL tests are skipped.
       - name: Execute Tests with Concurrency Race Detector
         if: ${{ needs.changes.outputs[matrix.id] == 'true' }}
+        env:
+          REVIEW_TEST_PG_PORT: "5432"
+          TEACHER_TEST_DATABASE: postgres://postgres@127.0.0.1:5432/dictionary_test?sslmode=disable
+          REMINDER_TEST_DATABASE: postgres://postgres@127.0.0.1:5432/notification_test?sslmode=disable
+          IAM_TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable
         run: |
           cd ${{ matrix.service }}
           go test -v -race -covermode=atomic -coverprofile=coverage.out ./...
@@ -236,7 +276,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
           cache-dependency-path: substreamedu-frontend/package-lock.json
 
