@@ -15,6 +15,7 @@
 ## Allowed files
 - `context/feature_specs/220_axios_and_dead_code.md`
 - `context/ui_context.md`
+- `context/progress_tracker.md`
 - `PROJECT_OVERVIEW.md`
 - `.agents/skills/substreamedu-design-scaling/SKILL.md`
 - `substreamedu-dictionary-service-go/internal/service/ai_service.go`
