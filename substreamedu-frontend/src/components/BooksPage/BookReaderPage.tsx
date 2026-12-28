@@ -10,6 +10,7 @@ import { BookStorage } from './services/bookStorage';
 import { BookReaderHeader } from './components/BookReaderHeader';
 import { BookContent, BookContentHandle } from './components/BookContent';
 import { ChapterDrawer } from './components/ChapterDrawer';
+import { COVER_POSITION, readingPosition } from './reader/reader.logic';
 import { useReadingLight } from './reader/useReadingLight';
 import room from '../shared/RoomPage.module.css';
 import styles from './css/BookReader.module.css';
@@ -24,9 +25,8 @@ export const BookReaderPage: React.FC = () => {
     const bookContentRef = useRef<BookContentHandle>(null);
 
     const [book, setBook] = useState<Book | null>(null);
-    const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
-    const [chapterPage, setChapterPage] = useState(1);
-    const [chapterPages, setChapterPages] = useState<number>();
+    const [position, setPosition] = useState(COVER_POSITION);
+    const { chapter: currentChapterIndex, page: chapterPage, pages: chapterPages, percent: progressPercentage } = position;
     const [startOnCover, setStartOnCover] = useState(true);
     const [fontSize, setFontSize] = useState<number>(18);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -61,27 +61,18 @@ export const BookReaderPage: React.FC = () => {
 
             if (activeBook) {
 
-                // Restore previous reading progress; fresh books open on the front cover
-                const savedProgress = await BookStorage.getProgress(bookId);
+                const saved = await BookStorage.getProgress(bookId);
+                const chapter = activeBook.chapters.findIndex(item => item.id === saved?.currentChapterId);
                 setBook(activeBook);
-                setChapterPage(1);
-                setChapterPages(undefined);
-                if (savedProgress && savedProgress.currentChapterId) {
-                    const chIndex = activeBook.chapters.findIndex(
-                        (c) => c.id === savedProgress.currentChapterId
-                    );
-                    if (chIndex >= 0) {
-                        setCurrentChapterIndex(chIndex);
-                        setChapterPage(savedProgress.chapterPage ?? 1);
-                        setChapterPages(savedProgress.chapterPages);
-                        setFontSize(savedProgress.fontSize ?? 18);
-                        setStartOnCover(false);
-                    } else {
-                        setCurrentChapterIndex(0);
-                        setStartOnCover(true);
-                    }
+                setFontSize(saved?.fontSize ?? 18);
+                if (saved && !saved.isCompleted && chapter >= 0) {
+                    setPosition({
+                        chapter, page: saved.chapterPage ?? 1, pages: saved.chapterPages,
+                        percent: saved.scrollPercentage,
+                    });
+                    setStartOnCover(false);
                 } else {
-                    setCurrentChapterIndex(0);
+                    setPosition(COVER_POSITION);
                     setStartOnCover(true);
                 }
             }
@@ -101,48 +92,40 @@ export const BookReaderPage: React.FC = () => {
             if (!book || !book.chapters[chapterIdx]) return;
             const chapter = book.chapters[chapterIdx];
             const isLastChapter = chapterIdx === book.chapters.length - 1;
-            const progressPercentage = Math.round(
-                ((chapterIdx + (markCompleted ? 1 : 0.5)) / book.chapters.length) * 100
-            );
-
             const progress: ReadingProgress = {
                 bookId: book.id,
                 currentChapterId: chapter.id,
                 chapterPage,
                 chapterPages,
                 fontSize,
-                scrollPercentage: markCompleted ? 100 : Math.min(progressPercentage, 95),
+                scrollPercentage: markCompleted ? 100 : progressPercentage,
                 lastReadAt: Date.now(),
                 isCompleted: markCompleted && isLastChapter,
             };
 
             await BookStorage.saveProgress(progress);
         },
-        [book, chapterPage, chapterPages, fontSize]
+        [book, chapterPage, chapterPages, fontSize, progressPercentage]
     );
 
     useEffect(() => {
-        if (book && book.chapters[currentChapterIndex]) {
+        if (progressPercentage > 0 && book?.chapters[currentChapterIndex]) {
             saveCurrentProgress(currentChapterIndex, false);
         }
-    }, [book, currentChapterIndex, saveCurrentProgress]);
+    }, [book, currentChapterIndex, progressPercentage, saveCurrentProgress]);
 
     const handleSelectChapter = useCallback(
         (index: number) => {
             if (!book || index < 0 || index >= book.chapters.length) return;
-            setChapterPage(1);
-            setChapterPages(undefined);
-            setCurrentChapterIndex(index);
+            setPosition(before => readingPosition(before, book.chapters.length, index, 1));
             bookContentRef.current?.goToChapter(index, { animate: true });
         },
         [book]
     );
 
     const handleActiveChapterChange = useCallback((chapterIdx: number, page: number, pages: number) => {
-        setChapterPage(page);
-        setChapterPages(pages);
-        setCurrentChapterIndex(chapterIdx);
-    }, []);
+        if (book) setPosition(before => readingPosition(before, book.chapters.length, chapterIdx, page, pages));
+    }, [book]);
 
     const handleFinishBook = useCallback(() => {
         if (!book) return;
@@ -180,7 +163,6 @@ export const BookReaderPage: React.FC = () => {
 
     const currentChapter = book.chapters[currentChapterIndex] || book.chapters[0];
     const totalChapters = book.chapters.length;
-    const progressPercentage = Math.round(((currentChapterIndex + 1) / totalChapters) * 100);
 
     const isLast = currentChapterIndex >= totalChapters - 1;
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../PhraseStage/usePhraseStage';
 import { subtitleSize } from './hall.logic';
 import styles from './VideoHall.module.css';
@@ -14,9 +14,10 @@ interface Props {
 /** A subtitle as a solid bar before the screen. It arrives as a translation and rolls to English once; a press rolls it back. */
 export function SubtitleBar({ sides, bothEnglish, label }: Props) {
   const [turned, setTurned] = useState(() => !prefersReducedMotion());
+  const intro = useRef<number>();
   useEffect(() => {
-    const timer = window.setTimeout(() => setTurned(false), 1500);
-    return () => window.clearTimeout(timer);
+    if (!prefersReducedMotion()) intro.current = window.setTimeout(() => setTurned(false), 1500);
+    return () => window.clearTimeout(intro.current);
   }, []);
 
   const face = (text: string, className: string, english: boolean) => {
@@ -37,7 +38,7 @@ export function SubtitleBar({ sides, bothEnglish, label }: Props) {
         <span className={styles.barBack} />
         <span className={styles.barCap} />
       </span>
-      <button type="button" className={styles.roll} aria-pressed={turned} aria-label={label} onClick={() => setTurned(!turned)} />
+      <button type="button" className={styles.roll} aria-pressed={turned} aria-label={label} onClick={() => { window.clearTimeout(intro.current); setTurned(value => !value); }} />
       <span className="sr-only" aria-live="polite" lang={turned && !bothEnglish ? undefined : 'en'}>{sides[turned ? 1 : 0]}</span>
     </div>
   );

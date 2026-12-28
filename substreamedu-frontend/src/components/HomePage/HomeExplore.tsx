@@ -45,7 +45,7 @@ export function HomeExplore() {
           <Link to="/review-demo"><FormattedMessage id="homePage.dictionary.practice" defaultMessage="Try a short review" /><ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </section>
-      <section className={styles.row}>
+      <section id="teachers" className={styles.row}>
         <div>
           <h2>{title}</h2>
           <p><FormattedMessage id="homePage.promo.ch4.desc" defaultMessage="Run student groups, annotate on a live board, and generate lessons from scenes." /></p>

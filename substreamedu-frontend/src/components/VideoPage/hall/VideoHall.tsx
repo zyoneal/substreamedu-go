@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, FolderOpen, HardDrive, Play, Trash2, Youtube } from 'lucide-react';
+import { Button } from '../../ui/button';
 import type { VideoUploadActions, VideoUploadState } from '../../../hooks/useVideoUpload';
 import type { PickPlaces, RecentVideo } from '../../../hooks/useRecentVideos';
 import { translateKnown } from '../../../locales/knownMessages';
@@ -18,6 +19,8 @@ import { SubtitleBar } from './SubtitleBar';
 import styles from './VideoHall.module.css';
 
 export type VideoSource = 'youtube' | 'upload' | 'googledrive';
+
+const SOURCE_ICONS = { youtube: Youtube, upload: FolderOpen, googledrive: HardDrive };
 
 interface Props {
   source: VideoSource;
@@ -42,7 +45,9 @@ export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, gro
   const link = state.youtubeUrlInput;
   const screens = hallScreens(recent, link, places);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [driveLink, setDriveLink] = useState('');
   const [driveTitle, setDriveTitle] = useState('');
+  const watch = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState(false);
   const view = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -110,16 +115,17 @@ export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, gro
     ...(hideGoogleDrive ? [] : [['googledrive', 'Google Drive'] as const]),
   ];
   const turnTabs = (event: React.KeyboardEvent) => {
-    const way = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!way) return;
+    const currentTab = tabs.findIndex(([id]) => id === source);
+    const target = { ArrowRight: currentTab + 1, ArrowLeft: currentTab - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (target === undefined) return;
     event.preventDefault();
-    const next = tabs[(tabs.findIndex(([id]) => id === source) + way + tabs.length) % tabs.length][0];
+    const next = tabs[(target + tabs.length) % tabs.length][0];
     onSource(next);
     document.getElementById(`tab-${next}`)?.focus();
   };
 
   const title = {
-    youtube: parseDoTags(intl.formatMessage({ id: 'videoPage.uploadContent', defaultMessage: 'Learn with <do>video</do>' })),
+    youtube: parseDoTags(intl.formatMessage({ id: 'videoPage.uploadContent', defaultMessage: 'Learn with <do>video</do>' }), styles.accent),
     upload: intl.formatMessage({ id: 'videoPage.uploadTitle', defaultMessage: 'Any movie is your lesson' }),
     googledrive: intl.formatMessage({ id: 'hall.driveTitle', defaultMessage: 'A movie from Google Drive' }),
   }[source];
@@ -128,8 +134,10 @@ export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, gro
   const poster = source === 'upload'
     ? touch ? intl.formatMessage({ id: 'hall.chooseFile', defaultMessage: 'Choose a file' }) : intl.formatMessage({ id: 'hall.drop', defaultMessage: 'Drop a movie here' })
     : driveTitle.trim() || 'Google Drive';
+  const progress = front.kind === 'recent' && front.startTime && front.duration && front.duration > front.startTime
+    ? { elapsed: front.startTime, duration: front.duration } : null;
   const about = front.pick
-    ? `${front.pick.level} · ${translateKnown(intl, front.pick.description)}`
+    ? translateKnown(intl, front.pick.description)
     : front.kind === 'recent' ? intl.formatMessage({ id: 'hall.recent', defaultMessage: 'You watched it recently' })
       : intl.formatMessage({ id: 'hall.fromLink', defaultMessage: 'The video from your link' });
 
@@ -146,11 +154,14 @@ export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, gro
             </div>
           )}
           <div className={styles.tabs} role="tablist" onKeyDown={turnTabs} aria-label={intl.formatMessage({ id: 'hall.sources', defaultMessage: 'Where the video is' })}>
-            {tabs.map(([id, label]) => (
-              <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === source} aria-controls="hall-panel" tabIndex={id === source ? 0 : -1} onClick={() => onSource(id)}>
-                {label}
-              </button>
-            ))}
+            {tabs.map(([id, label]) => {
+              const Icon = SOURCE_ICONS[id];
+              return (
+                <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === source} aria-controls="hall-panel" tabIndex={id === source ? 0 : -1} onClick={() => onSource(id)}>
+                  <Icon size={20} strokeWidth={1.8} aria-hidden="true" />{label}
+                </button>
+              );
+            })}
           </div>
           <div id="hall-panel" role="tabpanel" aria-labelledby={`tab-${source}`}>
             <h1 id="hall-title">{title}</h1>
@@ -162,9 +173,15 @@ export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, gro
                 validation={state.youtubeValidation}
               />
             )}
+            {source === 'youtube' && showChannels && (
+              <a className={styles.jump} href="#channels">
+                {intl.formatMessage({ id: 'videoPage.recommendedChannels', defaultMessage: 'Recommended channels' })}
+                <ArrowDown size={18} aria-hidden="true" />
+              </a>
+            )}
             {source === 'upload' && <FilePanel input={picker} onFile={openFile} />}
             {source === 'googledrive' && (
-              <GoogleDriveButton title={driveTitle} onTitleChange={setDriveTitle} onFileSelected={(id, name) => fly(() => actions.handleGoogleDriveLoad(id, name))} />
+              <GoogleDriveButton link={driveLink} onLinkChange={setDriveLink} title={driveTitle} onTitleChange={setDriveTitle} onFileSelected={(id, name) => fly(() => actions.handleGoogleDriveLoad(id, name))} />
             )}
           </div>
         </div>
@@ -181,23 +198,39 @@ export function VideoHall({ source, onSource, hideGoogleDrive, showChannels, gro
           {source === 'youtube' ? <>
             <ScreenQueue screens={screens} current={current} onSelect={select} onPlay={play} />
             <div className={styles.caption}>
-              <h2 lang={front.title ? 'en' : undefined}>{front.title || intl.formatMessage({ id: 'hall.yourVideo', defaultMessage: 'Your video' })}</h2>
-              <p>{about}</p>
+              <div aria-live="polite" aria-atomic="true">
+                <h2 id="selected-video" lang={front.pick ? 'en' : undefined} title={front.title || undefined}>
+                  {front.title || intl.formatMessage({ id: 'hall.yourVideo', defaultMessage: 'Your video' })}
+                </h2>
+                <p className={styles.about}>
+                  {front.pick && <strong>{front.pick.level}</strong>}
+                  <span>{about}</span>
+                </p>
+              </div>
+              {progress && (
+                <div className={styles.progress}>
+                  <progress aria-labelledby="selected-video" max={progress.duration} value={progress.elapsed} />
+                  <span>{clock(progress.elapsed)} / {clock(progress.duration)}</span>
+                </div>
+              )}
               <div className={styles.controls}>
-                <button type="button" className={styles.boxButton} onClick={() => play(front)}>
+                <Button ref={watch} type="button" aria-describedby="selected-video" className={styles.boxButton} onClick={() => play(front)}>
+                  <Play size={20} fill="currentColor" strokeWidth={0} aria-hidden="true" />
                   {front.startTime
                     ? intl.formatMessage({ id: 'hall.continue', defaultMessage: 'Continue from {time}' }, { time: clock(front.startTime) })
                     : intl.formatMessage({ id: 'videoPage.watch', defaultMessage: 'Watch' })}
-                  <ArrowRight size={24} aria-hidden="true" />
-                </button>
+                </Button>
                 <span className={styles.steps}>
                   <button type="button" onClick={() => select(current - 1)} aria-label={intl.formatMessage({ id: 'hall.previous', defaultMessage: 'Previous video' })}><ArrowLeft size={24} aria-hidden="true" /></button>
                   <span>{current + 1} / {screens.length}</span>
                   <button type="button" onClick={() => select(current + 1)} aria-label={intl.formatMessage({ id: 'hall.next', defaultMessage: 'Next video' })}><ArrowRight size={24} aria-hidden="true" /></button>
                 </span>
                 {front.kind === 'recent' && (
-                  <button type="button" className={styles.textButton} onClick={() => { select(current + 1); onForget(front.id); }}>
-                    <Trash2 size={18} aria-hidden="true" />{intl.formatMessage({ id: 'videoPage.deleteButton', defaultMessage: 'Delete' })}
+                  <button type="button" className={styles.forget}
+                    aria-label={intl.formatMessage({ id: 'videoPage.deleteButton', defaultMessage: 'Delete' })}
+                    title={intl.formatMessage({ id: 'hall.forget', defaultMessage: 'Remove from recently watched' })}
+                    onClick={() => { select(current + 1); onForget(front.id); watch.current?.focus({ preventScroll: true }); }}>
+                    <Trash2 size={19} aria-hidden="true" />
                   </button>
                 )}
               </div>

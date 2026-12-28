@@ -200,8 +200,7 @@ describe('VideoPage Replace button from Resume Watching', () => {
   it('offers to continue right after the player is closed and does not lose the place', () => {
     remember({ ...talk, currentTime: undefined });
     renderVideoPage('/videos');
-    // The first "Watch" sends the pasted link, the second opens the screen in front.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Watch' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Watch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue from 0:15' }));
@@ -211,7 +210,7 @@ describe('VideoPage Replace button from Resume Watching', () => {
 
   it('continues our own video, but never opens it by itself or puts it into the history', () => {
     const { unmount } = renderVideoPage('/videos');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Watch' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Watch' }));
     expect(sessionStorage.getItem('videoCurrentTime')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
     expect(screen.getByRole('button', { name: 'Continue from 0:15' })).toBeInTheDocument();
@@ -297,6 +296,88 @@ describe('VideoPage Replace button from Resume Watching', () => {
       act(() => { jest.advanceTimersByTime(20000); });
       expect(roll).toHaveAttribute('aria-pressed', 'false');
       fireEvent.click(roll);
+      expect(roll).toHaveAttribute('aria-pressed', 'true');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('links the chooser to the suggested channels and back to the URL field', () => {
+    renderVideoPage('/videos');
+    expect(document.querySelector('a[href="#channels"]')).toBeInTheDocument();
+    expect(document.getElementById('channels')).toHaveAccessibleName('Recommended channels');
+    expect(document.querySelector('a[href="#youtube-url"]')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toHaveAttribute('id', 'youtube-url');
+  });
+
+  it('announces a new screen and shows the saved progress even without a picture', () => {
+    remember(talk);
+    renderVideoPage('/videos');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('max', '3600');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '754.8');
+    fireEvent.click(screen.getByRole('button', { name: 'Next video' }));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('heading', { name: /Comprehensible Input/ }).closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('uses the timestamp pasted by the viewer ahead of the last position', async () => {
+    remember(talk);
+    renderVideoPage('/videos');
+    const field = screen.getByRole('textbox', { name: 'YouTube video URL' });
+    fireEvent.change(field, { target: { value: talk.videoUrl + '?t=1m22s' } });
+    await act(async () => { fireEvent.submit(field); });
+    expect(sessionStorage.getItem('videoCurrentTime')).toBe('82');
+  });
+
+  it('explains blocked clipboard access and keeps keyboard input ready', async () => {
+    renderVideoPage('/videos');
+    const field = screen.getByRole('textbox', { name: 'YouTube video URL' });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /paste.*clipboard/i })); });
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription(/paste.*manually/i);
+    fireEvent.change(field, { target: { value: talk.videoUrl } });
+    expect(field).not.toHaveAccessibleDescription(/manually/i);
+  });
+
+  it('does not overwrite a URL typed while clipboard permission was pending', async () => {
+    let finish!: (text: string) => void;
+    const readText = jest.fn(() => new Promise<string>(resolve => { finish = resolve; }));
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } });
+    try {
+      renderVideoPage('/videos');
+      const field = screen.getByRole('textbox', { name: 'YouTube video URL' });
+      fireEvent.click(screen.getByRole('button', { name: /paste.*clipboard/i }));
+      fireEvent.change(field, { target: { value: talk.videoUrl } });
+      await act(async () => { finish('https://youtu.be/bbbbbbbbbbb'); });
+      expect(field).toHaveValue(talk.videoUrl);
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  it('keeps a Drive draft across sources and describes an invalid link', () => {
+    renderVideoPage('/videos?tab=googledrive');
+    const field = () => screen.getByRole('textbox', { name: 'Google Drive video link' });
+    fireEvent.change(field(), { target: { value: 'https://example.com' } });
+    expect(field()).toHaveAccessibleDescription(/valid Google Drive/i);
+    fireEvent.click(screen.getByRole('tab', { name: 'YouTube' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Google Drive' }));
+    expect(field()).toHaveValue('https://example.com');
+    fireEvent.click(screen.getByRole('button', { name: /clear input/i }));
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue('');
+  });
+
+  it('respects a manual turn before the introduction ends', () => {
+    jest.useFakeTimers();
+    try {
+      renderVideoPage('/videos');
+      const roll = screen.getByRole('button', { name: 'Turn the subtitle to its translation' });
+      fireEvent.click(roll);
+      fireEvent.click(roll);
+      act(() => { jest.advanceTimersByTime(2000); });
       expect(roll).toHaveAttribute('aria-pressed', 'true');
     } finally {
       jest.useRealTimers();

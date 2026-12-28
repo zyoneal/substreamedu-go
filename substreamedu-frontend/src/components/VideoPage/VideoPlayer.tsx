@@ -37,17 +37,14 @@ import { LanguageContext } from '../LanguageContext';
 import { AuthContext } from '../../store/AuthContext';
 import { useIntl, FormattedMessage } from 'react-intl';
 import { ArrowLeft, ArrowRight, AlertTriangle, Languages, Play } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import MobileHint from '../shared/MobileHint';
 import { SelectLanguageModal } from '../shared/SelectLanguageModal';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
 import { SaveWordData, useUserDictionaryItemsLight } from '../../hooks/useDictionary';
 import { debugLog, debugError } from '../../utils/debug';
-import {
-    Subtitle,
-    DictionaryItem,
-} from './types';
+import { DictionaryItem } from './types';
 
 /** The line about the class above the room. */
 const GROUP_LINE = 48;
@@ -94,7 +91,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const [showMobileHint, setShowMobileHint] = useState(true);
     const [skipSilence, setSkipSilence] = useState(false);
     const lastAppliedPlaybackRateRef = useRef<number>(1);
-    const cardContainerRef = useRef<HTMLDivElement>(null);
     const lastFetchedResourceRef = useRef<string | null>(null);
 
     useEffect(() => {
@@ -156,7 +152,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     // 2. Onboarding state hook
     const {
-        onboardingDismissed,
         setOnboardingStep,
         isGuestDemoMode,
         isOnboardingActive,
@@ -177,7 +172,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             setDictionaryItems([]);
             return;
         }
-        let name = resourceId || (videoId ? `yt:${videoId}` : fileName) || '';
+        let name = resourceId || (videoId ? `yt:${videoId}` : '');
         if (videoId && name && !name.startsWith('yt:') && name === videoId) {
             name = `yt:${name}`;
         }
@@ -198,7 +193,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             debugError('Failed to fetch cards dictionary items:', err);
             setDictionaryItems([]);
         }
-    }, []);
+    }, [videoId]);
 
     // 4. Subtitles synchronization and lifecycle hook
     const {
@@ -211,14 +206,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         fileName,
         setFileName,
         videoFileName,
-        delay,
         handleDelayChange,
         showSubtitles,
         setShowSubtitles,
-        blurSubtitles,
         setBlurSubtitles,
         effectiveBlur,
         effectiveDelay,
+        isUploading,
         isYoutubeSubsLoading,
         youtubeSubsStatus,
         youtubeSubsMessage,
@@ -236,9 +230,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         duration,
         setCurrentTime,
         setProgress,
-        isOnboardingMode,
         onSubtitleSelect,
-        onSubtitleUpload,
+        onSubtitleUpload: isLoggedIn ? onSubtitleUpload : undefined,
         showNotification,
         fetchDictionaryItemsForCards,
     });
@@ -280,7 +273,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         return () => window.removeEventListener('resize', resize);
     }, []);
     const frame = roomFrame(viewport.width, viewport.height, targetGroupId ? GROUP_LINE : 0);
-    const { playerWidth, toggleMaxFit, handleVideoMetadataWithAspect } = useVideoDimensions({
+    const { playerWidth, mediaAspectRatio, toggleMaxFit, handleVideoMetadataWithAspect } = useVideoDimensions({
         videoUrl,
         videoId,
         videoRef,
@@ -381,7 +374,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 }
             },
         };
-    }, [targetGroupId, targetGroupName, isSavingToGroup, showNotification, intl]);
+    }, [targetGroupId, targetGroupName, isSavingToGroup, showNotification, intl, videoFileName, youtubePlayerRef]);
 
     // 9. Subtitle Translation & Dictionary hook
     const {
@@ -558,7 +551,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         },
     }), [intl.locale]);
 
-    const compactPlayer = isMobile || viewport.width <= 768;
+    const compactPlayer = isMobile || viewport.width <= 768 || frame.landscape;
     const [studyBar, setStudyBar] = useState<HTMLDivElement | null>(null);
     const [deck, setDeck] = useState<HTMLDivElement | null>(null);
     const renderedSubtitleNode = useMemo(
@@ -598,12 +591,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
     useEffect(() => { if (isPlaying) setIsPeeking(false); }, [isPlaying]);
 
+    const [youtubeTitle, setYoutubeTitle] = useState<{ id: string; title: string }>();
+    const title = videoId ? (youtubeTitle?.id === videoId ? youtubeTitle.title : '') : videoFileName;
     const roomColor = videoId ? 'video' : 'film';
     const { isLit, isIdle, wake } = useRoomLight(roomColor, !isPlaying && (!isPeeking || isPopoverOpen || turned), isPlaying);
     const marks = useMemo(() => savedMoments(subtitlesForVideo, dictionaryItems, duration), [subtitlesForVideo, dictionaryItems, duration]);
     // A narrow video keeps a readable phrase under it.
-    const deckWidth = Math.max(playerWidth, Math.min(640, viewport.width - 38));
-    const phraseWidth = viewport.width <= 768 ? deckWidth - 32 : deckWidth - 2 * (frame.bar + 10) - 48;
+    const available = Math.max(1, viewport.width - frame.horizontal);
+    const screenWidth = Math.min(playerWidth, available,
+        Math.floor(Math.max(144, viewport.height - frame.vertical) * mediaAspectRatio));
+    const deckWidth = frame.landscape ? viewport.width - screenWidth - 58 : Math.min(available, Math.max(screenWidth, frame.wide ? 640 : 744));
+    const phraseWidth = frame.landscape || viewport.width <= 768 ? deckWidth - 32 : deckWidth - 2 * (frame.bar + 10) - 48;
     const bar = {
         text: phrase,
         size: phraseSize(phrase, phraseWidth, frame.bar - 14),
@@ -620,7 +618,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             isFullscreen={isFullscreen}
             showSubtitles={showSubtitles}
             currentSubtitle={currentSubtitle}
-            isLoadingSubtitles={isYoutubeSubsLoading || isSearchingSubtitles}
+            isLoadingSubtitles={isYoutubeSubsLoading || isSearchingSubtitles || (Boolean(videoId) && isUploading)}
             hasNoSubtitlesForVideo={Boolean(videoId && (!subtitlesForVideo || subtitlesForVideo.length === 0))}
             subtitleLoadStatus={videoId ? youtubeSubsStatus : undefined}
             subtitleLoadMessage={videoId ? youtubeSubsMessage : undefined}
@@ -666,8 +664,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             data-lit={isLit}
             data-idle={isIdle}
             data-wide={frame.wide}
-            onMouseMove={wake}
-            style={{ '--screen-w': `${playerWidth}px`, '--deck-w': `${deckWidth}px`, '--b': `${frame.bar}px` } as React.CSSProperties}
+            data-landscape={frame.landscape}
+            onPointerDown={wake}
+            onPointerMove={wake}
+            style={{
+                '--screen-w': `${screenWidth}px`, '--screen-h': `${screenWidth / mediaAspectRatio}px`,
+                '--deck-w': `${deckWidth}px`, '--b': `${frame.bar}px`,
+            } as React.CSSProperties}
         >
             {/* Opened from the message that the video has no subtitles; a file has its own choice in SubtitleSelectionBar. */}
             {videoId && (
@@ -777,6 +780,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                         </button>
                                     )
                                 )}
+                                {title && !isOnboardingActive && <span className={room.title} title={title} dir="auto">{title}</span>}
                                 {isLoggedIn && /^en(?:[-_]|$)/i.test(learningLanguage) && (
                                     <VocabularyPreview cues={subtitlesForVideo} items={userDictionaryItems}
                                         error={dictionaryError} onPause={pauseVideo}
@@ -825,7 +829,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 <div className={isFullscreen ? styles.youtubePlayerWrapper : room.youtube}>
                                     <YouTube
                                         videoId={videoId}
-                                        onReady={handlePlayerReady}
+                                        onReady={event => {
+                                            handlePlayerReady(event);
+                                            const name = event.target.getVideoData?.()?.title;
+                                            if (name) setYoutubeTitle({ id: videoId, title: name });
+                                        }}
                                         onPlay={handleYoutubePlay}
                                         onPause={() => setIsPlaying(false)}
                                         onEnd={() => setIsPlaying(false)}
@@ -912,7 +920,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 studyBar={studyBar}
                                 deck={deck}
                                 marks={marks}
-                                showControls={showControls || (compactPlayer && !isPlaying)}
+                                hasTrack={!!subtitlesForVideo?.length}
+                                showControls={showControls || !isPlaying}
                                 isPlaying={isPlaying}
                                 currentTime={currentTime}
                                 duration={duration}
@@ -964,6 +973,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                             subtitles={subtitles}
                                             fileName={fileName || ''}
                                             isSearchingSubtitles={isSearchingSubtitles}
+                                            isUploading={isUploading}
                                             subtitleInputRef={subtitleInputRef}
                                             onSelectSubtitle={handleSubtitleClick}
                                             onSearchSubtitles={() => searchSubtitlesForVideo()}
@@ -982,6 +992,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                             data-tip={turnLabel}
                                         >
                                             <Languages strokeWidth={1.75} aria-hidden="true" />
+                                            <span>{turned ? intl.formatMessage({ id: 'room.original', defaultMessage: 'Original' })
+                                                : intl.formatMessage({ id: 'room.translation', defaultMessage: 'Translation' })}</span>
                                         </button>
                                     )}
                                 </div>

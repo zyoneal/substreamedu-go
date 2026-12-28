@@ -78,10 +78,10 @@ const KNOWN_MESSAGES = [
     { id: 'known.song.unknownArtist', defaultMessage: 'Unknown Artist' },
 ];
 
-/** Translates a text from the list above; anything else, such as a user's own title, stays as is. */
-export const translateKnown = (intl: IntlShape, text: string): string => {
+/** Keep unknown text by default. Error surfaces can supply a localized fallback. */
+export const translateKnown = (intl: IntlShape, text: string, fallback = text): string => {
     const message = KNOWN_MESSAGES.find(known => known.defaultMessage === text);
-    return message ? intl.formatMessage(message) : text;
+    return message ? intl.formatMessage(message) : fallback;
 };
 
 /** Dictionary marks the AI returns with a translation: style of speech and part of speech. */

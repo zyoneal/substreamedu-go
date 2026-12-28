@@ -317,4 +317,57 @@ describe('VideoControlsOverlay Component', () => {
         deck.remove();
         studyBar.remove();
     });
+
+    it('seeks once for a pointer gesture followed by native click and touch events', () => {
+        const onSeekTo = jest.fn(), onSeek = jest.fn(), onTouchSeek = jest.fn();
+        render(<VideoControlsOverlay {...defaultProps} onSeek={onSeek} onTouchSeek={onTouchSeek} onSeekTo={onSeekTo} />);
+        const timeline = screen.getByRole('slider');
+        fireEvent(timeline, new MouseEvent('pointerdown', { bubbles: true, clientX: 0 }));
+        fireEvent.touchStart(timeline);
+        fireEvent(timeline, new MouseEvent('pointerup', { bubbles: true, clientX: 0 }));
+        fireEvent.touchEnd(timeline);
+        fireEvent.click(timeline);
+        expect(onSeekTo).toHaveBeenCalledTimes(1);
+        expect(onSeek).not.toHaveBeenCalled();
+        expect(onTouchSeek).not.toHaveBeenCalled();
+    });
+
+    it('announces time, clamps five-second steps, and supports Home and End', () => {
+        const onSeekTo = jest.fn();
+        render(<VideoControlsOverlay {...defaultProps} currentTime={3} onSeekTo={onSeekTo} />);
+        const timeline = screen.getByRole('slider');
+        expect(timeline).toHaveAttribute('aria-valuetext', '0:03 / 5:00');
+        for (const key of ['ArrowLeft', 'ArrowRight', 'End', 'Home']) fireEvent.keyDown(timeline, { key });
+        expect(onSeekTo.mock.calls).toEqual([[0], [8], [300], [0]]);
+    });
+
+    it('keeps both jump buttons within the clip and disables seeking until duration is known', () => {
+        const onSeekTo = jest.fn();
+        const deck = document.body.appendChild(document.createElement('div'));
+        try {
+            const onVideoClick = jest.fn();
+            const { rerender } = render(<div onClick={onVideoClick}>
+                <VideoControlsOverlay {...defaultProps} deck={deck} currentTime={298} onSeekTo={onSeekTo} />
+            </div>);
+            fireEvent.click(within(deck).getByRole('button', { name: 'Back 5 seconds' }));
+            fireEvent.click(within(deck).getByRole('button', { name: 'Forward 5 seconds' }));
+            expect(onSeekTo.mock.calls).toEqual([[293], [300]]);
+            expect(onVideoClick).not.toHaveBeenCalled();
+            rerender(<VideoControlsOverlay {...defaultProps} deck={deck} duration={0} onSeekTo={onSeekTo} />);
+            expect(within(deck).getByRole('slider')).toHaveAttribute('aria-disabled', 'true');
+            expect(within(deck).getByRole('button', { name: 'Forward 5 seconds' })).toBeDisabled();
+        } finally { deck.remove(); }
+    });
+
+    it('returns focus to the sound button on Escape from its slider', () => {
+        render(<VideoControlsOverlay {...defaultProps} />);
+        const volume = screen.getByRole('button', { name: 'Volume' });
+        fireEvent.click(volume);
+        expect(volume).toHaveAttribute('aria-expanded', 'true');
+        const range = screen.getByRole('slider', { name: 'Volume slider' });
+        range.focus();
+        fireEvent.keyDown(range, { key: 'Escape' });
+        expect(volume).toHaveFocus();
+        expect(volume).toHaveAttribute('aria-expanded', 'false');
+    });
 });

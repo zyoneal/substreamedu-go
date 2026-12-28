@@ -1,0 +1,58 @@
+/* One autofill target. The six visible cells join while the code is checked. */
+.code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 10px);
+  height: clamp(56px, min(17vw, 10svh), 84px);
+  transition: gap var(--duration-fast) var(--ease-out);
+}
+.box {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--home-ink) 14%, transparent);
+  border-bottom: 3px solid currentColor;
+  font: 900 clamp(30px, min(10vw, 6svh), 46px)/1 var(--font-scene);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast);
+}
+.code:focus-within .box[data-active='true'] {
+  border-color: var(--scene-login-front);
+  background: color-mix(in srgb, var(--home-ink) 28%, transparent);
+  outline: 2px solid var(--scene-login-front);
+  outline-offset: -2px;
+}
+.code:focus-within .box[data-active='true']:empty::before {
+  content: '';
+  width: 2px;
+  height: 0.8em;
+  background: currentColor;
+}
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+  font-size: 16px;
+}
+.code[data-merged='true'] { gap: 0; }
+.code[data-merged='true'] .box { border-color: transparent; }
+.code[data-verified='true'] .box { visibility: hidden; }
+.confirmed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--home-ink);
+  color: var(--scene-login-room);
+  font: 900 26px/1 var(--font-scene);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .box span, .confirmed { animation: arrive 180ms var(--ease-out); }
+  @keyframes arrive { from { transform: translateY(-6px); opacity: 0; } }
+}

@@ -21,6 +21,10 @@ function Forecast({ counts }: { counts: readonly number[] }) {
   return (
     <section className={styles.forecast}>
       <h2><FormattedMessage id="dashboard.stats.sevenDayLoad" defaultMessage="7-day load" /></h2>
+      <p className={styles.total}>
+        <FormattedMessage id="today.total" defaultMessage="{count, number} in total"
+          values={{ count: counts.reduce((sum, count) => sum + count, 0) }} />
+      </p>
       <div className={styles.bars} role="img" aria-label={`${label}: ${days.map(day => `${day.name} ${day.count}`).join(', ')}`}>
         {days.map(({ count, name }, i) => (
           <div key={name} aria-hidden="true">

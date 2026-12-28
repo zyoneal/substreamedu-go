@@ -12,7 +12,7 @@
   --cream-dim: var(--color-body);
   --gray-600: var(--color-mute);
   --gray-400: var(--color-mute);
-  --gray-200: rgba(10, 10, 10, 0.14);
+  --gray-200: var(--color-hairline);
   --gray-100: var(--color-surface-elevated);
   --gray-50: var(--color-surface-elevated);
   --white: var(--color-ink);
@@ -341,8 +341,8 @@ text-align: center;
 
 .faqGrid {
   display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  gap: 80px;
+  grid-template-columns: 1fr 1.12fr;
+  gap: var(--spacing-3xl);
   align-items: start;
 }
 
@@ -511,6 +511,7 @@ text-align: center;
   margin: 0;
   letter-spacing: -0.025em;
   max-width: 680px;
+  text-wrap: balance;
 }
 
 /* ================================================

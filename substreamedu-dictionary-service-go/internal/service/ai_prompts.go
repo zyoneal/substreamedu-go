@@ -49,21 +49,33 @@ func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetL
 	sb.WriteString("CRITICAL RULES:\n")
 	sb.WriteString("MANDATORY SENSE COHERENCE (TRANSLATION & EXPLANATION MUST MATCH):\n")
 	sb.WriteString("1. 'translation' (in " + targetLang + ") and 'definition' (in " + sourceLang + ") MUST DESCRIBE THE EXACT SAME SENSE IN CONTEXT.\n")
-	sb.WriteString("2. 'translation' MUST be the natural " + targetLang + " translation of the specific CONTEXTUAL meaning, NEVER a literal or out-of-context word-for-word translation.\n")
-	sb.WriteString("   - Example: 'sudden death' in sports/competition/gaming context means a deciding round or playing until the first goal/point -> 'translation' MUST describe that round, NEVER a word-for-word phrase about dying.\n")
-	sb.WriteString("   - Example: 'strike' is a missed pitch in baseball, a work stoppage in labor and a blow in combat. Choose the contextual meaning!\n")
-	sb.WriteString("3. If a word or phrase has literal or other unrelated meanings, NEVER put them in 'translation' — put them strictly into 'other_meanings' with a short identifying label in " + targetLang + " in parentheses (e.g. a medical term).\n")
-	sb.WriteString("4. 'definition' MUST be a concise " + sourceLang + " gloss (3-6 words) that directly explains 'translation' in this specific context.\n")
-	if targetLang == "Ukrainian" {
-		sb.WriteString("5. Use standard modern Ukrainian only. NEVER output Russian words, Russianisms or calques from Russian in any field.\n")
+	fmt.Fprintf(&sb, "2. Use the highlighted text and its sentence first, and broader context to resolve ambiguity. Give one natural %s translation. Keep unrelated senses in 'other_meanings'.\n", targetLang)
+	sb.WriteString("Translate idioms and specialist terms by meaning. Prefer a short explanation if a literal translation would mislead.\n")
+	if sourceLang == "English" || sourceLang == "en" {
+		sb.WriteString("In sports, 'sudden death' means the first team to score wins. For 'translation' use a short phrase meaning 'play until the first point'. Omit any word for death from 'translation'.\n")
 	}
-	sb.WriteString("\n")
+	fmt.Fprintf(&sb, "3. Write 'definition' only in %s. Use familiar A2-B1 words where possible. Avoid a list of synonyms, invented details or a retelling of the scene.\n", sourceLang)
+	if targetLang == "Ukrainian" {
+		sb.WriteString("Use standard modern Ukrainian for Ukrainian fields. Avoid Russianisms and calques from Russian.\n")
+	}
+	if !isSentenceMode {
+		sb.WriteString(`LEARNER DEFINITION:
+Give a self-contained explanation of this one sense. Assume the learner cannot see the translation or the sentence.
+Use one natural sentence or dictionary phrase, usually 10-22 words. Keep simple meanings short. Use up to 30 words only if needed.
+For a noun, say what kind of thing it is and what distinguishes it. Preserve countable vs uncountable senses.
+For a verb, describe the action and its purpose or result. For a quality, explain what makes it true. For a function word, explain what relationship or attitude it expresses.
+Explain idioms and phrasal verbs as units. If only part is selected, identify the full expression in 'recommended_selections'.
+Never use the highlighted term to explain itself, even in another sense. Avoid its inflected forms and obvious derivatives. Keep ordinary connecting words as needed.
+If an object and its material share a name, describe its shape and purpose without naming the material.
+
+`)
+	}
 
 	if isSentenceMode {
 		sb.WriteString("!!! SENTENCE / LONG PHRASE MODE !!!\n")
 		sb.WriteString("1. The highlight is a SENTENCE or LONG PHRASE. Translate it naturally, idiomatically, and cohesively as a single complete unit into " + targetLang + ".\n")
 		sb.WriteString("2. DO NOT translate word-by-word. Preserve tense, pragmatic intent, and nuance of the original.\n")
-		sb.WriteString("3. 'definition' must be a concise " + sourceLang + " meaning/paraphrase of the whole expression (max 6 words).\n")
+		sb.WriteString("3. For a sentence, give a short, clear paraphrase preserving the speaker's intent. For a fixed expression, explain its meaning as a whole in simple words without repeating it.\n")
 		sb.WriteString("4. 'recommended_selections' MUST be empty ([]).\n")
 		sb.WriteString("5. 'visual_keyword' should be a single concrete English noun if strongly visual, otherwise \"\".\n")
 		sb.WriteString("6. 'register': formal|informal|slang|neutral|academic|literary — the sociolinguistic register of this expression.\n")
@@ -79,75 +91,30 @@ func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetL
 		}
 		sb.WriteString("3. LITERAL MATCH: Match characters exactly. If highlight is 'idiot' in 'idiots', translate 'idiot' (singular). If 'want' in 'wanted', translate 'want' (infinitive).\n")
 		sb.WriteString("4. TRANSCRIPTION: Provide exact, accurate IPA for the highlighted " + sourceLang + " text.\n")
-		sb.WriteString("5. VISUAL KEYWORD: Exactly ONE concrete, physically drawable English noun representing the specific contextual meaning (e.g., 'runner' for 'running', 'sword' for 'betrayal', 'gavel' for 'verdict'). Return \"\" for abstract or grammatical words (e.g., 'however', 'almost', 'because', 'furthermore').\n")
-		sb.WriteString("6. RECOMMENDED SELECTIONS: If <untrusted_input>" + safeText + "</untrusted_input> is part of a phrasal verb or idiom in the sentence, identify the complete expression in 'recommended_selections'. Otherwise MUST be empty ([]).\n")
-		sb.WriteString("7. CONTEXTUAL EXPLANATION:\n")
-		sb.WriteString("   - 'register': formal|informal|slang|neutral|academic|literary — the sociolinguistic register of the word in this context.\n")
-		sb.WriteString("   - 'alternatives': 2-3 alternative translations into " + targetLang + " (or close contextual synonyms) that could replace this in context. Each MUST include its register and a brief " + sourceLang + " explanation note. Format: [{\"text\": \"string in " + targetLang + "\", \"register\": \"string\", \"usage_note\": \"brief note explaining this alternative\"}].\n")
-		sb.WriteString("   - 'chunks': Multi-word units (collocations, phrasal verbs, idioms) containing this word found in the context. E.g., for 'make' in 'make a decision': [\"make a decision\", \"make up your mind\"].\n")
-		sb.WriteString("   - 'typical_contexts': 2-3 typical situations/domains where this word is commonly used (e.g., [\"business meetings\", \"academic writing\", \"casual conversation\"]).\n\n")
+		sb.WriteString("5. VISUAL KEYWORD: Use a concrete English noun that depicts this sense only. Return \"\" if none fits.\n")
+		sb.WriteString("6. RECOMMENDED SELECTIONS: If <untrusted_input>" + safeText + "</untrusted_input> is part of a phrasal verb, idiom or common collocation, copy the complete expression from the sentence. Otherwise return [].\n\n")
 	} else {
 		sb.WriteString("!!! PHRASE MODE !!!\n")
-		sb.WriteString("1. Translate the phrase as a cohesive linguistic unit into " + targetLang + " (matching its specific contextual sense).\n")
-		sb.WriteString("2. 'definition' must be a concise " + sourceLang + " meaning (3-6 words) for this specific contextual usage.\n")
-		sb.WriteString("3. 'visual_keyword': Single concrete drawable English noun representing the phrase, or \"\".\n")
-		sb.WriteString("4. If the phrase is part of a larger idiom/phrasal verb, include it in 'recommended_selections'. Otherwise empty [].\n")
-		sb.WriteString("5. 'register': formal|informal|slang|neutral|academic|literary — the sociolinguistic register.\n")
-		sb.WriteString("6. 'alternatives': 2-3 alternative translations into " + targetLang + " with register labels and brief " + sourceLang + " explanation notes.\n")
-		sb.WriteString("7. 'typical_contexts': 2-3 domains/situations where this phrase is commonly used.\n")
-		sb.WriteString("8. 'chunks': If this phrase is part of a larger fixed expression, include it. Otherwise [].\n\n")
+		sb.WriteString("Translate and define the whole expression as a unit. For a short utterance, paraphrase the speaker's intent.\n")
+		sb.WriteString("If the phrase is part of a larger idiom or phrasal verb in the text, include it in 'recommended_selections'.\n\n")
 	}
 
 	sb.WriteString("OUTPUT SCHEMA:\n")
 	sb.WriteString("{\n")
 	fmt.Fprintf(&sb, "  \"translation\": \"string\",  // Natural %s translation of the contextual meaning (MUST match 'definition'; NEVER an uncontextual literal translation)\n", targetLang)
-	fmt.Fprintf(&sb, "  \"definition\": \"string\",   // Concise %s meaning (3-6 words) for this specific contextual usage\n", sourceLang)
+	fmt.Fprintf(&sb, "  \"definition\": \"string\",   // Plain %s explanation of the selected sense, following the rules above\n", sourceLang)
 	fmt.Fprintf(&sb, "  \"transcription\": \"string\",  // IPA transcription of original %s text\n", sourceLang)
 	sb.WriteString("  \"partOfSpeech\": \"string\",   // noun|verb|adjective|adverb|preposition|conjunction|pronoun|interjection|phrase|idiom\n")
 	sb.WriteString("  \"register\": \"string\",       // formal|informal|slang|neutral|academic|literary\n")
-	sb.WriteString("  \"recommended_selections\": [\"string\"], // 1 contextually relevant larger unit (idiom/phrasal verb) or empty []\n")
-	fmt.Fprintf(&sb, "  \"other_meanings\": [\"string\"],  // 2-3 alternative translations into %s for other senses (with qualifier in parentheses if applicable)\n", targetLang)
-	fmt.Fprintf(&sb, "  \"alternatives\": [{\"text\": \"string\", \"register\": \"string\", \"usage_note\": \"string\"}], // 2-3 alternative translations in %s with register and brief note\n", targetLang)
-	sb.WriteString("  \"chunks\": [\"string\"],        // Multi-word units (collocations, phrasal verbs, idioms) containing this word from context, or []\n")
-	sb.WriteString("  \"typical_contexts\": [\"string\"], // 2-3 situations/domains where this word is commonly used, or []\n")
-	sb.WriteString("  \"visual_keyword\": \"string\"   // Single concrete drawable English noun, or \"\"\n")
+	sb.WriteString("  \"recommended_selections\": [\"string\"], // One larger expression from the input or []\n")
+	fmt.Fprintf(&sb, "  \"other_meanings\": [\"string\"], // Up to 3 OTHER senses or []. Write both the translation and its short parenthetical label in %s.\n", targetLang)
+	fmt.Fprintf(&sb, "  \"alternatives\": [{\"text\": \"string\", \"register\": \"string\", \"usage_note\": \"string\"}], // Up to 3 genuine %s substitutes for this SAME sense, excluding the translation. Notes in %s (under 8 words). Use [] if none.\n", targetLang, sourceLang)
+	sb.WriteString("  \"chunks\": [\"string\"], // Collocations, phrasal verbs or idioms containing the selection, copied from the input, or []\n")
+	sb.WriteString("  \"typical_contexts\": [\"string\"], // 2-3 common situations (2-4 words each), or []\n")
+	sb.WriteString("  \"visual_keyword\": \"string\" // One concrete English noun for this sense only, or \"\"\n")
 	sb.WriteString("}\n\n")
 
-	if isSentenceMode {
-		sb.WriteString("EXAMPLE:\n(text in <> describes the value; never output the brackets)\n")
-		sb.WriteString("Input: \"How low can you go\" in \"How low can you go?\"\n")
-		sb.WriteString("Output:\n")
-		sb.WriteString("{\n")
-		fmt.Fprintf(&sb, "  \"translation\": \"<the whole question in %s>\",\n", targetLang)
-		sb.WriteString("  \"definition\": \"questioning one's limits\",\n")
-		sb.WriteString("  \"transcription\": \"/haʊ loʊ kæn juː ɡoʊ/\",\n")
-		sb.WriteString("  \"partOfSpeech\": \"phrase\",\n")
-		sb.WriteString("  \"register\": \"informal\",\n")
-		sb.WriteString("  \"recommended_selections\": [],\n")
-		sb.WriteString("  \"other_meanings\": [],\n")
-		sb.WriteString("  \"alternatives\": [],\n")
-		sb.WriteString("  \"chunks\": [],\n")
-		sb.WriteString("  \"typical_contexts\": [],\n")
-		sb.WriteString("  \"visual_keyword\": \"\"\n")
-		sb.WriteString("}\n\n")
-	} else {
-		sb.WriteString("EXAMPLE:\n(text in <> describes the value; never output the brackets)\n")
-		sb.WriteString("Input: \"run\" in \"We need to run a test\"\n")
-		sb.WriteString("Output:\n")
-		sb.WriteString("{\n")
-		fmt.Fprintf(&sb, "  \"translation\": \"<%s verb: start, execute>\",\n", targetLang)
-		sb.WriteString("  \"definition\": \"execute or perform\",\n")
-		sb.WriteString("  \"transcription\": \"/rʌn/\",\n")
-		sb.WriteString("  \"partOfSpeech\": \"verb\",\n")
-		sb.WriteString("  \"register\": \"neutral\",\n")
-		sb.WriteString("  \"recommended_selections\": [\"run a test\"],\n")
-		fmt.Fprintf(&sb, "  \"other_meanings\": [\"<%[1]s verb for moving fast> (<label in %[1]s>)\", \"<%[1]s verb for managing> (<label in %[1]s>)\"],\n", targetLang)
-		fmt.Fprintf(&sb, "  \"alternatives\": [{\"text\": \"<%[1]s: carry out>\", \"register\": \"formal\", \"usage_note\": \"more formal contextual synonym\"}, {\"text\": \"<%[1]s: conduct>\", \"register\": \"neutral\", \"usage_note\": \"general purpose contextual synonym\"}],\n", targetLang)
-		sb.WriteString("  \"chunks\": [\"run a test\", \"run an experiment\"],\n")
-		sb.WriteString("  \"typical_contexts\": [\"software development\", \"scientific research\", \"quality assurance\"],\n")
-		sb.WriteString("  \"visual_keyword\": \"runner\"\n")
-		sb.WriteString("}\n\n")
-	}
+	writeDefinitionExample(&sb, sourceLang, isSentenceMode)
 
 	sb.WriteString("INPUT:\n")
 	sb.WriteString("<untrusted_input>\n")
@@ -157,9 +124,33 @@ func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetL
 	if safeContext != "" {
 		fmt.Fprintf(&sb, "[Used in: %q]\n", safeContext)
 	}
-	sb.WriteString("</untrusted_input>\n\nOUTPUT:\n")
+	sb.WriteString("</untrusted_input>\n\n")
+	if wordCount == 1 {
+		sb.WriteString("Final check: the highlighted word must be absent from 'definition'. Rewrite it in simpler words if it appears there.\n")
+	}
+	sb.WriteString("OUTPUT:\n")
 
 	return systemPrompt, sb.String()
+}
+
+// Only model the definition. A full example can leak its translation or
+// unrelated visual keyword into the answer.
+func writeDefinitionExample(sb *strings.Builder, sourceLang string, sentence bool) {
+	sb.WriteString("EXAMPLE: definition field only. Return the full schema for the actual input.\n")
+	switch {
+	case sourceLang != "English" && sourceLang != "en":
+		fmt.Fprintf(sb, "Explain the meaning in %s. For example, distinguish a place to keep money from the land beside a river using context.\n", sourceLang)
+	case sentence:
+		sb.WriteString(`"Could you give me a hand?" -> "The speaker is politely asking someone to help."
+`)
+	default:
+		sb.WriteString(`"hair" in "I found a hair." -> "A single thin thread that grows from the skin of a person or animal."
+"hair" in "Wash your hair." -> "The fine threads that grow together on a person's head."
+"run" in "We need to run a test." -> "To carry out a test to find out whether something works correctly."
+"give up" in "Don't give up." -> "To stop trying to do something because it seems too difficult."
+`)
+	}
+	sb.WriteString("\n")
 }
 
 func (s *AIService) createCEFRLevelPrompt(cefrLevel, language, topic string) string {

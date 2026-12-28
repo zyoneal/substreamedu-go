@@ -2,7 +2,7 @@ import type { Lines } from '../PhraseStage/stage';
 
 /** The password from “Ali Baba” is known in every language, so the phrase explains itself. */
 export const OPEN_SESAME = {
-  before: 'Two words and the door is yours: ',
+  before: 'I whispered, ',
   text: '“Open sesame!”',
   lines: ['OPEN', 'SESAME'] as Lines,
 };

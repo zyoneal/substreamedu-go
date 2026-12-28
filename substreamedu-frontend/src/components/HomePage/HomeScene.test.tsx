@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import { HomeScene } from './HomeScene';
+import * as sceneRenderer from './scene/renderer';
+import * as sceneFonts from './scene/sdf';
 
 const open = () => render(<IntlProvider locale="en"><MemoryRouter><HomeScene /></MemoryRouter></IntlProvider>);
 
@@ -30,16 +32,55 @@ describe('HomeScene', () => {
     open();
     expect(await screen.findByText(/ENOUGH/)).toBeInTheDocument();
     expect(document.querySelector('canvas')).toHaveAttribute('data-ready', 'false');
+    play(0.1);
+    expect(screen.getByRole('heading', { name: 'When to review' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Add your first phrase' })).toBeVisible();
   });
 
-  it('runs through the phrases until it is paused', () => {
+  it('shows the first WebGL frame without flashing the text sculpture during startup', async () => {
+    HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue({});
+    jest.spyOn(sceneFonts, 'loadSceneFonts').mockResolvedValue(undefined);
+    const renderer = { draw: jest.fn(), resize: jest.fn(), write: jest.fn(), dispose: jest.fn() };
+    jest.spyOn(sceneRenderer, 'createRenderer').mockResolvedValue(renderer);
     open();
+    const canvas = document.querySelector('canvas')!;
+    expect(screen.queryByText(/LET’S CALL/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'let’s call it a day.' })).toBeVisible();
+    await act(async () => {});
+    expect(renderer.draw).not.toHaveBeenCalled();
+    expect(canvas).toHaveAttribute('data-ready', 'false');
+    play(0.1);
+    expect(renderer.draw).toHaveBeenCalled();
+    expect(canvas).toHaveAttribute('data-ready', 'true');
+    expect(screen.queryByText(/LET’S CALL/)).not.toBeInTheDocument();
+
+    fireEvent(canvas, new Event('webglcontextlost'));
+    expect(canvas).toHaveAttribute('data-ready', 'false');
+    expect(screen.getByText(/LET’S CALL/)).toBeInTheDocument();
+  });
+
+  it('keeps a translation open until the reader dismisses it or picks a new format', () => {
+    open();
+    const phrase = screen.getByRole('button', { name: 'let’s call it a day.' });
+    const meaning = screen.getByText('that’s enough for today');
+    expect(phrase).toHaveAttribute('aria-expanded', 'false');
+    expect(phrase).toHaveAttribute('aria-controls', meaning.id);
+    expect(meaning).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(phrase);
+    play(12);
+    expect(phrase).toHaveAttribute('aria-expanded', 'true');
+    expect(meaning).toHaveAttribute('aria-hidden', 'false');
+    expect(meaning).toHaveTextContent('that’s enough for today');
+    fireEvent.click(screen.getByRole('button', { name: 'Books' }));
+    play(2);
+    expect(screen.getByRole('button', { name: 'piece of cake.”' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('cycles phrases automatically without playback or sound controls', () => {
+    open();
+    expect(screen.queryByRole('button', { name: /^(Pause the demo|Play the demo|Sound)$/ })).not.toBeInTheDocument();
     play(9);
     expect(screen.getByRole('button', { name: 'Break a leg!' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Pause the demo' }));
-    play(20);
-    expect(screen.getByRole('button', { name: 'Break a leg!' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play the demo' })).toBeInTheDocument();
   });
 
   it('lets a keyboard user reveal the meaning and pick a format', () => {
@@ -60,7 +101,7 @@ describe('HomeScene', () => {
       open();
       play(20);
       expect(screen.getByRole('button', { name: 'let’s call it a day.' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Play the demo' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Play the demo' })).not.toBeInTheDocument();
     } finally { window.matchMedia = original; }
   });
 
@@ -73,36 +114,29 @@ describe('HomeScene', () => {
     expect(document.documentElement).not.toHaveAttribute('data-home-tone');
   });
 
-  it('silences the sound while the tab is hidden', () => {
-    const param = () => ({ value: 0, setTargetAtTime: jest.fn() });
-    const node = (): Record<string, unknown> => {
-      const self: Record<string, unknown> = { gain: param(), frequency: param(), Q: param(), start: jest.fn() };
-      self.connect = (next: unknown) => next;
-      return self;
-    };
-    const audio = {
-      sampleRate: 100, currentTime: 0, destination: {},
-      createGain: node, createBiquadFilter: node, createBufferSource: node, createOscillator: node,
-      createBuffer: () => ({ getChannelData: () => new Float32Array(4) }),
-      resume: jest.fn().mockResolvedValue(undefined), suspend: jest.fn().mockResolvedValue(undefined), close: jest.fn().mockResolvedValue(undefined),
-    };
-    const scope = window as unknown as { AudioContext?: unknown };
-    const original = scope.AudioContext;
-    scope.AudioContext = function AudioContext() { return audio; };
-    const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+  it('restores the normal header when the first lesson lands exactly below it', () => {
+    jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(844);
+    open();
+    const previous = window.scrollY;
     try {
-      const { unmount } = open();
-      fireEvent.click(screen.getByRole('button', { name: 'Sound' }));
-      expect(audio.resume).toHaveBeenCalledTimes(1);
-      hidden.mockReturnValue(true);
-      fireEvent(document, new Event('visibilitychange'));
-      expect(audio.suspend).toHaveBeenCalledTimes(1);
-      hidden.mockReturnValue(false);
-      fireEvent(document, new Event('visibilitychange'));
-      expect(audio.resume).toHaveBeenCalledTimes(2);
-      unmount();
-      expect(audio.close).toHaveBeenCalled();
-    } finally { scope.AudioContext = original; }
+      Object.assign(window, { scrollY: 844 - 56 });
+      play(0.1);
+      expect(document.documentElement.dataset.homeScene).toBe('past');
+    } finally {
+      Object.assign(window, { scrollY: previous });
+    }
+  });
+
+  it('keeps the demo silent when selecting a format', () => {
+    const original = window.AudioContext;
+    const createAudio = jest.fn();
+    window.AudioContext = createAudio;
+    try {
+      open();
+      fireEvent.click(screen.getByRole('button', { name: 'Songs' }));
+      play(2);
+      expect(createAudio).not.toHaveBeenCalled();
+    } finally { window.AudioContext = original; }
   });
 
   it('returns the header to normal when a flick leaves the scene between two frames', () => {

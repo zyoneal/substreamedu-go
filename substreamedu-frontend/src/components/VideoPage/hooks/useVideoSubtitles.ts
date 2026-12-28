@@ -15,7 +15,6 @@ export interface UseVideoSubtitlesParams {
     duration: number;
     setCurrentTime: (time: number) => void;
     setProgress: (progress: number) => void;
-    isOnboardingMode?: boolean;
     onSubtitleSelect?: () => void;
     /** Sends the file to the library and answers whether it is there now. */
     onSubtitleUpload?: (file: File) => Promise<boolean>;
@@ -43,7 +42,6 @@ export const useVideoSubtitles = ({
     duration,
     setCurrentTime,
     setProgress,
-    isOnboardingMode = false,
     onSubtitleSelect,
     onSubtitleUpload,
     showNotification,
@@ -68,14 +66,15 @@ export const useVideoSubtitles = ({
     const [currentCue, setCurrentCue] = useState<Subtitle | null>(null);
     const [delay, setDelay] = useState<number>(0);
     const [showSubtitles, setShowSubtitles] = useState(true);
-    const [blurSubtitles, setBlurSubtitles] = useState<boolean>(() => !isOnboardingMode);
+    const [blurSubtitles, setBlurSubtitles] = useState(false);
     const effectiveBlur = blurSubtitles;
     const effectiveDelay = delay;
     const [isYoutubeSubsLoading, setIsYoutubeSubsLoading] = useState(false);
     const [youtubeSubsStatus, setYoutubeSubsStatus] = useState<'idle' | 'loading' | 'ready' | 'no_track' | 'transient_error' | 'processing_error'>('idle');
     const [youtubeSubsMessage, setYoutubeSubsMessage] = useState<string | null>(null);
     const subtitleRequest = useRef(0);
-    const upload = useRef(0);
+    const readingFile = useRef<number | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
     const subtitleInputRef = useRef<HTMLInputElement>(null);
 
     const handleDelayChange = useCallback((newDelay: number) => {
@@ -133,7 +132,7 @@ export const useVideoSubtitles = ({
                 setSelectedSubtitle(URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'text/vtt' })));
             }
 
-            await fetchDictionaryItemsForCards();
+            await fetchDictionaryItemsForCards(subtitleName);
             if (request !== subtitleRequest.current) return;
 
             if (onSubtitleSelect) {
@@ -253,7 +252,10 @@ export const useVideoSubtitles = ({
     }, [videoId, isYoutubeSubsLoading, loadYoutubeSubtitles]);
 
     const source = videoId || videoUrl;
-    useEffect(() => () => { subtitleRequest.current++; }, [source]);
+    useEffect(() => {
+        setIsUploading(false);
+        return () => { subtitleRequest.current += 1; readingFile.current = null; };
+    }, [source]);
 
     // Auto-fetch YouTube subtitles
     useEffect(() => {
@@ -379,9 +381,12 @@ export const useVideoSubtitles = ({
         return () => clearInterval(intervalId);
     }, [updateSubtitles]);
 
-    /** A YouTube video is not in the library, so its subtitles stay in this tab and are not sent anywhere. */
-    const showOwnSubtitles = useCallback(async (id: string, file: File) => {
+    /** Read the file for playback first. Only the signed-in file player supplies a library callback. */
+    const showOwnSubtitles = useCallback(async (id: string | null, file: File) => {
+        if (readingFile.current !== null) return;
         const request = ++subtitleRequest.current;
+        readingFile.current = request;
+        setIsUploading(true);
         setIsYoutubeSubsLoading(false);
         try {
             const text = await new Promise<string>((resolve, reject) => {
@@ -394,9 +399,19 @@ export const useVideoSubtitles = ({
             const own = sanitizeSubtitles(parseSRT(text, file.name));
             if (!own?.length) throw new Error('No subtitles in the file');
             setSubtitlesForVideo(own);
+            setFileName(file.name);
+            if (!id) {
+                setSelectedSubtitle(file.name);
+                if (!await onSubtitleUpload?.(file)) return;
+                // Meanwhile other subtitles or another video were chosen.
+                if (request !== subtitleRequest.current) return;
+                // From now on it is a file of the library, which may have held an older one with this name.
+                sessionStorage.removeItem('cachedSubtitleName');
+                await handleSubtitleClick(file.name);
+                return;
+            }
             setYoutubeSubsStatus('ready');
             setYoutubeSubsMessage(null);
-            setFileName(file.name);
             try {
                 // Under a key of its own: the page clears the shared ones when it is reloaded or another video is chosen.
                 sessionStorage.setItem(ownSubtitlesKey(id), JSON.stringify({ name: file.name, cues: own }));
@@ -405,31 +420,22 @@ export const useVideoSubtitles = ({
             if (request !== subtitleRequest.current) return;
             debugError('Could not read the subtitle file:', error);
             showNotification('Failed to upload subtitles. Please check the file format and try again.');
+        } finally {
+            if (readingFile.current === request) {
+                readingFile.current = null;
+                setIsUploading(false);
+            }
         }
-    }, [sanitizeSubtitles, showNotification]);
-
-    /** A file of the visitor's own video goes to the library and is shown at once, as if it was chosen in the list. */
-    const uploadAndShow = useCallback(async (file: File, send: (file: File) => Promise<boolean>) => {
-        const current = ++upload.current;
-        const request = subtitleRequest.current;
-        if (!await send(file)) return;
-        // Meanwhile another file, other subtitles or another video were chosen.
-        if (current !== upload.current || request !== subtitleRequest.current) return;
-        // The library may have held an older file with this name.
-        sessionStorage.removeItem('cachedSubtitleName');
-        await handleSubtitleClick(file.name);
-    }, [handleSubtitleClick]);
+    }, [sanitizeSubtitles, showNotification, onSubtitleUpload, handleSubtitleClick]);
 
     const handleSubtitleUploadEvent = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
-        if (videoId) void showOwnSubtitles(videoId, file);
-        else if (onSubtitleUpload) void uploadAndShow(file, onSubtitleUpload);
-        else return;
+        void showOwnSubtitles(videoId, file);
         if (subtitleInputRef.current) {
             subtitleInputRef.current.value = '';
         }
-    }, [videoId, showOwnSubtitles, uploadAndShow, onSubtitleUpload]);
+    }, [videoId, showOwnSubtitles]);
 
     return {
         subtitlesForVideo,
@@ -451,6 +457,7 @@ export const useVideoSubtitles = ({
         setBlurSubtitles,
         effectiveBlur,
         effectiveDelay,
+        isUploading,
         isYoutubeSubsLoading,
         youtubeSubsStatus,
         youtubeSubsMessage,

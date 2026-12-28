@@ -69,7 +69,7 @@ describe('BooksCatalogPage', () => {
 
     it('finds a book and clears the search', async () => {
         renderComponent();
-        const search = screen.getByPlaceholderText(/Search by title or author/i);
+        const search = screen.getByRole('textbox', { name: /Search by title or author/i });
         fireEvent.change(search, { target: { value: 'Gatsby' } });
         await waitFor(() => expect(volumes()).toHaveLength(1));
         fireEvent.change(search, { target: { value: 'no such book' } });
@@ -105,6 +105,7 @@ describe('BooksCatalogPage', () => {
         expect(screen.getByTestId('address')).toHaveTextContent('level=MY_BOOKS');
 
         fireEvent.click(screen.getByRole('button', { name: 'Delete book' }));
+        expect(screen.getByRole('dialog')).toHaveTextContent('Story');
         expect(erase).not.toHaveBeenCalled();
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
         await waitFor(() => expect(erase).toHaveBeenCalledTimes(1));
@@ -116,7 +117,7 @@ describe('BooksCatalogPage', () => {
             .mockRejectedValueOnce(new Error('Storage unavailable'))
             .mockResolvedValueOnce(undefined);
         renderComponent();
-        const search = screen.getByPlaceholderText(/Search by title or author/i);
+        const search = screen.getByRole('textbox', { name: /Search by title or author/i });
         fireEvent.change(search, { target: { value: 'Gatsby' } });
         upload(story());
         expect(await screen.findByRole('alert')).toHaveTextContent('Failed to parse book file.');
@@ -140,5 +141,46 @@ describe('BooksCatalogPage', () => {
         expect(save).not.toHaveBeenCalled();
         upload(story());
         await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Failed to parse book file.'));
+    });
+
+    it('offers matches across levels without losing the query, then clears it with Escape', async () => {
+        renderComponent('/books?level=A2');
+        const search = screen.getByRole('textbox', { name: /Search by title or author/i });
+        fireEvent.change(search, { target: { value: 'Gatsby' } });
+        fireEvent.click(await screen.findByRole('button', { name: /search all books/i }));
+        expect(search).toHaveValue('Gatsby');
+        expect(volumes()).toHaveLength(1);
+        expect(screen.getByTestId('address')).toHaveTextContent(/^\/books$/);
+        search.focus();
+        fireEvent.keyDown(search, { key: 'Escape' });
+        expect(search).toHaveValue('');
+        expect(search).toHaveFocus();
+    });
+
+    it('keeps the shelf and book mounted during a search, and reaches the last title by keyboard', async () => {
+        renderComponent();
+        const first = await screen.findByRole('button', { name: /^The Little Prince, / });
+        fireEvent.change(screen.getByRole('textbox', { name: /Search by title or author/i }), { target: { value: 'the' } });
+        expect(first).toBeInTheDocument();
+        fireEvent.keyDown(first, { key: 'End' });
+        const last = volumes().slice(-1)[0];
+        expect(last).toHaveFocus();
+        expect(last).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('shows one upload action on an empty personal shelf, with a local storage note', async () => {
+        renderComponent('/books?level=MY_BOOKS');
+        expect(await screen.findByText(/this browser/i)).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: /upload book/i })).toHaveLength(1);
+    });
+
+    it('does not invite the reader to continue a completed book', async () => {
+        jest.spyOn(BookStorage, 'getAllProgress').mockResolvedValueOnce({
+            'curated-dracula': { bookId: 'curated-dracula', currentChapterId: 'ch-3', scrollPercentage: 100, lastReadAt: 20, isCompleted: true },
+        });
+        renderComponent();
+        fireEvent.click(await screen.findByRole('button', { name: /^Dracula, / }));
+        expect(screen.getByText(/100% completed/)).toBeVisible();
+        expect(screen.getByRole('link', { name: 'Read' })).toHaveAttribute('href', '/books/curated-dracula');
     });
 });

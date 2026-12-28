@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { ArrowDown, BookOpen, Clapperboard, Music, Youtube } from 'lucide-react';
 import { isUsageLimitsEnabled } from '../../constants/featureFlags';
 import { DemoLink } from './DemoLink';
 import { startScene, SceneEngine } from './scene/engine';
@@ -8,10 +8,10 @@ import { meaningsFor, PHRASES } from './scene/phrases';
 import styles from './HomeScene.module.css';
 
 const TABS = [
-  { id: 'nav.Movies', name: 'Movies' },
-  { id: '', name: 'YouTube' },
-  { id: 'nav.Books', name: 'Books' },
-  { id: 'nav.Songs', name: 'Songs' },
+  { id: 'nav.Movies', name: 'Movies', Icon: Clapperboard },
+  { id: '', name: 'YouTube', Icon: Youtube },
+  { id: 'nav.Books', name: 'Books', Icon: BookOpen },
+  { id: 'nav.Songs', name: 'Songs', Icon: Music },
 ] as const;
 
 const prefersReducedMotion = () =>
@@ -29,9 +29,8 @@ export function HomeScene() {
   intlRef.current = intl;
 
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(prefersReducedMotion);
-  const [sound, setSound] = useState(false);
-  const [drawing, setDrawing] = useState<boolean | null>(null);
+  const [display, setDisplay] = useState<'loading' | 'scene' | 'fallback'>('loading');
+  const [revealed, setRevealed] = useState(false);
   const meanings = meaningsFor(intl.locale);
 
   useEffect(() => {
@@ -40,7 +39,8 @@ export function HomeScene() {
     const scene = startScene(
       { root: root.current, canvas: canvas.current, stage: stage.current, phrase: phrase.current, day: day.current, page: document.documentElement },
       {
-        meanings, reducedMotion: prefersReducedMotion(), onPhrase: setActive, onReady: setDrawing,
+        meanings, reducedMotion: prefersReducedMotion(), onPhrase: setActive, onReveal: setRevealed,
+        onReady: ready => setDisplay(ready ? 'scene' : 'fallback'),
         formatDay: number => intlRef.current.formatMessage({ id: 'homePage.scene.day', defaultMessage: 'Day {day}' }, { day: number }),
       },
     );
@@ -49,23 +49,18 @@ export function HomeScene() {
       scene.dispose();
       engine.current = null;
       setActive(0);
-      setPaused(prefersReducedMotion());
-      setSound(false);
-      setDrawing(null);
+      setDisplay('loading');
+      setRevealed(false);
     };
   }, [meanings]);
 
-  const pause = (next: boolean) => {
-    engine.current?.setPaused(next);
-    setPaused(next);
-  };
   const { before, text, lines } = PHRASES[active];
   const meaning = meanings[active];
 
   return (
     <div ref={root} className={styles.scene}>
       <div className={styles.track}>
-        <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} aria-hidden="true" />
+        <canvas ref={canvas} className={styles.canvas} data-ready={display === 'scene'} aria-hidden="true" />
       </div>
 
       <section className={styles.hero} aria-labelledby="home-heading" data-testid="home-hero">
@@ -77,20 +72,26 @@ export function HomeScene() {
             <p>
               <FormattedMessage
                 id="homePage.hero.subtitle"
-                defaultMessage="Select a phrase in the subtitles to see what it means in this scene."
+                defaultMessage="Tap the underlined phrase to see what it means here."
               />
             </p>
           </div>
           <div className={styles.start}>
-            <DemoLink placement="hero" />
+            <div className={styles.actions}>
+              <DemoLink placement="hero" />
+              <a href="#try-phrase">
+                <FormattedMessage id="homePage.hero.lesson" defaultMessage="First lesson" />
+                <ArrowDown size={16} aria-hidden="true" />
+              </a>
+            </div>
             <p>
               {isUsageLimitsEnabled()
                 ? <FormattedMessage id="homePage.hero.metaLimits" defaultMessage="Includes 100 free contextual translations on signup." />
-                : <FormattedMessage id="homePage.hero.metaBeta" defaultMessage="Free during open beta — unlimited translations and dictionary saves." />}
+                : <FormattedMessage id="homePage.hero.metaBeta" defaultMessage="Try a video with subtitles. No account needed." />}
             </p>
           </div>
           <div ref={stage} className={styles.stage} aria-hidden="true">
-            {drawing === false && (
+            {display === 'fallback' && (
               <div className={styles.flat}>
                 <span lang="en">{lines[0]}<br />{lines[1]}</span>
                 <span>{meaning.lines[0]}<br />{meaning.lines[1]}</span>
@@ -100,30 +101,19 @@ export function HomeScene() {
           <div className={styles.demo}>
             <p className={styles.subtitle} lang="en">
               {before}
-              <button ref={phrase} type="button" className={styles.phrase} data-text={text}>{text}</button>
+              <button ref={phrase} type="button" className={styles.phrase} data-text={text}
+                aria-expanded={revealed} aria-controls="home-meaning">{text}</button>
             </p>
-            <p className={styles.meaning}>{meaning.text}</p>
+            <p id="home-meaning" aria-hidden={!revealed} className={styles.meaning}>{meaning.text}</p>
           </div>
           <div className={styles.tabs}>
-            {TABS.map((tab, i) => (
-              <button key={tab.name} type="button" data-tab={i} aria-pressed={active === i}
-                onClick={() => { engine.current?.select(i); if (!prefersReducedMotion()) pause(false); }}>
-                {tab.id ? intl.formatMessage({ id: tab.id, defaultMessage: tab.name }) : tab.name}
+            {TABS.map(({ name, id, Icon }, i) => (
+              <button key={name} type="button" data-tab={i} aria-pressed={active === i}
+                onClick={() => engine.current?.select(i)}>
+                <Icon size={20} aria-hidden="true" />
+                {id ? intl.formatMessage({ id, defaultMessage: name }) : name}
               </button>
             ))}
-            <span className={styles.controls}>
-              <button type="button" onClick={() => pause(!paused)}
-                aria-label={paused
-                  ? intl.formatMessage({ id: 'homePage.scene.play', defaultMessage: 'Play the demo' })
-                  : intl.formatMessage({ id: 'homePage.scene.pause', defaultMessage: 'Pause the demo' })}>
-                {paused ? <Play size={20} strokeWidth={1.75} aria-hidden="true" /> : <Pause size={20} strokeWidth={1.75} aria-hidden="true" />}
-              </button>
-              <button type="button" aria-pressed={sound}
-                onClick={() => { engine.current?.setSound(!sound); setSound(!sound); }}
-                aria-label={intl.formatMessage({ id: 'homePage.scene.sound', defaultMessage: 'Sound' })}>
-                {sound ? <Volume2 size={20} strokeWidth={1.75} aria-hidden="true" /> : <VolumeX size={20} strokeWidth={1.75} aria-hidden="true" />}
-              </button>
-            </span>
           </div>
         </div>
       </section>

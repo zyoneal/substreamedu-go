@@ -43,3 +43,22 @@ export function anchorPage({ pages, chapterStartPageIndices }: PaginatedBook, ch
 
 /** More chapters than this cannot be marked on the edge of the pages. */
 export const MOST_TABS = 9;
+
+export interface ReadingPosition {
+  chapter: number;
+  page: number;
+  pages?: number;
+  percent: number;
+}
+
+export const COVER_POSITION: ReadingPosition = { chapter: 0, page: 1, percent: 0 };
+
+/** Keep the bookmark when opening or repaginating a spread. Only a new page moves it.
+ * Each chapter has equal weight. Reserve 0 for the cover and 100 for explicit completion. */
+export function readingPosition(previous: ReadingPosition, chapters: number, chapter: number, page: number, pages?: number): ReadingPosition {
+  const samePlace = previous.percent > 0 && previous.chapter === chapter &&
+    (previous.page === page || (previous.pages !== undefined && pages !== undefined && previous.pages !== pages));
+  const fraction = (page - 1) / Math.max(1, pages ?? 1);
+  const percent = samePlace ? previous.percent : between(1, (chapter + fraction) * 100 / chapters, 99);
+  return { chapter, page, pages, percent };
+}

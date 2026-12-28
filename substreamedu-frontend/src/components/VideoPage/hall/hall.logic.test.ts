@@ -19,6 +19,13 @@ describe('hallScreens', () => {
     expect(screens[0]).toMatchObject({ kind: 'link', title: 'Video a', startTime: 90 });
   });
 
+  it.each([['t=72', 72], ['t=1h2m3s', 3723], ['start=65', 65], ['t=0s', 0], ['t=-1', 33], ['t=bad', 33]])(
+    'picks a specific moment from the link when valid (%s)', (query, seconds) => {
+      const [front] = hallScreens([video('a', { currentTime: 33 })], 'https://youtu.be/aaaaaaaaaaa?' + query);
+      expect(front.startTime).toBe(seconds);
+    },
+  );
+
   it('ignores a link that is not finished', () => {
     expect(hallScreens([], 'https://youtu.be/ccc')).toHaveLength(4);
   });

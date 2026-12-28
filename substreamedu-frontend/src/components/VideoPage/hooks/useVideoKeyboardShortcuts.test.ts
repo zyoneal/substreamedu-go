@@ -188,4 +188,24 @@ describe('useVideoKeyboardShortcuts hook', () => {
         expect(mockSafePlay).toHaveBeenCalled();
         expect(mockVideoElement.ontimeupdate).toBeDefined();
     });
+
+    it('leaves Space to focused buttons and arrows to sliders and the browser', () => {
+        renderHook(() => useVideoKeyboardShortcuts(createParams()));
+        const button = document.body.appendChild(document.createElement('button'));
+        try {
+            button.focus();
+            button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Space' }));
+            expect(mockPauseVideo).not.toHaveBeenCalled();
+            button.setAttribute('role', 'slider');
+            button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'ArrowRight' }));
+            expect(mockVideoElement.currentTime).toBe(20);
+        } finally {
+            button.remove();
+        }
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', altKey: true }));
+        const handled = new KeyboardEvent('keydown', { code: 'ArrowRight', cancelable: true });
+        handled.preventDefault();
+        window.dispatchEvent(handled);
+        expect(mockVideoElement.currentTime).toBe(20);
+    });
 });

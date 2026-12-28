@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ClipboardList } from 'lucide-react';
 import { AssignmentItem, GroupService } from '../../../services/GroupService';
 import { planAssignments } from '../dashboardUtils';
 import styles from '../css/DashboardPage.module.css';
@@ -31,6 +31,7 @@ export function Homework() {
         {visible.map(({ item, label }) => (
             <Link key={item.id} className={styles.planRow}
                 to={`/lesson/${encodeURIComponent(item.shareToken)}?assignmentId=${encodeURIComponent(item.id)}`}>
+                <ClipboardList size={22} aria-hidden="true" />
                 <span>
                     <small data-overdue={label === 'overdue'}>
                         {label === 'overdue' ? <FormattedMessage id="plan.overdue" defaultMessage="Overdue" />

@@ -64,6 +64,7 @@ describe('HomePage', () => {
     renderHomePage();
     const hero = within(screen.getByTestId('home-hero'));
     expect(hero.getByRole('link', { name: 'Try for free' })).toHaveAttribute('href', '/youtube-demo?onboarding=true');
+    expect(hero.getByRole('link', { name: 'First lesson' })).toHaveAttribute('href', '#try-phrase');
     ['Movies', 'YouTube', 'Books', 'Songs'].forEach(name => expect(hero.getByRole('button', { name })).toBeVisible());
     expect(hero.getByRole('button', { name: 'let’s call it a day.' })).toBeVisible();
   });
@@ -83,6 +84,7 @@ describe('HomePage', () => {
 
   it('leads learners to a review and teachers to their workspace', () => {
     renderHomePage();
+    expect(document.getElementById('teachers')).toContainElement(screen.getByRole('link', { name: 'Open teacher workspace' }));
     expect(screen.getByRole('link', { name: 'Try a short review' })).toHaveAttribute('href', '/review-demo');
     expect(screen.getByRole('link', { name: 'Open teacher workspace' })).toHaveAttribute('href', '/teacher');
   });

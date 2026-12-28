@@ -133,6 +133,13 @@ const Header = () => {
                     SubStreamEdu
                 </Link>
             )}
+            {!isLoggedIn && isHomepage && (
+                <nav className={styles.landingNav}>
+                    <a className={styles.navItem} href="#materials"><FormattedMessage id="nav.Materials" defaultMessage="Materials" /></a>
+                    <a className={styles.navItem} href="#teachers"><FormattedMessage id="homePage.nav.teachers" defaultMessage="For teachers" /></a>
+                    <a className={styles.navItem} href="#faq"><FormattedMessage id="homePage.faq.sectionTitle" defaultMessage="Questions and answers" /></a>
+                </nav>
+            )}
             {navigation && (
                 <Link to="/dashboard" className={styles.brandLink}
                     aria-label={`SubStreamEdu — ${intl.formatMessage({ id: 'nav.Today', defaultMessage: 'Today' })}`}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { useLocation } from 'react-router-dom';
 import { SEO } from './SEO';
 import {
@@ -8,6 +9,7 @@ import {
 } from './routeSeoConfig';
 
 export const RouteSEO: React.FC = () => {
+  const intl = useIntl();
   const { pathname } = useLocation();
   const meta = resolveRouteSeo(pathname);
 
@@ -17,7 +19,9 @@ export const RouteSEO: React.FC = () => {
 
   return (
     <SEO
-      title={meta.title}
+      title={/^\/login\/?$/.test(pathname)
+        ? intl.formatMessage({ id: 'login.title', defaultMessage: 'Sign in without a password' })
+        : meta.title}
       description={meta.description}
       canonicalUrl={buildCanonicalUrl(meta.canonicalPath)}
       robots={meta.robots}

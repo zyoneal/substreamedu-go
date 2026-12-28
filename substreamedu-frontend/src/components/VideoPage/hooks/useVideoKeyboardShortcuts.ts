@@ -183,14 +183,10 @@ export const useVideoKeyboardShortcuts = ({
     }, [subtitlesForVideo, currentSubtitle, videoId, youtubePlayerRef, videoRef, repeatSubtitle]);
 
     const handleKeyDown = useCallback((event: KeyboardEvent) => {
-        if (disabled) return;
-
-        const activeElement = document.activeElement as HTMLElement | null;
-        if (activeElement && (activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'INPUT')) {
-            return;
-        }
-        // Space presses the button of an open window or a list item, not the video behind it.
-        if (activeElement?.closest('[aria-modal="true"], [role="listbox"]')) return;
+        if (disabled || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        const focused = document.activeElement;
+        if (focused?.closest('input, textarea, select, [contenteditable="true"], [role="slider"], [aria-modal="true"], [role="listbox"], [role="menu"]')) return;
+        if (event.code === 'Space' && focused?.closest('button, a[href], [role="button"], [role="switch"]')) return;
 
         if (event.code === 'Escape') {
             resetPopoverState();

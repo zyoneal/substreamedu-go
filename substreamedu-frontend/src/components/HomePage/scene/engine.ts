@@ -21,6 +21,7 @@ export interface SceneOptions {
   reducedMotion: boolean;
   formatDay(day: number): string;
   onPhrase(index: number): void;
+  onReveal(revealed: boolean): void;
   onReady(ready: boolean): void;
 }
 
@@ -65,6 +66,9 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   const { reducedMotion } = options;
   const worlds = readWorlds();
   const demo = createDemo(reducedMotion);
+  let compact = reducedMotion;
+  let revealed = false;
+  root.toggleAttribute('data-compact', compact);
   const pins = Array.from(root.querySelectorAll<HTMLElement>('[data-chapter]'));
   const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-tab]'));
   const listeners: Array<() => void> = [];
@@ -75,6 +79,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
 
   let disposed = false;
   let renderer: SceneRenderer | null = null;
+  let firstFrame = true;
   let sound: SceneSound | null = null;
   let chapters: Chapter[] = [];
   let slot: Slot = { x: 0, y: 0, zoom: 0.6 };
@@ -82,6 +87,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   let width = 1;
   let height = 1;
   let origin = 0;
+  let headerEnd = 0;
   let quality = 1;
   let scroll = 0; // Where the page is.
   let shown = 0; // Where the camera is: it glides after the page.
@@ -115,6 +121,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     width = canvas.clientWidth || 1;
     height = canvas.clientHeight || 1;
     origin = root.getBoundingClientRect().top + window.scrollY;
+    headerEnd = (compact ? pins[0] : root).offsetHeight - HEADER;
     chapters = pins.map(pin => {
       const box = pin.parentElement || pin;
       return { kind: pin.dataset.chapter as ChapterKind, top: box.offsetTop, height: Math.max(1, box.offsetHeight - height) };
@@ -138,22 +145,25 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     if (next === room) return;
     room = next;
     const [r, g, b] = frame.world[0];
-    const light = r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.34;
+    // Switch near the equal-contrast point of the two inks, including mid-transition.
+    const light = r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.19;
     page.style.setProperty('--home-room', next);
     page.dataset.homeTone = light ? 'light' : 'dark';
   };
 
   const paintHeader = (busy: boolean) => {
-    page.dataset.homeScene = scroll > root.offsetHeight - HEADER ? 'past' : busy ? 'busy' : 'clear';
+    // The lesson anchor aligns with the header. Fractional viewport heights can round either way.
+    const next = scroll >= headerEnd - 1 ? 'past' : busy ? 'busy' : 'clear';
+    if (page.dataset.homeScene !== next) page.dataset.homeScene = next;
   };
 
   const paintPage = (frame: Frame) => {
-    const chapter = chapterAt(scroll, chapters);
+    const chapter = compact ? 0 : chapterAt(scroll, chapters);
     paintRoom(frame);
-    paintHeader(frame.city > 0.3);
-    pins.forEach((pin, i) => {
+    paintHeader(compact ? scroll > 0 : frame.city > 0.3);
+    if (!compact) pins.forEach((pin, i) => {
       const { kind, top, height: size } = chapters[i];
-      const opacity = i !== chapter ? 0 : size > 1 ? chapterOpacity(kind, (scroll - top) / size) : 1; // 1: not laid out yet.
+      const opacity = i !== chapter ? 0 : size > 1 ? chapterOpacity(kind, (scroll - top) / size) : 1;
       pin.style.opacity = opacity.toFixed(3);
       pin.style.visibility = opacity > 0.01 ? 'visible' : 'hidden';
     });
@@ -162,7 +172,12 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
       const first = pins[0].style;
       first.setProperty('--selected', demo.selection.toFixed(4));
       first.setProperty('--cursor', selecting ? '1' : '0');
-      first.setProperty('--meaning', smooth(0.75, 1, demo.selection).toFixed(3));
+      const opacity = smooth(0.75, 1, demo.selection);
+      first.setProperty('--meaning', opacity.toFixed(3));
+      if (revealed !== (opacity > 0.5)) {
+        revealed = opacity > 0.5;
+        options.onReveal(revealed);
+      }
       tabs.forEach((tab, i) => {
         const progress = i !== demo.index ? 0 : demo.paused ? 1 : clamp(demo.time / CYCLE);
         tab.style.setProperty('--progress', progress.toFixed(3));
@@ -187,7 +202,8 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     if (renderer) intro = Math.min(1, intro + seconds / 1.8);
     // Away from the first screen the demo waits, but never halfway between two phrases.
     const watching = scroll < height * 0.15 || demo.time < MORPH;
-    if (watching && (intro >= 0.7 || !renderer) && stepDemo(demo, seconds, PHRASES.length, reducedMotion)) {
+    const advancing = demo.manual !== null || (watching && (intro >= 0.7 || !renderer));
+    if (advancing && stepDemo(demo, seconds, PHRASES.length, reducedMotion)) {
       options.onPhrase(demo.index);
     }
     eased.x += (pointer.x - eased.x) * ease(4);
@@ -196,7 +212,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     if (!dragFrom) orbit *= reducedMotion ? 0 : Math.exp(-seconds * 2.6);
     if (Math.abs(orbit) < 0.0005) orbit = 0;
 
-    const frame = frameAt(shown, chapters, { width, height }, slot, rest, demo, worlds, ORDER);
+    const frame = frameAt(compact ? 0 : shown, chapters, { width, height }, slot, rest, demo, worlds, ORDER);
     paintPage(frame);
     sound?.follow(frame);
     if (!renderer) return;
@@ -236,6 +252,10 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
       drawn = key;
     }
     renderer.draw(frame, camera, reducedMotion ? 0 : now / 1000, resting);
+    if (firstFrame) {
+      firstFrame = false;
+      options.onReady(true);
+    }
     if (!resting && elapsed < 200) {
       slowFrames = elapsed > 24 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
       if (slowFrames > 14 && quality > 0.5) {
@@ -265,6 +285,8 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
     return clamp((event.clientX - box.left) / (box.width || 1));
   };
   const finish = (selected: boolean) => {
+    // A manually opened translation stays put until the reader closes it or picks another format.
+    demo.paused = reducedMotion || selected;
     releasePhrase(demo, selected);
     if (selected) sound?.chime();
   };
@@ -323,6 +345,19 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
   });
   inView?.observe(root);
 
+  const fallbackToText = () => {
+    if (disposed) return;
+    renderer = null;
+    compact = true;
+    root.toggleAttribute('data-compact', true);
+    // Context loss can occur after the scroll sequence has hidden one of the captions.
+    pins.forEach(pin => {
+      pin.style.removeProperty('opacity');
+      pin.style.removeProperty('visibility');
+    });
+    measure();
+    options.onReady(false);
+  };
   const build = async () => {
     try {
       const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -335,13 +370,12 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
       if (disposed) { built.dispose(); return; }
       renderer = built;
       measure();
-      options.onReady(true);
     } catch {
       // No WebGL 2 or a driver refused the shader: the page keeps the same phrases as plain text.
-      if (!disposed) options.onReady(false);
+      fallbackToText();
     }
   };
-  listen(canvas, 'webglcontextlost', () => { renderer = null; options.onReady(false); });
+  listen(canvas, 'webglcontextlost', fallbackToText);
 
   measure();
   scroll = window.scrollY - origin;
@@ -351,6 +385,7 @@ export function startScene(elements: SceneElements, options: SceneOptions): Scen
 
   return {
     select(index) {
+      demo.paused = reducedMotion;
       selectPhrase(demo, index, reducedMotion);
       options.onPhrase(index);
     },

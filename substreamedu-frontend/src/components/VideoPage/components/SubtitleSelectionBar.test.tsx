@@ -24,18 +24,18 @@ describe('SubtitleSelectionBar Component', () => {
 
     it('renders empty description and search button when subtitles list is empty', () => {
         renderWithIntl(<SubtitleSelectionBar {...defaultProps} />);
-        expect(screen.getByText(/Automatic subtitle search available/i)).toBeInTheDocument();
+        expect(screen.getByText('SRT · VTT')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /search subtitles/i })).toBeInTheDocument();
-        expect(screen.getByText(/upload subtitles/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /upload subtitles/i })).toBeInTheDocument();
     });
 
-    it('renders alternative description when subtitles list has items', () => {
+    it('offers saved tracks alongside search when subtitles exist', () => {
         const props = {
             ...defaultProps,
             subtitles: [{ name: 'English.srt' }, { name: 'Spanish.srt' }],
         };
         renderWithIntl(<SubtitleSelectionBar {...props} />);
-        expect(screen.getByText(/If you haven't selected subtitles for this video yet/i)).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: /Select subtitles/i })).toBeInTheDocument();
     });
 
     it('triggers onSearchSubtitles when clicking search button', () => {
@@ -63,5 +63,13 @@ describe('SubtitleSelectionBar Component', () => {
             target: { files: [new File(['dummy srt'], 'sub.srt', { type: 'text/plain' })] }
         });
         expect(onUploadSubtitles).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the native file picker with a focusable button', () => {
+        renderWithIntl(<SubtitleSelectionBar {...defaultProps} />);
+        const input = document.getElementById('subtitle-upload-player') as HTMLInputElement;
+        const open = jest.spyOn(input, 'click').mockImplementation(() => {});
+        fireEvent.click(screen.getByRole('button', { name: /upload subtitles/i }));
+        expect(open).toHaveBeenCalledTimes(1);
     });
 });

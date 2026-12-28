@@ -15,12 +15,12 @@ import { AnalyticsService } from "../../services/AnalyticsService";
 import { GuestLimitService } from "../../services/GuestLimitService";
 import { AuthContext } from "../../store/AuthContext";
 import Login from "./Login/Login";
-import { OtpCodeInput } from "./OtpCodeInput";
+import { CODE_LENGTH, OtpCodeInput } from "./OtpCodeInput";
 import { OPEN_SESAME, sesameFor } from "./openSesame";
 import { OPEN_SECONDS } from "../PhraseStage/stage";
 import { prefersReducedMotion, usePhraseStage } from "../PhraseStage/usePhraseStage";
 import { useIntl } from "react-intl";
-import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "../ui/button";
 import styles from "./css/LoginPage.module.css";
 import { constants } from "../../constants/constants";
 import { usePixzenTheme } from "../HomePage/pixzen/usePixzenTheme";
@@ -52,23 +52,30 @@ const getPostLoginDestination = (locationState?: unknown): string => {
     return "/";
 };
 
-const CODE_LENGTH = 6;
 /** Without the 3D scene the confirmation only needs to be noticed. */
 const SHORT_WAIT_SECONDS = 0.4;
 
-const LoginError: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className={styles.error} role="alert" aria-live="polite">
+const LoginError: React.FC<{ children: React.ReactNode; id?: string }> = ({ children, id }) => (
+    <div id={id} className={styles.error} role="alert">
         <AlertCircle size={18} aria-hidden="true" />
         <span>{children}</span>
     </div>
 );
 
-const CustomGoogleButton: React.FC<{ onSignedIn: () => void }> = ({ onSignedIn }) => {
+interface GoogleButtonProps {
+    onSignedIn: () => void;
+    disabled: boolean;
+    pending: boolean;
+    setPending: (pending: boolean) => void;
+}
+
+const CustomGoogleButton = ({ onSignedIn, disabled, pending, setPending }: GoogleButtonProps) => {
     const [loginError, setLoginError] = useState<string>("");
     const intl = useIntl();
     const googleButtonRef = useRef<HTMLDivElement>(null);
 
     const handleGoogleLoginSuccess = async (response: CredentialResponse) => {
+        if (disabled || pending) return;
         if (!response.credential) {
             debugError("No credential received");
             setLoginError(intl.formatMessage({ id: 'login.googleNoCredential', defaultMessage: 'Google login failed. No credential received.' }));
@@ -76,14 +83,13 @@ const CustomGoogleButton: React.FC<{ onSignedIn: () => void }> = ({ onSignedIn }
         }
 
         try {
-            debugLog("Google Response:", response);
+            setPending(true);
+            setLoginError("");
 
             const backendResponse = await axiosService.post(
                 urls.auth.google,
                 { token: response.credential }
             );
-
-            debugLog("Backend Response:", backendResponse.data);
 
             const { userId, token, email, role, isNewUser, createdAt } = backendResponse.data;
 
@@ -103,16 +109,23 @@ const CustomGoogleButton: React.FC<{ onSignedIn: () => void }> = ({ onSignedIn }
 
             onSignedIn();
         } catch (error) {
+            setPending(false);
             debugError("Google login failed:", error);
             setLoginError(intl.formatMessage({ id: 'login.googleFailed', defaultMessage: 'Google login failed. Please try again.' }));
         }
     };
 
     const handleCustomButtonClick = () => {
-        const googleButton = googleButtonRef.current?.querySelector('div[role="button"]') as HTMLElement;
-        if (googleButton) {
-            googleButton.click();
+        const googleButton = googleButtonRef.current?.querySelector<HTMLElement>('div[role="button"]');
+        if (!googleButton) {
+            setLoginError(intl.formatMessage({
+                id: 'login.googleUnavailable',
+                defaultMessage: 'Google sign-in is unavailable. Try again or use your email.',
+            }));
+            return;
         }
+        setLoginError("");
+        googleButton.click();
     };
 
     return (
@@ -128,23 +141,13 @@ const CustomGoogleButton: React.FC<{ onSignedIn: () => void }> = ({ onSignedIn }
                 />
             </div>
 
-            <button
-                type="button"
-                className={styles.customGoogleButton}
-                onClick={handleCustomButtonClick}
-                aria-label={intl.formatMessage({
-                    id: "continueWithGoogle",
-                    defaultMessage: "Continue with Google"
-                })}
-            >
+            <Button variant="outline" type="button" className={styles.customGoogleButton}
+                onClick={handleCustomButtonClick} disabled={disabled || pending} aria-busy={pending}>
                 <span className={styles.googleTile}><GoogleIcon className={styles.googleIcon} aria-hidden="true" /></span>
-                <span>
-                    {intl.formatMessage({
-                        id: "continueWithGoogle",
-                        defaultMessage: "Continue with Google"
-                    })}
-                </span>
-            </button>
+                {pending
+                    ? intl.formatMessage({ id: "verifying", defaultMessage: "Verifying…" })
+                    : intl.formatMessage({ id: "continueWithGoogle", defaultMessage: "Continue with Google" })}
+            </Button>
 
             {loginError && <LoginError>{loginError}</LoginError>}
         </div>
@@ -154,8 +157,10 @@ const CustomGoogleButton: React.FC<{ onSignedIn: () => void }> = ({ onSignedIn }
 const LoginPage: React.FC = () => {
     const [loginError, setLoginError] = useState<string>("");
     const [otp, setOtp] = useState<string>("");
-    const [email, setEmail] = useState<string>("");
-    const [otpSent, setOtpSent] = useState<boolean>(false);
+    const [email, setEmail] = useState(() => localStorage.getItem('waitingForOtp') === 'true'
+        ? localStorage.getItem('emailForOtp') || '' : '');
+    const [otpSent, setOtpSent] = useState(Boolean(email));
+    const [googlePending, setGooglePending] = useState(false);
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [otpLoading, setOtpLoading] = useState<boolean>(false);
     const [otpVerified, setOtpVerified] = useState<boolean>(false);
@@ -168,7 +173,8 @@ const LoginPage: React.FC = () => {
     const intl = useIntl();
     usePixzenTheme();
 
-    const [entering, setEntering] = useState<boolean>(false);
+    const [entry, setEntry] = useState<'idle' | 'confirmed' | 'opening'>('idle');
+    const entering = entry !== 'idle';
     const [peek, setPeek] = useState<boolean>(false);
     const verifyingRef = useRef(false);
     const enteringRef = useRef(false);
@@ -185,10 +191,11 @@ const LoginPage: React.FC = () => {
     const enter = () => {
         if (enteringRef.current) return;
         enteringRef.current = true;
-        setEntering(true);
-        engine.current?.open();
+        const animate = drawing && !prefersReducedMotion();
+        setEntry(animate ? 'opening' : 'confirmed');
+        if (animate) engine.current?.open();
         import("../DashboardPage/DashboardPage").catch(() => undefined); // Ready behind the doors; the router reports a failure.
-        const wait = drawing && !prefersReducedMotion() ? OPEN_SECONDS : SHORT_WAIT_SECONDS;
+        const wait = animate ? OPEN_SECONDS : SHORT_WAIT_SECONDS;
         setTimeout(() => {
             localStorage.removeItem('emailForOtp');
             localStorage.removeItem('waitingForOtp');
@@ -197,17 +204,8 @@ const LoginPage: React.FC = () => {
         }, wait * 1000);
     };
 
-    useEffect(() => {
-        const savedEmail = localStorage.getItem('emailForOtp');
-        const waitingForOtp = localStorage.getItem('waitingForOtp');
-
-        if (savedEmail && waitingForOtp === 'true') {
-            setEmail(savedEmail);
-            setOtpSent(true);
-        }
-    }, []);
-
     const handleLogin = async (email: string, isResend = false) => {
+        if (isLoading || googlePending || verifyingRef.current || enteringRef.current) return;
         setLoginError("");
         setCodeResent(false);
         setEmail(email);
@@ -227,11 +225,11 @@ const LoginPage: React.FC = () => {
         } catch (error: unknown) {
             debugError("Login error:", error);
             const errMessage = error instanceof Error ? error.message : "";
-            const errorMessage = errMessage || intl.formatMessage({
-                id: "incorrectLogin",
-                defaultMessage: "Failed to send code. Please check your email."
+            const fallback = intl.formatMessage({
+                id: "known.login.sendFailed",
+                defaultMessage: "Failed to send code. Please try again."
             });
-            setLoginError(errorMessage);
+            setLoginError(translateKnown(intl, errMessage, fallback));
         } finally {
             setIsLoading(false);
         }
@@ -246,7 +244,7 @@ const LoginPage: React.FC = () => {
     };
 
     const handleVerifyOtp = async (code: string) => {
-        if (code.length < CODE_LENGTH || verifyingRef.current || otpVerified) return;
+        if (code.length !== CODE_LENGTH || isLoading || verifyingRef.current || otpVerified) return;
 
         verifyingRef.current = true;
         setOtpLoading(true);
@@ -312,74 +310,65 @@ const LoginPage: React.FC = () => {
     }, [navigate]);
 
     return (
-        <div ref={page} className={styles.page} data-entering={entering}>
-            <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} aria-hidden="true" />
+        <div ref={page} className={styles.page} data-entering={entering} data-opening={entry === 'opening'}>
+            <div className={styles.room}>
+                <canvas ref={canvas} className={styles.canvas} data-ready={drawing === true} aria-hidden="true" />
 
-            <header className={styles.header}>
-                <Link to="/" className={styles.brand} aria-label="SubStreamEdu">
-                    <img src="/logo192.png" width={32} height={32} alt="" />
-                    SubStreamEdu
-                </Link>
-                <Link to="/" replace className={styles.closeButton}
-                    aria-label={intl.formatMessage({ id: 'login.close', defaultMessage: 'Close login' })}>
-                    <X size={24} strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-            </header>
+                <header className={styles.header}>
+                    <Link to="/" className={styles.brand} aria-label="SubStreamEdu">
+                        <img src="/logo192.png" width={32} height={32} alt="" />
+                        SubStreamEdu
+                    </Link>
+                    <Link to="/" replace className={styles.closeButton}
+                        aria-label={intl.formatMessage({ id: 'login.close', defaultMessage: 'Close login' })}>
+                        <X size={24} strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                </header>
 
-            <div className={styles.layout}>
-                <div className={styles.panel}>
-                    <AnimatePresence mode="wait" initial={false}>
+                <div className={styles.layout}>
+                    <div className={styles.panel} data-step={otpSent ? "code" : "email"}>
                         {!otpSent ? (
-                            <motion.section
-                                key="email-step"
-                                aria-labelledby="login-title"
-                                initial={{ opacity: 0, x: -16 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -16 }}
-                                transition={{ duration: 0.2, ease: "easeOut" }}
-                            >
+                            <section key="email-step" aria-labelledby="login-title">
                                 <h1 id="login-title">
                                     {intl.formatMessage({ id: "login.title", defaultMessage: "Sign in without a password" })}
                                 </h1>
                                 <p className={styles.lead}>
                                     {intl.formatMessage({
                                         id: "login.lead",
-                                        defaultMessage: "We will email you a code. No account yet? It will be created for you."
+                                        defaultMessage: "We’ll email you a 6-digit code. If you’re new, we’ll create your account when you sign in."
                                     })}
                                 </p>
 
                                 <Login
                                     initialEmail={email}
                                     onLogin={handleLogin}
-                                    onType={() => engine.current?.nudge()}
+                                    onType={() => {
+                                        if (loginError) setLoginError("");
+                                        engine.current?.nudge();
+                                    }}
                                     loginError={loginError}
                                     isLoading={isLoading}
+                                    disabled={googlePending || entering}
                                 />
 
                                 <p className={styles.divider}>
                                     {intl.formatMessage({ id: "orContinueWithGoogle", defaultMessage: "or" })}
                                 </p>
 
-                                <CustomGoogleButton onSignedIn={enter} />
-                            </motion.section>
+                                <CustomGoogleButton onSignedIn={enter} disabled={isLoading || entering}
+                                    pending={googlePending} setPending={setGooglePending} />
+                            </section>
                         ) : (
-                            <motion.section
-                                key="otp-step"
-                                aria-labelledby="login-title"
-                                initial={{ opacity: 0, x: 16 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 16 }}
-                                transition={{ duration: 0.2, ease: "easeOut" }}
-                            >
+                            <section key="otp-step" aria-labelledby="login-title">
                                 <h1 id="login-title">
-                                    {intl.formatMessage({ id: "enterEmailCode", defaultMessage: "Enter verification code" })}
+                                    {intl.formatMessage({ id: "enterEmailCode", defaultMessage: "Enter your code" })}
                                 </h1>
                                 <div className={styles.emailDisplay}>
                                     <span>{email}</span>
                                     <button
                                         type="button"
                                         onClick={handleBackToEmail}
-                                        disabled={otpLoading || entering}
+                                        disabled={isLoading || otpLoading || entering}
                                         aria-label={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
                                         data-tip={intl.formatMessage({ id: 'login.changeEmail', defaultMessage: 'Change email' })}
                                     >
@@ -389,68 +378,69 @@ const LoginPage: React.FC = () => {
                                 <p id="otp-helper" className={styles.lead}>
                                     {intl.formatMessage({
                                         id: "enterEmailCodeHelper",
-                                        defaultMessage: "We sent a code to your email. Check your spam folder if you don't see it."
+                                        defaultMessage: "Enter all 6 digits to sign in. No email? Check your spam folder."
                                     })}
                                 </p>
 
-                                <OtpCodeInput
-                                    value={otp}
-                                    onChange={(nextOtp) => {
-                                        setOtp(nextOtp);
-                                        setPeek(false);
-                                        if (loginError) setLoginError("");
-                                        handleVerifyOtp(nextOtp);
-                                    }}
-                                    onSubmit={() => handleVerifyOtp(otp)}
-                                    isVerifying={otpLoading}
-                                    isVerified={otpVerified}
-                                    hasError={otpShake}
-                                    verifiedLabel={intl.formatMessage({ id: "otpVerified", defaultMessage: "Verified" })}
-                                    ariaLabel={intl.formatMessage({ id: 'login.codeLabel', defaultMessage: 'Confirmation code' })}
-                                    ariaDescribedBy="otp-helper"
-                                />
+                                <div className={otpShake ? styles.inputShake : undefined}>
+                                    <OtpCodeInput
+                                        value={otp}
+                                        onChange={(nextOtp) => {
+                                            setOtp(nextOtp);
+                                            setPeek(false);
+                                            if (codeResent) setCodeResent(false);
+                                            if (loginError) setLoginError("");
+                                            handleVerifyOtp(nextOtp);
+                                        }}
+                                        onSubmit={() => handleVerifyOtp(otp)}
+                                        isSending={isLoading}
+                                        isVerifying={otpLoading}
+                                        isVerified={otpVerified}
+                                        hasError={Boolean(loginError)}
+                                        verifiedLabel={intl.formatMessage({ id: "otpVerified", defaultMessage: "Verified" })}
+                                        ariaLabel={intl.formatMessage({ id: 'login.codeLabel', defaultMessage: 'Confirmation code' })}
+                                        ariaDescribedBy={loginError ? "otp-helper otp-error" : "otp-helper"}
+                                    />
+                                </div>
+                                {loginError && <LoginError id="otp-error">{loginError}</LoginError>}
 
                                 <div className={styles.otpActions}>
-                                    {otpLoading ? (
+                                    {isLoading ? (
+                                        <p role="status">{intl.formatMessage({ id: "sending", defaultMessage: "Sending…" })}</p>
+                                    ) : otpLoading ? (
                                         <p role="status">{intl.formatMessage({ id: "verifying", defaultMessage: "Verifying..." })}</p>
-                                    ) : (
-                                        <button type="button" onClick={handleResendCode} className={styles.resendButton}
-                                            disabled={isLoading || entering}>
+                                    ) : !entering && (
+                                        <button type="button" onClick={handleResendCode} className={styles.resendButton}>
                                             {intl.formatMessage({ id: "resendCode", defaultMessage: "Resend code" })}
                                         </button>
                                     )}
+                                    {codeResent && (
+                                        <p role="status">{intl.formatMessage({ id: "codeResent", defaultMessage: "A new code is on its way." })}</p>
+                                    )}
                                 </div>
-                            </motion.section>
-                        )}
-                    </AnimatePresence>
-
-                    {codeResent && (
-                        <p className={styles.notice} role="status">
-                            {intl.formatMessage({ id: "codeResent", defaultMessage: "A new code is on its way." })}
-                        </p>
-                    )}
-
-                    {loginError && <LoginError>{translateKnown(intl, loginError)}</LoginError>}
-                </div>
-
-                <div className={styles.scene}>
-                    <div ref={place} className={styles.place} aria-hidden="true">
-                        {drawing === false && (
-                            <div className={styles.flat}>
-                                <span lang="en">{OPEN_SESAME.lines[0]}<br />{OPEN_SESAME.lines[1]}</span>
-                                <span>{meaning.lines[0]}<br />{meaning.lines[1]}</span>
-                            </div>
+                            </section>
                         )}
                     </div>
-                    <div className={styles.caption}>
-                        <p lang="en">
-                            {OPEN_SESAME.before}
-                            <button type="button" className={styles.phrase} data-text={OPEN_SESAME.text}
-                                aria-pressed={peek} onClick={() => setPeek(!peek)}>
-                                {OPEN_SESAME.text}
-                            </button>
-                        </p>
-                        <p className={styles.meaning}>{meaning.text}</p>
+
+                    <div className={styles.scene}>
+                        <div ref={place} className={styles.place} aria-hidden="true">
+                            {drawing === false && (
+                                <div className={styles.flat}>
+                                    <span lang="en">{OPEN_SESAME.lines[0]}<br />{OPEN_SESAME.lines[1]}</span>
+                                    <span>{meaning.lines[0]}<br />{meaning.lines[1]}</span>
+                                </div>
+                            )}
+                        </div>
+                        <div className={styles.caption}>
+                            <p lang="en">
+                                {OPEN_SESAME.before}
+                                <button type="button" className={styles.phrase} data-text={OPEN_SESAME.text}
+                                    aria-pressed={peek} aria-controls="login-meaning" onClick={() => setPeek(!peek)}>
+                                    {OPEN_SESAME.text}
+                                </button>
+                            </p>
+                            <p className={styles.meaning} id="login-meaning" aria-hidden={!peek}>{meaning.text}</p>
+                        </div>
                     </div>
                 </div>
             </div>

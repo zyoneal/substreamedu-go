@@ -46,7 +46,8 @@ describe('GoogleDriveService', () => {
 describe('GoogleDriveButton Component', () => {
     const Form = ({ onFileSelected }: { onFileSelected: (id: string, name: string) => void }) => {
         const [title, setTitle] = useState('');
-        return <GoogleDriveButton onFileSelected={onFileSelected} title={title} onTitleChange={setTitle} />;
+        const [link, setLink] = useState('');
+        return <GoogleDriveButton link={link} onLinkChange={setLink} onFileSelected={onFileSelected} title={title} onTitleChange={setTitle} />;
     };
     const renderComponent = (onFileSelected = jest.fn()) => {
         return render(
@@ -62,7 +63,7 @@ describe('GoogleDriveButton Component', () => {
 
     it('renders the Google Drive input and load button', () => {
         renderComponent();
-        expect(screen.getByPlaceholderText(/drive\.google\.com/i)).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: /Google Drive video link/i })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /load video/i })).toBeInTheDocument();
     });
 
@@ -70,7 +71,7 @@ describe('GoogleDriveButton Component', () => {
         const onFileSelected = jest.fn();
         renderComponent(onFileSelected);
 
-        const input = screen.getByPlaceholderText(/drive\.google\.com/i);
+        const input = screen.getByRole('textbox', { name: /Google Drive video link/i });
         const loadButton = screen.getByRole('button', { name: /load video/i });
 
         fireEvent.change(input, {
@@ -90,8 +91,8 @@ describe('GoogleDriveButton Component', () => {
         const onFileSelected = jest.fn();
         renderComponent(onFileSelected);
 
-        const linkInput = screen.getByPlaceholderText(/drive\.google\.com/i);
-        const titleInput = screen.getByPlaceholderText(/Inception 2010/i);
+        const linkInput = screen.getByRole('textbox', { name: /Google Drive video link/i });
+        const titleInput = screen.getByRole('textbox', { name: /movie or series title/i });
         const loadButton = screen.getByRole('button', { name: /load video/i });
 
         fireEvent.change(linkInput, {
@@ -110,12 +111,12 @@ describe('GoogleDriveButton Component', () => {
         });
     });
 
-    it('submits on Enter keypress from the title input field', async () => {
+    it('submits the form from the title field', async () => {
         const onFileSelected = jest.fn();
         renderComponent(onFileSelected);
 
-        const linkInput = screen.getByPlaceholderText(/drive\.google\.com/i);
-        const titleInput = screen.getByPlaceholderText(/Inception 2010/i);
+        const linkInput = screen.getByRole('textbox', { name: /Google Drive video link/i });
+        const titleInput = screen.getByRole('textbox', { name: /movie or series title/i });
 
         fireEvent.change(linkInput, {
             target: { value: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs/view' },
@@ -123,7 +124,7 @@ describe('GoogleDriveButton Component', () => {
         fireEvent.change(titleInput, {
             target: { value: 'Breaking Bad S01E01' },
         });
-        fireEvent.keyDown(titleInput, { key: 'Enter', code: 'Enter' });
+        fireEvent.submit(titleInput);
 
         await waitFor(() => {
             expect(onFileSelected).toHaveBeenCalledWith(
@@ -133,16 +134,16 @@ describe('GoogleDriveButton Component', () => {
         });
     });
 
-    it('submits on Enter keypress with a valid link', async () => {
+    it('submits the form from the link field', async () => {
         const onFileSelected = jest.fn();
         renderComponent(onFileSelected);
 
-        const input = screen.getByPlaceholderText(/drive\.google\.com/i);
+        const input = screen.getByRole('textbox', { name: /Google Drive video link/i });
 
         fireEvent.change(input, {
             target: { value: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs/view' },
         });
-        fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+        fireEvent.submit(input);
 
         await waitFor(() => {
             expect(onFileSelected).toHaveBeenCalledWith(
@@ -157,7 +158,7 @@ describe('GoogleDriveButton Component', () => {
         const loadButton = screen.getByRole('button', { name: /load video/i });
         expect(loadButton).toBeDisabled();
 
-        const input = screen.getByPlaceholderText(/drive\.google\.com/i);
+        const input = screen.getByRole('textbox', { name: /Google Drive video link/i });
         fireEvent.change(input, {
             target: { value: 'https://invalid-url.com/movie.mp4' },
         });
@@ -166,7 +167,7 @@ describe('GoogleDriveButton Component', () => {
 
     it('clears input when clear button is clicked', () => {
         renderComponent();
-        const input = screen.getByPlaceholderText(/drive\.google\.com/i) as HTMLInputElement;
+        const input = screen.getByRole('textbox', { name: /Google Drive video link/i }) as HTMLInputElement;
 
         fireEvent.change(input, {
             target: { value: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs/view' },
