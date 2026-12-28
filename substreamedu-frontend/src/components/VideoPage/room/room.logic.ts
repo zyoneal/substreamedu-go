@@ -4,12 +4,13 @@ import { cleanSubtitleText } from '../../../utils/subtitleCleaner';
 const HEADER = 56;
 const ABOVE = 26;
 const TIMELINE = 58;
-const SIDE = 232;
+const SIDE = 258;
 const EDGES = 92;
 
 export interface RoomFrame {
   /** Is there a place for the tools beside the screen? Otherwise they stand under it. */
   readonly wide: boolean;
+  readonly landscape: boolean;
   /** The height of the subtitle bar. It does not depend on the phrase, so nothing moves while the video plays. */
   readonly bar: number;
   /** What the screen has to leave free. */
@@ -20,10 +21,12 @@ export interface RoomFrame {
 /** How much of the window the room needs around the video, so that the video, the phrase and the timeline are seen together. */
 export function roomFrame(width: number, height: number, extra = 0): RoomFrame {
   const phone = width <= 768;
+  const landscape = width >= 540 && height <= 510 && width > height * 1.3;
+  if (landscape) return { landscape, wide: false, bar: height < 360 ? 82 : 104, vertical: HEADER + ABOVE + extra, horizontal: width / 2 };
   const wide = width >= 1140 && width > height * 1.3;
-  const bar = phone ? 112 : height < 800 ? 82 : 98;
-  if (wide) return { wide, bar, vertical: HEADER + ABOVE + bar + TIMELINE + extra + 14, horizontal: SIDE + EDGES };
-  return { wide, bar, vertical: HEADER + ABOVE + 52 + bar + TIMELINE + 60 + extra, horizontal: phone ? 38 : EDGES };
+  const bar = phone ? (height < 700 ? 86 : 104) : height < 800 ? 82 : 98;
+  if (wide) return { wide, landscape, bar, vertical: HEADER + ABOVE + bar + TIMELINE + extra + 22, horizontal: SIDE + EDGES };
+  return { wide, landscape, bar, vertical: HEADER + ABOVE + 52 + bar + TIMELINE + 114 + extra, horizontal: phone ? 38 : EDGES };
 }
 
 /** An average letter of Sofia Sans 700, in ems. */

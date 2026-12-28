@@ -1,8 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ArrowRight, Share2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, CalendarDays, CirclePlay, Flame, RotateCcw, Share2 } from 'lucide-react';
 import { formatTimestampSec } from '../../../utils/videoTimestampUtils';
+import { Button } from '../../ui/button';
+import { Skeleton } from '../../ui/Skeleton';
 import { usePhraseStage } from '../../PhraseStage/usePhraseStage';
 import type { DashboardStats, DerivedDashboardMetrics } from '../dashboardUtils';
 import { useRecall } from '../useRecall';
@@ -24,33 +26,59 @@ interface Props {
 /** The one next step: the heading says what it is, the button starts it. */
 function NextStep({ loading, stats, metrics, retry }: Omit<Props, 'onShare'>) {
   const { isNewUser, isAllCaughtUp, heroVideoTargetUrl, latestRecentVideo, sessionCardsCount } = metrics;
+  const intl = useIntl();
+  const { sessionDueCards: review, sessionNewCards: fresh } = stats || {};
+  const split = review !== undefined && fresh !== undefined && review > 0 && fresh > 0 && review + fresh === sessionCardsCount;
   const hasVideo = heroVideoTargetUrl !== '/videos';
   const due = Boolean(stats) && !isNewUser && !isAllCaughtUp;
   const time = latestRecentVideo?.currentTime && latestRecentVideo.currentTime > 5 ? ' · ' + formatTimestampSec(latestRecentVideo.currentTime) : null;
   const video = hasVideo ? <FormattedMessage id="plan.resume" defaultMessage="Continue video" />
     : <FormattedMessage id="plan.video" defaultMessage="Choose a video" />;
   return <>
+    <p className={styles.date}>
+      <CalendarDays size={18} aria-hidden="true" />
+      <span>{intl.formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+    </p>
     <h1 id="today-title" aria-live="polite">
       {loading ? <FormattedMessage id="plan.title" defaultMessage="Today’s plan" />
         : !stats ? <FormattedMessage id="plan.unavailable" defaultMessage="Review queue unavailable" />
-        : isNewUser ? <FormattedMessage id="plan.first" defaultMessage="Save your first phrase to start a review queue." />
+        : isNewUser ? <FormattedMessage id="today.save" defaultMessage="Save your first phrase" />
         : isAllCaughtUp ? <FormattedMessage id="plan.empty" defaultMessage="No cards due" />
         : <FormattedMessage id="plan.review" defaultMessage="Review {count, plural, one {# card} other {# cards}}"
             values={{ count: sessionCardsCount }} />}
     </h1>
+    {isNewUser && <p className={styles.detail}>
+      <FormattedMessage id="today.howToSave" defaultMessage="Choose a video, tap a word in the subtitles and save its translation." />
+    </p>}
+    {due && split && <p className={styles.detail}>
+      <FormattedMessage id="today.breakdown" defaultMessage="{review, number} to review · {fresh, number} new" values={{ review, fresh }} />
+    </p>}
+    {!loading && stats && !due && hasVideo && <p className={styles.detail}>{latestRecentVideo?.name}{time}</p>}
     <div className={styles.step}>
-      {loading ? null
-        : !stats ? <button type="button" className={styles.boxButton} onClick={retry}><FormattedMessage id="plan.retry" defaultMessage="Retry" /></button>
-        : due ? <Link to="/learning" id="today-start" className={styles.boxButton} aria-labelledby="today-start today-title">
+      {loading ? <Skeleton className={styles.loadingAction} /> : !stats ? (
+        <Button className={styles.boxButton} onClick={retry}>
+          <FormattedMessage id="plan.retry" defaultMessage="Retry" /><RotateCcw size={20} aria-hidden="true" />
+        </Button>
+      ) : due ? (
+        <Button asChild className={styles.boxButton}>
+          <Link to="/learning" id="today-start" aria-labelledby="today-start today-title">
             <FormattedMessage id="today.start" defaultMessage="Start" /><ArrowRight size={22} aria-hidden="true" />
           </Link>
-        : <Link to={heroVideoTargetUrl} className={styles.boxButton}>{video}<ArrowRight size={22} aria-hidden="true" /></Link>}
-      {!loading && stats && !due && hasVideo && <p>{latestRecentVideo?.name}{time}</p>}
+        </Button>
+      ) : (
+        <Button asChild className={styles.boxButton}>
+          <Link to={heroVideoTargetUrl}>{video}<ArrowRight size={22} aria-hidden="true" /></Link>
+        </Button>
+      )}
+      <a href="#materials" className={styles.jump}>
+        <FormattedMessage id="nav.Materials" defaultMessage="Materials" /><ArrowDown size={18} aria-hidden="true" />
+      </a>
     </div>
     <div className={styles.plan}>
       <Homework />
       {(due || (!stats && !loading)) && (
         <Link className={styles.planRow} to={heroVideoTargetUrl}>
+          <CirclePlay size={22} aria-hidden="true" />
           <span>{hasVideo ? <><small>{video}{time}</small> <strong>{latestRecentVideo?.name}</strong></> : <strong>{video}</strong>}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </Link>
@@ -67,7 +95,7 @@ function Streak({ stats, metrics, onShare }: Pick<Props, 'metrics' | 'onShare'> 
   return (
     <div className={styles.streak}>
       <p>
-        {streakDays > 0 ? <><b>{streakDays}</b>{' '}
+        {streakDays > 0 ? <><Flame size={22} aria-hidden="true" /><b>{streakDays}</b>{' '}
           <FormattedMessage id="dashboard.stats.streak" defaultMessage="day streak" values={{ count: streakDays }} /></>
           : <FormattedMessage id="dashboard.stats.startStreak" defaultMessage="Start a streak today" />}
       </p>
@@ -75,7 +103,12 @@ function Streak({ stats, metrics, onShare }: Pick<Props, 'metrics' | 'onShare'> 
         {metrics.weekActivity.map((active, i) => {
           const date = new Date(monday);
           date.setDate(monday.getDate() + i);
-          return <li key={i} data-active={active} data-today={i === metrics.currentDayIndex}>{intl.formatDate(date, { weekday: 'narrow' })}</li>;
+          const day = intl.formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' });
+          const label = active ? intl.formatMessage({ id: 'today.activity', defaultMessage: '{day}, reviewed' }, { day }) : day;
+          return <li key={i} data-active={active} aria-label={label} title={label}
+            aria-current={i === metrics.currentDayIndex ? 'date' : undefined}>
+            {intl.formatDate(date, { weekday: 'short' }).replace(/\.$/, '')}
+          </li>;
         })}
       </ol>
       {(streakDays > 0 || metrics.totalWords > 0) && (
@@ -108,7 +141,7 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
   // The header takes the colour of the room while it stands over it (Header.module.css).
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const paint = () => { root.dataset.todayScene = page.current && page.current.getBoundingClientRect().bottom < HEADER ? 'past' : 'on'; };
+    const paint = () => { root.dataset.todayScene = page.current && page.current.getBoundingClientRect().bottom <= HEADER ? 'past' : 'on'; };
     paint();
     window.addEventListener('scroll', paint, { passive: true });
     window.addEventListener('resize', paint);
@@ -120,8 +153,12 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
   }, [page]);
 
   const last = !cards || index >= cards.length - 1;
+  const pending = recall.state === 'loading';
   const more = recall.state === 'ready' ? recall.more : undefined;
-  const next = () => {
+  const advance = () => {
+    if (pending) return;
+    if (recall.state === 'failed') return recall.retry();
+    if (!revealed) return setRevealed(true);
     setRevealed(false);
     if (last) more?.();
     else setIndex(index + 1);
@@ -135,7 +172,7 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
           <NextStep stats={stats} loading={loading} metrics={metrics} retry={retry} />
           {stats && <Streak stats={stats} metrics={metrics} onShare={onShare} />}
         </div>
-        <div className={styles.recall} aria-busy={recall.state === 'loading'}>
+        <div className={styles.recall} aria-busy={pending} data-empty={!card}>
           <div ref={place} className={styles.place} aria-hidden="true">
             {drawing === false && card && (
               <div className={styles.flat} data-turned={revealed}>
@@ -144,30 +181,28 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
             )}
           </div>
           <div className={styles.caption}>
-            {recall.state === 'failed' ? <>
-              <p role="status"><FormattedMessage id="plan.failed" defaultMessage="Could not load a phrase" /></p>
-              <button type="button" className={styles.lineButton} onClick={recall.retry}><FormattedMessage id="plan.retry" defaultMessage="Retry" /></button>
-            </> : card && <>
-              <p className={styles.prompt}>
-                {recall.state === 'ready' && recall.example && <FormattedMessage id="plan.example" defaultMessage="Example · " />}
-                <FormattedMessage id="plan.recall" defaultMessage="Recall the meaning" />
-              </p>
-              <p className={styles.phrase} data-turned={revealed} lang="en">{card.word}</p>
-              <p className={styles.meaning} aria-live="polite">{revealed && card.answer}</p>
-              {!revealed ? (
-                <button type="button" className={styles.lineButton} onClick={() => setRevealed(true)}>
-                  <FormattedMessage id="plan.show" defaultMessage="Show meaning" />
-                </button>
-              ) : last && !more ? (
-                <button type="button" className={styles.lineButton} onClick={() => setRevealed(false)}>
-                  <FormattedMessage id="today.back" defaultMessage="Turn back" />
-                </button>
-              ) : (
-                <button type="button" className={styles.lineButton} onClick={next}>
-                  <FormattedMessage id="today.next" defaultMessage="Next phrase" />
-                </button>
-              )}
-            </>}
+            <div id="recall-text" aria-live="polite" aria-atomic="true">
+              {recall.state === 'failed' ? (
+                <p><FormattedMessage id="plan.failed" defaultMessage="Could not load a phrase" /></p>
+              ) : card && <>
+                <p className={styles.prompt}>
+                  {recall.state === 'ready' && recall.example && <FormattedMessage id="plan.example" defaultMessage="Example · " />}
+                  {revealed ? <span lang="en">{card.word}</span>
+                    : <FormattedMessage id="plan.recall" defaultMessage="Recall the meaning" />}
+                </p>
+                <p className={styles.phrase} lang={revealed ? undefined : 'en'}>{revealed ? card.answer : card.word}</p>
+              </>}
+            </div>
+            <Button type="button" variant="outline" className={styles.lineButton}
+              aria-describedby="recall-text" aria-disabled={pending} tabIndex={pending ? -1 : 0} onClick={advance}>
+              {pending ? <FormattedMessage id="today.loading" defaultMessage="Loading a phrase…" />
+                : recall.state === 'failed' ? <FormattedMessage id="plan.retry" defaultMessage="Retry" />
+                : !revealed ? <FormattedMessage id="plan.show" defaultMessage="Show meaning" />
+                : last && !more ? <FormattedMessage id="today.back" defaultMessage="Turn back" />
+                : <FormattedMessage id="today.next" defaultMessage="Next phrase" />}
+              {!pending && (revealed && (!last || more)
+                ? <ArrowRight size={18} aria-hidden="true" /> : <RotateCcw size={18} aria-hidden="true" />)}
+            </Button>
           </div>
         </div>
       </div>

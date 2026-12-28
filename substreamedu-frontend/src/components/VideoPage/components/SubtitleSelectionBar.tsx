@@ -1,6 +1,7 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { Search, Upload } from 'lucide-react';
+import { Button } from '../../ui/button';
 import { SearchableSelect } from '../../shared/SearchableSelect';
 import styles from '../room/PlayerRoom.module.css';
 
@@ -8,6 +9,7 @@ export interface SubtitleSelectionBarProps {
     subtitles?: { name: string }[];
     fileName?: string;
     isSearchingSubtitles: boolean;
+    isUploading?: boolean;
     subtitleInputRef: React.RefObject<HTMLInputElement>;
     onSelectSubtitle: (value: string) => void;
     onSearchSubtitles: () => void;
@@ -18,6 +20,7 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
     subtitles,
     fileName,
     isSearchingSubtitles,
+    isUploading = false,
     subtitleInputRef,
     onSelectSubtitle,
     onSearchSubtitles,
@@ -30,6 +33,7 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
         <div
             data-surface="pixzen"
             className={styles.panel}
+            aria-busy={isUploading || isSearchingSubtitles}
         >
                 {hasSubtitles && (
                     <div className={styles.panelSelect}>
@@ -42,27 +46,25 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
                         />
                     </div>
                 )}
-                <p className={styles.panelText}>
-                    {hasSubtitles
-                        ? intl.formatMessage({ id: 'subs.barHint', defaultMessage: 'If you haven\'t selected subtitles for this video yet, you can search for suitable ones or upload your own.' })
-                        : intl.formatMessage({ id: 'subs.barAuto', defaultMessage: 'Automatic subtitle search available! Click \'Search Subtitles\' or upload your own .srt file.' })
-                    }
-                </p>
+                {!hasSubtitles && <p className={styles.panelText}>
+                    <strong>{intl.formatMessage({ id: 'room.subtitles', defaultMessage: 'Subtitles' })}</strong>
+                    <span>SRT · VTT</span>
+                </p>}
                 <div className={styles.panelActions}>
-                    <button
-                        type="button"
-                        onClick={onSearchSubtitles}
-                        className={styles.panelButton}
-                        disabled={isSearchingSubtitles}
-                        aria-label={isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searchingLabel', defaultMessage: 'Searching subtitles' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}
-                    >
-                        <Search size={14} aria-hidden="true" />
-                        <span>{isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searching', defaultMessage: 'Searching...' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}</span>
-                    </button>
-                    <label htmlFor="subtitle-upload-player" className={styles.panelButton}>
-                        <Upload size={14} aria-hidden="true" />
-                        <span>{intl.formatMessage({ id: 'subs.uploadOwn', defaultMessage: 'Upload Subtitles' })}</span>
-                    </label>
+                    <Button type="button" variant="ghost" onClick={onSearchSubtitles}
+                        className={styles.panelButton} disabled={isSearchingSubtitles || isUploading}
+                        aria-label={isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searchingLabel', defaultMessage: 'Searching subtitles' }) : intl.formatMessage({ id: 'subs.search', defaultMessage: 'Search Subtitles' })}>
+                        <Search size={18} aria-hidden="true" />
+                        {isSearchingSubtitles ? intl.formatMessage({ id: 'subs.searching', defaultMessage: 'Searching...' })
+                            : intl.formatMessage({ id: 'room.search', defaultMessage: 'Search' })}
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={() => subtitleInputRef.current?.click()}
+                        className={styles.panelButton} disabled={isSearchingSubtitles || isUploading}
+                        aria-label={intl.formatMessage({ id: 'subs.uploadOwn', defaultMessage: 'Upload Subtitles' })}>
+                        <Upload size={18} aria-hidden="true" />
+                        {isUploading ? intl.formatMessage({ id: 'subs.loading', defaultMessage: 'Loading subtitles…' })
+                            : intl.formatMessage({ id: 'room.file', defaultMessage: 'Choose file' })}
+                    </Button>
                 </div>
                 <input
                     id="subtitle-upload-player"
@@ -70,7 +72,7 @@ export const SubtitleSelectionBar: React.FC<SubtitleSelectionBarProps> = ({
                     type="file"
                     accept=".srt,.vtt"
                     onChange={onUploadSubtitles}
-                    className="sr-only"
+                    hidden
                 />
         </div>
     );

@@ -67,6 +67,16 @@ describe('Header Component Mobile & Desktop Layout', () => {
         expect(screen.getByRole('link', { name: 'SubStreamEdu' })).toHaveAttribute('href', '/');
     });
 
+    it('links to sections of the landing page only on the guest homepage', () => {
+        const { unmount } = renderHeader({ route: '/', isLoggedIn: false });
+        for (const [name, id] of [['Materials', 'materials'], ['For teachers', 'teachers'], ['Questions and answers', 'faq']]) {
+            expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#' + id);
+        }
+        unmount();
+        renderHeader({ route: '/books', isLoggedIn: false });
+        expect(screen.queryByRole('link', { name: 'For teachers' })).toBeNull();
+    });
+
     it('offers five main destinations on desktop and keeps all material URLs', () => {
         const width = window.innerWidth;
         window.innerWidth = 1440;

@@ -25,7 +25,11 @@ export function pickCards(phrases: readonly RecallPhrase[], language: string, se
     const pair = composePair(phrase.word, phrase.answer, language);
     if (!pair) continue;
     seen.add(key);
-    cards.push({ ...phrase, pair });
+    // The warm-up is wide enough for a lower block when both faces use just one long row.
+    const shorter = Math.min(Array.from(pair.front[0]).length, Array.from(pair.side[0]).length);
+    const height = !pair.front[1] && !pair.side[1] && shorter > 9
+      ? Math.min(pair.height, Math.max(0.32, 4 / shorter)) : pair.height;
+    cards.push({ ...phrase, pair: { ...pair, height } });
   }
   return shuffleCards(cards);
 }

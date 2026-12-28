@@ -2,6 +2,14 @@ import { buildCity } from './city.logic';
 import { exampleCards, pickCards, shuffleCards } from './recall.logic';
 
 describe('recall cards', () => {
+  it('keeps long single-line phrases legible without changing the two-row composition', () => {
+    const [phrase] = pickCards([{ word: 'take your time', answer: 'не торопись' }], 'ru');
+    expect(phrase.pair.front).toEqual(['TAKE YOUR TIME', '']);
+    expect(phrase.pair.height).toBeLessThan(0.4);
+    const [split] = pickCards([{ word: 'take into account', answer: 'брати до уваги' }], 'uk');
+    expect(split.pair.height).toBe(1);
+  });
+
   it('drops repeats and phrases that are too long, without truncating the deck', () => {
     const long = { word: 'it goes without saying that this never ends', answer: 'само собою зрозуміло, що це ніколи не закінчиться' };
     const words = ['odd', 'Odd', 'notice', 'reluctant', 'acknowledge', 'despite', 'hardly'].map(word => ({ word, answer: 'слово' }));

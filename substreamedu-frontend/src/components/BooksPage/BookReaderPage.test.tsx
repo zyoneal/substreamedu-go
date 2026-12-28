@@ -205,6 +205,22 @@ describe('BookReaderPage', () => {
         );
     });
 
+    it('shows the bookmark percentage in the reader and keeps it until the page changes', async () => {
+        renderReader();
+        expect(await screen.findByText(/Chapter 1 of 3 \(33%\)/)).toBeInTheDocument();
+        expect((await BookStorage.getProgress('curated-the-little-prince'))?.scrollPercentage).toBe(33);
+    });
+
+    it('reopens a finished book on its cover without losing its completion until actually reading', async () => {
+        const id = 'curated-dracula';
+        await BookStorage.saveProgress({ bookId: id, currentChapterId: 'ch-3', lastReadAt: 123, scrollPercentage: 100, isCompleted: true });
+        renderReader(id);
+        await screen.findByLabelText(/Click or drag corner to open/i);
+        expect(await BookStorage.getProgress(id)).toMatchObject({ scrollPercentage: 100, isCompleted: true, lastReadAt: 123 });
+        fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+        await waitFor(async () => expect(await BookStorage.getProgress(id)).toMatchObject({ currentChapterId: 'ch-1', isCompleted: false }));
+    });
+
     it('opens a fresh unread book on the front cover and flips open into Chapter 1', async () => {
         renderReader('curated-aesops-fables');
 
@@ -213,6 +229,7 @@ describe('BookReaderPage', () => {
             expect(screen.getByLabelText(/Click or drag corner to open/i)).toBeInTheDocument();
         });
 
+        expect(await BookStorage.getProgress('curated-aesops-fables')).toBeNull();
         const nextPageBtn = screen.getByRole('button', { name: 'Next page' });
         fireEvent.click(nextPageBtn);
 
@@ -240,6 +257,10 @@ describe('BookReaderPage', () => {
         await waitFor(async () => {
             expect(await BookStorage.getProgress(id)).toMatchObject({ chapterPage: 3 });
         });
+        const bookmark = await BookStorage.getProgress(id);
+        expect(bookmark?.scrollPercentage).toBeGreaterThan(1);
+        expect(bookmark?.scrollPercentage).toBeLessThan(50);
+        expect(screen.getByText(new RegExp(`Chapter 1 of 1 .*${bookmark?.scrollPercentage}%`))).toBeInTheDocument();
         reader.unmount();
         renderReader(id);
         await screen.findByText(/Section 1 · 4\//);

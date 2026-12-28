@@ -2,10 +2,49 @@ package service
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
+
+func TestLearnerDefinitionPrompt(t *testing.T) {
+	s := &AIService{}
+	for _, tc := range []struct {
+		text, sentence, source, mode string
+		exact                        bool
+	}{
+		{"hair", "Get a hair from the brush.", "English", "LEMMA PRIORITY", false},
+		{"hair", "I wash my hair.", "English", "EXACT SURFACE FORM", true},
+		{"give up", "Don't give up now.", "English", "PHRASE MODE", false},
+		{"sudden death", "They won in sudden death.", "English", "PHRASE MODE", false},
+		{"banco", "Nos sentamos en el banco.", "Spanish", "LEMMA PRIORITY", false},
+		{"How far can you go?", "How far can you go?", "English", "SENTENCE / LONG PHRASE MODE", false},
+	} {
+		t.Run(tc.sentence, func(t *testing.T) {
+			_, prompt := s.createTranslationPromptWithOptions(tc.text, tc.source, "Ukrainian", tc.sentence, "Earlier line.", false, tc.exact)
+			for _, rule := range []string{tc.mode, tc.sentence, "Earlier line.", "EXACT SAME SENSE", "in " + tc.source, "A2-B1"} {
+				assert.True(t, strings.Contains(prompt, rule), "missing %q", rule)
+			}
+			for _, stale := range []string{"3-6 words", "max 6 words", "execute or perform", "questioning one's limits", "\"visual_keyword\": \"runner\""} {
+				assert.False(t, strings.Contains(prompt, stale), "obsolete guidance %q", stale)
+			}
+			if strings.HasPrefix(tc.mode, "SENTENCE") {
+				assert.Contains(t, prompt, "paraphrase")
+				return
+			}
+			for _, rule := range []string{"self-contained", "10-22 words", "inflected forms", "countable", "idiom", "even in another sense"} {
+				assert.True(t, strings.Contains(prompt, rule), "missing %q", rule)
+			}
+			if tc.source == "English" {
+				assert.Contains(t, prompt, "first team to score")
+			}
+			if tc.source != "English" {
+				assert.NotContains(t, prompt, "run a test")
+			}
+		})
+	}
+}
 
 func TestCreateTranslationPrompt(t *testing.T) {
 	s := &AIService{}

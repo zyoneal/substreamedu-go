@@ -39,6 +39,12 @@
 
 ## Architectural Decisions Log (Recent)
 
+### Spec 223 · Learner definitions
+Use context to select a sense, then explain it in the learning language so the definition works on its own. Keep the existing response fields and version the translation cache.
+
+### Spec 224 · Guest homepage
+Keep the video demo and link straight to the first lesson. A tap holds the translation. Without WebGL or with reduced motion, both chapters stay in normal document flow.
+
 ### ADR-178: Teacher Learning Groups Co-Located in Dictionary Service (Spec 113)
 - **Status**: Accepted
 - **Decision**: Co-located `learning_groups`, `group_members`, and `group_lessons` (migration `000010`) inside `substreamedu-dictionary-service-go` under `/api/dictionary/groups/*` with member-scoped CTE telemetry (`card_type = 0`), 10/min join rate-limit, 100 groups/teacher & 200 members/group caps, and JWT `sub` email sync.
@@ -58,8 +64,3 @@
   3. De-prescribed `context/ai_workflow_rules.md` (removed hook-duplicating prose, rigid line-count caps, and artificial user-stop triggers; made Mutation Check & `/review-loop` risk-tiered; added frontier vs. lower-tier guidance).
   4. Upgraded `check-spec-scope.sh` Fast-Path to `<= 250` non-test LOC (`*_test.go`, `*.test.ts(x)`, `*.spec.ts(x)` excluded) and scoped `verify.sh` Go lint/tests to touched services only (falling back to all 5 on `FULL_VERIFY=true` or shared/harness edits).
 - **Consequences**: >60% lower session context tax, faster Go edit-verify loops, zero loss of deterministic safety/DoD gates, and mutation-tested hygiene/scope/scoping invariants.
-
-### ADR-175: Backward-Compatible Multi-Word Sentence Evaluation & Inline 2-Card Study Mode (Spec 99)
-- **Status**: Accepted
-- **Decision**: Extended `POST /api/dictionary/practice/evaluate-sentence` with `words[]` (1–5 items), `word_checks`, and contradiction-proof `is_correct = false` enforcement; added persisted `Swipe cards` / `2-Word Sentence` switcher (`SegmentedControl`), distinct-word pairing, and batch FSRS rating on `/learning`.
-- **Consequences**: Full backward compatibility for single-word practice with zero DB migrations.

@@ -9,6 +9,13 @@ describe('the room of the player', () => {
     expect(roomFrame(width, height).wide).toBe(false);
   });
 
+  it.each([[568, 320], [667, 375], [844, 390]])('shares a row with the controls at %ix%i', (width, height) => {
+    const frame = roomFrame(width, height);
+    expect(frame.landscape).toBe(true);
+    expect(frame.horizontal).toBeGreaterThanOrEqual(width / 2);
+    expect(frame.bar + 44 + 52 + 12 + frame.vertical).toBeLessThanOrEqual(height);
+  });
+
   it('writes a short phrase large and a long one so that it fits', () => {
     const long = 'I am still on the fence about moving to Berlin, but honestly the more I think about it, the more it makes sense. '.repeat(3);
     expect(phraseSize('Take your time.', 700, 70)).toBe(32);

@@ -82,6 +82,12 @@ describe('DashboardPage', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Review 24 cards');
         expect(screen.getByRole('link', { name: 'Start Review 24 cards' })).toHaveAttribute('href', '/learning');
         expect(document.querySelectorAll('a[href="/learning"]')).toHaveLength(1);
+        expect(screen.getByText('18 to review · 6 new')).toBeVisible();
+        expect(screen.getByRole('link', { name: 'Materials' })).toHaveAttribute('href', '#materials');
+        expect(document.getElementById('materials')).toHaveAttribute('aria-labelledby', 'materials-title');
+        expect(document.querySelectorAll('li[aria-current="date"]')).toHaveLength(1);
+        expect(screen.getAllByRole('listitem', { name: /reviewed/i })).toHaveLength(5);
+        expect(screen.getByText('44 in total')).toBeVisible();
         expect(screen.getByRole('img', { name: /7-day FSRS review forecast/i })).toBeInTheDocument();
         [['Movies', '/videos?tab=upload'], ['Videos', '/videos'], ['Songs', '/songs'], ['Books', '/books'], ['Texts', '/text-paste'], ['Subtitles', '/subtitles']]
             .forEach(([name, path]) => expect(screen.getByRole('link', { name })).toHaveAttribute('href', path));
@@ -251,6 +257,15 @@ describe('Daily plan', () => {
         expect(!!screen.queryByRole('button', { name: 'Share progress' })).toBe(words > 0);
     });
 
+    it('keeps all materials reachable while the review queue is pending', () => {
+        jest.mocked(DictionaryService.fetchDashboardStats).mockReturnValueOnce(new Promise(() => {}));
+        render(<IntlProvider locale="en"><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
+        expect(screen.getByRole('link', { name: 'Materials' })).toHaveAttribute('href', '#materials');
+        expect(screen.getByRole('link', { name: 'Books' })).toHaveAccessibleDescription('EPUB · TXT');
+        expect(screen.getByRole('link', { name: 'Movies' })).toHaveAccessibleDescription('MP4 · MKV');
+        expect(document.querySelector('a[href="/learning"]')).toBeNull();
+    });
+
     it('keeps the queue and video timestamp without fetching or linking unfinished books', async () => {
         (useRecentVideos as jest.Mock).mockReturnValue([[{ videoUrl: 'https://youtu.be/abcdefghi12', currentTime: 82.9, name: 'Talk' }]]);
         (BookStorage.getAllProgress as jest.Mock).mockResolvedValueOnce({
@@ -284,6 +299,8 @@ describe('Daily plan', () => {
         show(0, 0);
         const examples = /^(let’s call it a day|break a leg|piece of cake|i’m all ears)$/;
         const first = (await screen.findByText(examples)).textContent;
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Save your first phrase');
+        expect(screen.getByText(/word in the subtitles/i)).toBeVisible();
         fireEvent.click(screen.getByRole('button', { name: 'Show meaning' }));
         fireEvent.click(screen.getByRole('button', { name: 'Next phrase' }));
         expect(screen.getByText(examples).textContent).not.toBe(first);
@@ -291,6 +308,39 @@ describe('Daily plan', () => {
         expect(screen.getByRole('link', { name: 'Choose a video' })).toHaveAttribute('href', '/videos');
         expect(DictionaryService.fetchRecallPhrases).not.toHaveBeenCalled();
         expect(localStorage.getItem('substreamedu_pending_save_word')).toBeNull();
+    });
+
+    it('omits inconsistent session details while keeping the actual session size', async () => {
+        jest.mocked(DictionaryService.fetchDashboardStats).mockResolvedValueOnce({
+            totalWords: 9, newWords: 0, learningWords: 1, streakDays: 0, dueToday: 5,
+            sessionCards: 7, sessionDueCards: 5, sessionNewCards: 3,
+        });
+        render(<IntlProvider locale="en"><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
+        expect(await screen.findByText('Review 7 cards')).toBeInTheDocument();
+        expect(screen.queryByText(/to review ·/)).toBeNull();
+    });
+
+    it('keeps keyboard focus through a reveal and a slow next page', async () => {
+        let finish!: (page: { phrases: { word: string; answer: string }[]; nextCursor: null }) => void;
+        jest.mocked(DictionaryService.fetchRecallPhrases)
+            .mockResolvedValueOnce({ phrases: [{ word: 'notice', answer: 'to observe' }], nextCursor: 24 })
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        show();
+        const action = await screen.findByRole('button', { name: 'Show meaning' });
+        action.focus();
+        fireEvent.click(action);
+        expect(screen.queryByText('Recall the meaning')).toBeNull();
+        expect(screen.getByText('to observe')).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Next phrase' })).toHaveFocus();
+        fireEvent.click(action);
+        expect(action).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.queryByText('to observe')).toBeNull();
+        fireEvent.click(action);
+        expect(DictionaryService.fetchRecallPhrases).toHaveBeenCalledTimes(2);
+        await act(async () => finish({ phrases: [{ word: 'odd', answer: 'strange' }], nextCursor: null }));
+        expect(screen.getByRole('button', { name: 'Show meaning' })).toHaveFocus();
+        expect(screen.getByText('odd')).toBeVisible();
+        expect(screen.queryByText('strange')).toBeNull();
     });
 
     it('hides the meaning until it is asked for and then moves to the next phrase', async () => {

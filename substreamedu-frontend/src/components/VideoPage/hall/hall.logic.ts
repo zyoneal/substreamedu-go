@@ -14,6 +14,7 @@ export interface HallScreen {
   /** Pictures from the best to the one that always exists. */
   readonly pictures: readonly string[];
   readonly startTime?: number;
+  readonly duration?: number;
   readonly pick?: CuratedVideo;
 }
 
@@ -31,6 +32,17 @@ const UNNAMED = /^YouTube( \([\w-]{11}\)| Video)$/;
 /** The first seconds are not worth continuing from. */
 const placeOf = (seconds?: number) => seconds && seconds > 5 ? seconds : undefined;
 
+/** Shared YouTube links use either seconds or a compound time, e.g. t=1h2m3s. */
+function linkedTime(link: string): number | undefined {
+  const params = new URL(link).searchParams;
+  const time = params.get('t') ?? params.get('start');
+  if (!time) return undefined;
+  const parts = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(time);
+  if (!parts) return undefined;
+  const seconds = Number(parts[1] || 0) * 3600 + Number(parts[2] || 0) * 60 + Number(parts[3] || 0);
+  return Number.isSafeInteger(seconds) ? seconds : undefined;
+}
+
 /** The screens from the front to the back: the pasted link, what was watched last, videos for a start. */
 export function hallScreens(recent: readonly RecentVideo[], link: string, places: PickPlaces = {}): HallScreen[] {
   const history = recent.filter(({ videoUrl }) => videoUrl).map((video): HallScreen => ({
@@ -41,6 +53,7 @@ export function hallScreens(recent: readonly RecentVideo[], link: string, places
     thumbnailUrl: video.thumbnailUrl,
     pictures: picturesOf(video.videoUrl, video.thumbnailUrl),
     startTime: placeOf(video.currentTime),
+    duration: video.duration,
   }));
   const picks = CURATED_VIDEOS.map((pick): HallScreen => ({
     id: pick.id,
@@ -57,7 +70,10 @@ export function hallScreens(recent: readonly RecentVideo[], link: string, places
   if (!pasted) return known;
   // A link to a video that already stands here brings its screen to the front.
   const same = known.find(({ url }) => videoIdOf(url) === pasted);
-  const front: HallScreen = { ...same, id: `link-${pasted}`, kind: 'link', url: link.trim(), title: same?.title ?? '', pictures: picturesOf(link) };
+  const front: HallScreen = {
+    ...same, id: `link-${pasted}`, kind: 'link', url: link.trim(), title: same?.title ?? '', pictures: picturesOf(link),
+    startTime: linkedTime(link) ?? same?.startTime,
+  };
   return [front, ...known.filter(screen => screen !== same)];
 }
 

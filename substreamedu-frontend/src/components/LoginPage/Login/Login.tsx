@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import AlertCircle from "lucide-react/dist/esm/icons/alert-circle";
+import { ArrowRight, Mail } from "lucide-react";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
 import styles from "../css/Login.module.css";
 
 interface ILoginProps {
@@ -9,9 +12,10 @@ interface ILoginProps {
 	initialEmail?: string;
 	loginError: string;
 	isLoading?: boolean;
+	disabled?: boolean;
 }
 
-const Login: React.FC<ILoginProps> = ({ onLogin, onType, initialEmail = "", loginError, isLoading = false }) => {
+const Login: React.FC<ILoginProps> = ({ onLogin, onType, initialEmail = "", loginError, isLoading = false, disabled = false }) => {
 	const [email, setEmail] = useState(initialEmail);
 	const input = useRef<HTMLInputElement>(null);
 	const [emailError, setEmailError] = useState("");
@@ -84,6 +88,7 @@ const Login: React.FC<ILoginProps> = ({ onLogin, onType, initialEmail = "", logi
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+		if (isLoading || disabled) return;
 
 		const validation = validateEmail(email);
 		if (!validation.isValid) {
@@ -98,57 +103,50 @@ const Login: React.FC<ILoginProps> = ({ onLogin, onType, initialEmail = "", logi
 		onLogin(email);
 	};
 
-	const hasError = Boolean(emailError || loginError);
+	const error = emailError || loginError;
 
 	return (
-		<div className={styles.loginContainer}>
-			<form onSubmit={handleSubmit} className={styles.form} noValidate>
-				<div className={styles.inputGroup}>
-					<label htmlFor="email" className={styles.label}>
-						{intl.formatMessage({
-							id: "emailLabel",
-							defaultMessage: "Email Address"
-						})}
-					</label>
-					<input
+		<form onSubmit={handleSubmit} className={styles.form} noValidate>
+			<div>
+				<label htmlFor="email" className="sr-only">
+					{intl.formatMessage({ id: "emailLabel", defaultMessage: "Email address" })}
+				</label>
+				<div className={styles.field}>
+					<Mail size={23} strokeWidth={1.75} aria-hidden="true" />
+					<Input
 						ref={input}
 						id="email"
+						name="email"
 						type="email"
-						placeholder={intl.formatMessage({
-							id: "emailPlaceholder",
-							defaultMessage: "Your email address"
-						})}
+						placeholder={intl.formatMessage({ id: "emailPlaceholder", defaultMessage: "Your email address" })}
 						value={email}
 						onChange={handleEmailChange}
 						onBlur={handleBlur}
 						required
 						className={styles.input}
-						disabled={isLoading}
+						disabled={isLoading || disabled}
 						autoComplete="email"
-						aria-describedby={emailError ? "email-error" : undefined}
-						aria-invalid={hasError}
+						autoCapitalize="none"
+						spellCheck={false}
+						aria-describedby={error ? "email-error" : undefined}
+						aria-invalid={Boolean(error)}
 					/>
-					{emailError && (
-						<p id="email-error" className={styles.fieldError} role="alert">
-							<AlertCircle size={18} aria-hidden="true" />
-							{emailError}
-						</p>
-					)}
 				</div>
-
-				<button
-					type="submit"
-					className={styles.button}
-					disabled={isLoading || !email.trim()}
-				>
-					{isLoading ? (
-						intl.formatMessage({ id: "sending", defaultMessage: "Sending..." })
-					) : (
-						intl.formatMessage({ id: "signInButton", defaultMessage: "Get Code" })
-					)}
-				</button>
-			</form>
-		</div>
+				{error && (
+					<p id="email-error" className={styles.fieldError} role="alert">
+						<AlertCircle size={18} aria-hidden="true" />
+						{error}
+					</p>
+				)}
+			</div>
+			<Button type="submit" className={styles.button} aria-busy={isLoading}
+				disabled={disabled || isLoading || !email.trim()}>
+				{isLoading
+					? intl.formatMessage({ id: "sending", defaultMessage: "Sending…" })
+					: intl.formatMessage({ id: "signInButton", defaultMessage: "Get code" })}
+				{!isLoading && <ArrowRight size={22} aria-hidden="true" />}
+			</Button>
+		</form>
 	);
 };
 

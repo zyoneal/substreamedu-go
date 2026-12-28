@@ -94,25 +94,28 @@ describe('useVideoSubtitles', () => {
         const local = SubtitleService.fetchSubtitlesForVideo as jest.Mock;
         const cue = (name: string, text: string) => [{ name, text, startTimeMs: 0, endTimeMs: 2000 }];
         const text = (view: { current: ReturnType<typeof useVideoSubtitles> }) => view.current.subtitlesForVideo?.[0]?.text;
-        /** The player already shows "old.srt"; the upload is answered by the test. */
+        /** The player showed "old.srt" and now plays the chosen file; the upload is answered by the test. */
         const uploading = async () => {
             let answer!: (isUploaded: boolean) => void;
             const onSubtitleUpload = jest.fn(() => new Promise<boolean>(done => { answer = done; }));
             const { result } = renderHook(() => useVideoSubtitles({ ...defaultProps, onSubtitleUpload }));
             local.mockResolvedValueOnce(cue('old.srt', 'Old line'));
             await act(() => result.current.handleSubtitleClick('old.srt'));
-            act(() => result.current.handleSubtitleUploadEvent(choose('any')));
-            expect(text(result)).toBe('Old line');
+            act(() => result.current.handleSubtitleUploadEvent(choose('1\n00:00:01,000 --> 00:00:04,000\nLocal line.\n')));
+            await waitFor(() => expect(onSubtitleUpload).toHaveBeenCalledTimes(1));
+            expect(text(result)).toBe('Local line.');
             return { result, finish: (isUploaded: boolean) => act(async () => answer(isUploaded)) };
         };
 
-        it('is shown at once', async () => {
+        it('is shown at once and becomes the file of the library after the upload', async () => {
             const { result, finish } = await uploading();
             local.mockResolvedValueOnce(cue('my film.srt', 'New line'));
             await finish(true);
             expect(local).toHaveBeenLastCalledWith('my film.srt');
             expect(text(result)).toBe('New line');
             expect(result.current.fileName).toBe('my film.srt');
+            expect(sessionStorage.getItem('subtitleName')).toBe('my film.srt');
+            expect(result.current.isUploading).toBe(false);
         });
 
         it('replaces an earlier file with the same name', async () => {
@@ -123,12 +126,13 @@ describe('useVideoSubtitles', () => {
             expect(text(result)).toBe('New line');
         });
 
-        it('leaves the earlier choice when the upload fails', async () => {
+        it('goes on playing but is not taken for a file of the library when the upload fails', async () => {
             const { result, finish } = await uploading();
             await finish(false);
             expect(local).toHaveBeenCalledTimes(1);
-            expect(text(result)).toBe('Old line');
-            expect(result.current.fileName).toBe('old.srt');
+            expect(text(result)).toBe('Local line.');
+            expect(result.current.fileName).toBe('my film.srt');
+            expect(result.current.isUploading).toBe(false);
             expect(sessionStorage.getItem('subtitleName')).toBe('old.srt');
         });
 
@@ -165,9 +169,19 @@ describe('useVideoSubtitles', () => {
         const { result } = renderHook(() => useVideoSubtitles(defaultProps));
 
         expect(result.current.showSubtitles).toBe(true);
-        expect(result.current.blurSubtitles).toBe(true);
+        expect(result.current.blurSubtitles).toBe(false);
         expect(result.current.delay).toBe(0);
         expect(result.current.isYoutubeSubsLoading).toBe(false);
+    });
+
+    it('only blurs subtitles when the viewer enables it', () => {
+        const { result } = renderHook(() => useVideoSubtitles(defaultProps));
+
+        expect(result.current.effectiveBlur).toBe(false);
+        act(() => result.current.setBlurSubtitles(prev => !prev));
+        expect(result.current.effectiveBlur).toBe(true);
+        act(() => result.current.setBlurSubtitles(prev => !prev));
+        expect(result.current.effectiveBlur).toBe(false);
     });
 
     it('computes resource name properly for local video', () => {
@@ -278,5 +292,38 @@ describe('useVideoSubtitles', () => {
         } finally {
             unmount();
         }
+    });
+
+    it.each(['1\n00:00:01,000 --> 00:00:04,000', 'WEBVTT\n\n00:01.000 --> 00:04.000'])(
+        'immediately plays a local track without a library (%s)', async timing => {
+            const { result } = renderHook(() => useVideoSubtitles({ ...defaultProps, onSubtitleUpload: undefined }));
+            act(() => result.current.handleSubtitleUploadEvent(choose(timing + '\nListen again.\n')));
+            await waitFor(() => expect(result.current.subtitlesForVideo?.[0]).toMatchObject({ text: 'Listen again.', startTimeMs: 1000 }));
+            expect(result.current.selectedSubtitle).toBeTruthy();
+            expect(result.current.fileName).toBe('my film.srt');
+            expect(result.current.isUploading).toBe(false);
+            expect(defaultProps.onSubtitleUpload).not.toHaveBeenCalled();
+        },
+    );
+
+    it('keeps local playback independent of the library and only forwards a readable file once', async () => {
+        const { result } = renderHook(() => useVideoSubtitles(defaultProps));
+        const event = choose('1\n00:00:01,000 --> 00:00:04,000\nListen again.\n');
+        act(() => {
+            result.current.handleSubtitleUploadEvent(event);
+            result.current.handleSubtitleUploadEvent(event);
+        });
+        await waitFor(() => expect(defaultProps.onSubtitleUpload).toHaveBeenCalledTimes(1));
+        expect(result.current.subtitlesForVideo?.[0].text).toBe('Listen again.');
+        expect(result.current.youtubeSubsStatus).toBe('idle');
+    });
+
+    it('allows another attempt after a local file with no cues', async () => {
+        const { result } = renderHook(() => useVideoSubtitles(defaultProps));
+        act(() => result.current.handleSubtitleUploadEvent(choose('no cues')));
+        await waitFor(() => expect(defaultProps.showNotification).toHaveBeenCalledTimes(1));
+        expect(defaultProps.onSubtitleUpload).not.toHaveBeenCalled();
+        expect(result.current.selectedSubtitle).toBeNull();
+        expect(result.current.isUploading).toBe(false);
     });
 });

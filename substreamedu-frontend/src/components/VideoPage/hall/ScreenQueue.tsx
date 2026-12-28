@@ -77,6 +77,7 @@ export function ScreenQueue({ screens, current, onSelect, onPlay }: Props) {
             <li
               key={screen.id}
               className={styles.screen}
+              aria-hidden={place < 0 || place > DEPTH || undefined}
               data-place={place < 0 ? 'fallen' : place > DEPTH ? 'far' : place ? 'behind' : 'front'}
               style={{ '--d': Math.min(DEPTH + 1, Math.max(0, place)) } as React.CSSProperties}
             >
@@ -86,11 +87,13 @@ export function ScreenQueue({ screens, current, onSelect, onPlay }: Props) {
               <button
                 type="button"
                 className={styles.face}
+                tabIndex={place ? -1 : 0}
+                data-position={index + 1}
                 aria-label={place
                   ? intl.formatMessage({ id: 'hall.bring', defaultMessage: 'Bring forward: {title}' }, { title })
                   : intl.formatMessage({ id: 'video.playItem', defaultMessage: 'Play {title}' }, { title })}
                 onClick={event => {
-                  if (swiped.current) { swiped.current = false; return; }
+                  if (swiped.current && event.detail > 0) { swiped.current = false; return; }
                   if (place) onSelect(index); else onPlay(screen, event.currentTarget);
                 }}
               >

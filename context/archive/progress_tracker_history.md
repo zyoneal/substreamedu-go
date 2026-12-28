@@ -1091,3 +1091,8 @@
 ## Moved from the tracker (Spec 208)
 
 - **Spec 100 (ADR-176)**: Freehand-Aligned Lean Harness — compressed `AGENTS.md` (<= 6 KiB, on-demand Pre-Flight), added `MAX_TRACKER_BYTES=8192` anti-bloat gate to `check-harness-hygiene.sh`, pruned 15 overlapping generic UI skills + 6 workflows, de-prescribed `ai_workflow_rules.md`, upgraded `check-spec-scope.sh` Fast-Path (`<= 250` non-test LOC), added per-service Go scoping in `verify.sh`, and expanded `test-harness.sh` mutation suite.
+
+### ADR-175: Backward-Compatible Multi-Word Sentence Evaluation & Inline 2-Card Study Mode (Spec 99)
+- **Status**: Accepted
+- **Decision**: Extended `POST /api/dictionary/practice/evaluate-sentence` with `words[]` (1–5 items), `word_checks`, and contradiction-proof `is_correct = false` enforcement; added persisted `Swipe cards` / `2-Word Sentence` switcher (`SegmentedControl`), distinct-word pairing, and batch FSRS rating on `/learning`.
+- **Consequences**: Full backward compatibility for single-word practice with zero DB migrations.

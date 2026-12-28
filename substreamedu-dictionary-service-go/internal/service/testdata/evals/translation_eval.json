@@ -155,5 +155,70 @@
     "mock_response": "живучий / устойчивый\n\nСпособный быстро восстанавливаться и противостоять трудностям.",
     "must_contain_any": ["живуч", "устойчив", "стойк"],
     "must_not_contain": []
+  },
+  {
+    "id": "tr-13-countable-hair",
+    "category": "learner_definition",
+    "request": {
+      "highlightedText": "hair",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "Can you get a hair from the brush?"
+    },
+    "mock_response": "{\"translation\":\"волосина\",\"definition\":\"A single thin thread that grows from the skin of a person or animal.\"}",
+    "must_contain_any": ["волосина", "волосок"],
+    "definition_patterns": ["\\b(a|one|single)\\b", "\\b(thread|fiber|fibre|strand|filament)\\b", "skin|body|head|scalp"]
+  },
+  {
+    "id": "tr-14-uncountable-hair",
+    "category": "learner_definition",
+    "request": {
+      "highlightedText": "hair",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "I wash my hair every morning."
+    },
+    "mock_response": "{\"translation\":\"волосся\",\"definition\":\"The fine threads that grow together on a person's head.\"}",
+    "must_contain_any": ["волосся"],
+    "definition_patterns": ["threads|fibers|fibres|strands|filaments|covering", "head|scalp"]
+  },
+  {
+    "id": "tr-15-run-test",
+    "category": "learner_definition",
+    "request": {
+      "highlightedText": "run",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "We need to run a test."
+    },
+    "mock_response": "{\"translation\":\"провести\",\"definition\":\"To do a test to find out whether something works correctly.\",\"visual_keyword\":\"test\"}",
+    "must_contain_any": ["провести", "проводити", "викона", "викону", "запуст", "запуска"],
+    "definition_patterns": ["test|procedure|experiment|check", "find|check|learn|see|result|measure|discover|information|work|determine|assess|evaluate"]
+  },
+  {
+    "id": "tr-16-drinking-glass",
+    "category": "learner_definition",
+    "request": {
+      "highlightedText": "glass",
+      "learningLanguage": "en",
+      "fluentLanguage": "ru",
+      "context": "Please bring me a glass of water."
+    },
+    "mock_response": "{\"translation\":\"стакан\",\"definition\":\"An open container with no handle, used for drinking water or other liquids.\"}",
+    "must_contain_any": ["стакан", "бокал"],
+    "definition_patterns": ["container|cup|vessel|amount", "drink|liquid|water"]
+  },
+  {
+    "id": "tr-17-sports-tiebreak",
+    "category": "learner_definition",
+    "request": {
+      "highlightedText": "sudden death",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "If the score is tied, we play sudden death."
+    },
+    "mock_response": "{\"translation\":\"гра до першого очка\",\"definition\":\"A way to settle a tied game where the first player or team to score wins.\"}",
+    "must_contain_any": ["перш", "золот", "вирішаль"],
+    "definition_patterns": ["first|next", "score|point|goal", "wins?|decide|ends?|settle"]
   }
 ]

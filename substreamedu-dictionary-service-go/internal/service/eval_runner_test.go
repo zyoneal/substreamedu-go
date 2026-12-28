@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -31,12 +32,13 @@ const (
 )
 
 type translationEvalCase struct {
-	ID             string                `json:"id"`
-	Category       string                `json:"category"`
-	MockResponse   string                `json:"mock_response"`
-	MustContainAny []string              `json:"must_contain_any"`
-	MustNotContain []string              `json:"must_not_contain"`
-	Request        dto.DictionaryRequest `json:"request"`
+	ID                 string                `json:"id"`
+	Category           string                `json:"category"`
+	MockResponse       string                `json:"mock_response"`
+	MustContainAny     []string              `json:"must_contain_any"`
+	MustNotContain     []string              `json:"must_not_contain"`
+	DefinitionPatterns []string              `json:"definition_patterns"`
+	Request            dto.DictionaryRequest `json:"request"`
 }
 
 type sentenceEvalCase struct {
@@ -143,6 +145,25 @@ func newMockEvalAIService(t *testing.T, responseBody string, forceError bool) (*
 	return svc, srv.Close
 }
 
+func TestLearnerDefinitionEvalRejectsWeakAnswers(t *testing.T) {
+	for _, tc := range loadEvalJSON[translationEvalCase](t, "translation_eval.json") {
+		if tc.ID != "tr-13-countable-hair" {
+			continue
+		}
+		for _, bad := range []string{
+			`{"translation":"волосина","definition":"A single strand of hair that grows from the skin."}`,
+			`{"translation":"волосина","definition":"A single thread.","chunks":["skin"]}`,
+			`{"translation":"волосся","definition":"A single thin thread growing from the skin.","other_meanings":["волосина"]}`,
+			`волосина`,
+		} {
+			passed, _, _, _ := evaluateTranslationOutput(tc, bad, nil)
+			require.False(t, passed, bad)
+		}
+		return
+	}
+	t.Fatal("missing countable hair fixture")
+}
+
 func evaluateTranslationOutput(tc translationEvalCase, output string, err error) (bool, bool, []string, string) {
 	if err != nil {
 		return false, false, []string{evalTagProviderTimeout}, err.Error()
@@ -155,6 +176,26 @@ func evaluateTranslationOutput(tc translationEvalCase, output string, err error)
 	lower := strings.ToLower(trimmed)
 	var tags []string
 	var details []string
+
+	// The legacy translation fixtures are plain text. For learner definitions,
+	// score each field separately so alternatives cannot mask a wrong sense.
+	if len(tc.DefinitionPatterns) > 0 {
+		var answer dto.TranslationProdResponse
+		if json.Unmarshal([]byte(trimmed), &answer) != nil || strings.TrimSpace(answer.Definition) == "" || strings.TrimSpace(answer.Translation) == "" {
+			return false, false, []string{evalTagSchemaInvalid}, "expected translation and definition"
+		}
+		lower = strings.ToLower(answer.Translation)
+		definition := strings.ToLower(answer.Definition)
+		term := regexp.QuoteMeta(strings.ToLower(tc.Request.HighlightedText))
+		if regexp.MustCompile(`\b` + term + `\b`).MatchString(definition) {
+			return false, true, []string{evalTagInvariantMismatch}, "definition repeats the highlighted term"
+		}
+		for _, pattern := range tc.DefinitionPatterns {
+			if !regexp.MustCompile(pattern).MatchString(definition) {
+				return false, true, []string{evalTagInvariantMismatch}, "definition missing " + pattern
+			}
+		}
+	}
 
 	for _, forbidden := range tc.MustNotContain {
 		if strings.Contains(lower, strings.ToLower(forbidden)) {
