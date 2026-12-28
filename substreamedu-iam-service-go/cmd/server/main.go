@@ -69,13 +69,13 @@ func main() {
 	engine := r.Setup()
 
 	server := &http.Server{
-		Addr:		":" + cfg.Server.Port,
-		Handler:	engine,
+		Addr:    ":" + cfg.Server.Port,
+		Handler: engine,
 		// Longer than the 95s of the gateway: a slow client must fail there, not
 		// drop this connection and look like a dead service.
-		ReadTimeout:	120 * time.Second,
-		WriteTimeout:	120 * time.Second,
-		IdleTimeout:	60 * time.Second,
+		ReadTimeout:  120 * time.Second,
+		WriteTimeout: 120 * time.Second,
+		IdleTimeout:  60 * time.Second,
 	}
 
 	go func() {
