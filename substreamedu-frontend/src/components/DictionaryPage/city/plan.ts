@@ -27,8 +27,9 @@ const STREET = 1.1;
 export function levelOf(item: { status?: string; mastered?: boolean; repetitionLevel?: number; reviewCount?: number; totalReviews?: number }): WordLevel {
   const { status } = item;
   const steps = item.repetitionLevel ?? item.reviewCount ?? 0;
+  if (status === 'learning') return 'learning';
   if (item.mastered || status === 'mastered' || steps >= MASTERED_STEPS) return 'mastered';
-  return steps > 0 || (item.totalReviews ?? 0) > 0 || status === 'learning' || status === 'review' ? 'learning' : 'new';
+  return steps > 0 || (item.totalReviews ?? 0) > 0 || status === 'review' ? 'learning' : 'new';
 }
 
 interface LightItem {

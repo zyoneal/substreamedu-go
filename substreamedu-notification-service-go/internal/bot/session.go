@@ -9,8 +9,8 @@ import (
 )
 
 type UserState struct {
-	State	string
-	UserID	uuid.UUID
+	State  string
+	UserID uuid.UUID
 }
 
 func AwaitingToken() *UserState {
@@ -32,7 +32,7 @@ type ReviewSession struct {
 	currentWord		*dto.DictionaryItemResponse
 	answerShown		bool
 	wordStartTimes		map[int64]time.Time
-	answerShownTimes	map[int64]time.Time
+	answerShownTimes map[int64]time.Time
 }
 
 func NewReviewSession(words []dto.DictionaryItemResponse) *ReviewSession {
@@ -117,13 +117,13 @@ func (s *ReviewSession) GetWordDuration(wordID int64) int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	start, ok := s.answerShownTimes[wordID]
-	if !ok {
-
+	start, ok := s.wordStartTimes[wordID]
+	end, shown := s.answerShownTimes[wordID]
+	if !ok || !shown {
 		return 5000
 	}
 
-	durationMs := int(time.Since(start).Milliseconds())
+	durationMs := int(end.Sub(start).Milliseconds())
 	if durationMs <= 0 {
 		return 5000
 	}
@@ -201,5 +201,22 @@ func RestoreReviewSession(snap *ReviewSessionSnapshot) *ReviewSession {
 	if s.answerShownTimes == nil {
 		s.answerShownTimes = make(map[int64]time.Time)
 	}
+	return s
+}
+
+// ConfirmAnswer advances the local counters only after the server accepted
+// the answer. Scheduled steps belong to a later /review, even in a tiny deck.
+func (s *ReviewSession) ConfirmAnswer(choice string, receipt dto.ReviewResponse) {
+	s.RecordAnswer(choice)
+	if receipt.LearningDue == nil && receipt.RepeatInSession {
+		s.AddWordToEnd(receipt.Card)
+	}
+}
+
+// Preserve completed counters, but the server always owns the unfinished
+// part, including short retries that matured since the snapshot.
+func resumeWithPlan(snap *ReviewSessionSnapshot, due []dto.DictionaryItemResponse) *ReviewSession {
+	s := RestoreReviewSession(snap)
+	s.words = append(s.words[:s.currentIndex:s.currentIndex], due...)
 	return s
 }

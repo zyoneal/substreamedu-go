@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Clock, ExternalLink, Trash2, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, ExternalLink, Pencil, Trash2, Volume2, X } from 'lucide-react';
 import { getHighlightedParts } from '../DictionaryPage/utils/dictionaryUtils';
 import { buildVideoJumpUrl, formatTimestampSec } from '../../utils/videoTimestampUtils';
 import { cleanTranscription, DictionaryItem } from './useDictionaryItemsSession';
@@ -12,6 +12,9 @@ interface Props {
   position: number;
   total: number;
   playing: boolean;
+  pending: boolean;
+  alert: React.ReactNode;
+  onEdit: () => void;
   onListen: () => void;
   onStep: (step: 1 | -1) => void;
   onDelete: () => Promise<void>;
@@ -19,7 +22,7 @@ interface Props {
 }
 
 /** Everything saved about the pressed word. */
-export function WordDetails({ item, position, total, playing, onListen, onStep, onDelete, onClose }: Props) {
+export function WordDetails({ item, position, total, pending, alert, playing, onEdit, onListen, onStep, onDelete, onClose }: Props) {
   const intl = useIntl();
   const [deleting, setDeleting] = useState(false);
   const [brokenImage, setBrokenImage] = useState('');
@@ -37,13 +40,13 @@ export function WordDetails({ item, position, total, playing, onListen, onStep, 
   };
 
   return (
-    <section className={styles.details} aria-label={word}>
+    <section id="collection-word" className={styles.details} aria-label={word}>
       <div className={styles.detailsBar}>
-        <button type="button" className={styles.iconButton} onClick={() => onStep(-1)} aria-label={intl.formatMessage({ id: 'wall.previous', defaultMessage: 'Previous word' })}>
+        <button type="button" className={styles.iconButton} disabled={total < 2} onClick={() => onStep(-1)} aria-label={intl.formatMessage({ id: 'wall.previous', defaultMessage: 'Previous word' })}>
           <ArrowLeft size={22} aria-hidden="true" />
         </button>
-        <span className={styles.position}>{position} / {total}</span>
-        <button type="button" className={styles.iconButton} onClick={() => onStep(1)} aria-label={intl.formatMessage({ id: 'wall.next', defaultMessage: 'Next word' })}>
+        <span className={styles.position} aria-live="polite" aria-busy={pending}>{intl.formatNumber(position)} / {intl.formatNumber(total)}</span>
+        <button type="button" className={styles.iconButton} disabled={total < 2} onClick={() => onStep(1)} aria-label={intl.formatMessage({ id: 'wall.next', defaultMessage: 'Next word' })}>
           <ArrowRight size={22} aria-hidden="true" />
         </button>
         <button type="button" className={`${styles.iconButton} ${styles.close}`} onClick={onClose} aria-label={intl.formatMessage({ id: 'wall.close', defaultMessage: 'Close the word' })}>
@@ -51,6 +54,7 @@ export function WordDetails({ item, position, total, playing, onListen, onStep, 
         </button>
       </div>
 
+      {alert}
       <div className={styles.detailsBody} aria-live="polite" key={item.id} tabIndex={0} role="group" aria-label={word}>
         <div className={styles.wordLine}>
           <h2 lang="en">{word}</h2>
@@ -77,7 +81,12 @@ export function WordDetails({ item, position, total, playing, onListen, onStep, 
         <a className={styles.textButton} href={`https://youglish.com/pronounce/${encodeURIComponent(word)}/english`} target="_blank" rel="noreferrer">
           <ExternalLink size={18} aria-hidden="true" />{intl.formatMessage({ id: 'wall.youglish', defaultMessage: 'Hear it in videos' })}
         </a>
-        <button type="button" className={styles.iconButton} onClick={remove} disabled={deleting}
+        <button type="button" className={styles.iconButton} onClick={onEdit} disabled={deleting}
+          data-tip={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
+          aria-label={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}>
+          <Pencil size={19} aria-hidden="true" />
+        </button>
+        <button type="button" className={styles.iconButton} onClick={remove} disabled={deleting} aria-busy={deleting}
           data-tip={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
           aria-label={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}>
           <Trash2 size={20} aria-hidden="true" />

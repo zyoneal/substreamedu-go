@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import type { WordLevel } from '../DictionaryPage/city/plan';
@@ -28,7 +28,7 @@ const ENTRANCE_MS = 1700;
 /** Every word is a four-sided bar with English on one side and the meaning on the next one (Spec 200). */
 export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd }: Props) {
   const intl = useIntl();
-  const { wall, view } = useWall(total);
+  const { wall, view } = useWall(total, picked !== null);
   const { bar, pitch, room, first, last } = view;
   const [entering, setEntering] = useState(true);
   const shownSide = useRef(side);
@@ -47,14 +47,22 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
 
   // The arrows can choose a word that is out of sight.
   const row = picked === null ? -1 : items.findIndex(({ id }) => id === picked);
-  useEffect(() => {
-    if (row < 0 || !wall.current) return;
+  const previous = useRef(-1);
+  useLayoutEffect(() => {
+    const was = previous.current;
+    previous.current = row;
+    if (!wall.current) return;
     const height = window.innerHeight;
-    const y = wall.current.getBoundingClientRect().top + row * pitch;
-    if (y < height * 0.14 || y + pitch > height * 0.6) {
-      window.scrollBy({ top: y - height * 0.36, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    const closing = row < 0;
+    const target = closing ? was : row;
+    if (target < 0 || target >= total) return;
+    const y = wall.current.getBoundingClientRect().top + target * pitch;
+    const bottom = closing ? height - 78 : height * (height <= 480 ? 0.38 : 0.52);
+    if (y < Math.max(72, height * 0.12) || y + bar > bottom) {
+      const top = closing ? height / 2 : Math.max(76, height * 0.27);
+      window.scrollBy({ top: y - top, behavior: closing || was < 0 || prefersReducedMotion() ? 'auto' : 'smooth' });
     }
-  }, [row, pitch, wall]);
+  }, [row, pitch, bar, wall, total]);
 
   // The keyboard focus goes with the chosen word. A mouse press does not keep it, so it leaves no frame behind.
   useEffect(() => {
@@ -112,6 +120,13 @@ export function WordWall({ items, total, levels, side, picked, onPick, onNearEnd
                 type="button"
                 className={styles.press}
                 aria-pressed={open}
+                aria-expanded={open}
+                aria-controls={open ? 'collection-word' : undefined}
+                onKeyDown={event => {
+                  if (!open || event.key !== 'Tab' || event.shiftKey) return;
+                  const controls = document.querySelector<HTMLButtonElement>('#collection-word button:enabled');
+                  if (controls) { event.preventDefault(); controls.focus({ preventScroll: true }); }
+                }}
                 onClick={event => {
                   if (event.detail > 0) event.currentTarget.blur(); // Pressed with a mouse or a finger, not with a key.
                   onPick(open ? null : item.id);

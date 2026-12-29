@@ -2,7 +2,7 @@ import React from 'react';
 
 import Volume2 from 'lucide-react/dist/esm/icons/volume-2';
 import { useIntl } from 'react-intl';
-import { decodeHtmlEntities } from './utils/storyHighlightUtils';
+import { PhraseExample } from './room/PhraseExample';
 import styles from './room/Room.module.css';
 
 interface FlashcardProps {
@@ -45,41 +45,13 @@ const Flashcard: React.FC<FlashcardProps> = ({
     ? transcription.replace(/^[/[\s]+|[/\]\s]+$/g, '').trim()
     : null;
 
-  const renderContext = () => {
-    const decoded = decodeHtmlEntities(context || '')
-      .replace(/\u00a0/g, ' ')
-      .trim()
-      .replace(/^["“«]+|["”»]+$/g, '')
-      .trim();
-    if (!decoded || !word) return null;
-
-    const escapedWord = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return (
-      <p className={styles.context}>
-        &ldquo;
-        {decoded.split(new RegExp(`(${escapedWord})`, 'gi')).map((part, idx) =>
-          part.toLowerCase() === word.toLowerCase()
-            // Not a <button>: it would wrap as one box and leave the quotes alone on their own lines.
-            ? <span role="button" tabIndex={0} key={idx} className={styles.contextWord} onClick={onWordClick}
-                onKeyDown={event => {
-                  if (event.key !== 'Enter' && event.key !== ' ') return;
-                  event.preventDefault();
-                  onWordClick();
-                }}>{part}</span>
-            : <React.Fragment key={idx}>{part}</React.Fragment>
-        )}
-        &rdquo;
-      </p>
-    );
-  };
-
   const isProduction = cardType === 1;
   const isRevealed = revealLevel >= 1;
 
   const renderWord = () => (
     <>
       <div className={styles.head}>
-        <h1 className={styles.word}>
+        <h1 className={styles.word} data-long={word.length > 26}>
           <button type="button" onClick={onWordClick}>{word}</button>
         </h1>
         {word.trim() && (
@@ -96,7 +68,7 @@ const Flashcard: React.FC<FlashcardProps> = ({
           </button>
         )}
       </div>
-      {renderContext()}
+      <PhraseExample context={context} word={word} onWordClick={onWordClick} />
     </>
   );
 
@@ -114,6 +86,11 @@ const Flashcard: React.FC<FlashcardProps> = ({
 
   return (
     <>
+      <p className={styles.kicker}>
+        {isRevealed ? intl.formatMessage({ id: 'flashcards.checkAnswer' })
+          : isProduction ? intl.formatMessage({ id: 'flashcards.recallWord' })
+            : intl.formatMessage({ id: 'flashcards.recallMeaning' })}
+      </p>
       {isProduction ? renderMeaning() : renderWord()}
       <div className={styles.answer} aria-live="polite">
         {isRevealed && (

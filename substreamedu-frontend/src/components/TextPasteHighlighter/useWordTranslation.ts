@@ -4,8 +4,8 @@ import { SubtitleService } from '../../services/SubtitleService';
 import { readWordSelection } from '../../utils/wordSelection';
 import { LanguageContext } from '../LanguageContext';
 import { popoverPosition } from '../shared/popoverPosition';
-import { failureText } from '../shared/translationPopover.logic';
-import type { SelectionPosition } from '../VideoPage/types';
+import { failureText, selectedMeaning, translationChoices } from '../shared/translationPopover.logic';
+import type { SelectionPosition, TranslationOption } from '../VideoPage/types';
 import { sentenceOf } from './text.logic';
 
 const RESOURCE = 'Pasted text';
@@ -20,7 +20,7 @@ interface Answer {
   examples?: string[] | null;
   synonyms?: string[] | null;
   recommendedSelections?: string[] | null;
-  otherMeanings?: string[] | null;
+  translationOptions?: TranslationOption[];
   collocations?: string[] | null;
 }
 const NOTHING: Answer = { translation: null };
@@ -91,7 +91,7 @@ export function useWordTranslation({ isMobile, readText, onNoLanguage, onSaving,
         examples: result.examples,
         synonyms: result.synonyms,
         recommendedSelections: result.recommended_selections,
-        otherMeanings: result.other_meanings,
+        translationOptions: translationChoices(result),
         collocations: result.context_analysis?.collocations,
       });
       const translation = result.translation?.trim();
@@ -202,7 +202,7 @@ export function useWordTranslation({ isMobile, readText, onNoLanguage, onSaving,
       isSaving: saving.isPending,
       showSubmitButton: canSave,
       onChunkClick: (term: string) => { if (selected) void translate(term, selected.sentence); },
-      onSelectMeaning: (translation: string) => setAnswer(previous => ({ ...previous, translation })),
+      onSelectOption: (option: TranslationOption) => setAnswer(previous => ({ ...previous, ...selectedMeaning(option) })),
       onRemoveImage: () => setShowImage(false),
       onSaveToDict: save,
       onClose: close,

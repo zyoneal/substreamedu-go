@@ -49,6 +49,22 @@ describe('DashboardPage', () => {
         (useRecentVideos as jest.Mock).mockReturnValue([[], jest.fn(), jest.fn()]);
     });
 
+    it('shows a break and separates recall results while waiting on a short step', async () => {
+        const empty = { correct: 0, attempts: 0 };
+        (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValueOnce({
+            totalWords: 10, newWords: 0, learningWords: 5, dueToday: 0, sessionCards: 0, streakDays: 2,
+            nextLearningDue: new Date(Date.now() + 600000).toISOString(),
+            recognition: { started: 10, mastered: 5, day7: { correct: 3, attempts: 4 }, day30: empty },
+            production: { started: 6, mastered: 2, day7: empty, day30: empty },
+        });
+        render(<IntlProvider locale="en" messages={enMessages}><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
+        expect(await screen.findByRole('heading', { name: 'Time for a break' })).toBeVisible();
+        expect(screen.getByText(/Next review at/)).toBeVisible();
+        expect(screen.getByRole('row', { name: /Know the meaning/ })).toHaveTextContent('3 / 4');
+        expect(screen.getByRole('row', { name: /Recall the word/ })).toHaveTextContent('2 / 6');
+        expect(screen.getAllByText('—')).toHaveLength(3);
+    });
+
     it('shows the plan, the dictionary numbers, the forecast and every material', async () => {
         (DictionaryService.fetchDashboardStats as jest.Mock).mockResolvedValueOnce({
             totalWords: 248,
@@ -266,6 +282,35 @@ describe('Daily plan', () => {
         expect(document.querySelector('a[href="/learning"]')).toBeNull();
     });
 
+    it('keeps the same entrance until the first phrase and plan are ready', async () => {
+        let plan!: (stats: Awaited<ReturnType<typeof DictionaryService.fetchDashboardStats>>) => void;
+        let phrase!: (page: Awaited<ReturnType<typeof DictionaryService.fetchRecallPhrases>>) => void;
+        jest.mocked(DictionaryService.fetchDashboardStats).mockReturnValueOnce(new Promise(resolve => { plan = resolve; }));
+        jest.mocked(DictionaryService.fetchRecallPhrases).mockReturnValueOnce(new Promise(resolve => { phrase = resolve; }));
+        render(<IntlProvider locale="en"><MemoryRouter><DashboardPage /></MemoryRouter></IntlProvider>);
+        const status = screen.getByRole('status', { name: 'Loading' });
+        expect(screen.queryByText('Today’s plan')).toBeNull();
+        expect(screen.queryByText('Loading a phrase…')).toBeNull();
+        expect(screen.queryByRole('button', { name: /Loading/ })).toBeNull();
+        await act(async () => plan({ totalWords: 5, sessionCards: 2, newWords: 0, learningWords: 1,
+            dueToday: 2, streakDays: 2, reviewedToday: false }));
+        expect(status).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Start Review/ })).toBeNull();
+        await act(async () => phrase({ phrases: [{ word: 'notice', answer: 'to observe' }], nextCursor: null }));
+        expect(status).not.toBeInTheDocument();
+        expect(screen.getByText('notice')).toBeVisible();
+        expect(screen.getByRole('link', { name: /Start Review/ })).toBeVisible();
+    });
+
+    it('releases a ready plan even if the phrase request stalls', async () => {
+        jest.mocked(DictionaryService.fetchRecallPhrases).mockReturnValueOnce(new Promise(() => {}));
+        show();
+        expect(await screen.findByRole('link', { name: /Start Review/ })).toBeVisible();
+        expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+        expect(screen.queryByText('Loading a phrase…')).toBeNull();
+        expect(screen.getByRole('status', { name: 'Loading a phrase…' })).toBeInTheDocument();
+    });
+
     it('keeps the queue and video timestamp without fetching or linking unfinished books', async () => {
         (useRecentVideos as jest.Mock).mockReturnValue([[{ videoUrl: 'https://youtu.be/abcdefghi12', currentTime: 82.9, name: 'Talk' }]]);
         (BookStorage.getAllProgress as jest.Mock).mockResolvedValueOnce({
@@ -334,6 +379,8 @@ describe('Daily plan', () => {
         expect(screen.getByRole('button', { name: 'Next phrase' })).toHaveFocus();
         fireEvent.click(action);
         expect(action).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+        expect(screen.getByRole('link', { name: /Start Review/ })).toBeVisible();
         expect(screen.queryByText('to observe')).toBeNull();
         fireEvent.click(action);
         expect(DictionaryService.fetchRecallPhrases).toHaveBeenCalledTimes(2);

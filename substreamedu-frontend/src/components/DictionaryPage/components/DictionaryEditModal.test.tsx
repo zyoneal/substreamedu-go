@@ -31,3 +31,15 @@ it('still saves a note to a word that came without a translation', () => {
     fireEvent.click(save());
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ note: 'from class' }));
 });
+
+it('prevents duplicate saves and keeps the draft after a failed request', async () => {
+    const onSave = mount('стебель');
+    onSave.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.change(screen.getByLabelText('Translation'), { target: { value: 'основа' } });
+    const submit = save();
+    fireEvent.click(submit);
+    expect(submit).toBeDisabled();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not save/i);
+    expect(screen.getByLabelText('Translation')).toHaveValue('основа');
+    expect(save()).toBeEnabled();
+});

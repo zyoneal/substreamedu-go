@@ -112,18 +112,19 @@ paths:
           application/json:
             schema:
               type: object
-              required: [text, context]
+              required: [highlightedText, context, learningLanguage, fluentLanguage]
               properties:
-                text:
+                highlightedText:
                   type: string
                   example: "sudden death"
                 context:
                   type: string
                   example: "The playoff ended in sudden death after 18 holes."
-                source_lang:
+                extendedContext: {type: string}
+                learningLanguage:
                   type: string
                   default: en
-                target_lang:
+                fluentLanguage:
                   type: string
                   default: ru
                 disableLemmatization:
@@ -136,7 +137,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TranslationResponse'
+                type: object
+                properties:
+                  status: {type: string}
+                  data: {$ref: '#/components/schemas/TranslationResponse'}
 
   /srs/today:
     get:
@@ -175,9 +179,18 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Flashcard'
+                type: object
+                properties:
+                  status: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      cards:
+                        type: array
+                        items: {$ref: '#/components/schemas/Flashcard'}
+                      totalDictionarySize: {type: integer}
+                      nextLearningDue: {type: string, format: date-time}
+                      nextProductionDate: {type: string, format: date}
 
   /srs/stats:
     get:
@@ -250,12 +263,16 @@ paths:
                   reviewId: { type: string, format: uuid }
                   totalReviews: { type: integer }
                   repeatInSession: { type: boolean }
+                  learningDue:
+                    type: string
+                    format: date-time
+                    description: UTC deadline for a short retry. When present this takes precedence over immediate repetition.
         '400':
           description: Invalid operation
         '401':
           description: Sign-in required
         '409':
-          description: review_conflict for unavailable card, stale count or changed payload
+          description: review_conflict for unavailable card, stale count, premature attempt, daily limit or changed payload
         '503':
           description: Retry the same operation
 
@@ -277,15 +294,24 @@ paths:
           application/json:
             schema:
               type: object
-              required: [rating]
+              required: [rating, responseTimeMs]
               properties:
-                rating:
-                  type: integer
-                  enum: [1, 2, 3, 4]
-                  description: "1: Again, 2: Hard, 3: Good, 4: Easy"
+                rating: { type: string, enum: [forgot, remember] }
+                responseTimeMs: { type: integer, minimum: 1 }
       responses:
         '200':
           description: Card successfully reviewed and rescheduled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  card: {$ref: '#/components/schemas/Flashcard'}
+                  learningDue: {type: string, format: date-time}
+                  repeatInSession: {type: boolean}
+                  nextIntervalDays: {type: integer}
+        '409':
+          description: Stale or premature answer
         '403':
           description: Card belongs to another user
         '404':
@@ -303,10 +329,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [word, translation, context]
+              required: [highlightedText, translation, context, resourceName]
               properties:
-                word:
+                highlightedText:
                   type: string
+                imageUrl:
+                  type: string
+                  description: Empty string removes a picture. Omission preserves it only when the sense is unchanged.
                 translation:
                   type: string
                 context:
@@ -696,27 +725,42 @@ components:
     TranslationResponse:
       type: object
       properties:
-        translation:
-          type: string
-        definition:
-          type: string
-        part_of_speech:
-          type: string
-        register:
-          type: string
+        translation: {type: string}
+        definition: {type: string}
+        transcription: {type: string}
+        partOfSpeech: {type: string}
+        register: {type: string}
+        visual_keyword: {type: string, description: Contextual image query or empty string}
+        imageUrl: {type: string, description: Picture of the primary sense only. Empty when no candidate fits.}
+        other_meanings:
+          type: array
+          nullable: true
+          items: {type: string}
+        senses:
+          description: Other meanings. Older responses may only have other_meanings.
+          type: array
+          maxItems: 2
+          items:
+            type: object
+            required: [text, definition, imageUrl]
+            properties:
+              text: {type: string, description: Translation in the target language}
+              definition: {type: string, description: Definition in the learning language}
+              imageUrl: {type: string, description: Independent picture or empty string}
         typical_contexts:
           type: array
-          items:
-            type: string
+          nullable: true
+          items: {type: string}
         alternatives:
+          description: Substitutes sharing the primary definition and picture
           type: array
+          nullable: true
           items:
             type: object
             properties:
-              translation:
-                type: string
-              context_label:
-                type: string
+              text: {type: string}
+              register: {type: string}
+              usage_note: {type: string}
 
     Flashcard:
       type: object
@@ -738,9 +782,36 @@ components:
           type: string
           format: date-time
 
+    RecallSample:
+      type: object
+      properties:
+        attempts: {type: integer}
+        correct: {type: integer}
+
+    DirectionProgress:
+      type: object
+      description: Independent progress and delayed first attempts exactly 7 and 30 local days after first successful study.
+      properties:
+        started: {type: integer}
+        mastered: {type: integer}
+        day7: {$ref: '#/components/schemas/RecallSample'}
+        day30: {$ref: '#/components/schemas/RecallSample'}
+
     SRSStats:
       type: object
       properties:
+        nextLearningDue: {type: string, format: date-time}
+        nextProductionDate: {type: string, format: date}
+        recognition: {$ref: '#/components/schemas/DirectionProgress'}
+        production: {$ref: '#/components/schemas/DirectionProgress'}
+        totalWords: {type: integer}
+        learningWords: {type: integer}
+        newWords: {type: integer}
+        dueToday: {type: integer}
+        sessionDueCards: {type: integer}
+        sessionNewCards: {type: integer}
+        sessionNewWords: {type: integer}
+        sessionCards: {type: integer}
         totalCards:
           type: integer
         cardsDueToday:

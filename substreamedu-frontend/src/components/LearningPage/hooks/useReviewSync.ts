@@ -116,7 +116,7 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
         };
     }, [recover, retry, ensureOwner]);
 
-    const submit = useCallback((batch: Review[], confirmed: (repeat: Set<number>) => void) => {
+    const submit = useCallback((batch: Review[], confirmed: (repeat: Set<number>, deadline?: string) => void) => {
         if (job.current || busy.current) return;
         const user = owner.current;
         if (!user || batch.some(r => !Number.isInteger(r.expectedReviews) || r.expectedReviews < 0)) {
@@ -138,7 +138,7 @@ export function useReviewSync(restore: (recovered?: RepeatRef[]) => Promise<void
                 conflict.current = batch[0].reviewId;
                 return;
             }
-            confirmed(result.repeat);
+            confirmed(result.repeat, result.deadline);
             result.remove();
         };
         void retry();

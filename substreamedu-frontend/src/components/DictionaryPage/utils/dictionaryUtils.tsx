@@ -31,15 +31,6 @@ export interface DictionaryItem {
     mastered?: boolean;
 }
 
-export interface SourceCategory {
-    type: 'youtube' | 'movies' | 'songs' | 'text' | 'groups' | 'other';
-    name: string;
-    icon: React.ElementType;
-    tag: string;
-    color: string;
-    resources: DictionaryResource[];
-}
-
 export const ITEMS_PER_PAGE = 20;
 export const SEARCH_DEBOUNCE_MS = 300;
 
@@ -84,7 +75,7 @@ export const getSourceType = (resourceName: string): 'youtube' | 'movies' | 'son
     if (name === 'pasted text' || name === 'imported vocabulary' || name.startsWith('import:')) {
         return 'text';
     }
-    if (name.endsWith('.srt')) {
+    if (name.endsWith('.srt') || name.endsWith('.vtt')) {
         return 'movies';
     }
 

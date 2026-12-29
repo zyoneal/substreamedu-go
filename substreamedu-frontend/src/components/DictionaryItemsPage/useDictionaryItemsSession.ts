@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DictionaryService } from '../../services/DictionaryService';
 import { debugError } from '../../utils/debug';
 import { CityWord, toCityWords, WordLevel } from '../DictionaryPage/city/plan';
+import type { DictionaryItem as EditedWord } from '../DictionaryPage/utils/dictionaryUtils';
 import { shuffled } from './wall.logic';
 
 export interface DictionaryItem {
@@ -10,7 +11,7 @@ export interface DictionaryItem {
     highlightedText: string;
     translatedText: string;
     context: string;
-    note?: string;
+    note: string | null;
     definition: string;
     imageUrl: string;
     transcription: string;
@@ -81,6 +82,10 @@ export const useDictionaryItemsSession = (resourceName: string | undefined) => {
         setMoreFailed(false);
         const request = DictionaryService.fetchDictionaryItemsPaginated(resourceName, cursor, PAGE).then(page => {
             if (visit.current !== current) return false;
+            if (page.hasMore && (page.nextCursor === null || page.nextCursor <= cursor)) {
+                setMoreFailed(true);
+                return false;
+            }
             const old = latest.current;
             const known = new Set(old.items.map(({ id }) => id));
             latest.current = {
@@ -154,13 +159,26 @@ export const useDictionaryItemsSession = (resourceName: string | undefined) => {
         setError(null);
         try {
             await DictionaryService.deleteDictionaryItem(source, id);
-            setLoaded(old => ({ ...old, items: old.items.filter(item => item.id !== id), total: Math.max(0, old.total - 1) }));
+            const old = latest.current;
+            latest.current = { ...old, items: old.items.filter(item => item.id !== id), total: Math.max(0, old.total - 1) };
+            setLoaded(latest.current);
             return true;
         } catch (err) {
             debugError('Failed to delete the word', err);
             setError('delete');
             return false;
         }
+    }, []);
+
+    const saveItem = useCallback(async (draft: EditedWord) => {
+        const fields = {
+            translatedText: draft.translatedText ?? '', definition: draft.definition ?? '',
+            context: draft.context ?? '', note: draft.note ?? '',
+        };
+        await DictionaryService.updateDictionaryItem(draft.id, fields);
+        const old = latest.current;
+        latest.current = { ...old, items: old.items.map(item => item.id === draft.id ? { ...item, ...fields } : item) };
+        setLoaded(latest.current);
     }, []);
 
     const items = useMemo(() => {
@@ -177,6 +195,6 @@ export const useDictionaryItemsSession = (resourceName: string | undefined) => {
         status, error, levels, moreFailed,
         isShuffled: order !== null,
         isShuffling, isExporting,
-        reload: load, loadMore, toggleShuffle, exportAnki, deleteItem,
+        reload: load, loadMore, toggleShuffle, exportAnki, deleteItem, saveItem,
     };
 };

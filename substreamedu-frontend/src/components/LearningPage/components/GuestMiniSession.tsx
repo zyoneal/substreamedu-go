@@ -5,6 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import { GuestLimitService } from '../../../services/GuestLimitService';
 import type { Exit } from '../../PhraseStage/journey';
 import { useFlashcardsKeyboard } from '../hooks/useFlashcardsKeyboard';
+import { Bookmark, Layers, RotateCcw, Video } from 'lucide-react';
+import { PhraseExample } from '../room/PhraseExample';
+import { ReviewProgress } from '../room/ReviewProgress';
+import { ReviewHint } from '../room/ReviewHint';
 import { AnswerBar } from '../room/AnswerBar';
 import { PhraseRoom } from '../room/PhraseRoom';
 import { createRoomPlan, roomPhrase, sayingPhrase } from '../room/room.logic';
@@ -105,9 +109,18 @@ export const GuestMiniSession: React.FC = () => {
             onRate={isFinished ? undefined : rate}
             label={message('session')}
             toolbar={(
-                <div className={room.toolbar} role="status">
-                    <span>{message('notice')}</span>
-                    <span className={room.count}>{message('recalled', { count: recalledCount, total: totalCount })}</span>
+                <div role="status">
+                    <ReviewProgress count={recalledCount} total={totalCount}>
+                        <span className={room.guest}><Layers size={20} aria-hidden="true" />{message('session')}</span>
+                    </ReviewProgress>
+                    {!isFinished && <p className={room.notice}>{message('notice')}</p>}
+                </div>
+            )}
+            footer={revealed ? <ReviewHint /> : recalledCount >= 1 && !isFinished && (
+                <div role="region" aria-label={message('saveRegion')} className={room.offer}>
+                    <button type="button" className={room.lineButton} onClick={handleSaveToAccount}>
+                        <Bookmark size={18} aria-hidden="true" />{message('save')}
+                    </button>
                 </div>
             )}
             bar={isFinished ? undefined : (
@@ -123,8 +136,8 @@ export const GuestMiniSession: React.FC = () => {
                             !['Your Selected Scene', 'Curated Demo Scene'].includes(currentCard.sourceLabel) &&
                             <> · {currentCard.sourceLabel}</>}
                     </p>
-                    <h1 className={room.word} lang="en">{currentCard.word}</h1>
-                    <p className={room.context} lang="en">&ldquo;{currentCard.context}&rdquo;</p>
+                    <h1 className={room.word} data-long={currentCard.word.length > 26} lang="en">{currentCard.word}</h1>
+                    <PhraseExample word={currentCard.word} context={currentCard.context} lang="en" />
                     <div className={room.answer} aria-live="polite">
                         {revealed && (
                             <>
@@ -140,22 +153,15 @@ export const GuestMiniSession: React.FC = () => {
                             resourceName={currentCard.sourceLabel} sourceUrl={currentCard.videoUrl}
                             timestampSec={currentCard.timecode} />
                     )}
-                    {/* Offer to keep the progress right after the first remembered phrase. */}
-                    {recalledCount >= 1 && !revealed && (
-                        <div role="region" aria-label={message('saveRegion')} className={room.offer}>
-                            <p><strong>{message('nice')}</strong> {message('prompt')}</p>
-                            <button type="button" className={room.lineButton} onClick={handleSaveToAccount}>{message('save')}</button>
-                        </div>
-                    )}
                 </>
             ) : (
                 <>
                     <h1 className={room.title}>{message('done')}</h1>
                     <p className={room.lead}>{message('summary', { total: totalCount })}</p>
                     <div className={room.actions}>
-                        <button type="button" className={room.boxButton} onClick={handleSaveToAccount}>{message('save')}</button>
-                        <button type="button" className={room.lineButton} onClick={handleRestart}>{message('again')}</button>
-                        <button type="button" className={room.lineButton} onClick={() => navigate('/demo')}>{message('video')}</button>
+                        <button type="button" className={room.boxButton} onClick={handleSaveToAccount}><Bookmark size={18} aria-hidden="true" />{message('save')}</button>
+                        <button type="button" className={room.lineButton} onClick={handleRestart}><RotateCcw size={18} aria-hidden="true" />{message('again')}</button>
+                        <button type="button" className={room.lineButton} onClick={() => navigate('/demo')}><Video size={18} aria-hidden="true" />{message('video')}</button>
                     </div>
                 </>
             )}

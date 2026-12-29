@@ -1,7 +1,7 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { ArrowUpRight, Trash2 } from 'lucide-react';
 import { useSourceTitle } from '../../../hooks/useSourceTitle';
 import { translateSource } from '../../../locales/knownMessages';
 import {
@@ -13,6 +13,7 @@ import styles from '../DictionaryPage.module.css';
 
 export interface DictionaryResourceCardProps {
     resource: DictionaryResource;
+    deleting?: boolean;
     layout: 'grid' | 'list';
     onDelete: (groupName: string) => void;
 }
@@ -20,7 +21,7 @@ export interface DictionaryResourceCardProps {
 const SAMPLES = 4;
 
 /** Every source is a room in the color its format has on the homepage and the dashboard. */
-export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({ resource, layout, onDelete }) => {
+export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({ resource, layout, deleting, onDelete }) => {
     const intl = useIntl();
     const sourceType = getSourceType(resource.groupName || '');
     const SourceIcon = getSourceIcon(sourceType);
@@ -31,7 +32,7 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({ 
     const path = `/dictionary/resources/${encodeURIComponent(resource.groupName || 'unknown')}`;
     const samples = (resource.sampleWords || []).slice(0, SAMPLES);
     const remove = (
-        <button type="button" className={styles.remove} onClick={() => onDelete(rawName)} data-tip={deleteLabel} aria-label={deleteLabel}>
+        <button type="button" className={styles.remove} disabled={deleting} onClick={() => onDelete(rawName)} data-tip={deleteLabel} aria-label={deleteLabel}>
             <Trash2 size={18} aria-hidden="true" />
         </button>
     );
@@ -52,9 +53,9 @@ export const DictionaryResourceCard: React.FC<DictionaryResourceCardProps> = ({ 
     return (
         <div className={styles.roomBox} data-source={sourceType}>
             <Link to={path} className={styles.room}>
-                <span className={styles.roomTop}><SourceIcon size={20} aria-hidden="true" /><span>{count}</span></span>
+                <span className={styles.roomTop}><SourceIcon size={22} aria-hidden="true" /><span>{count}</span></span>
                 <span>
-                    <h3 className={styles.roomName}>{displayTitle}</h3>
+                    <h3 className={styles.roomName}>{displayTitle} <ArrowUpRight size={22} aria-hidden="true" /></h3>
                     {samples.length > 0 && (
                         <span className={styles.samples}>
                             {samples.map((word, i) => <span key={i} lang="en">{word}</span>)}

@@ -16,7 +16,7 @@ import { ArrowLeft, RotateCw } from 'lucide-react';
 
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
-import { failureText } from '../shared/translationPopover.logic';
+import { failureText, selectedMeaning, translationChoices } from '../shared/translationPopover.logic';
 import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { SelectLanguageModal } from '../shared/SelectLanguageModal';
@@ -98,7 +98,7 @@ const SubtitleViewer: React.FC = () => {
     const [examples, setExamples] = useState<string[] | null>(null);
     const [synonyms, setSynonyms] = useState<string[] | null>(null);
     const [recommendedSelections, setRecommendedSelections] = useState<string[] | null>(null);
-    const [otherMeanings, setOtherMeanings] = useState<string[] | null>(null);
+    const [options, setOptions] = useState<ReturnType<typeof translationChoices>>([]);
     const [collocations, setCollocations] = useState<string[] | null>(null);
 
     const [isLoadingTranslation, setIsLoadingTranslation] = useState<boolean>(false);
@@ -331,7 +331,7 @@ const SubtitleViewer: React.FC = () => {
                 setExamples(originalResult.examples || null);
                 setSynonyms(originalResult.synonyms || null);
                 setRecommendedSelections(originalResult.recommended_selections || null);
-                setOtherMeanings(originalResult.other_meanings || null);
+                setOptions(translationChoices(originalResult));
                 setCollocations(originalResult.context_analysis?.collocations || null);
             }
 
@@ -627,7 +627,7 @@ const SubtitleViewer: React.FC = () => {
         setExamples(null);
         setSynonyms(null);
         setRecommendedSelections(null);
-        setOtherMeanings(null);
+        setOptions([]);
         setCollocations(null);
         setNote('');
         setIsLoadingTranslation(true);
@@ -768,7 +768,7 @@ const SubtitleViewer: React.FC = () => {
                     setImageUrl(null);
                     setTranscription(null);
                     setRecommendedSelections(null);
-                    setOtherMeanings(null);
+                    setOptions([]);
                     setExamples(null);
                     setSynonyms(null);
                     setCollocations(null);
@@ -780,14 +780,19 @@ const SubtitleViewer: React.FC = () => {
                 imageUrl={imageUrl}
                 showImage={showImage}
                 synonyms={synonyms}
-                otherMeanings={otherMeanings}
+                translationOptions={options}
                 collocations={collocations}
                 examples={examples}
                 recommendedSelections={recommendedSelections}
                 isSaving={saveWordMutation.isPending}
                 showSubmitButton={showSubmitButton}
                 onSaveToDict={saveToDict}
-                onSelectMeaning={(m) => setTranslation(m)}
+                onSelectOption={option => {
+                    const choice = selectedMeaning(option);
+                    setTranslation(choice.translation);
+                    setDefinition(choice.definition);
+                    setImageUrl(choice.imageUrl);
+                }}
                 onClose={() => {
                     setIsPopoverOpen(false);
                     resetPopoverState();

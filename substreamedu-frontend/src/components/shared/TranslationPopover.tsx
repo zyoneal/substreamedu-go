@@ -108,6 +108,8 @@ function Popover(props: PopoverProps) {
     const options = props.translationOptions
         ?? meaningOptions(first?.translation ?? translation, data?.otherMeanings ?? props.otherMeanings);
 
+    const otherSense = options.some(o => o.source === 'also' && o.text === translation);
+
     // A rejected match of a single word must not come back as an unchecked hint of the provider.
     const hints = !pair && !isLoading && onChunkClick && /\s/.test(word.trim()) ? phraseHints(word, selectedSentence, recommended, chunks) : [];
 
@@ -214,17 +216,17 @@ function Popover(props: PopoverProps) {
                     message={outcome === 'translated' ? null : translateKnown(intl, translation || '')}
                     maxHeight={position.maxHeight}
                     transcription={data?.transcription ?? props.transcription}
-                    partOfSpeech={data?.partOfSpeech ?? props.partOfSpeech}
-                    register={data?.register ?? props.register}
+                    partOfSpeech={otherSense ? null : data?.partOfSpeech ?? props.partOfSpeech}
+                    register={otherSense ? null : data?.register ?? props.register}
                     definition={data?.definition ?? props.definition}
                     translation={translation}
                     imageUrl={(data ? data.showImage : props.showImage ?? true) ? data?.imageUrl ?? props.imageUrl : null}
                     options={onSelectOption || onSelectMeaning ? options : []}
                     hints={hints}
-                    examples={data?.examples ?? props.examples}
-                    synonyms={data?.synonyms ?? props.synonyms}
-                    collocations={data?.collocations ?? props.collocations}
-                    contexts={data?.typicalContexts ?? props.typicalContexts}
+                    examples={otherSense ? null : data?.examples ?? props.examples}
+                    synonyms={otherSense ? null : data?.synonyms ?? props.synonyms}
+                    collocations={otherSense ? null : data?.collocations ?? props.collocations}
+                    contexts={otherSense ? null : data?.typicalContexts ?? props.typicalContexts}
                     isLoading={isLoading}
                     showSubscribe={props.showSubscribeButton || outcome === 'limit'}
                     onTranslate={onChunkClick ? term => {

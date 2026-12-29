@@ -2,6 +2,7 @@ package bot
 
 import (
 	"testing"
+	"time"
 
 	"github.com/substreamedu/substreamedu-notification-service/internal/dto"
 )
@@ -61,5 +62,31 @@ func TestReviewSessionRemembersAnswers(t *testing.T) {
 
 	if s.GetAccuracyPercent() != 60 {
 		t.Errorf("expected 60%% accuracy (3/5), got %.0f%%", s.GetAccuracyPercent())
+	}
+}
+
+func TestRecallDeadline(t *testing.T) {
+	s := NewReviewSession([]dto.DictionaryItemResponse{{ID: 1}})
+	s.Next()
+	due := time.Now().Add(time.Minute)
+	s.ConfirmAnswer("forgot", dto.ReviewResponse{LearningDue: &due, RepeatInSession: true})
+	if s.HasNext() {
+		t.Fatal("forgotten card returned immediately")
+	}
+	s.ConfirmAnswer("forgot", dto.ReviewResponse{RepeatInSession: true})
+	if !s.HasNext() {
+		t.Fatal("old server replay lost")
+	}
+}
+
+func TestResumeWithMaturedRetry(t *testing.T) {
+	first, second := dto.DictionaryItemResponse{ID: 1}, dto.DictionaryItemResponse{ID: 2}
+	s := NewReviewSession([]dto.DictionaryItemResponse{first, second})
+	s.Next()
+	s.RecordAnswer("forgot")
+	s.Next()
+	restored := resumeWithPlan(s.Snapshot(), []dto.DictionaryItemResponse{first, second})
+	if restored.Next().ID != 1 || restored.Next().ID != 2 || restored.HasNext() {
+		t.Fatal("resume ignored the server queue")
 	}
 }

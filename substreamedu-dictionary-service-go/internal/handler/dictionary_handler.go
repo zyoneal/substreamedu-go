@@ -220,13 +220,16 @@ func (h *DictionaryHandler) ReviewCard(c *gin.Context) {
 		return
 	}
 
-	userID := uuid.Nil
-	if uid, ok := h.getUserId(c); ok {
-		userID = uid
+	userID, ok := h.getUserId(c)
+	if !ok {
+		return
 	}
-
 	loc := h.resolveLocation(c)
 	res, err := h.learningService.ReviewCardWithUserAndLocation(c.Request.Context(), userID, cardID, req.Rating, req.ResponseTimeMs, loc)
+	if errors.Is(err, repository.ErrReviewConflict) {
+		c.JSON(http.StatusConflict, gin.H{"code": "review_conflict"})
+		return
+	}
 	if err != nil {
 		respondError(c, err)
 		return
@@ -319,7 +322,6 @@ func (h *DictionaryHandler) GetByResource(c *gin.Context) {
 		return
 	}
 
-
 	name, err := url.PathUnescape(c.Param("name"))
 	if err != nil {
 		name = c.Param("name")
@@ -376,7 +378,6 @@ func (h *DictionaryHandler) GetAllGroups(c *gin.Context) {
 
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Data: res})
 }
-
 
 func (h *DictionaryHandler) GetRandomWord(c *gin.Context) {
 	userID, ok := h.getUserId(c)
@@ -558,5 +559,3 @@ func (h *DictionaryHandler) DeleteResource(c *gin.Context) {
 
 	c.JSON(http.StatusOK, dto.ApiResponse{Status: "success", Message: "Resource deleted"})
 }
-
-

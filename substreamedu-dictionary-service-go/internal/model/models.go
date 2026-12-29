@@ -7,6 +7,7 @@ import (
 )
 
 type Dictionary struct {
+	FirstSuccess       *time.Time `json:"-" db:"first_success"`
 	ID			int64		`json:"id" db:"id"`
 	UserID			uuid.UUID	`json:"userId" db:"user_id"`
 	Word			string		`json:"word" db:"highlighted_text"`
@@ -101,6 +102,11 @@ type CategoryGroup struct {
 }
 
 type ReviewLog struct {
+	Direction        int
+	StudyDay         time.Time
+	PredictedRecall  *float64
+	IntervalScale    float64
+	Checkpoint       *int
 	ID			int64		`json:"id" db:"id"`
 	UserID			uuid.UUID	`json:"userId" db:"user_id"`
 	CardID			int64		`json:"cardId" db:"card_id"`

@@ -27,8 +27,6 @@ const (
 	Decay	= -0.5
 	Factor	= 19.0 / 81.0
 
-	SlowThresholdMs	= 8000
-
 	TargetRetention	= 0.90
 	MaxIntervalDays	= 365
 )
@@ -157,21 +155,18 @@ func (e *Engine) learningRemember(state *CardState, responseTimeMs int, params *
 }
 
 func (e *Engine) graduateToReview(state *CardState, responseTimeMs int, params *AlgorithmParams, now time.Time) ReviewResult {
-	hadIntraSessionFailure := state.HardCount > 0
+	first := state.RepetitionLevel == 0
 	state.LearningStep = 0
 	state.LearningDue = nil
 	state.Status = "review"
 	state.HardCount = 0
 
 	grade := e.inferGrade(responseTimeMs)
-	if hadIntraSessionFailure && grade == EASY {
-		grade = GOOD
-	}
 
 	var initialStability float64
 	var interval int
 
-	if state.RepetitionLevel == 0 {
+	if first {
 		// Senior FAANG Invariant: First graduation of a newly learned card
 		// MUST always be scheduled for tomorrow (1 day) so Day-2 reinforcement
 		// is never skipped. EASY receives higher initial stability (1.5 vs 1.0)
@@ -227,8 +222,10 @@ func (e *Engine) graduateToReview(state *CardState, responseTimeMs int, params *
 	state.Retrievability = 1.0
 	state.NextRepetitionDate = &nextRep
 
-	d := e.initialDifficulty(grade, params)
-	state.EaseFactor = float32(math.Max(1.3, math.Min(2.5, (11-d)/4)))
+	if first {
+		d := e.initialDifficulty(grade, params)
+		state.EaseFactor = float32((11 - d) / 4)
+	}
 	e.updateDifficultyScore(state)
 
 	return ReviewResult{
@@ -277,6 +274,7 @@ func (e *Engine) reviewForgot(state *CardState, now time.Time, params *Algorithm
 	newStability := w11 * math.Pow(d, -w12) * (math.Pow(currentStability+1, w13) - 1) * math.Exp(w14*(1-r))
 	newStability = math.Max(0.5, newStability)
 
+	state.EaseFactor = float32((11 - e.updateDifficulty(d, AGAIN, params)) / 4)
 	state.Interval = float32(newStability)
 	state.Stability = float32(newStability)
 
@@ -311,7 +309,7 @@ func (e *Engine) reviewRemember(state *CardState, responseTimeMs int, params *Al
 	grade := e.inferGrade(responseTimeMs)
 	newStability := e.calculateNewStability(stability, d, r, grade, params)
 	newDifficulty := e.updateDifficulty(d, grade, params)
-	newEaseFactor := float32(math.Max(1.3, math.Min(2.5, (11-newDifficulty)/4)))
+	newEaseFactor := float32((11 - newDifficulty) / 4)
 
 	interval := e.stabilityToInterval(newStability)
 	if interval < 1 {
@@ -343,15 +341,8 @@ func (e *Engine) reviewRemember(state *CardState, responseTimeMs int, params *Al
 	}
 }
 
-// inferGrade reads the grade from recall latency. Speed alone never means EASY:
-// its bonus stretched the third interval to about four months, so quick answers
-// count as GOOD and EASY is left for an explicit choice by the learner.
-func (e *Engine) inferGrade(responseTimeMs int) InternalGrade {
-	if responseTimeMs > SlowThresholdMs {
-		return HARD
-	}
-	return GOOD
-}
+// A two-button success means GOOD. Latency is telemetry only.
+func (e *Engine) inferGrade(_ int) InternalGrade { return GOOD }
 
 func (e *Engine) CalculateRetrievability(state *CardState, today time.Time) float64 {
 	return e.calculateRetrievabilityFromTime(state.LastReviewed, float64(state.Interval), today)

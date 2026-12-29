@@ -85,7 +85,7 @@ func main() {
 	aiService := service.NewAIService(cfg.DeepSeek.APIKey, cfg.Groq.APIKey, cfg.Gemini.APIKey, rdb, logger)
 	learningService := service.NewLearningService(dictRepo, outboxService, fsrsEngine, dbPool, rdb, aiService, logger)
 	vocabularyService := service.NewVocabularyService(dictRepo, learningService, rdb, aiService, logger)
-	nounProjectService := service.NewNounProjectService(cfg.NounProject.APIKey, cfg.NounProject.APISecret, cfg.Pixabay.APIKey, logger)
+	nounProjectService := service.NewNounProjectService(cfg.NounProject.APIKey, cfg.NounProject.APISecret, cfg.Pixabay.APIKey, logger).WithCache(rdb)
 
 	iamClient := client.NewIAMClient(cfg.IAMServiceURL, cfg.InternalServiceKey, logger)
 

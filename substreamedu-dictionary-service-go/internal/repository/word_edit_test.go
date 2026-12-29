@@ -46,4 +46,44 @@ func checkWordEdit(t *testing.T, dsn string) {
 	require.NoError(t, err)
 	_, err = vocabulary.UpdateWord(ctx, user, bare, dto.UpdateWordRequestDto{Note: "from class"})
 	require.NoError(t, err)
+
+	t.Run("replace a sense on both cards", func(t *testing.T) {
+		req := dto.AddWordRequestDto{HighlightedText: "bank", Translation: "берег", Definition: "Land beside water.", ResourceName: "book", Context: "On the bank.", ImageURL: new("/videos/images/words/river.jpg")}
+		saved, err := vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		req.ImageURL = nil
+		legacySave, err := vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		require.Equal(t, "/videos/images/words/river.jpg", legacySave.ImageUrl)
+		req.ImageURL = new("")
+		hidden, err := vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		require.Empty(t, hidden.ImageUrl)
+		req.ImageURL = new("/videos/images/words/river.jpg")
+		_, err = vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		req.ImageURL, req.Definition = new(""), "The edge of a river."
+		cleared, err := vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		require.Empty(t, cleared.ImageUrl)
+		req.ImageURL = new("/videos/images/words/river.jpg")
+		_, err = vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		req.Translation, req.ImageURL, req.Definition = "банк", nil, "A place to keep money."
+		changed, err := vocabulary.AddWord(ctx, user, req)
+		require.NoError(t, err)
+		require.Equal(t, saved.ID, changed.ID)
+		require.Equal(t, req.Translation, changed.TranslatedText)
+		require.Equal(t, req.Definition, changed.Definition)
+		require.Empty(t, changed.ImageUrl)
+		stored, err := words.StoreDownloadedImage(ctx, saved.ID, 0, "https://pixabay.com/old", "/videos/images/words/late.jpg")
+		require.NoError(t, err)
+		require.False(t, stored)
+		for _, kind := range []int{0, 1} {
+			row, err := words.FindExistingLexeme(ctx, user, "bank", "book", kind)
+			require.NoError(t, err)
+			require.Empty(t, row.ImageUrl)
+			require.Equal(t, req.Definition, row.Definition)
+		}
+	})
 }

@@ -66,6 +66,17 @@ export const useDashboardData = (): UseDashboardDataResult => {
         }
     }, [stats, statsLoading]);
 
+    // Refresh in place at the next short step or local midnight.
+    useEffect(() => {
+        if (!stats) return;
+        const midnight = new Date();
+        midnight.setHours(24, 0, 0, 0);
+        const next = stats.nextLearningDue ? Date.parse(stats.nextLearningDue) : Infinity;
+        const delay = Math.min(midnight.getTime(), next) - Date.now();
+        const timer = window.setTimeout(() => setAttempt(value => value + 1), Math.max(1000, delay + 250));
+        return () => window.clearTimeout(timer);
+    }, [stats]);
+
     const metrics = useMemo(
         () => deriveDashboardMetrics(stats, statsLoading, recentVideos),
         [stats, statsLoading, recentVideos]

@@ -4,7 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { ArrowDown, ArrowRight, CalendarDays, CirclePlay, Flame, RotateCcw, Share2 } from 'lucide-react';
 import { formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import { Button } from '../../ui/button';
-import { Skeleton } from '../../ui/Skeleton';
+import { LetterBlocks } from '../../LoadingPage/LetterBlocks';
 import { usePhraseStage } from '../../PhraseStage/usePhraseStage';
 import type { DashboardStats, DerivedDashboardMetrics } from '../dashboardUtils';
 import { useRecall } from '../useRecall';
@@ -12,6 +12,8 @@ import { Homework } from './Homework';
 import styles from '../css/DashboardPage.module.css';
 
 const HEADER = 56;
+// Let the first phrase join the plan without holding up a lesson on a slow dictionary or GPU.
+const PHRASE_GRACE_MS = 450;
 // Stream pairs through the two reusable texture slots, independently of dictionary size.
 const LOOK = { pairs: [], draggable: true, intro: 'gather' as const, world: 'open', openWorld: 'open' };
 
@@ -21,10 +23,13 @@ interface Props {
   metrics: DerivedDashboardMetrics;
   retry: () => void;
   onShare: () => void;
+  startedAt?: number;
+  entered: boolean;
+  onEnter: () => void;
 }
 
 /** The one next step: the heading says what it is, the button starts it. */
-function NextStep({ loading, stats, metrics, retry }: Omit<Props, 'onShare'>) {
+function NextStep({ loading, stats, metrics, retry }: Pick<Props, 'loading' | 'stats' | 'metrics' | 'retry'>) {
   const { isNewUser, isAllCaughtUp, heroVideoTargetUrl, latestRecentVideo, sessionCardsCount } = metrics;
   const intl = useIntl();
   const { sessionDueCards: review, sessionNewCards: fresh } = stats || {};
@@ -35,27 +40,37 @@ function NextStep({ loading, stats, metrics, retry }: Omit<Props, 'onShare'>) {
   const video = hasVideo ? <FormattedMessage id="plan.resume" defaultMessage="Continue video" />
     : <FormattedMessage id="plan.video" defaultMessage="Choose a video" />;
   return <>
-    <p className={styles.date}>
-      <CalendarDays size={18} aria-hidden="true" />
-      <span>{intl.formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-    </p>
-    <h1 id="today-title" aria-live="polite">
-      {loading ? <FormattedMessage id="plan.title" defaultMessage="Today’s plan" />
-        : !stats ? <FormattedMessage id="plan.unavailable" defaultMessage="Review queue unavailable" />
-        : isNewUser ? <FormattedMessage id="today.save" defaultMessage="Save your first phrase" />
-        : isAllCaughtUp ? <FormattedMessage id="plan.empty" defaultMessage="No cards due" />
-        : <FormattedMessage id="plan.review" defaultMessage="Review {count, plural, one {# card} other {# cards}}"
-            values={{ count: sessionCardsCount }} />}
-    </h1>
-    {isNewUser && <p className={styles.detail}>
-      <FormattedMessage id="today.howToSave" defaultMessage="Choose a video, tap a word in the subtitles and save its translation." />
-    </p>}
-    {due && split && <p className={styles.detail}>
-      <FormattedMessage id="today.breakdown" defaultMessage="{review, number} to review · {fresh, number} new" values={{ review, fresh }} />
-    </p>}
-    {!loading && stats && !due && hasVideo && <p className={styles.detail}>{latestRecentVideo?.name}{time}</p>}
+    {!loading && <>
+      <p className={styles.date}>
+        <CalendarDays size={18} aria-hidden="true" />
+        <span>{intl.formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+      </p>
+      <h1 id="today-title" aria-live="polite">
+        {!stats ? <FormattedMessage id="plan.unavailable" defaultMessage="Review queue unavailable" />
+          : isNewUser ? <FormattedMessage id="today.save" defaultMessage="Save your first phrase" />
+          : isAllCaughtUp && stats.nextLearningDue ? <FormattedMessage id="recall.break" defaultMessage="Time for a break" />
+          : isAllCaughtUp ? <FormattedMessage id="plan.empty" defaultMessage="No cards due" />
+          : <FormattedMessage id="plan.review" defaultMessage="Review {count, plural, one {# card} other {# cards}}"
+              values={{ count: sessionCardsCount }} />}
+      </h1>
+      {isNewUser && <p className={styles.detail}>
+        <FormattedMessage id="today.howToSave" defaultMessage="Choose a video, tap a word in the subtitles and save its translation." />
+      </p>}
+      {stats?.nextLearningDue && <p className={styles.detail}>
+        <FormattedMessage id="recall.next" defaultMessage="Next review at {time}"
+          values={{ time: intl.formatTime(new Date(stats.nextLearningDue), { hour: 'numeric', minute: '2-digit', second: '2-digit' }) }} />
+      </p>}
+      {!stats?.nextLearningDue && stats?.nextProductionDate && !split && <p className={styles.detail}>
+        <FormattedMessage id="recall.reverse" defaultMessage="Reverse practice from {date}"
+          values={{ date: intl.formatDate(new Date(stats.nextProductionDate + 'T12:00:00'), { month: 'short', day: 'numeric' }) }} />
+      </p>}
+      {due && split && !stats?.nextLearningDue && <p className={styles.detail}>
+        <FormattedMessage id="today.breakdown" defaultMessage="{review, number} to review · {fresh, number} new" values={{ review, fresh }} />
+      </p>}
+      {stats && !due && hasVideo && !stats.nextLearningDue && !stats.nextProductionDate && <p className={styles.detail}>{latestRecentVideo?.name}{time}</p>}
+    </>}
     <div className={styles.step}>
-      {loading ? <Skeleton className={styles.loadingAction} /> : !stats ? (
+      {loading ? null : !stats ? (
         <Button className={styles.boxButton} onClick={retry}>
           <FormattedMessage id="plan.retry" defaultMessage="Retry" /><RotateCcw size={20} aria-hidden="true" />
         </Button>
@@ -74,7 +89,7 @@ function NextStep({ loading, stats, metrics, retry }: Omit<Props, 'onShare'>) {
         <FormattedMessage id="nav.Materials" defaultMessage="Materials" /><ArrowDown size={18} aria-hidden="true" />
       </a>
     </div>
-    <div className={styles.plan}>
+    <div className={styles.plan} hidden={loading}>
       <Homework />
       {(due || (!stats && !loading)) && (
         <Link className={styles.planRow} to={heroVideoTargetUrl}>
@@ -123,7 +138,7 @@ function Streak({ stats, metrics, onShare }: Pick<Props, 'metrics' | 'onShare'> 
 }
 
 /** First screen: the plan for today and a sculpture carved from the learner's own phrases (Spec 197). */
-export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
+export function TodayScene({ stats, loading, metrics, retry, onShare, startedAt, entered, onEnter }: Props) {
   const intl = useIntl();
   const recall = useRecall(loading ? undefined : metrics.isNewUser, intl.locale);
   const [index, setIndex] = useState(0);
@@ -154,6 +169,16 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
 
   const last = !cards || index >= cards.length - 1;
   const pending = recall.state === 'loading';
+  const waiting = !entered || loading;
+  const preparing = !!stats && (pending || (!!card && drawing === null));
+  useLayoutEffect(() => {
+    if (entered || loading) return;
+    if (!preparing) return onEnter();
+    const timer = window.setTimeout(onEnter, PHRASE_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, [entered, loading, preparing, onEnter]);
+
+  const phraseLoading = pending ? intl.formatMessage({ id: 'today.loading', defaultMessage: 'Loading a phrase…' }) : undefined;
   const more = recall.state === 'ready' ? recall.more : undefined;
   const advance = () => {
     if (pending) return;
@@ -165,14 +190,19 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
   };
 
   return (
-    <section ref={page} className={styles.today} aria-labelledby="today-title">
-      <canvas ref={canvas} className={styles.canvas} data-ready={!!card && drawing === true} aria-hidden="true" />
+    <section ref={page} className={styles.today} data-opening={waiting} aria-labelledby={waiting ? undefined : 'today-title'}>
+      {waiting && (
+        <div className={styles.entrance} role="status" aria-label={intl.formatMessage({ id: 'common.loadingLabel', defaultMessage: 'Loading' })}>
+          <LetterBlocks startedAt={startedAt} />
+        </div>
+      )}
+      <canvas ref={canvas} className={styles.canvas} data-ready={!waiting && !!card && drawing === true} aria-hidden="true" />
       <div className={styles.first}>
         <div className={styles.panel}>
-          <NextStep stats={stats} loading={loading} metrics={metrics} retry={retry} />
-          {stats && <Streak stats={stats} metrics={metrics} onShare={onShare} />}
+          <NextStep stats={stats} loading={waiting} metrics={metrics} retry={retry} />
+          {!waiting && stats && <Streak stats={stats} metrics={metrics} onShare={onShare} />}
         </div>
-        <div className={styles.recall} aria-busy={pending} data-empty={!card}>
+        <div className={styles.recall} aria-busy={pending} data-empty={!card} hidden={waiting}>
           <div ref={place} className={styles.place} aria-hidden="true">
             {drawing === false && card && (
               <div className={styles.flat} data-turned={revealed}>
@@ -180,7 +210,8 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
               </div>
             )}
           </div>
-          <div className={styles.caption}>
+          {!waiting && <div className={styles.caption}>
+            {pending && <span className="sr-only" role="status" aria-label={phraseLoading} />}
             <div id="recall-text" aria-live="polite" aria-atomic="true">
               {recall.state === 'failed' ? (
                 <p><FormattedMessage id="plan.failed" defaultMessage="Could not load a phrase" /></p>
@@ -194,8 +225,8 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
               </>}
             </div>
             <Button type="button" variant="outline" className={styles.lineButton}
-              aria-describedby="recall-text" aria-disabled={pending} tabIndex={pending ? -1 : 0} onClick={advance}>
-              {pending ? <FormattedMessage id="today.loading" defaultMessage="Loading a phrase…" />
+              aria-label={phraseLoading} aria-describedby="recall-text" aria-disabled={pending} tabIndex={pending ? -1 : 0} onClick={advance}>
+              {pending ? <LetterBlocks small />
                 : recall.state === 'failed' ? <FormattedMessage id="plan.retry" defaultMessage="Retry" />
                 : !revealed ? <FormattedMessage id="plan.show" defaultMessage="Show meaning" />
                 : last && !more ? <FormattedMessage id="today.back" defaultMessage="Turn back" />
@@ -203,7 +234,7 @@ export function TodayScene({ stats, loading, metrics, retry, onShare }: Props) {
               {!pending && (revealed && (!last || more)
                 ? <ArrowRight size={18} aria-hidden="true" /> : <RotateCcw size={18} aria-hidden="true" />)}
             </Button>
-          </div>
+          </div>}
         </div>
       </div>
     </section>

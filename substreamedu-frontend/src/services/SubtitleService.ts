@@ -18,6 +18,7 @@ export interface TranslationProdResponse {
     partOfSpeech?: string;
     
     other_meanings?: string[];
+    senses?: Array<{ text: string; definition: string; imageUrl?: string }>;
     recommended_selections?: string[];
     context_analysis?: {
         minimal_unit?: string;

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -237,23 +238,21 @@ func (b *TelegramBot) handleRandomWord(ctx context.Context, chatID int64) {
 		return
 	}
 
-	word, err := b.botService.GetRandomWord(ctx, *userID)
+	words, err := b.botService.GetSrsCardsForToday(ctx, *userID)
 	if err != nil {
 		b.logger.Error("Failed to get random word", zap.Error(err))
 		b.sendMessage(chatID, "Error fetching word.")
 		return
 	}
 
-	if word != nil {
-		b.startReviewSession(ctx, chatID, []dto.DictionaryItemResponse{*word})
+	if len(words) == 0 {
+		b.sendMessage(chatID, "No words due right now.")
+		return
 	}
+	b.startReviewSession(ctx, chatID, []dto.DictionaryItemResponse{words[rand.IntN(len(words))]})
 }
 
 func (b *TelegramBot) handleReview(ctx context.Context, chatID int64) {
-
-	if b.tryRestoreSession(ctx, chatID) {
-		return
-	}
 
 	userID := b.getUserID(chatID)
 	if userID == nil {
@@ -268,8 +267,9 @@ func (b *TelegramBot) handleReview(ctx context.Context, chatID int64) {
 	}
 
 	if len(words) == 0 {
-		b.sendMessage(chatID, "🪹 No words to review today!")
-	} else {
+		b.reviewSessions.Delete(chatID)
+		b.sendMessage(chatID, "No words due right now.")
+	} else if !b.tryRestoreSession(ctx, chatID, words) {
 		b.startReviewSession(ctx, chatID, words)
 	}
 }
@@ -286,7 +286,7 @@ func (b *TelegramBot) startReviewSession(ctx context.Context, chatID int64, word
 	b.sendNextWord(chatID, session)
 }
 
-func (b *TelegramBot) tryRestoreSession(ctx context.Context, chatID int64) bool {
+func (b *TelegramBot) tryRestoreSession(ctx context.Context, chatID int64, due []dto.DictionaryItemResponse) bool {
 	data, err := b.sessionRepo.GetSession(ctx, chatID, "review")
 	if err != nil {
 		return false
@@ -298,14 +298,14 @@ func (b *TelegramBot) tryRestoreSession(ctx context.Context, chatID int64) bool 
 		return false
 	}
 
-	session := RestoreReviewSession(&snap)
+	session := resumeWithPlan(&snap, due)
 	b.reviewSessions.Store(chatID, session)
 
 	b.logger.Info("Restored review session from DB", zap.Int64("chat_id", chatID),
 		zap.Int("current_index", snap.CurrentIndex), zap.Int("total", len(snap.Words)))
 
 	b.sendMessage(chatID, fmt.Sprintf("🔄 Resuming review (%d/%d words remaining)...",
-		len(snap.Words)-snap.CurrentIndex, len(snap.Words)))
+		len(due), session.GetTotal()))
 	b.sendNextWord(chatID, session)
 	return true
 }
@@ -488,33 +488,18 @@ func (b *TelegramBot) handleRating(ctx context.Context, chatID int64, data strin
 	}
 
 	durationMs := session.GetWordDuration(wordID)
-	session.RecordAnswer(rating)
-
 	userID := b.getUserID(chatID)
-	if userID != nil {
-
-		resp, err := b.botService.RecordAnswer(ctx, *userID, wordID, rating, durationMs)
-		if err == nil && resp != nil {
-
-			word := session.GetCurrentWord()
-			if word != nil {
-				if rating == "forgot" {
-
-					session.AddWordToEnd(resp.Card)
-				} else if rating == "remember" && resp.RepeatInSession {
-
-					session.AddWordToEnd(resp.Card)
-				}
-			}
-		} else {
-
-			if rating == "forgot" {
-				word := session.GetCurrentWord()
-				if word != nil {
-					session.AddWordToEnd(*word)
-				}
-			}
-		}
+	if userID == nil {
+		return
+	}
+	resp, err := b.botService.RecordAnswer(ctx, *userID, wordID, rating, durationMs)
+	if err != nil || resp == nil {
+		b.sendMessage(chatID, "This answer could not be confirmed. Use /review for the current schedule.")
+		return
+	}
+	session.ConfirmAnswer(rating, *resp)
+	if resp.LearningDue != nil {
+		b.sendMessage(chatID, "Use /review in 10 minutes to try this word again.")
 	}
 
 	b.sendNextWord(chatID, session)

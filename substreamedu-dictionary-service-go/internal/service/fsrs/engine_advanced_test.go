@@ -56,8 +56,8 @@ func TestInferGrade_Thresholds(t *testing.T) {
 	assert.Equal(t, GOOD, engine.inferGrade(1000), "1000ms → GOOD")
 	assert.Equal(t, GOOD, engine.inferGrade(5000), "5000ms → GOOD")
 	assert.Equal(t, GOOD, engine.inferGrade(8000), "8000ms → GOOD")
-	assert.Equal(t, HARD, engine.inferGrade(8001), "> 8000ms → HARD")
-	assert.Equal(t, HARD, engine.inferGrade(15000), "15000ms → HARD")
+	assert.Equal(t, GOOD, engine.inferGrade(8001), "> 8000ms → GOOD")
+	assert.Equal(t, GOOD, engine.inferGrade(15000), "15000ms → GOOD")
 }
 
 func TestPostLapseStability_SignificantlyLower(t *testing.T) {

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -10,8 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"io"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -109,9 +110,6 @@ func (s *VocabularyService) downloadAndStoreImageAsync(cardID int64, productionC
 			ext = ".webp"
 		}
 
-		fileName := fmt.Sprintf("%d%s", cardID, ext)
-		filePath := filepath.Join(targetDir, fileName)
-
 		req, err := http.NewRequestWithContext(ctx, "GET", remoteURL, nil)
 		if err != nil {
 			s.logger.Error("Failed to create download request", zap.Error(err))
@@ -173,38 +171,53 @@ func (s *VocabularyService) downloadAndStoreImageAsync(cardID int64, productionC
 		const maxImageDownloadBytes = 5 * 1024 * 1024 // 5MB
 		limitedBody := io.LimitReader(resp.Body, maxImageDownloadBytes+1)
 
-		out, err := os.Create(filePath)
+		// Separate paths prevent a late download from overwriting a newer file.
+		dir, err := os.OpenRoot(targetDir)
 		if err != nil {
-			s.logger.Error("Failed to create local image file", zap.Error(err), zap.String("path", filePath))
+			s.logger.Error("Failed to open shared media directory", zap.Error(err))
 			return
 		}
-		defer out.Close()
-
+		defer func() {
+			if err := dir.Close(); err != nil {
+				s.logger.Warn("Failed to close image directory", zap.Error(err))
+			}
+		}()
+		name := fmt.Sprintf("%d-%s%s", cardID, uuid.NewString(), ext)
+		out, err := dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+		if err != nil {
+			s.logger.Error("Failed to create local image file", zap.Error(err), zap.String("name", name))
+			return
+		}
+		remove := func() {
+			if err := dir.Remove(name); err != nil {
+				s.logger.Warn("Failed to remove unused picture", zap.Error(err))
+			}
+		}
 		written, err := io.Copy(out, limitedBody)
+		if closeErr := out.Close(); err == nil {
+			err = closeErr
+		}
 		if err != nil {
 			s.logger.Error("Failed to save downloaded image to local file", zap.Error(err))
-			os.Remove(filePath)
+			remove()
 			return
 		}
 
 		if written > maxImageDownloadBytes {
 			s.logger.Warn("Downloaded image exceeded 5MB size limit, deleting", zap.Int64("bytes", written))
-			os.Remove(filePath)
+			remove()
 			return
 		}
 
-		localURL := fmt.Sprintf("/videos/images/words/%s", fileName)
-
-		if err := s.repo.UpdateImageUrl(ctx, cardID, localURL); err != nil {
-			s.logger.Error("Failed to update image URL for card recognition", zap.Error(err), zap.Int64("cardID", cardID))
+		localURL := "/videos/images/words/" + name
+		stored, err := s.repo.StoreDownloadedImage(ctx, cardID, productionCardID, remoteURL, localURL)
+		if err != nil {
+			s.logger.Error("Failed to update downloaded picture", zap.Error(err))
+		}
+		if err != nil || !stored {
+			remove()
 			return
 		}
-		if productionCardID > 0 {
-			if err := s.repo.UpdateImageUrl(ctx, productionCardID, localURL); err != nil {
-				s.logger.Error("Failed to update image URL for card production", zap.Error(err), zap.Int64("cardID", productionCardID))
-			}
-		}
-
 		s.logger.Info("Successfully downloaded and cached image locally", zap.Int64("cardID", cardID), zap.String("localURL", localURL))
 	}()
 }

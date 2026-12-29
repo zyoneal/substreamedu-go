@@ -74,6 +74,18 @@ export interface Encounter {
   context: string;
 }
 
+export interface ReviewTiming {
+  nextLearningDue?: string;
+  nextProductionDate?: string;
+}
+
+export interface DirectionProgress {
+  started: number;
+  mastered: number;
+  day7: { correct: number; attempts: number };
+  day30: { correct: number; attempts: number };
+}
+
 const DictionaryService = {
   async fetchEncounters(term: string): Promise<Encounter[]> {
     const response = await axiosService.get<Encounter[]>(`${baseURL}${urls.dictionaryResources}/items/encounters`, {
@@ -167,32 +179,27 @@ const DictionaryService = {
   },
 
   async fetchDictionaryItemsByUser(): Promise<any[]> {
-    try {
-      let allItems: any[] = [];
-      let cursor = 0;
-      let hasMore = true;
+    let allItems: any[] = [];
+    let cursor = 0;
+    let hasMore = true;
 
-      while (hasMore) {
-        const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/items?limit=10000${cursor ? `&cursor=${cursor}` : ''}`);
-        const data = response.data;
-        
-        if (data && data.items) {
-          allItems = allItems.concat(data.items);
-          hasMore = data.hasMore;
-          cursor = data.nextCursor;
-        } else if (Array.isArray(data)) {
-          allItems = allItems.concat(data);
-          hasMore = false;
-        } else {
-          hasMore = false;
-        }
+    while (hasMore) {
+      const response = await axiosService.get(`${baseURL}${urls.dictionaryResources}/items?limit=10000${cursor ? `&cursor=${cursor}` : ''}`);
+      const data = response.data;
+
+      if (data && data.items) {
+        allItems = allItems.concat(data.items);
+        hasMore = data.hasMore;
+        cursor = data.nextCursor;
+      } else if (Array.isArray(data)) {
+        allItems = allItems.concat(data);
+        hasMore = false;
+      } else {
+        hasMore = false;
       }
-
-      return Array.isArray(allItems) ? allItems : [];
-    } catch (error) {
-      console.error("Error fetching dictionary items by user:", error);
-      return [];
     }
+
+    return Array.isArray(allItems) ? allItems : [];
   },
 
     async fetchDictionaryItemsLight(): Promise<{
@@ -332,7 +339,7 @@ const DictionaryService = {
     }
   },
 
-  async fetchSRSToday(filters?: SRSSessionFilters): Promise<{ cards: any[]; totalDictionarySize: number }> {
+  async fetchSRSToday(filters?: SRSSessionFilters): Promise<ReviewTiming & { cards: any[]; totalDictionarySize: number }> {
     try {
       const params: Record<string, string> = {};
       if (filters?.resource && filters.resource.trim()) {
@@ -371,7 +378,7 @@ const DictionaryService = {
   async reviewCard2Button(
     id: number, rating: 'forgot' | 'remember', responseTimeMs: number,
     operation: { reviewId: string; expectedReviews: number }
-  ): Promise<{ repeatInSession: boolean }> {
+  ): Promise<{ repeatInSession: boolean; learningDue?: string }> {
     const { data } = await axiosService.post(`/api/dictionary/item/${id}/review-sync`, {
       ...operation, rating, responseTimeMs
     }, { timeout: 10000 });
@@ -379,7 +386,8 @@ const DictionaryService = {
         typeof data.repeatInSession !== 'boolean') {
       throw new Error('Unconfirmed review');
     }
-    return { repeatInSession: data.repeatInSession };
+    if (data.learningDue && !Number.isFinite(Date.parse(data.learningDue))) throw new Error('Invalid repeat deadline');
+    return { repeatInSession: data.repeatInSession, learningDue: data.learningDue };
   },
 
   async fetchReviewRepeat(id: number, reviewId: string, expectedReviews: number) {
@@ -536,7 +544,9 @@ const DictionaryService = {
     return { phrases, nextCursor };
   },
 
-  async fetchDashboardStats(): Promise<{
+  async fetchDashboardStats(): Promise<ReviewTiming & {
+    recognition?: DirectionProgress;
+    production?: DirectionProgress;
     totalWords: number;
     newWords: number;
     learningWords: number;
@@ -561,6 +571,10 @@ const DictionaryService = {
 
     return {
       totalWords: raw.totalWords ?? 0,
+      recognition: raw.recognition,
+      production: raw.production,
+      nextLearningDue: raw.nextLearningDue,
+      nextProductionDate: raw.nextProductionDate,
       newWords: raw.newWords ?? 0,
       learningWords: raw.learningWords ?? 0,
       dueToday: dueToday,

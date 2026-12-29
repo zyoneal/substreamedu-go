@@ -38,6 +38,7 @@ export interface DictionaryItem {
 
 
 export interface TranslationData {
+    translationOptions?: TranslationOption[];
     translation: string | null;
     definition: string | null;
     imageUrl: string | null;
@@ -62,6 +63,7 @@ export interface TranslationData {
 }
 
 export interface TranslationOption {
+    imageUrl?: string;
     text: string;
     definition?: string;
     usageNote?: string;

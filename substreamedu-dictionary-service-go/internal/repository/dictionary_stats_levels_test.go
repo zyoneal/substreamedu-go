@@ -17,6 +17,7 @@ func checkWordLevels(t *testing.T, dsn string) {
 	db, err := pgxpool.New(t.Context(), dsn)
 	require.NoError(t, err)
 	defer db.Close()
+	t.Run("daily plan", func(t *testing.T) { checkDuePlan(t, db) })
 
 	user, review := uuid.New(), "review"
 	learning, fresh := "learning", "new"
@@ -31,7 +32,7 @@ func checkWordLevels(t *testing.T, dsn string) {
 		{&review, 4, 0},   // learning
 		{&review, 5, 0},   // mastered
 		{&review, 9, 0},   // mastered
-		{&learning, 5, 0}, // mastered: forgotten once, the repetitions stay
+		{&learning, 5, 0}, // relearning even with five earlier successes
 		{&review, 9, 1},   // the second card of a word is not another word
 	} {
 		_, err := db.Exec(t.Context(), `
@@ -44,8 +45,8 @@ func checkWordLevels(t *testing.T, dsn string) {
 	require.NoError(t, err)
 	assert.EqualValues(t, 7, stats.TotalWords)
 	assert.EqualValues(t, 2, stats.NewWords)
-	assert.EqualValues(t, 2, stats.LearningWords)
-	assert.EqualValues(t, 3, stats.TotalWords-stats.NewWords-stats.LearningWords, "mastered")
+	assert.EqualValues(t, 3, stats.LearningWords)
+	assert.EqualValues(t, 2, stats.TotalWords-stats.NewWords-stats.LearningWords, "mastered")
 
 	// A teacher sees the same numbers for this learner.
 	teacher := uuid.New()
@@ -61,7 +62,7 @@ func checkWordLevels(t *testing.T, dsn string) {
 	require.Equal(t, user, student.UserID)
 	assert.EqualValues(t, stats.TotalWords, student.TotalWords)
 	assert.EqualValues(t, stats.LearningWords, student.LearningWords)
-	assert.EqualValues(t, 3, student.MasteredWords)
+	assert.EqualValues(t, 2, student.MasteredWords)
 
 	_, err = sets.CreateWordSet(t.Context(), group.ID, teacher, "Words", nil, []WordSetItemInput{{Text: "Word 0"}, {Text: "word 3"}, {Text: "word 4"}, {Text: "word 7"}})
 	require.NoError(t, err)

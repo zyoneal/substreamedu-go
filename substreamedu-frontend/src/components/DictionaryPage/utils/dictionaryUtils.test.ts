@@ -15,9 +15,10 @@ describe('dictionaryUtils', () => {
             expect(getSourceType('yt:RickAstley')).toBe('youtube');
         });
 
-        it('identifies movies sources from .srt extension', () => {
+        it('identifies movies sources from SRT and VTT subtitles', () => {
             expect(getSourceType('Inception.srt')).toBe('movies');
             expect(getSourceType('Interstellar.SRT')).toBe('movies');
+            expect(getSourceType('Arrival.VTT')).toBe('movies');
         });
 
         it('identifies text sources', () => {

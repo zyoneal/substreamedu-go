@@ -21,11 +21,11 @@ import (
 
 type LearningService struct {
 	repo		*repository.DictionaryRepository
-	outboxService	*OutboxService
-	fsrsEngine	*fsrs.Engine
+	outboxService *OutboxService
+	fsrsEngine    *fsrs.Engine
 	db		*pgxpool.Pool
 	redis		*redis.Client
-	aiService	*AIService
+	aiService     *AIService
 	logger		*zap.Logger
 }
 
@@ -80,41 +80,6 @@ func productionGateEnabled() bool {
 	return os.Getenv("SRS_GATE_PRODUCTION_CARDS") != "false"
 }
 
-// selectNewCards picks up to targetNew new cards. With the gate on, day one of a new word is
-// recognition only; its production card appears once recognition reaches 'review'.
-// Any query failure degrades to the legacy selection so a session never fails because of the gate.
-func (s *LearningService) selectNewCards(ctx context.Context, userID uuid.UUID, targetNew int, filter dto.SessionFilter) []model.Dictionary {
-	legacy := func() []model.Dictionary {
-		newWords, err := s.repo.FindRandomNewWordsFiltered(ctx, userID, targetNew, filter)
-		if err != nil {
-			s.logger.Warn("Failed to fetch new words, proceeding with reviews only", zap.Error(err))
-			return nil
-		}
-		return newWords
-	}
-
-	if !productionGateEnabled() {
-		return legacy()
-	}
-
-	recognition, err := s.repo.FindNewRecognitionCardsFiltered(ctx, userID, SplitNewCardQuota(targetNew, DefaultMaxNewWords), filter)
-	if err != nil {
-		s.logger.Warn("Gated new-card selection failed, falling back to legacy selection", zap.Error(err))
-		return legacy()
-	}
-
-	selected := recognition
-	if remaining := targetNew - len(recognition); remaining > 0 {
-		production, err := s.repo.FindUnlockedNewProductionCardsFiltered(ctx, userID, remaining, filter)
-		if err != nil {
-			s.logger.Warn("Failed to fetch unlocked production cards, continuing without them", zap.Error(err))
-		} else {
-			selected = append(selected, production...)
-		}
-	}
-	return selected
-}
-
 func (s *LearningService) GetDailyCards(ctx context.Context, userID uuid.UUID, loc *time.Location) (*dto.DailySessionDto, error) {
 	return s.GetDailyCardsWithFilter(ctx, userID, loc, dto.SessionFilter{})
 }
@@ -123,27 +88,18 @@ func (s *LearningService) GetDailyCardsWithFilter(ctx context.Context, userID uu
 	if loc == nil {
 		loc = time.UTC
 	}
-	filter = filter.Normalize()
-	now := time.Now().In(loc)
-	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
-	dueCutoff := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999999999, loc)
-
-	totalCount, _ := s.repo.CountTotalWords(ctx, userID)
-
-	reviewBatch, reviewErr := s.repo.FindDueWordsSortedFiltered(ctx, userID, todayStart, dueCutoff, SessionLimit, filter)
-	if reviewErr != nil {
-		return nil, fmt.Errorf("failed to fetch due words: %w", reviewErr)
+	plan, err := s.repo.Plan(ctx, userID, time.Now().In(loc), filter.Normalize())
+	if err != nil {
+		return nil, err
 	}
-
-	targetNew := ComputeTargetNewCards(len(reviewBatch), SessionLimit, DefaultMaxNewWords)
-
-	var newWords []model.Dictionary
-	if targetNew > 0 {
-		newWords = s.selectNewCards(ctx, userID, targetNew, filter)
+	totalCount, err := s.repo.CountTotalWords(ctx, userID)
+	if err != nil {
+		return nil, err
 	}
-
-	finalBatch := append(reviewBatch, newWords...)
-	finalBatch = interleaveCards(finalBatch)
+	finalBatch, err := s.repo.PlannedCards(ctx, userID, plan.IDs)
+	if err != nil {
+		return nil, err
+	}
 
 	cards := make([]dto.DictionaryItemDto, 0, len(finalBatch))
 	for _, dw := range finalBatch {
@@ -151,6 +107,7 @@ func (s *LearningService) GetDailyCardsWithFilter(ctx context.Context, userID uu
 	}
 
 	result := &dto.DailySessionDto{
+		ReviewTiming:        plan.ReviewTiming,
 		Cards:			cards,
 		TotalDictionarySize:	totalCount,
 	}
@@ -170,28 +127,27 @@ func LocalReviewTimestamp(nowUTC time.Time, loc *time.Location) time.Time {
 	return time.Date(inLoc.Year(), inLoc.Month(), inLoc.Day(), inLoc.Hour(), inLoc.Minute(), inLoc.Second(), inLoc.Nanosecond(), time.UTC)
 }
 
-func (s *LearningService) ReviewCard(ctx context.Context, cardID int64, rating string, responseTimeMs int) (*dto.ReviewResponseDto, error) {
-	return s.ReviewCardWithLocation(ctx, cardID, rating, responseTimeMs, time.UTC)
-}
-
-func (s *LearningService) ReviewCardWithLocation(ctx context.Context, cardID int64, rating string, responseTimeMs int, loc *time.Location) (*dto.ReviewResponseDto, error) {
-	return s.ReviewCardWithUserAndLocation(ctx, uuid.Nil, cardID, rating, responseTimeMs, loc)
-}
-
+// ReviewCardWithUserAndLocation accepts a scheduled review from a legacy client.
 func (s *LearningService) ReviewCardWithUserAndLocation(ctx context.Context, userID uuid.UUID, cardID int64, rating string, responseTimeMs int, loc *time.Location) (*dto.ReviewResponseDto, error) {
-	card, err := s.repo.FindByID(ctx, cardID)
-	if err != nil {
-		return nil, err
-	}
-	if userID != uuid.Nil && card.UserID != userID {
-		return nil, repository.ErrCardForbidden
-	}
-
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer s.rollbackReview(ctx, tx)
+	card, err := repository.FindReviewCard(ctx, tx, userID, cardID)
+	// The legacy endpoint distinguishes a missing card from another owner's.
+	if errors.Is(err, pgx.ErrNoRows) {
+		var exists bool
+		if lookupErr := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM dictionary WHERE id=$1)", cardID).Scan(&exists); lookupErr != nil {
+			return nil, lookupErr
+		}
+		if exists {
+			return nil, repository.ErrCardForbidden
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
 	return s.applyReview(ctx, tx, card, rating, responseTimeMs, loc, nil)
 }
 
@@ -217,7 +173,7 @@ func (s *LearningService) SyncReview(ctx context.Context, user uuid.UUID, id int
 	if err != nil {
 		return nil, err
 	}
-	return &dto.ReviewReceipt{ReviewID: req.ReviewID, TotalReviews: card.TotalReviews, RepeatInSession: result.RepeatInSession}, nil
+	return &dto.ReviewReceipt{ReviewID: req.ReviewID, TotalReviews: card.TotalReviews, RepeatInSession: result.RepeatInSession, LearningDue: card.LearningDue}, nil
 }
 
 func (s *LearningService) rollbackReview(ctx context.Context, tx pgx.Tx) {
@@ -228,22 +184,47 @@ func (s *LearningService) rollbackReview(ctx context.Context, tx pgx.Tx) {
 
 func (s *LearningService) applyReview(ctx context.Context, tx pgx.Tx, card *model.Dictionary, rating string, responseTimeMs int, loc *time.Location, req *dto.SyncReviewRequest) (*dto.ReviewResponseDto, error) {
 	stabilityBefore := card.Stability
-	difficultyBefore := card.EaseFactor
+	difficultyBefore := 11 - 4*card.EaseFactor
 	stateBefore := card.Status
 	stateBeforeWasLeech := card.IsLeech
 	totalReviewsBefore := card.TotalReviews
 
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	reviewNow := LocalReviewTimestamp(now, loc)
+	day := time.Date(reviewNow.Year(), reviewNow.Month(), reviewNow.Day(), 0, 0, 0, 0, time.UTC)
+	if err := repository.CheckReview(ctx, tx, card.UserID, card.ID, day); err != nil {
+		return nil, err
+	}
 	var elapsedDays float32
 	if card.LastReviewed != nil {
-		elapsedDays = float32(reviewNow.Sub(*card.LastReviewed).Hours() / 24.0)
+		elapsedDays = float32(day.Sub(*card.LastReviewed).Hours() / 24)
 	}
-
 	state := cardStateFromDictionary(card)
-
-	fsrsRating := fsrs.UserRating(rating)
-	result := s.fsrsEngine.ReviewAt(&state, fsrsRating, responseTimeMs, nil, reviewNow)
+	var prediction *float64
+	var checkpoint *int
+	scale := 1.0
+	if stateBefore == "review" && elapsedDays >= 1 && state.Interval > 0 {
+		r := s.fsrsEngine.CalculateRetrievability(&state, day)
+		prediction = &r
+		if card.FirstSuccess != nil {
+			age := int(day.Sub(*card.FirstSuccess).Hours() / 24)
+			if age == 7 || age == 30 {
+				checkpoint = &age
+			}
+		}
+		if rating == "remember" {
+			var err error
+			scale, err = calibration(ctx, tx, card.UserID, card.CardType)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	result := s.fsrsEngine.ReviewAt(&state, fsrs.UserRating(rating), responseTimeMs, nil, reviewNow)
+	if state.Status == "review" && card.RepetitionLevel == 0 && card.FirstSuccess == nil {
+		card.FirstSuccess = &day
+	}
+	fsrs.Schedule(&state, &result, day, card.FirstSuccess, scale)
 
 	applyCardStateToDictionary(&state, card)
 	if card.LearningDue != nil {
@@ -266,13 +247,13 @@ func (s *LearningService) applyReview(ctx context.Context, tx pgx.Tx, card *mode
 		zap.Any("learningDue", card.LearningDue),
 		zap.Int("learningStep", card.LearningStep))
 
-
 	ratingInt := 3
 	if rating == "forgot" {
 		ratingInt = 1
 	}
 
 	reviewLog := &model.ReviewLog{
+		Direction: card.CardType, StudyDay: day, PredictedRecall: prediction, IntervalScale: scale, Checkpoint: checkpoint,
 		UserID:			card.UserID,
 		CardID:			card.ID,
 		ReviewedAt:		now,
@@ -306,7 +287,7 @@ func (s *LearningService) applyReview(ctx context.Context, tx pgx.Tx, card *mode
 	}
 
 	if req != nil {
-		if err := repository.SaveReviewReceipt(ctx, tx, card.UserID, card.ID, *req, result.RepeatInSession); err != nil {
+		if err := repository.SaveReviewReceipt(ctx, tx, card.UserID, card.ID, *req, result.RepeatInSession, card.LearningDue); err != nil {
 			return nil, err
 		}
 	}
@@ -318,6 +299,7 @@ func (s *LearningService) applyReview(ctx context.Context, tx pgx.Tx, card *mode
 	s.InvalidateCache(ctx, card.UserID)
 
 	response := &dto.ReviewResponseDto{
+		LearningDue:      card.LearningDue,
 		Card:			s.mapCardToDto(card),
 		RepeatInSession:	result.RepeatInSession,
 		NextIntervalDays:	result.NextIntervalDays,
@@ -372,7 +354,7 @@ func (s *LearningService) GetRetentionStats(ctx context.Context, userID uuid.UUI
 			COUNT(*) as total,
 			COUNT(*) FILTER (WHERE rating >= 3) as success
 		FROM review_log 
-		WHERE user_id = $1 AND reviewed_at >= $2`
+		WHERE user_id = $1 AND reviewed_at >= $2 AND predicted_recall IS NOT NULL`
 
 	var total, success int
 	err := s.db.QueryRow(ctx, query, userID, thirtyDaysAgo).Scan(&total, &success)
@@ -381,7 +363,7 @@ func (s *LearningService) GetRetentionStats(ctx context.Context, userID uuid.UUI
 	}
 
 	if total == 0 {
-		return 1.0, nil
+		return 0, nil
 	}
 
 	return float32(success) / float32(total), nil
@@ -532,4 +514,23 @@ func (s *LearningService) ReviewRepeat(ctx context.Context, user uuid.UUID, id i
 	}
 	item := s.mapCardToDto(card)
 	return &item, nil
+}
+
+func calibration(ctx context.Context, tx pgx.Tx, user uuid.UUID, direction int) (float64, error) {
+	rows, err := tx.Query(ctx, `SELECT predicted_recall,rating=3 FROM review_log
+ WHERE user_id=$1 AND direction=$2 AND predicted_recall IS NOT NULL
+ ORDER BY reviewed_at DESC,id DESC LIMIT 200`, user, direction)
+	if err != nil {
+		return 1, err
+	}
+	defer rows.Close()
+	history := make([]fsrs.Observation, 0, 200)
+	for rows.Next() {
+		var sample fsrs.Observation
+		if err := rows.Scan(&sample.Predicted, &sample.Remembered); err != nil {
+			return 1, err
+		}
+		history = append(history, sample)
+	}
+	return fsrs.Calibrate(history), rows.Err()
 }

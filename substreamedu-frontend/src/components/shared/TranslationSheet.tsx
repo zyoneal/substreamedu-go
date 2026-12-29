@@ -138,7 +138,7 @@ export function TranslationSheet(props: Props) {
                         {definition && definition !== translation && <p>{definition}</p>}
                         {imageUrl && imageUrl !== brokenImage && (
                             <div className={styles.picture}>
-                                <img src={imageUrl} alt="" onError={() => setBrokenImage(imageUrl)} />
+                                <img key={imageUrl} src={imageUrl} alt="" onError={() => setBrokenImage(imageUrl)} />
                                 {props.onRemoveImage && (
                                     <button type="button" onClick={props.onRemoveImage}
                                         aria-label={intl.formatMessage({ id: 'popover.removeImage', defaultMessage: 'Remove image' })}><X size={14} aria-hidden="true" /></button>
@@ -153,7 +153,10 @@ export function TranslationSheet(props: Props) {
                                 {props.options.map(option => (
                                     <button key={option.text} type="button" className={styles.box} disabled={isLocked}
                                         aria-pressed={translation?.toLowerCase() === option.text.trim().toLowerCase()}
-                                        data-tip={option.usageNote || option.definition || undefined} onClick={() => props.onSelectOption(option)}>
+                                        data-tip={option.usageNote || option.definition || undefined} onClick={() => {
+                                            if (page.number > 0) setPage({ number: 0, from: 0 });
+                                            props.onSelectOption(option);
+                                        }}>
                                         {option.text}{option.register && <small>{translateWordLabel(intl, option.register)}</small>}
                                     </button>
                                 ))}

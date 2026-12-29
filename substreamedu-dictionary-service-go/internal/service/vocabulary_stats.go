@@ -14,18 +14,18 @@ func (s *VocabularyService) GetDictionaryStats(ctx context.Context, userID uuid.
 	if loc == nil {
 		loc = time.UTC
 	}
-	cacheKey := fmt.Sprintf("srs:stats:%s:%s", userID.String(), loc.String())
+	now := time.Now().In(loc)
+	cacheKey := fmt.Sprintf("srs:stats:%s:v2:%s:%s", userID.String(), loc.String(), now.Format(time.DateOnly))
 	if s.redis != nil {
 		val, err := s.redis.Get(ctx, cacheKey).Bytes()
 		if err == nil && len(val) > 0 {
 			var cachedStats dto.DictionaryStatsDto
-			if err := json.Unmarshal(val, &cachedStats); err == nil {
+			if err := json.Unmarshal(val, &cachedStats); err == nil && (cachedStats.NextLearningDue == nil || now.Before(*cachedStats.NextLearningDue)) {
 				return &cachedStats, nil
 			}
 		}
 	}
 
-	now := time.Now().In(loc)
 	dueCutoff := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999999999, loc)
 
 	stats, err := s.repo.GetDictionaryStats(ctx, userID, dueCutoff)
@@ -46,7 +46,13 @@ func (s *VocabularyService) GetDictionaryStats(ctx context.Context, userID uuid.
 
 	if s.redis != nil {
 		if data, err := json.Marshal(stats); err == nil {
-			s.redis.Set(ctx, cacheKey, data, 2*time.Minute)
+			ttl := 2 * time.Minute
+			if stats.NextLearningDue != nil {
+				ttl = min(ttl, time.Until(*stats.NextLearningDue))
+			}
+			if ttl > 0 {
+				s.redis.Set(ctx, cacheKey, data, ttl)
+			}
 		}
 	}
 

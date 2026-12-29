@@ -1,7 +1,11 @@
 import type { AssignmentItem } from '../../services/GroupService';
 import { RecentVideo } from '../../hooks/useRecentVideos';
 
-export interface DashboardStats {
+import type { DirectionProgress, ReviewTiming } from '../../services/DictionaryService';
+
+export interface DashboardStats extends ReviewTiming {
+    recognition?: DirectionProgress;
+    production?: DirectionProgress;
     totalWords: number;
     newWords: number;
     learningWords: number;

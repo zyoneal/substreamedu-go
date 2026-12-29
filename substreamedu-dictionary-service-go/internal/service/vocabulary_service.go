@@ -61,6 +61,10 @@ func sanitizeSourceURL(raw string) string {
 func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req dto.AddWordRequestDto) (*dto.DictionaryItemDto, error) {
 	timestampSec := sanitizeTimestampSec(req.TimestampSec)
 	sourceURL := sanitizeSourceURL(req.SourceUrl)
+	var imageURL string
+	if req.ImageURL != nil {
+		imageURL = *req.ImageURL
+	}
 
 	// 1. Check deduplication for recognition card in the same resource
 	existingRecognition, err := s.repo.FindExistingLexeme(ctx, userID, req.HighlightedText, req.ResourceName, 0)
@@ -70,27 +74,33 @@ func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req d
 	if existingRecognition != nil {
 		// Update existing recognition and production cards in place
 		cards := []int64{existingRecognition.ID}
+		var productionID int64
 		existingProduction, err := s.repo.FindExistingLexeme(ctx, userID, req.HighlightedText, req.ResourceName, 1)
 		if err == nil {
-			cards = append(cards, existingProduction.ID)
+			productionID = existingProduction.ID
+			cards = append(cards, productionID)
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
 		for _, id := range cards {
-			if err := s.repo.UpdateLexemeContent(ctx, id, req.Translation, req.Transcription, req.Context, req.Definition, req.ImageUrl, req.Category, req.Note, req.ExtendedContext); err != nil {
+			if err := s.repo.UpdateLexemeContent(ctx, id, req.Translation, req.Transcription, req.Context, req.Definition, req.ImageURL, req.Category, req.Note, req.ExtendedContext); err != nil {
 				return nil, err
 			}
 			if err := s.repo.UpdateLexemeVideoLocation(ctx, id, timestampSec, sourceURL); err != nil {
 				return nil, err
 			}
 		}
-		if req.ImageUrl != "" && strings.HasPrefix(req.ImageUrl, "http") {
-			s.downloadAndStoreImageAsync(existingRecognition.ID, 0, req.ImageUrl)
+		if imageURL != "" && strings.HasPrefix(imageURL, "http") {
+			s.downloadAndStoreImageAsync(existingRecognition.ID, productionID, imageURL)
 		}
 		s.learningService.InvalidateCache(ctx, userID)
 		s.deleteLexemeLightCache(ctx, userID, existingRecognition.ID)
 		s.InvalidateSRSStatsCache(ctx, userID)
-		resDto := s.mapModelToDto(existingRecognition)
+		updated, err := s.repo.FindByID(ctx, existingRecognition.ID)
+		if err != nil {
+			return nil, err
+		}
+		resDto := s.mapModelToDto(updated)
 		resDto.AlreadyExists = true
 		return resDto, nil
 	}
@@ -108,7 +118,7 @@ func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req d
 		CreatedAt:	time.Now(),
 		UpdatedAt:	time.Now(),
 		Definition:	req.Definition,
-		ImageUrl:	req.ImageUrl,
+		ImageUrl:	imageURL,
 		CardType:	0,
 		Category:	req.Category,
 		TimestampSec:	timestampSec,
@@ -129,7 +139,7 @@ func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req d
 		CreatedAt:	time.Now(),
 		UpdatedAt:	time.Now(),
 		Definition:	req.Definition,
-		ImageUrl:	req.ImageUrl,
+		ImageUrl:	imageURL,
 		CardType:	1,
 		Category:	req.Category,
 		TimestampSec:	timestampSec,
@@ -154,8 +164,8 @@ func (s *VocabularyService) AddWord(ctx context.Context, userID uuid.UUID, req d
 		return nil, err
 	}
 
-	if req.ImageUrl != "" && strings.HasPrefix(req.ImageUrl, "http") {
-		s.downloadAndStoreImageAsync(cardRecognition.ID, cardProduction.ID, req.ImageUrl)
+	if imageURL != "" && strings.HasPrefix(imageURL, "http") {
+		s.downloadAndStoreImageAsync(cardRecognition.ID, cardProduction.ID, imageURL)
 	}
 
 	DictionaryAdditions.Inc()

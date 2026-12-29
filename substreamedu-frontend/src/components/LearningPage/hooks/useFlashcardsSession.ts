@@ -1,6 +1,6 @@
 import { RepeatRef, reviewId, useReviewSync } from './useReviewSync';
 import { account, Review } from '../../../services/reviewQueue';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import { DictionaryService, SRSSessionFilters, SRSItemKind } from '../../../services/DictionaryService';
 import { SessionWord } from '../utils/storyHighlightUtils';
 import {
@@ -29,6 +29,7 @@ export interface DictionaryItem {
     nextRepetitionDate: string;
     isLeech?: boolean;
     cardType?: number;
+    status?: string;
 }
 
 export type Rating = 'again' | 'good';
@@ -95,7 +96,10 @@ export interface UseFlashcardsSessionReturn {
     hasActiveFilters: boolean;
     sync: ReturnType<typeof useReviewSync>;
     handleRating: (rating: Rating) => void;
-    handleBatchRating: (cardIds: number[], rating: Rating, responseTimeMs?: number) => void;
+    nextLearningDue?: string;
+    nextProductionDate?: string;
+    firstGood: number;
+    retryReady: boolean;
     revealNext: () => void;
     changeCard: (index: number) => void;
     nextCard: () => void;
@@ -110,7 +114,7 @@ export interface UseFlashcardsSessionReturn {
     setSessionWords: React.Dispatch<React.SetStateAction<SessionWord[]>>;
 }
 
-export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
+export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionReturn => {
     const [filters, setFilters] = useState<SRSSessionFilters>(readInitialFiltersFromUrl);
     const filtersRef = useRef<SRSSessionFilters>(filters);
     filtersRef.current = filters;
@@ -124,6 +128,10 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
     const initialCardsCount = useRef<number>(0);
     const [goodIds, setGoodIds] = useState<Set<number>>(new Set());
     const [sessionTotal, setSessionTotal] = useState(0);
+    const [nextProductionDate, setNextProductionDate] = useState<string>();
+    const [nextLearningDue, setNextLearningDue] = useState<string>();
+    const [retryReady, setRetryReady] = useState(false);
+    const [firstGood, setFirstGood] = useState(0);
     const [ratingsCount, setRatingsCount] = useState(0);
     const [showCheckpoint, setShowCheckpoint] = useState(false);
     const checkpointShown = useRef(false);
@@ -145,7 +153,8 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         words: DictionaryItem[],
         index: number,
         answered: Set<number>,
-        good: Set<number>
+        good: Set<number>,
+        progress: Pick<StoredSessionState, 'firstGood' | 'sessionWords' | 'ratingsCount' | 'checkpoint' | 'checkpointOpen'>
     ) => {
         const state: StoredSessionState = {
             sessionId,
@@ -155,6 +164,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             currentIndex: index,
             answeredIds: Array.from(answered),
             goodIds: Array.from(good),
+            ...progress,
             startTime: Date.now()
         };
         try { sessionStorage.setItem(snapshot.current, JSON.stringify(state)); }
@@ -177,6 +187,10 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             initialCardsCount.current = cards.length;
             setGoodIds(new Set());
             setSessionTotal(cards.length);
+            setFirstGood(0);
+            setNextLearningDue(data.nextLearningDue);
+            setNextProductionDate(data.nextProductionDate);
+            setRetryReady(false);
             setRatingsCount(0);
             setShowCheckpoint(false);
             checkpointShown.current = false;
@@ -219,27 +233,86 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         for (const item of recovered || []) {
             if ((refs.get(item.id)?.expectedReviews ?? -1) < item.expectedReviews) refs.set(item.id, item);
         }
-        const { cards, totalDictionarySize, repeats } = await openDeck(user, filters, recovered ? undefined : state?.wordIds, refs.values());
+        const { cards, totalDictionarySize, repeats, nextLearningDue, nextProductionDate } = await openDeck(user, filters, recovered ? undefined : state?.wordIds, refs.values());
         repeatRefs.current = repeats;
         const index = Math.max(0, Math.min(state?.currentIndex || 0, cards.length - 1));
         const good = new Set(state?.goodIds || []);
         const answered = new Set(state?.answeredIds || []);
         setReviewWords(cards);
+        setNextLearningDue(nextLearningDue);
+        setNextProductionDate(nextProductionDate);
+        setRetryReady(false);
         setTotalDictionarySize(totalDictionarySize);
         initialCardsCount.current = cards.length;
         setGoodIds(good);
         setAnsweredIds(answered);
-        setSessionTotal(new Set([...cards.map(card => card.id), ...Array.from(good)]).size);
+        setSessionTotal(new Set([...cards.map(card => card.id), ...Array.from(answered)]).size);
+        const progress = {
+            firstGood: state?.firstGood ?? good.size, sessionWords: state?.sessionWords ?? [],
+            checkpointOpen: Boolean(state?.checkpointOpen && cards.length),
+            ratingsCount: state?.ratingsCount ?? answered.size, checkpoint: state?.checkpoint ?? false,
+        };
+        setFirstGood(progress.firstGood);
+        setSessionWords(progress.sessionWords);
+        setRatingsCount(progress.ratingsCount);
+        checkpointShown.current = progress.checkpoint;
+        setShowCheckpoint(progress.checkpointOpen);
         setCurrentIndex(index);
         setRevealLevel(0);
         setAnswerShownTime(null);
         setCardStartTime(Date.now());
-        if (cards.length) saveSessionState(cards, index, answered, good);
+        if (cards.length) saveSessionState(cards, index, answered, good, progress);
         else clearSnapshot();
         setLoading(false);
     }, [clearSnapshot, fetchReviewWords, saveSessionState]);
 
     const sync = useReviewSync(restoreOrFetchSession, clearSnapshot);
+
+    // A deadline is an opportunity to re-query, never permission to score
+    // locally. Keep an open story or dialogue in place until the learner opts in.
+    useEffect(() => {
+        if (!nextLearningDue || loading || practicing || sync.status !== 'idle' || retryReady) return;
+        let active = true;
+        const timer = window.setTimeout(async () => {
+            if (!reviewWords.length) {
+                setRetryReady(true);
+                return;
+            }
+            try {
+                const data = await DictionaryService.fetchSRSToday(filters);
+                if (!active) return;
+                const scheduled = data.cards.filter(card => card.status === 'learning'
+                    && !reviewWords.some(w => w.id === card.id));
+                setNextLearningDue(data.nextLearningDue);
+                if (scheduled.length) {
+                    setReviewWords([...reviewWords, ...scheduled]);
+                    setSessionTotal(count => count + scheduled.filter(card => !answeredIds.has(card.id)).length);
+                }
+            } catch {
+                if (active) setRetryReady(true);
+            }
+        }, Math.max(500, Date.parse(nextLearningDue) - Date.now() + 300));
+        return () => { active = false; window.clearTimeout(timer); };
+    }, [nextLearningDue, loading, practicing, sync.status, filters, reviewWords, answeredIds, retryReady]);
+
+    // Start counting when a card is visible. Switching exercise or pausing
+    // after a block must not become part of the next recall time.
+    useLayoutEffect(() => {
+        if (loading || practicing || showCheckpoint || answerShownTime !== null) return;
+        let hiddenAt = document.hidden ? Date.now() : null;
+        const onVisibility = () => {
+            const now = Date.now();
+            if (document.hidden) hiddenAt = now;
+            else if (hiddenAt !== null) {
+                const pause = now - hiddenAt;
+                setCardStartTime(start => start + pause);
+                hiddenAt = null;
+            }
+        };
+        setCardStartTime(Date.now());
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => document.removeEventListener('visibilitychange', onVisibility);
+    }, [loading, practicing, showCheckpoint, answerShownTime, currentIndex, reviewWords[currentIndex]?.id]);
 
     const handleRefresh = useCallback(() => {
         fetchReviewWords(true, filtersRef.current);
@@ -266,7 +339,10 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
 
     const handleContinueCheckpoint = useCallback(() => {
         setShowCheckpoint(false);
-    }, []);
+        saveSessionState(reviewWords, currentIndex, answeredIds, goodIds, {
+            firstGood, sessionWords, ratingsCount, checkpoint: true, checkpointOpen: false,
+        });
+    }, [saveSessionState, reviewWords, currentIndex, answeredIds, goodIds, firstGood, sessionWords, ratingsCount]);
 
     const changeCard = useCallback((newIndex: number) => {
         setDirection(newIndex > currentIndex ? 1 : -1);
@@ -302,7 +378,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         }
     }, [currentIndex, reviewWords, revealLevel]);
 
-    const handleBatchRating = useCallback((cardIds: number[], rating: Rating, explicitResponseTimeMs?: number) => {
+    const handleBatchRating = useCallback((cardIds: number[], rating: Rating) => {
         const uniqueIds = Array.from(new Set(cardIds));
         const ratedCards = uniqueIds
             .map(id => reviewWords.find(w => w.id === id))
@@ -316,11 +392,12 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
             reviewId: reviewId(),
             expectedReviews: card.totalReviews ?? -1,
             rating: rating === 'again' ? 'forgot' : 'remember',
-            responseTimeMs: Math.min(2147483647, explicitResponseTimeMs !== undefined
-                ? Math.max(MIN_NORMALIZED_RECALL_MS, Math.round(explicitResponseTimeMs))
-                : Math.max(1, Math.round(normalizeRecallLatencyMs(elapsed, card)))),
+            responseTimeMs: Math.min(2147483647, Math.max(1, Math.round(normalizeRecallLatencyMs(elapsed, card)))),
         }));
-        sync.submit(batch, repeat => {
+        sync.submit(batch, (repeat, deadline) => {
+            if (deadline) {
+                setNextLearningDue(previous => !previous || Date.parse(deadline) < Date.parse(previous) ? deadline : previous);
+            }
             if (navigator.vibrate) {
                 navigator.vibrate(rating === 'again' ? 20 : 10);
             }
@@ -378,17 +455,24 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
 
             const nextRatingsCount = ratingsCount + ratedCards.length;
             setRatingsCount(nextRatingsCount);
-            if (nextRatingsCount >= SESSION_CHECKPOINT && !checkpointShown.current && updatedList.length > 0) {
+            const checkpointOpen = nextRatingsCount >= SESSION_CHECKPOINT && !checkpointShown.current && updatedList.length > 0;
+            if (checkpointOpen) {
                 checkpointShown.current = true;
                 setShowCheckpoint(true);
             }
 
-            saveSessionState(updatedList, nextIdx, newAnsweredIds, newGoodIds);
+            const nextFirstGood = firstGood + (rating === 'good'
+                ? ratedCards.filter(card => !answeredIds.has(card.id) && card.status !== 'learning').length : 0);
+            setFirstGood(nextFirstGood);
+            saveSessionState(updatedList, nextIdx, newAnsweredIds, newGoodIds, {
+                firstGood: nextFirstGood, sessionWords: nextSessionWords,
+                ratingsCount: nextRatingsCount, checkpoint: checkpointShown.current, checkpointOpen,
+            });
 
             if (updatedList.length === 0) {
                 clearSnapshot();
                 if (nextSessionWords.length > 0) {
-                    setCompletionStage('story');
+                    setCompletionStage(deadline ? 'finished' : 'story');
                 } else {
                     setCompletionStage('finished');
                 }
@@ -401,7 +485,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         answerShownTime,
         answeredIds,
         goodIds,
-        ratingsCount,
+        ratingsCount, firstGood,
         saveSessionState,
         sessionWords,
         sync,
@@ -434,7 +518,7 @@ export const useFlashcardsSession = (): UseFlashcardsSessionReturn => {
         hasActiveFilters: hasActiveSrsFilters(filters),
         sync,
         handleRating,
-        handleBatchRating,
+        firstGood, nextLearningDue, nextProductionDate, retryReady,
         revealNext,
         changeCard,
         nextCard,

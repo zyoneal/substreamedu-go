@@ -1,4 +1,5 @@
-import { DictionaryService, SRSSessionFilters } from '../../../services/DictionaryService';
+import type { SessionWord } from '../utils/storyHighlightUtils';
+import { DictionaryService, ReviewTiming, SRSSessionFilters } from '../../../services/DictionaryService';
 import { account, AccountChanged } from '../../../services/reviewQueue';
 import type { DictionaryItem } from './useFlashcardsSession';
 import type { RepeatRef } from './useReviewSync';
@@ -34,6 +35,11 @@ export interface StoredSessionState {
     currentIndex: number;
     answeredIds: number[];
     goodIds?: number[];
+    firstGood?: number;
+    sessionWords?: SessionWord[];
+    ratingsCount?: number;
+    checkpoint?: boolean;
+    checkpointOpen?: boolean;
     startTime: number;
 }
 
@@ -46,7 +52,7 @@ export function readSavedSession(user: string | null, filters: SRSSessionFilters
     return isToday && saved.filterKey === getFilterKey(filters) ? saved : undefined;
 }
 
-export interface OpenDeck {
+export interface OpenDeck extends ReviewTiming {
     cards: DictionaryItem[];
     totalDictionarySize: number;
     /** Cards to repeat in this session, confirmed by the server. */
@@ -74,7 +80,13 @@ export async function openDeck(
     }
     if (user !== account()) throw new AccountChanged();
     const cards = (wordIds || []).map(id => words.get(id)).filter((word): word is DictionaryItem => Boolean(word));
-    return { cards: cards.length ? cards : Array.from(words.values()), totalDictionarySize: data.totalDictionarySize, repeats };
+    // A scheduled short step can mature while this tab is closed.
+    const due = data.cards.filter(card => card.status === 'learning' && !cards.some(saved => saved.id === card.id));
+    return {
+        cards: cards.length ? [...due, ...cards] : Array.from(words.values()),
+        totalDictionarySize: data.totalDictionarySize, repeats,
+        nextLearningDue: data.nextLearningDue, nextProductionDate: data.nextProductionDate,
+    };
 }
 
 /** What «Start» on the dashboard opens when a session was left halfway, or null when a new deck will be made. */

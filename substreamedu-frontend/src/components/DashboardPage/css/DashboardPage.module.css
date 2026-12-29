@@ -43,7 +43,9 @@
 .panel h1 { font-size: clamp(36px, min(5.25vw, 10svh), 92px); overflow-wrap: anywhere; }
 .panel .detail { margin-top: 0.8em; font-size: 1.12em; font-weight: 600; max-width: 28em; text-wrap: pretty; overflow-wrap: anywhere; }
 .step { display: flex; align-items: center; flex-wrap: wrap; gap: 4px clamp(18px, 2vw, 32px); min-height: 60px; margin: clamp(18px, 3svh, 32px) 0 clamp(24px, 4svh, 46px); }
-.step .loadingAction { width: 8em; height: 50px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.entrance { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.today[data-opening='true'] .step { position: absolute; inset: auto 0 clamp(16px, 5svh, 60px); justify-content: center; margin: 0; }
+.today:has(.entrance:empty) .jump:not(:focus) { visibility: hidden; }
 .page .jump { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1.1em; font-weight: 700; }
 .jump svg, .boxButton svg { transition: transform var(--duration-fast) var(--ease-out); }
 .today :is(a, button):focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 4px; }
@@ -79,6 +81,7 @@
 .streak li[aria-current] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .share { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 
+.recall[hidden] { visibility: hidden; }
 .recall { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .place { flex: 1; display: grid; place-items: center; min-height: 180px; container-type: size; }
 .flat { display: grid; max-width: 100%; font: 900 min(13cqw, 42cqh, 132px)/0.92 'Sofia Sans Condensed', var(--font-scene); text-align: center; overflow-wrap: anywhere; }
@@ -90,7 +93,7 @@
 .caption .prompt { font-weight: 600; }
 .caption .phrase { margin-top: 0.12em; font: 900 clamp(28px, 2.8vw, 46px)/1.1 var(--font-scene); letter-spacing: -0.02em; }
 .caption .lineButton { height: auto; min-height: 48px; padding: 8px 20px; border: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: 700 1em/1.2 var(--font-scene); white-space: normal; transition: background-color var(--duration-fast) var(--ease-out); }
-.caption .lineButton[aria-disabled='true'] { border-color: transparent; cursor: default; font-weight: 500; }
+.caption .lineButton[aria-disabled='true'] { border-color: transparent; cursor: default; height: auto; padding-block: 22px; }
 .caption .lineButton svg { width: 18px; height: 18px; }
 
 /* --- Materials: every format is a room --- */
@@ -251,3 +254,18 @@
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
+
+.recall {
+  --rule: color-mix(in srgb, var(--ink) 32%, transparent);
+  flex: 1 0 100%;
+  min-width: 0;
+  padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 64px);
+  background: var(--scene-memory-room);
+  border-top: 1px solid var(--rule);
+}
+.page .recall h2 { font-size: clamp(26px, 3vw, 48px); }
+.recall table { width: 100%; table-layout: fixed; margin-block: 1.4em 1em; font-size: clamp(14px, 1.5vw, 20px); }
+.recall th, .recall td { padding: 0.8em 0.2em; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+.recall th:first-child { text-align: left; width: 32%; }
+.recall th { overflow-wrap: anywhere; font-weight: 650; line-height: 1.2; }
+.recall p { max-width: 65ch; line-height: 1.4; }

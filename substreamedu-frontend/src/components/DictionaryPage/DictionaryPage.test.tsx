@@ -194,6 +194,59 @@ describe('DictionaryPage Empty State (0 words)', () => {
       (DictionaryService.fetchDictionaryItemsLight as jest.Mock).mockResolvedValue(light);
     });
 
+    it('opens a level from the city and carries the filter into the word list', async () => {
+      (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockResolvedValue(light);
+      renderComponent();
+      fireEvent.click(await screen.findByRole('button', { name: /1 Mastered/i }));
+      expect(await screen.findByRole('article')).toHaveTextContent('on the fence');
+      const filter = screen.getByRole('combobox', { name: 'Learning status' });
+      expect(filter).toHaveValue('mastered');
+      fireEvent.change(filter, { target: { value: 'new' } });
+      expect(screen.getByRole('article')).toHaveTextContent('oak');
+    });
+
+    it('offers all three matches on small screens and restores search focus on Escape', async () => {
+      renderComponent();
+      await screen.findByText('3');
+      const input = screen.getByLabelText('Find a word');
+      fireEvent.change(input, { target: { value: 'e' } });
+      expect(await screen.findByRole('button', { name: /all matches: 3/i })).toBeVisible();
+      fireEvent.keyDown(input, { key: 'Escape' });
+      expect(input).toHaveValue('');
+      expect(input).toHaveFocus();
+    });
+
+    it('resets pagination on filtering and searches context and notes', async () => {
+      const many = Array.from({ length: 21 }, (_, i) => ({
+        id: i + 1, highlightedText: 'term' + i, resourceName: i ? 'yt:news' : 'Pasted Text',
+        context: i ? '' : 'A quiet evening', note: i ? '' : 'From class',
+      }));
+      (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockResolvedValue(many);
+      renderComponent();
+      fireEvent.click(screen.getByRole('tab', { name: 'All words' }));
+      await screen.findByText('term0');
+      fireEvent.click(screen.getByRole('button', { name: '2' }));
+      expect(screen.getAllByRole('article')).toHaveLength(1);
+      fireEvent.click(screen.getByRole('tab', { name: /^text/i }));
+      expect(screen.getByRole('article')).toHaveTextContent('term0');
+      const input = screen.getByLabelText('Search dictionary');
+      for (const value of [' QUIET ', 'class']) {
+        fireEvent.change(input, { target: { value: 'zzz' } });
+        await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
+        fireEvent.change(input, { target: { value } });
+        expect(await screen.findByRole('article')).toHaveTextContent('term0');
+      }
+    });
+
+    it('never reports success when an Anki export fails', async () => {
+      (DictionaryService.exportAllDictionaryAsAnki as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      renderComponent();
+      await screen.findByText('3');
+      fireEvent.click(screen.getByRole('button', { name: /export entire dictionary/i }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(/could not export/i);
+      expect(screen.queryByText('Exported')).toBeNull();
+    });
+
     it('counts the words by how well they are known', async () => {
       renderComponent();
       expect(await screen.findByText('3')).toBeInTheDocument();

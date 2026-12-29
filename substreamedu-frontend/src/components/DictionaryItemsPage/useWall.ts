@@ -7,7 +7,7 @@ const viewHeight = () => document.documentElement.clientHeight || window.innerHe
 interface Wall extends WallSize { readonly room: number; readonly first: number; readonly last: number }
 
 /** Follows the page scroll: which rows are near the window and from where the visitor looks at them. */
-export function useWall(total: number): { wall: RefObject<HTMLUListElement>; view: Wall } {
+export function useWall(total: number, open: boolean): { wall: RefObject<HTMLUListElement>; view: Wall } {
   const wall = useRef<HTMLUListElement>(null);
   const [view, setView] = useState<Wall>(() => {
     const size = wallSize(window.innerWidth, viewHeight());
@@ -49,7 +49,7 @@ export function useWall(total: number): { wall: RefObject<HTMLUListElement>; vie
       window.removeEventListener('pointermove', lean);
       sizes?.disconnect();
     };
-  }, [total]);
+  }, [total, open]);
 
   return { wall, view };
 }

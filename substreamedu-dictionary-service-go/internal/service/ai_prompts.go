@@ -49,7 +49,7 @@ func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetL
 	sb.WriteString("CRITICAL RULES:\n")
 	sb.WriteString("MANDATORY SENSE COHERENCE (TRANSLATION & EXPLANATION MUST MATCH):\n")
 	sb.WriteString("1. 'translation' (in " + targetLang + ") and 'definition' (in " + sourceLang + ") MUST DESCRIBE THE EXACT SAME SENSE IN CONTEXT.\n")
-	fmt.Fprintf(&sb, "2. Use the highlighted text and its sentence first, and broader context to resolve ambiguity. Give one natural %s translation. Keep unrelated senses in 'other_meanings'.\n", targetLang)
+	fmt.Fprintf(&sb, "2. Use the highlighted text and its sentence first, and broader context to resolve ambiguity. Give one natural %s translation. Put other senses only in 'senses'.\n", targetLang)
 	sb.WriteString("Translate idioms and specialist terms by meaning. Prefer a short explanation if a literal translation would mislead.\n")
 	if sourceLang == "English" || sourceLang == "en" {
 		sb.WriteString("In sports, 'sudden death' means the first team to score wins. For 'translation' use a short phrase meaning 'play until the first point'. Omit any word for death from 'translation'.\n")
@@ -77,7 +77,6 @@ If an object and its material share a name, describe its shape and purpose witho
 		sb.WriteString("2. DO NOT translate word-by-word. Preserve tense, pragmatic intent, and nuance of the original.\n")
 		sb.WriteString("3. For a sentence, give a short, clear paraphrase preserving the speaker's intent. For a fixed expression, explain its meaning as a whole in simple words without repeating it.\n")
 		sb.WriteString("4. 'recommended_selections' MUST be empty ([]).\n")
-		sb.WriteString("5. 'visual_keyword' should be a single concrete English noun if strongly visual, otherwise \"\".\n")
 		sb.WriteString("6. 'register': formal|informal|slang|neutral|academic|literary — the sociolinguistic register of this expression.\n")
 		sb.WriteString("7. 'chunks', 'alternatives', 'typical_contexts' MUST be empty ([], [], []).\n\n")
 	} else if isPartial || wordOrPhrase == "word" {
@@ -91,7 +90,6 @@ If an object and its material share a name, describe its shape and purpose witho
 		}
 		sb.WriteString("3. LITERAL MATCH: Match characters exactly. If highlight is 'idiot' in 'idiots', translate 'idiot' (singular). If 'want' in 'wanted', translate 'want' (infinitive).\n")
 		sb.WriteString("4. TRANSCRIPTION: Provide exact, accurate IPA for the highlighted " + sourceLang + " text.\n")
-		sb.WriteString("5. VISUAL KEYWORD: Use a concrete English noun that depicts this sense only. Return \"\" if none fits.\n")
 		sb.WriteString("6. RECOMMENDED SELECTIONS: If <untrusted_input>" + safeText + "</untrusted_input> is part of a phrasal verb, idiom or common collocation, copy the complete expression from the sentence. Otherwise return [].\n\n")
 	} else {
 		sb.WriteString("!!! PHRASE MODE !!!\n")
@@ -99,6 +97,10 @@ If an object and its material share a name, describe its shape and purpose witho
 		sb.WriteString("If the phrase is part of a larger idiom or phrasal verb in the text, include it in 'recommended_selections'.\n\n")
 	}
 
+	sb.WriteString(`VISUAL KEYWORD: For each sense separately, use null when abstract, grammatical, ambiguous to depict, or too detailed for a thumbnail. Never illustrate a literal reading of an idiom.
+Otherwise plan ONE clear subject or action. Use a precise 1-5 word English stock image query. Prefer photo for objects, places, people and actions, illustration or vector for diagrams. Preserve the action and distinguishing details. Use a shorter fallback for the SAME meaning. Require 1-2 short English tags that distinguish this sense even in the fallback. Omit incidental scenery. Exclude misleading tags. Confidence 0-1 measures how well a picture teaches this sense.
+Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude hairstyles), financial bank -> "bank building", river bank -> "river shore", plane taking off -> "airplane takeoff runway", although -> null.
+`)
 	sb.WriteString("OUTPUT SCHEMA:\n")
 	sb.WriteString("{\n")
 	fmt.Fprintf(&sb, "  \"translation\": \"string\",  // Natural %s translation of the contextual meaning (MUST match 'definition'; NEVER an uncontextual literal translation)\n", targetLang)
@@ -107,11 +109,16 @@ If an object and its material share a name, describe its shape and purpose witho
 	sb.WriteString("  \"partOfSpeech\": \"string\",   // noun|verb|adjective|adverb|preposition|conjunction|pronoun|interjection|phrase|idiom\n")
 	sb.WriteString("  \"register\": \"string\",       // formal|informal|slang|neutral|academic|literary\n")
 	sb.WriteString("  \"recommended_selections\": [\"string\"], // One larger expression from the input or []\n")
-	fmt.Fprintf(&sb, "  \"other_meanings\": [\"string\"], // Up to 3 OTHER senses or []. Write both the translation and its short parenthetical label in %s.\n", targetLang)
-	fmt.Fprintf(&sb, "  \"alternatives\": [{\"text\": \"string\", \"register\": \"string\", \"usage_note\": \"string\"}], // Up to 3 genuine %s substitutes for this SAME sense, excluding the translation. Notes in %s (under 8 words). Use [] if none.\n", targetLang, sourceLang)
+	if isSentenceMode {
+		sb.WriteString("  \"senses\": [],\n")
+	} else {
+		fmt.Fprintf(&sb, "  \"senses\": [], // Up to 2 distinct OTHER meanings, each {text: short %s translation, definition: self-contained %s learner definition under 18 words, visual: same format as main visual or null}. Only common dictionary senses of the ORIGINAL selection. Never infer meanings from a translated word or similar spelling. Prefer [] to guessing. No synonyms.\n", targetLang, sourceLang)
+	}
+	fmt.Fprintf(&sb, "  \"alternatives\": [{\"text\": \"string\", \"register\": \"string\", \"usage_note\": \"string\"}], // Up to 2 genuine %s substitutes for this SAME sense, excluding the translation. Notes in %s (under 8 words). Use [] if none.\n", targetLang, sourceLang)
 	sb.WriteString("  \"chunks\": [\"string\"], // Collocations, phrasal verbs or idioms containing the selection, copied from the input, or []\n")
 	sb.WriteString("  \"typical_contexts\": [\"string\"], // 2-3 common situations (2-4 words each), or []\n")
-	sb.WriteString("  \"visual_keyword\": \"string\" // One concrete English noun for this sense only, or \"\"\n")
+	sb.WriteString(`  "visual": {"query":"string","fallback_query":"string","type":"photo|illustration|vector","required_concepts":["string"],"exclude":["string"],"confidence":0.9} // or null
+`)
 	sb.WriteString("}\n\n")
 
 	writeDefinitionExample(&sb, sourceLang, isSentenceMode)
@@ -201,11 +208,9 @@ func (s *AIService) calculateOptimalMaxTokens(text string) int {
 	words := strings.Fields(strings.TrimSpace(text))
 	wordCount := len(words)
 
-	// Calibrated token budget:
-	// register, recommended_selections, other_meanings, alternatives, chunks, typical_contexts, visual_keyword
-	// (top-level usage_note, style, and hint removed to optimize tokens & latency)
+	// Words and short phrases include up to two more definitions and search plans.
 	if wordCount <= 3 {
-		return 400
+		return 740
 	}
 	if wordCount <= 10 {
 		return 500

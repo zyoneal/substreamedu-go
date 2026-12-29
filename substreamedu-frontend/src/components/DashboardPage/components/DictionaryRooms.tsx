@@ -72,6 +72,31 @@ export function DictionaryRooms({ stats, metrics }: Props) {
         <WordCity words={words} />
       </section>
       {upcomingDue.slice(1).some(count => count > 0) && <Forecast counts={upcomingDue} />}
+      {stats.recognition && stats.production && (stats.recognition.started > 0 || stats.production.started > 0) && (
+        <section className={styles.recall}>
+          <h2><FormattedMessage id="recall.progress" defaultMessage="Recall in both directions" /></h2>
+          <table>
+            <thead><tr>
+              <th scope="col"><FormattedMessage id="recall.skill" defaultMessage="Skill" /></th>
+              <th scope="col"><FormattedMessage id="recall.learned" defaultMessage="Mastered / started" /></th>
+              <th scope="col"><FormattedMessage id="recall.day" defaultMessage="Day {day}" values={{ day: 7 }} /></th>
+              <th scope="col"><FormattedMessage id="recall.day" defaultMessage="Day {day}" values={{ day: 30 }} /></th>
+            </tr></thead>
+            <tbody>{(['recognition', 'production'] as const).map(key => {
+              const progress = stats[key]!;
+              return <tr key={key}>
+                <th scope="row">{key === 'recognition'
+                  ? <FormattedMessage id="recall.meaning" defaultMessage="Know the meaning" />
+                  : <FormattedMessage id="recall.word" defaultMessage="Recall the word" />}</th>
+                <td>{progress.mastered} / {progress.started}</td>
+                {[progress.day7, progress.day30].map((sample, i) =>
+                  <td key={i}>{sample.attempts ? sample.correct + ' / ' + sample.attempts : '—'}</td>)}
+              </tr>;
+            })}</tbody>
+          </table>
+          <p><FormattedMessage id="recall.caption" defaultMessage="Day 7 and 30 show first-try successes out of checks taken that day. A dash means no checks yet." /></p>
+        </section>
+      )}
     </div>
   );
 }

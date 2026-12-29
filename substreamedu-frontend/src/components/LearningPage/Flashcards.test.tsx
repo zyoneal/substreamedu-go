@@ -132,6 +132,41 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     });
   });
 
+  it('waits for the server deadline instead of immediately asking the same word', async () => {
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValueOnce({ cards: [mockCards[0]], totalDictionarySize: 1 });
+    (DictionaryService.reviewCard2Button as jest.Mock).mockResolvedValueOnce({
+      repeatInSession: true, learningDue: new Date(Date.now() + 600000).toISOString(),
+    });
+    renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    fireEvent.click(screen.getByText(/show answer/i));
+    fireEvent.click(screen.getByRole('button', { name: enMessages['flashcards.again'] }));
+    await screen.findByText(/next review at/i);
+    expect(screen.getByText(/take a break/i)).toBeVisible();
+    expect(screen.queryByText(/show answer/i)).toBeNull();
+    expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains when the reverse direction unlocks in an otherwise empty deck', async () => {
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValueOnce({
+      cards: [], totalDictionarySize: 1, nextProductionDate: '2027-02-10',
+    });
+    renderComponent();
+    expect(await screen.findByText(/Reverse practice from Feb 10/)).toBeVisible();
+  });
+
+  it('does not count a deferred miss as a success', async () => {
+    (DictionaryService.reviewCard2Button as jest.Mock).mockResolvedValueOnce({
+      repeatInSession: true, learningDue: new Date(Date.now() + 600000).toISOString(),
+    });
+    renderComponent();
+    await screen.findByRole('heading', { name: 'tenure' });
+    fireEvent.click(screen.getByText(/show answer/i));
+    fireEvent.keyDown(window, { key: '1' });
+    await screen.findByRole('heading', { name: 'serendipity' });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  });
+
   it('replays only after reveal and keeps the card and rating untouched on source failure', async () => {
     (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({
       cards: [{ ...mockCards[0], sourceUrl: 'https://example.org/movie.mp4', timestampSec: 65 }, mockCards[1]],
@@ -452,6 +487,21 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(cssContent).toMatch(/@media\s*\(hover:\s*none\),\s*\(pointer:\s*coarse\),\s*\(max-width:\s*768px\)/);
   });
 
+  it('offers ways to add first words when the dictionary is empty', async () => {
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({ cards: [], totalDictionarySize: 0 });
+    renderComponent();
+    expect(await screen.findByRole('link', { name: 'Videos' })).toHaveAttribute('href', '/videos');
+    expect(screen.getByRole('link', { name: 'Books' })).toHaveAttribute('href', '/books');
+    expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('distinguishes an empty queue from a completed session', async () => {
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValue({ cards: [], totalDictionarySize: 4 });
+    renderComponent();
+    expect(await screen.findByRole('heading', { name: 'No cards due today' })).toBeInTheDocument();
+    expect(screen.queryByText(enMessages['flashcards.allCardsReviewed'])).toBeNull();
+  });
+
   it('waits for the cards in the colour of the first one', async () => {
     const { container } = renderComponent();
     const room = () => container.querySelector('[data-room]')!;
@@ -466,6 +516,35 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     await screen.findByRole('heading', { level: 1, name: 'tenure' });
     fireEvent.keyDown(document.body, { key: ' ' });
     expect(screen.getByRole('button', { name: enMessages['flashcards.good'] })).toBeInTheDocument();
+  });
+
+  it('leaves handled arrows, browser shortcuts and composing input to their owners', async () => {
+    renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+    const handled = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    handled.preventDefault();
+    fireEvent(document.body, handled);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('tenure');
+    fireEvent.keyDown(document.body, { key: 'Enter', isComposing: true });
+    expect(screen.getByText(/show answer/i)).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    for (const modifier of ['metaKey', 'ctrlKey', 'altKey']) {
+      fireEvent.keyDown(document.body, { key: '2', [modifier]: true });
+    }
+    expect(DictionaryService.reviewCard2Button).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus and the same card when changing study modes with arrow keys', async () => {
+    renderComponent();
+    await screen.findByRole('heading', { level: 1, name: 'tenure' });
+    const swipe = () => screen.getByRole('button', { name: /Swipe cards/i });
+    const pair = () => screen.getByRole('button', { name: /2-Word Sentence/i });
+    swipe().focus();
+    fireEvent.keyDown(swipe(), { key: 'ArrowRight' });
+    expect(pair()).toHaveFocus();
+    fireEvent.keyDown(pair(), { key: 'ArrowLeft' });
+    expect(swipe()).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('tenure');
   });
 
   it('leaves Enter and Space to a focused button', async () => {
@@ -533,6 +612,21 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       });
     });
 
+    it('restores an open checkpoint and remembers when it was dismissed', async () => {
+      const start = renderComponent();
+      for (let i = 0; i < 20; i++) await rateGood(i);
+      await screen.findByText('20 cards done');
+      start.unmount();
+      const restored = renderComponent();
+      await screen.findByText('20 cards done');
+      fireEvent.click(screen.getByRole('button', { name: /keep going/i }));
+      await screen.findByRole('heading', { name: 'word20' });
+      restored.unmount();
+      renderComponent();
+      await screen.findByRole('heading', { name: 'word20' });
+      expect(screen.queryByText('20 cards done')).toBeNull();
+    });
+
     it('appears after 20 ratings and "Keep going" resumes the session', async () => {
       renderComponent();
       for (let i = 0; i < 20; i++) {
@@ -556,6 +650,9 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       fireEvent.click(screen.getByRole('button', { name: /finish for today/i }));
 
       expect(await screen.findByText('Story text')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: enMessages['flashcards.iNotedIt'] }));
+      expect(screen.getByText(/reviewed 20 cards across 20 unique words/)).toBeVisible();
+      expect(screen.queryByText(enMessages['flashcards.allCardsReviewed'])).toBeNull();
       expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(20);
       expect(localStorage.getItem('srs_session_state')).toBeNull();
     });
@@ -837,7 +934,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       expect(screen.queryByTestId('sentence-pair-workspace')).not.toBeInTheDocument();
     });
 
-    it('switches to 2-Word Sentence mode, evaluates both words with AI, and grades both cards in FSRS', async () => {
+    it('switches to 2-Word Sentence mode, evaluates both words with AI, and returns to the untouched review queue', async () => {
       (DictionaryService.evaluateSentencePair as jest.Mock).mockResolvedValueOnce({
         is_correct: true,
         status: 'natural',
@@ -874,13 +971,9 @@ describe('Flashcards SRS Session Queue Invariants', () => {
       const nextPairBtn = await screen.findByRole('button', { name: /Next pair/i });
       fireEvent.click(nextPairBtn);
 
-      await waitFor(() => {
-        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(101, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
-        expect(DictionaryService.reviewCard2Button).toHaveBeenCalledWith(102, 'remember', expect.any(Number), expect.objectContaining({ reviewId: expect.any(String), expectedReviews: expect.any(Number) }));
-      });
-
-      // Both cards completed -> advances cleanly to post-session story stage
-      expect(await screen.findByText('Story text')).toBeInTheDocument();
+      await screen.findByRole('heading', { level: 1, name: 'tenure' });
+      expect(DictionaryService.reviewCard2Button).not.toHaveBeenCalled();
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     });
   });
 
@@ -900,6 +993,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Swipe cards/i })).toBeInTheDocument();
     expect(screen.queryByText(/Saving your answer/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/Saving your answer/i)).toBeInTheDocument();
 
     resolveReview({ success: true, repeatInSession: false });
     expect(await screen.findByRole('heading', { level: 1, name: 'serendipity' })).toBeInTheDocument();

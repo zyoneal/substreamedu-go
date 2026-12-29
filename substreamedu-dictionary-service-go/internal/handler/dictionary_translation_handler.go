@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	json "github.com/goccy/go-json"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
@@ -30,7 +29,9 @@ func (h *DictionaryHandler) GetTranslationProd(c *gin.Context) {
 
 	startTotal := time.Now()
 
-	result, provider, transErr := h.aiService.TranslateWithContext(c.Request.Context(), req)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 9500*time.Millisecond)
+	defer cancel()
+	result, provider, transErr := h.aiService.TranslateWithContext(ctx, req)
 	if transErr != nil {
 		c.JSON(http.StatusInternalServerError, dto.ApiResponse{Status: "error", Message: transErr.Error()})
 		return
@@ -54,8 +55,8 @@ func (h *DictionaryHandler) GetTranslationProd(c *gin.Context) {
 		jsonToParse = strings.TrimSpace(result)
 	}
 
-	var response dto.TranslationProdResponse
-	if err := json.Unmarshal([]byte(jsonToParse), &response); err != nil {
+	response, err := h.nounProjectService.DecodeTranslation(ctx, jsonToParse)
+	if err != nil {
 		if strings.HasPrefix(strings.TrimSpace(result), "{") {
 			response = dto.TranslationProdResponse{Translation: "Error parsing AI response."}
 		} else {
@@ -64,39 +65,6 @@ func (h *DictionaryHandler) GetTranslationProd(c *gin.Context) {
 	} else {
 		h.mapCompatibilityFields(&response)
 	}
-
-	var imageUrl string
-	var iconErr error
-	searchWord := strings.TrimSpace(response.VisualKeyword)
-
-	// If no visual keyword was returned (abstract/grammatical term), only fallback to highlighted text if it is a single word
-	if searchWord == "" && len(strings.Fields(req.HighlightedText)) == 1 {
-		searchWord = strings.TrimSpace(req.HighlightedText)
-	}
-
-	// Never query NounProject with multi-word definitions or long phrases
-	if searchWord != "" && len(strings.Fields(searchWord)) == 1 {
-		iconStart := time.Now()
-		imageUrl, iconErr = h.nounProjectService.GetIcon(c.Request.Context(), searchWord)
-
-		if (iconErr != nil || imageUrl == "") && searchWord != req.HighlightedText && len(strings.Fields(req.HighlightedText)) == 1 {
-			if logger, ok := c.Get("logger"); ok {
-				logger.(*zap.Logger).Info("Primary visual keyword returned no image, trying highlighted text", zap.String("fallback", req.HighlightedText))
-			}
-			imageUrl, iconErr = h.nounProjectService.GetIcon(c.Request.Context(), req.HighlightedText)
-		}
-
-		if logger, ok := c.Get("logger"); ok {
-			logger.(*zap.Logger).Info("Icon fetch completed", zap.Duration("duration", time.Since(iconStart)), zap.String("search_word", searchWord))
-		}
-	}
-
-	if iconErr != nil {
-		if logger, ok := c.Get("logger"); ok {
-			logger.(*zap.Logger).Warn("Icon fetch failed", zap.Error(iconErr), zap.String("word", searchWord))
-		}
-	}
-	response.ImageUrl = imageUrl
 
 	// Only increment usage on fresh successful LLM generations (not on cached hits or parse errors)
 	if provider != "cached" && response.Translation != "Error parsing AI response." {

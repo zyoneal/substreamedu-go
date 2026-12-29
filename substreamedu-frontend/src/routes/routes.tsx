@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useContext } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthContext } from '../store/AuthContext';
 import { urls } from '../constants/urls';
 import ProtectedRoute from './ProtectedRoute';
@@ -34,14 +34,19 @@ const LessonLibraryPage = lazy(() => import('../components/LessonPage/LessonLibr
 
 const AppRoutes = () => {
     const { isLoggedIn } = useContext(AuthContext);
+    const { pathname } = useLocation();
+    // The route fallback and the dashboard share one animation timeline across the lazy import.
+    const dashboardStart = React.useMemo(() => {
+        if (pathname === '/dashboard' || pathname === '/dashboard/' || (pathname === '/' && isLoggedIn)) return performance.now();
+    }, [isLoggedIn, pathname]);
 
     return (
         <>
             <RouteSEO />
-            <Suspense fallback={<LoadingPage />}>
+            <Suspense fallback={<LoadingPage dashboardStart={dashboardStart} />}>
                 <Routes>
-                <Route path="/" element={isLoggedIn ? <DashboardPage /> : <HomePage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/" element={isLoggedIn ? <DashboardPage startedAt={dashboardStart} /> : <HomePage />} />
+                <Route path="/dashboard" element={<DashboardPage startedAt={dashboardStart} />} />
                 <Route path="/telegramBot" element={<TelegramBotPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/groups" element={<GroupsPage />} />

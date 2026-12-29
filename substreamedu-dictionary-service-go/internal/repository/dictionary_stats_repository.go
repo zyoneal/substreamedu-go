@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -57,10 +56,10 @@ func ComputeGatedSessionNewCards(sessionDueCards, newRecognitionCards, unlockedP
 func (r *DictionaryRepository) SaveReviewLog(ctx context.Context, tx DB, l *model.ReviewLog) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO review_log (user_id, card_id, reviewed_at, rating, response_time_ms, 
-		                       stability_before, difficulty_before, elapsed_days, scheduled_days, state)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		                       stability_before, difficulty_before, elapsed_days, scheduled_days, state,direction,study_day,predicted_recall,interval_scale,checkpoint)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,$11,$12,$13,$14,$15)`,
 		l.UserID, l.CardID, l.ReviewedAt, l.Rating, l.ResponseTimeMs,
-		l.StabilityBefore, l.DifficultyBefore, l.ElapsedDays, l.ScheduledDays, l.State)
+		l.StabilityBefore, l.DifficultyBefore, l.ElapsedDays, l.ScheduledDays, l.State, l.Direction, l.StudyDay, l.PredictedRecall, l.IntervalScale, l.Checkpoint)
 	return err
 }
 
@@ -95,76 +94,50 @@ const masteredRepetitions = 5
 
 // GetDictionaryStats counts every word once: the words that are neither new nor learning are mastered.
 func (r *DictionaryRepository) GetDictionaryStats(ctx context.Context, userID uuid.UUID, dueCutoff time.Time) (*dto.DictionaryStatsDto, error) {
-	todayStart := time.Date(dueCutoff.Year(), dueCutoff.Month(), dueCutoff.Day(), 0, 0, 0, 0, dueCutoff.Location())
-	var stats dto.DictionaryStatsDto
-	var totalNewCards int64
-	var newRecognitionCards int64
-	var unlockedProductionCards int64
-	err := r.db.QueryRow(ctx, `
-		SELECT 
-			COUNT(*) FILTER (WHERE card_type = 0) as total,
-			COUNT(*) FILTER (WHERE COALESCE(status, 'new') = 'new' AND card_type = 0) as new_words,
-			COUNT(*) FILTER (WHERE status = 'new') as total_new_cards,
-			COUNT(*) FILTER (WHERE status = 'new' AND card_type <> 1) as new_recognition_cards,
-			COUNT(*) FILTER (WHERE status = 'new' AND card_type = 1 AND NOT EXISTS (
-				SELECT 1 FROM dictionary s
-				WHERE s.user_id = dictionary.user_id
-				  AND LOWER(s.highlighted_text) = LOWER(dictionary.highlighted_text)
-				  AND s.card_type = 0
-				  AND (
-				      s.status <> 'review'
-				      OR s.last_reviewed >= $3
-				      OR s.next_repetition_date IS NULL
-				      OR s.next_repetition_date <= $2
-				  )
-			)) as unlocked_production_cards,
-			COUNT(*) FILTER (WHERE status NOT IN ('new', 'mastered') AND COALESCE(repetition_level, 0) < $4 AND card_type = 0) as learning,
-			COUNT(*) FILTER (WHERE status != 'new' AND (last_reviewed IS NULL OR last_reviewed < $3) AND (
-				(status = 'review' AND next_repetition_date <= $2)
-				OR
-				(status = 'learning' AND learning_due IS NOT NULL AND learning_due <= NOW())
-				OR
-				(status = 'review' AND next_repetition_date IS NULL)
-			)) as due
-		FROM dictionary 
-		WHERE user_id = $1`, userID, dueCutoff, todayStart, masteredRepetitions).Scan(
-		&stats.TotalWords,
-		&stats.NewWords,
-		&totalNewCards,
-		&newRecognitionCards,
-		&unlockedProductionCards,
-		&stats.LearningWords,
-		&stats.DueToday,
-	)
+	plan, err := r.Plan(ctx, userID, dueCutoff, dto.SessionFilter{})
 	if err != nil {
 		return nil, err
 	}
-
-	const sessionLimit int64 = 50
-	stats.SessionDueCards = stats.DueToday
-	if stats.SessionDueCards > sessionLimit {
-		stats.SessionDueCards = sessionLimit
+	stats := dto.DictionaryStatsDto{ReviewTiming: plan.ReviewTiming, DueToday: plan.Due, SessionCards: int64(len(plan.IDs)), SessionNewCards: plan.NewCards, SessionNewWords: plan.NewWords}
+	stats.SessionDueCards = stats.SessionCards - stats.SessionNewCards
+	err = r.db.QueryRow(ctx, `
+ SELECT count(*) FILTER(WHERE card_type=0),
+        count(*) FILTER(WHERE card_type=0 AND coalesce(status,'new')='new'),
+        count(*) FILTER(WHERE card_type=0 AND learned),
+        count(*) FILTER(WHERE card_type=1 AND status<>'new'),
+        count(*) FILTER(WHERE card_type=1 AND learned)
+ FROM (SELECT card_type,status,status='mastered' OR (status='review' AND repetition_level>=$2) AS learned
+       FROM dictionary WHERE user_id=$1) d`, userID, masteredRepetitions).Scan(&stats.TotalWords, &stats.NewWords, &stats.Recognition.Mastered, &stats.Production.Started, &stats.Production.Mastered)
+	if err != nil {
+		return nil, err
 	}
-
-	gateEnabled := os.Getenv("SRS_GATE_PRODUCTION_CARDS") != "false"
-	if gateEnabled {
-		stats.SessionNewCards, stats.SessionNewWords = ComputeGatedSessionNewCards(
-			stats.SessionDueCards,
-			newRecognitionCards,
-			unlockedProductionCards,
-			true,
-		)
-	} else {
-		stats.SessionNewCards, stats.SessionNewWords = ComputeGatedSessionNewCards(
-			stats.SessionDueCards,
-			totalNewCards,
-			0,
-			false,
-		)
+	stats.Recognition.Started = int(stats.TotalWords - stats.NewWords)
+	stats.LearningWords = int64(stats.Recognition.Started - stats.Recognition.Mastered)
+	rows, err := r.db.Query(ctx, `SELECT direction,checkpoint,count(*),count(*) FILTER(WHERE rating=3)
+ FROM review_log WHERE user_id=$1 AND checkpoint IS NOT NULL
+ GROUP BY direction,checkpoint`, userID)
+	if err != nil {
+		return nil, err
 	}
-	stats.SessionCards = stats.SessionDueCards + stats.SessionNewCards
-
-	return &stats, nil
+	defer rows.Close()
+	for rows.Next() {
+		var direction, day int
+		var sample dto.RecallSample
+		if err := rows.Scan(&direction, &day, &sample.Attempts, &sample.Correct); err != nil {
+			return nil, err
+		}
+		progress := &stats.Recognition
+		if direction == 1 {
+			progress = &stats.Production
+		}
+		switch day {
+		case 7:
+			progress.Day7 = sample
+		case 30:
+			progress.Day30 = sample
+		}
+	}
+	return &stats, rows.Err()
 }
 
 // BucketUpcomingDueDates builds a 7-day FSRS due forecast slice in dueCutoff's location.
@@ -215,7 +188,7 @@ func (r *DictionaryRepository) GetUpcomingDueForecast(ctx context.Context, userI
 		if err := rows.Scan(&dt); err != nil {
 			return nil, err
 		}
-		dueDates = append(dueDates, dt)
+		dueDates = append(dueDates, time.Date(dt.Year(), dt.Month(), dt.Day(), 0, 0, 0, 0, dueCutoff.Location()))
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -258,7 +231,7 @@ func (r *DictionaryRepository) ResetAllSRSProgress(ctx context.Context, userID u
 			ease_factor = 2.5,
 			interval = 0,
 			repetition_level = 0,
-			last_reviewed = NULL,
+			last_reviewed = NULL,first_success = NULL,
 			next_repetition_date = NULL,
 			difficulty_score = 0,
 			lapses = 0,
@@ -286,7 +259,7 @@ func (r *DictionaryRepository) ResetAllSRSProgressGlobal(ctx context.Context) (i
 			ease_factor = 2.5,
 			interval = 0,
 			repetition_level = 0,
-			last_reviewed = NULL,
+			last_reviewed = NULL,first_success = NULL,
 			next_repetition_date = NULL,
 			difficulty_score = 0,
 			lapses = 0,

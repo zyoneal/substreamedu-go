@@ -209,16 +209,25 @@ func (c *DictionaryClient) ReviewCard(ctx context.Context, userID uuid.UUID, car
 		return nil, fmt.Errorf("read body: %w", err)
 	}
 
-	var apiResp dto.ApiResponse[dto.ReviewResponse]
-	if err := json.Unmarshal(respBody, &apiResp); err != nil {
+	// The direct dictionary endpoint sends a receipt. Older proxies may
+	// wrap that receipt in the common success envelope.
+	var response struct {
+		Data   *dto.ReviewResponse `json:"data"`
+		Status string              `json:"status"`
+		dto.ReviewResponse
+		Success bool `json:"success"`
+	}
+	if err := json.Unmarshal(respBody, &response); err != nil {
 		return nil, fmt.Errorf("unmarshal: %w", err)
 	}
-
-	if apiResp.Status != "success" && !apiResp.Success {
-		return nil, fmt.Errorf("api error: %s", apiResp.Message)
+	receipt := &response.ReviewResponse
+	if response.Status == "success" || response.Success {
+		receipt = response.Data
 	}
-
-	return &apiResp.Data, nil
+	if receipt == nil || receipt.Card.ID != cardID {
+		return nil, fmt.Errorf("review of card %d was not confirmed", cardID)
+	}
+	return receipt, nil
 }
 
 func (c *DictionaryClient) GetDictionaryStats(ctx context.Context, userID uuid.UUID) (*dto.DictionaryStatsResponse, error) {

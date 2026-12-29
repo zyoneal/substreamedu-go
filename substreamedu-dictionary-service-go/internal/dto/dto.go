@@ -58,9 +58,30 @@ type LexemeLightDto struct {
 	RepetitionLevel	int	`json:"repetitionLevel,omitempty"`
 }
 
+// ReviewTiming describes the next short step and the earliest reverse prompt.
+type ReviewTiming struct {
+	NextLearningDue    *time.Time `json:"nextLearningDue,omitempty"`
+	NextProductionDate string     `json:"nextProductionDate,omitempty"`
+}
+
+// RecallSample counts unassisted first attempts at a study milestone.
+type RecallSample struct {
+	Correct  int `json:"correct"`
+	Attempts int `json:"attempts"`
+}
+
+// DirectionProgress describes one side of a vocabulary pair.
+type DirectionProgress struct {
+	Started  int          `json:"started"`
+	Mastered int          `json:"mastered"`
+	Day7     RecallSample `json:"day7"`
+	Day30    RecallSample `json:"day30"`
+}
+
 type DailySessionDto struct {
-	Cards			[]DictionaryItemDto	`json:"cards"`
-	TotalDictionarySize	int64			`json:"totalDictionarySize"`
+	ReviewTiming
+	Cards               []DictionaryItemDto `json:"cards"`
+	TotalDictionarySize int64               `json:"totalDictionarySize"`
 }
 
 // SessionFilter narrows an SRS daily session by resource, category, or item granularity.
@@ -96,34 +117,38 @@ type TopUserDto struct {
 
 // DictionaryStatsDto holds the dashboard numbers. The mastered words are TotalWords - NewWords - LearningWords.
 type DictionaryStatsDto struct {
-	TotalWords      int64 `json:"totalWords"`
-	NewWords        int64 `json:"newWords"`
-	LearningWords   int64 `json:"learningWords"`
-	DueToday        int64 `json:"dueToday"`
-	SessionCards    int64 `json:"sessionCards"`
-	SessionDueCards int64 `json:"sessionDueCards"`
-	SessionNewCards int64 `json:"sessionNewCards"`
-	SessionNewWords int64 `json:"sessionNewWords"`
-	StreakDays      int     `json:"streakDays"`
-	ReviewedToday   bool    `json:"reviewedToday"`
-	WeekDays        []bool  `json:"weekDays"`
-	UpcomingDue     []int64 `json:"upcomingDue"`
+	ReviewTiming
+	Recognition     DirectionProgress `json:"recognition"`
+	Production      DirectionProgress `json:"production"`
+	TotalWords      int64             `json:"totalWords"`
+	NewWords        int64             `json:"newWords"`
+	LearningWords   int64             `json:"learningWords"`
+	DueToday        int64             `json:"dueToday"`
+	SessionCards    int64             `json:"sessionCards"`
+	SessionDueCards int64             `json:"sessionDueCards"`
+	SessionNewCards int64             `json:"sessionNewCards"`
+	SessionNewWords int64             `json:"sessionNewWords"`
+	StreakDays      int               `json:"streakDays"`
+	ReviewedToday   bool              `json:"reviewedToday"`
+	WeekDays        []bool            `json:"weekDays"`
+	UpcomingDue     []int64           `json:"upcomingDue"`
 }
 
 type ReviewResponseDto struct {
-	Card			DictionaryItemDto	`json:"card"`
-	NextIntervalDays	int			`json:"nextIntervalDays"`
-	RepeatInSession		bool			`json:"repeatInSession"`
-	Stability		float32			`json:"stability"`
-	Retrievability		float32			`json:"retrievability"`
-	RollingRetention	float32			`json:"rollingRetention"`
-	IsLeech			bool			`json:"isLeech"`
-	CardType		int			`json:"cardType"`
+	LearningDue      *time.Time        `json:"learningDue,omitempty"`
+	Card             DictionaryItemDto `json:"card"`
+	NextIntervalDays int               `json:"nextIntervalDays"`
+	RepeatInSession  bool              `json:"repeatInSession"`
+	Stability        float32           `json:"stability"`
+	Retrievability   float32           `json:"retrievability"`
+	RollingRetention float32           `json:"rollingRetention"`
+	IsLeech          bool              `json:"isLeech"`
+	CardType         int               `json:"cardType"`
 }
 
 type ReviewRequest struct {
-	Rating		string	`json:"rating" binding:"required"`
-	ResponseTimeMs	int	`json:"responseTimeMs" binding:"required"`
+	Rating         string `json:"rating" binding:"required,oneof=forgot remember"`
+	ResponseTimeMs int    `json:"responseTimeMs" binding:"required,gt=0,lte=2147483647"`
 }
 
 type WordReviewedEvent struct {
@@ -150,7 +175,7 @@ type AddWordRequestDto struct {
 	Note		string	`json:"note,omitempty"`
 	Transcription	string	`json:"transcription"`
 	Definition	string	`json:"definition,omitempty"`
-	ImageUrl	string	`json:"imageUrl,omitempty"`
+	ImageURL        *string `json:"imageUrl,omitempty"`
 	Category	string	`json:"category,omitempty"`
 	TimestampSec	*int	`json:"timestampSec,omitempty"`
 	SourceUrl	string	`json:"sourceUrl,omitempty"`
@@ -219,7 +244,15 @@ type TranslationContextAnalysisDto struct {
 	Domain       string     `json:"domain"`
 }
 
+// TranslationSense keeps a distinct translation with its own explanation and picture.
+type TranslationSense struct {
+	Text       string `json:"text"`
+	Definition string `json:"definition"`
+	ImageURL   string `json:"imageUrl"`
+}
+
 type TranslationProdResponse struct {
+	Senses                []TranslationSense `json:"senses,omitempty"`
 	Translation           string   `json:"translation"`
 	Definition            string   `json:"definition"`
 	Transcription         string   `json:"transcription"`
@@ -410,7 +443,8 @@ type SyncReviewRequest struct {
 
 // ReviewReceipt records the outcome of an accepted answer for safe retries.
 type ReviewReceipt struct {
-	ReviewID        uuid.UUID `json:"reviewId"`
-	TotalReviews    int       `json:"totalReviews"`
-	RepeatInSession bool      `json:"repeatInSession"`
+	LearningDue     *time.Time `json:"learningDue,omitempty"`
+	ReviewID        uuid.UUID  `json:"reviewId"`
+	TotalReviews    int        `json:"totalReviews"`
+	RepeatInSession bool       `json:"repeatInSession"`
 }

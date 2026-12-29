@@ -1,5 +1,5 @@
 import { readWordSelection } from '../../../utils/wordSelection';
-import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { persistentVideoUrl, videoSeconds } from '../../../utils/videoTimestampUtils';
 import { useIntl } from 'react-intl';
 import { confirmWordSave } from '../../../hooks/confirmWordSave';
@@ -7,7 +7,7 @@ import { SubtitleService } from '../../../services/SubtitleService';
 import { useSaveWord, SaveWordData } from '../../../hooks/useDictionary';
 import { AnalyticsService } from '../../../services/AnalyticsService';
 import { debugLog, debugError } from '../../../utils/debug';
-import { failureText } from '../../shared/translationPopover.logic';
+import { failureText, selectedMeaning, translationChoices } from '../../shared/translationPopover.logic';
 import {
     TranslationData,
     TranslationOption,
@@ -134,99 +134,11 @@ export const useSubtitleTranslation = ({
     const [selectionPosition, setSelectionPosition] = useState<SelectionPosition | null>(null);
     const [activeSelection, setActiveSelection] = useState<{ text: string; range: Range } | null>(null);
 
-    const originalTranslationRef = useRef<{
-        translation: string | null;
-        definition: string | null;
-        usageNote: string | null;
-        register: string | null;
-    }>({ translation: null, definition: null, usageNote: null, register: null });
-
-    const translationOptions = useMemo<TranslationOption[]>(() => {
-        const options: TranslationOption[] = [];
-        const seen = new Set<string>();
-
-        const primaryText = originalTranslationRef.current?.translation?.trim() || translationData.translation?.trim();
-        if (primaryText) {
-            seen.add(primaryText.toLowerCase());
-            options.push({
-                text: primaryText,
-                definition: originalTranslationRef.current?.definition || translationData.definition || undefined,
-                usageNote: originalTranslationRef.current?.usageNote || translationData.usageNote || undefined,
-                register: originalTranslationRef.current?.register || translationData.register || undefined,
-                isPrimary: true,
-                source: 'primary',
-            });
-        }
-
-        if (translationData.alternatives && translationData.alternatives.length > 0) {
-            translationData.alternatives.forEach(alt => {
-                const cleanText = alt.text?.trim();
-                if (cleanText && !seen.has(cleanText.toLowerCase())) {
-                    seen.add(cleanText.toLowerCase());
-                    options.push({
-                        text: cleanText,
-                        definition: alt.usageNote || undefined,
-                        usageNote: alt.usageNote || undefined,
-                        register: alt.register || undefined,
-                        isPrimary: false,
-                        source: 'alternative',
-                    });
-                }
-            });
-        }
-
-        if (translationData.otherMeanings && translationData.otherMeanings.length > 0) {
-            translationData.otherMeanings.forEach(meaning => {
-                if (!meaning) return;
-                const match = meaning.match(/^([^(]+)(?:\((.*)\))?$/);
-                const cleanText = match ? match[1].trim() : meaning.trim();
-                const noteContent = match && match[2] ? match[2].trim() : undefined;
-
-                if (cleanText && !seen.has(cleanText.toLowerCase())) {
-                    seen.add(cleanText.toLowerCase());
-                    options.push({
-                        text: cleanText,
-                        definition: noteContent || undefined,
-                        usageNote: noteContent || undefined,
-                        register: undefined,
-                        isPrimary: false,
-                        source: 'also',
-                    });
-                }
-            });
-        }
-
-        return options;
-    }, [
-        translationData.alternatives,
-        translationData.otherMeanings,
-        translationData.translation,
-        translationData.definition,
-        translationData.usageNote,
-        translationData.register,
-    ]);
-
-    const handleSelectOption = useCallback((opt: TranslationOption) => {
-        setTranslationData(prev => {
-            let newDefinition = opt.definition;
-            let newUsageNote = opt.usageNote;
-            let newRegister = opt.register;
-
-            if (opt.isPrimary && originalTranslationRef.current) {
-                newDefinition = originalTranslationRef.current.definition || newDefinition;
-                newUsageNote = originalTranslationRef.current.usageNote || newUsageNote;
-                newRegister = originalTranslationRef.current.register || newRegister;
-            }
-
-            return {
-                ...prev,
-                translation: opt.text,
-                definition: newDefinition || null,
-                usageNote: newUsageNote || null,
-                register: newRegister || null,
-                selectedOptionText: opt.text,
-            };
-        });
+    const translationOptions = translationData.translationOptions ?? [];
+    const handleSelectOption = useCallback((option: TranslationOption) => {
+        setTranslationData(prev => ({
+            ...prev, ...selectedMeaning(option), selectedOptionText: option.text,
+        }));
     }, []);
 
     const selectedSource = useRef<Pick<SaveWordData, 'timestampSec' | 'sourceUrl' | 'resourceName' | 'extendedContext'> | null>(null);
@@ -245,12 +157,6 @@ export const useSubtitleTranslation = ({
         selectedSource.current = null;
         setSelectedText(null);
         setSelectedSentence(null);
-        originalTranslationRef.current = {
-            translation: null,
-            definition: null,
-            usageNote: null,
-            register: null,
-        };
         setTranslationData(INITIAL_TRANSLATION_DATA);
         setNote('');
         setIsLoading(false);
@@ -358,15 +264,9 @@ export const useSubtitleTranslation = ({
 
                 if (originalResult) {
                     debugLog('Original translation result:', originalResult);
-                    originalTranslationRef.current = {
-                        translation: originalResult.translation || null,
-                        definition: originalResult.definition || null,
-                        usageNote: originalResult.usage_note || null,
-                        register: originalResult.register || originalResult.style || null,
-                    };
-
                     setTranslationData(prev => ({
                         ...prev,
+                        translationOptions: translationChoices(originalResult, true),
                         translation: originalResult.translation || ' ',
                         definition: originalResult.definition,
                         transcription: originalResult.transcription,

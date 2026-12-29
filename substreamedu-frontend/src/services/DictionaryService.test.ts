@@ -191,3 +191,10 @@ describe('DictionaryService & SRS Session Invariants', () => {
     });
   });
 });
+
+it('distinguishes an unavailable dictionary from an empty one', async () => {
+  (axiosService.get as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+  await expect(DictionaryService.fetchDictionaryItemsByUser()).rejects.toThrow('offline');
+  (axiosService.get as jest.Mock).mockResolvedValueOnce({ data: { items: [], hasMore: false } });
+  await expect(DictionaryService.fetchDictionaryItemsByUser()).resolves.toEqual([]);
+});

@@ -154,4 +154,35 @@ describe('useSubtitleTranslation hook', () => {
             })
         );
     });
+
+    it('switches the whole sense, saves it and restores the original without translating again', async () => {
+        (SubtitleService.getTranslationProd as jest.Mock).mockResolvedValueOnce({
+            translation: 'берег', definition: 'Land beside a river.', imageUrl: 'river.jpg',
+            alternatives: [{ text: 'узбережжя', usage_note: 'less common' }],
+            other_meanings: ['банк', 'ряд'],
+            senses: [{ text: 'банк', definition: 'A place to keep money.', imageUrl: 'bank.jpg' },
+                { text: 'ряд', definition: 'Things in a line.', imageUrl: '' }],
+        });
+        const { result } = renderHook(() => useSubtitleTranslation(createParams()));
+        await act(async () => {
+            result.current.setSelectedSentence('On the bank.');
+            await result.current.fetchTranslation('bank', 'On the bank.', true);
+        });
+        const choose = (text: string) => act(() => {
+            result.current.handleSelectOption(result.current.translationOptions.find(opt => opt.text === text)!);
+        });
+        choose('банк');
+        expect(result.current.translationData).toMatchObject({ definition: 'A place to keep money.', imageUrl: 'bank.jpg' });
+        act(() => result.current.saveToDict());
+        expect(mockSaveWordMutation.mutate).toHaveBeenCalledWith(expect.objectContaining({
+            translation: 'банк', definition: 'A place to keep money.', imageUrl: 'bank.jpg',
+        }));
+        choose('ряд');
+        expect(result.current.translationData.imageUrl).toBeFalsy();
+        choose('узбережжя');
+        expect(result.current.translationData).toMatchObject({ definition: 'Land beside a river.', imageUrl: 'river.jpg' });
+        choose('берег');
+        expect(result.current.translationData).toMatchObject({ definition: 'Land beside a river.', imageUrl: 'river.jpg' });
+        expect(SubtitleService.getTranslationProd).toHaveBeenCalledTimes(1);
+    });
 });

@@ -6,9 +6,7 @@
 - **In Progress**: None
 - **Backlog**: None
 - **Recent Completed**:
-  - **Spec 195**: Public homepage scene: a WebGL 2 sculpture that reads as an English phrase from the front and as its meaning from the side, self-running first screen, memory and dictionary chapters; promo video removed from `/`.
-  - **Spec 196**: Sign-in page scene: OPEN SESAME turns with every digit of the code and opens like a door; shared `PhraseStage`.
-  - **Spec 197**: Dashboard scene: a sculpture of the learner's own phrases, materials as rooms, the dictionary as a city.
+  - **Spec 231**: One daily plan for review and dashboard. Linked directions, timed retries, independent writing, validated per-direction FSRS scaling, day 7/30 checks. Migration 17 before SPA.
   - **Spec 198**: Practice as a walk through rooms: every card of `/learning` and `/review-demo` is a sculpture that turns to its answer; «Remember» leads through it, «Again» turns it to dust.
   - **Spec 199**: Dictionary as a city: every saved word is a building with English and its translation on the walls; the search flies to the word, collections, themes and the word list stand below.
   - **Spec 200**: One collection as a wall of bars that roll from English to the meaning; long collections draw only visible rows.
@@ -38,6 +36,9 @@
 ---
 
 ## Architectural Decisions Log (Recent)
+
+### Spec 226 · Word pictures
+Return a definition and ranked picture per sense so switching is local and saves a coherent pair.
 
 ### Spec 223 · Learner definitions
 Use context to select a sense, then explain it in the learning language so the definition works on its own. Keep the existing response fields and version the translation cache.

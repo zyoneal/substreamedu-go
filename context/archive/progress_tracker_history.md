@@ -1096,3 +1096,9 @@
 - **Status**: Accepted
 - **Decision**: Extended `POST /api/dictionary/practice/evaluate-sentence` with `words[]` (1–5 items), `word_checks`, and contradiction-proof `is_correct = false` enforcement; added persisted `Swipe cards` / `2-Word Sentence` switcher (`SegmentedControl`), distinct-word pairing, and batch FSRS rating on `/learning`.
 - **Consequences**: Full backward compatibility for single-word practice with zero DB migrations.
+
+## Earlier interface decisions
+
+  - **Spec 195**: Public homepage scene: a WebGL 2 sculpture that reads as an English phrase from the front and as its meaning from the side, self-running first screen, memory and dictionary chapters; promo video removed from `/`.
+  - **Spec 196**: Sign-in page scene: OPEN SESAME turns with every digit of the code and opens like a door; shared `PhraseStage`.
+  - **Spec 197**: Dashboard scene: a sculpture of the learner's own phrases, materials as rooms, the dictionary as a city.

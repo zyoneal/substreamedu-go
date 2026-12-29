@@ -1,0 +1,77 @@
+/* The same blocks while the dashboard module and its first phrase arrive. */
+.blocks {
+  --unit: clamp(54px, min(9vw, 12svh), 112px);
+  --half: calc(var(--unit) / 2);
+  --ivory: var(--scene-open-top);
+  --ink: var(--home-ink-inverse);
+  display: inline-flex;
+  gap: calc(var(--unit) * 0.45);
+  pointer-events: none;
+  animation: arrive 150ms ease-out calc(180ms - var(--elapsed)) backwards;
+}
+.blocks[data-small='true'] { --unit: clamp(26px, 4vw, 48px); }
+.slot { position: relative; width: var(--unit); height: var(--unit); --paint: var(--scene-open-front); --type: var(--ivory); --beat: 360ms; }
+.slot:nth-child(2) { --paint: var(--scene-open-side); --beat: 490ms; }
+.slot:nth-child(3) { --paint: var(--ivory); --type: var(--ink); --beat: 620ms; }
+.slot::before {
+  content: '';
+  position: absolute;
+  bottom: -17%;
+  left: -24%;
+  width: 128%;
+  height: 35%;
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+  transform: skewX(-42deg);
+  filter: blur(calc(var(--unit) * 0.065));
+  animation: shadow 1.85s calc(var(--beat) - var(--elapsed)) ease-in-out;
+}
+
+.block {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  --angle: rotateX(-15deg) rotateY(-19deg);
+  transform: var(--angle);
+  animation: roll 1.85s calc(var(--beat) - var(--elapsed)) ease-in-out;
+}
+.block > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  background: var(--paint);
+  color: var(--type);
+  font: 900 calc(var(--unit) * 0.88)/1 'Sofia Sans', var(--font-display);
+  transform: translateZ(var(--half));
+}
+.block > :nth-child(2) { transform: rotateX(90deg) translateZ(var(--half)); }
+.block > :nth-child(3) { transform: rotateX(180deg) translateZ(var(--half)); }
+.block > :nth-child(4) { transform: rotateX(-90deg) translateZ(var(--half)); }
+.block > :nth-child(even) { background: color-mix(in srgb, var(--paint) 78%, var(--home-ink)); }
+.block > :nth-child(2)::before, .block > :nth-child(4)::before {
+  content: '';
+  width: 29%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--type);
+}
+.block > :nth-child(n+5) { background: color-mix(in srgb, var(--paint) 68%, var(--ink)); transform: rotateY(90deg) translateZ(var(--half)); }
+.block > :nth-child(6) { transform: rotateY(-90deg) translateZ(var(--half)); }
+
+@keyframes arrive { from { opacity: 0; } }
+@keyframes roll {
+  0% { transform: translateY(0) var(--angle) rotateX(0deg); }
+  14% { transform: translateY(-46%) var(--angle) rotateX(-46deg); }
+  29%, 54% { transform: translateY(0) var(--angle) rotateX(-90deg); }
+  69% { transform: translateY(-46%) var(--angle) rotateX(-136deg); }
+  84%, 100% { transform: translateY(0) var(--angle) rotateX(-180deg); }
+  91% { transform: translateY(-5%) var(--angle) rotateX(-182deg); }
+}
+@keyframes shadow {
+  14%, 69% { opacity: 0.42; transform: translateX(-16%) skewX(-42deg) scale(0.8); }
+  0%, 29%, 54%, 84%, 100% { opacity: 1; transform: skewX(-42deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blocks, .block, .slot::before { animation: none; }
+}

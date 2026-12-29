@@ -85,7 +85,7 @@ func (s *AIService) TranslateWithContext(ctx context.Context, req dto.Dictionary
 		resolvedSource = val
 	}
 
-	cacheKey := fmt.Sprintf("ai:translation:v3.7:%s:%s:%s:%s:%s:%t", req.LearningLanguage, req.FluentLanguage, req.HighlightedText, req.Context, req.ExtendedContext, req.DisableLemmatization)
+	cacheKey := fmt.Sprintf("ai:translation:v5:%s:%s:%s:%s:%s:%t", req.LearningLanguage, req.FluentLanguage, req.HighlightedText, req.Context, req.ExtendedContext, req.DisableLemmatization)
 	if s.redis != nil {
 		if val, err := s.redis.Get(ctx, cacheKey).Result(); err == nil {
 			s.logger.Info("AI Cache Hit", zap.String("key", cacheKey))

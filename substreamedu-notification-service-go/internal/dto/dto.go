@@ -57,12 +57,13 @@ type ReviewRequest struct {
 }
 
 type ReviewResponse struct {
-	Card			DictionaryItemResponse	`json:"card"`
-	RepeatInSession		bool			`json:"repeatInSession"`
-	NextIntervalDays	int			`json:"nextIntervalDays"`
-	Stability		float32			`json:"stability"`
-	Retrievability		float32			`json:"retrievability"`
-	IsLeech			bool			`json:"isLeech"`
+	LearningDue      *time.Time             `json:"learningDue,omitempty"`
+	Card             DictionaryItemResponse `json:"card"`
+	RepeatInSession  bool                   `json:"repeatInSession"`
+	NextIntervalDays int                    `json:"nextIntervalDays"`
+	Stability        float32                `json:"stability"`
+	Retrievability   float32                `json:"retrievability"`
+	IsLeech          bool                   `json:"isLeech"`
 }
 
 type ApiResponse[T any] struct {

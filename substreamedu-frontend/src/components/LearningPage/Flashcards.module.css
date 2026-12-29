@@ -1,45 +1,75 @@
 /* Practice session (Spec 198). The colours, the font and the square corners come from the room, see room/Room.module.css. */
 
-/* ========== Session Progress ========== */
-.progress { display: flex; align-items: center; gap: 14px; padding: 10px var(--pad) 0; }
-.progressTrack { flex: 1; height: 6px; background: color-mix(in srgb, var(--color-ink) 20%, transparent); }
-.progressFill { height: 100%; background: var(--color-ink); transition: width 0.35s var(--ease-out); }
+/* The count is based on recalled cards, even when a card returns to the queue. */
+.progress { display: flex; align-items: center; gap: 18px; padding: 12px var(--pad) 0; }
+.count { font-size: clamp(16px, 1.3vw, 20px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.progressTrack { display: flex; flex: 1; height: 6px; gap: 4px; }
+.progressTrack > span { flex: 1; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.progressTrack > [data-done='true'], .progressFill { display: block; height: 100%; background: var(--accent); }
+.progressFill { transition: width 0.35s var(--ease-out); }
+.hint { font-size: clamp(15px, 1.15vw, 18px); font-weight: 600; text-wrap: balance; }
 
-/* ========== Session Filter Bar ========== */
-.filterBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.filterToggle { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; font: 700 16px/1.2 var(--font-body); cursor: pointer; }
-.filterToggle[aria-expanded='true'] { text-decoration: underline; text-underline-offset: 0.2em; }
-
-.filterSelect {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    height: 36px;
-    max-width: 200px;
-    padding: 0 32px 0 14px;
+/* Review controls */
+.tools, .filterBar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tools { justify-content: space-between; padding: 0 var(--pad); }
+.tools :is(.mode, .kind) { min-width: 0; border-color: var(--color-hairline-strong); background: transparent; }
+.tools :is(.mode, .kind) button { flex: 1 1 auto; min-height: 44px; padding: 5px 14px; font-size: 16px; font-weight: 700; white-space: normal; }
+.tools :is(.mode, .kind) button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.tools :is(.mode, .kind) button[aria-pressed='false']:hover { background: var(--color-surface-hover); }
+.filterToggle, .filterSelect, .filterResetButton {
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
     border-radius: var(--rounded-md);
     border: 1px solid var(--color-hairline-strong);
-    background-color: var(--color-surface);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background: transparent;
+    color: var(--ink);
+    font: 700 16px/1.2 var(--font-body);
+    cursor: pointer;
+}
+.filterToggle { display: none; position: relative; }
+.filterToggle[data-active='true']::after { content: ''; position: absolute; inset: 5px 5px auto auto; width: 6px; height: 6px; background: var(--accent); }
+.filterToggle[aria-expanded='true'] { background: var(--ink); color: var(--room); }
+.filterSelect {
+    max-width: 190px;
+    text-overflow: ellipsis;
+    padding: 0 32px 0 14px;
+    appearance: none;
+    color-scheme: dark;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='CanvasText' style='color-scheme:light dark' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
     background-size: 14px 14px;
-    color: var(--color-ink);
-    font: 600 15px/1.2 var(--font-body);
-    cursor: pointer;
-    text-overflow: ellipsis;
 }
-
-.filterSelect option { background: var(--color-surface); color: var(--color-ink); }
-.filterResetButton { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-hairline-strong); background: none; color: inherit; font: 600 15px/1.2 var(--font-body); cursor: pointer; }
+[data-tone='light'] .filterSelect { color-scheme: light; }
+@media (forced-colors: active) {
+    .tools .filterSelect { appearance: auto; background-image: none; }
+}
+.filterSelect option { background: var(--color-surface); color: var(--ink); }
+.filterResetButton { display: inline-flex; }
+.filterResetButton:hover, .filterSelect:hover { background: var(--color-surface-hover); }
 
 @media (max-width: 1100px) {
     .filterToggle { display: inline-flex; }
     .filterBar { width: 100%; }
     .filterBar[data-open='false'] { display: none; }
-    .filterSelect { flex: 1 1 130px; max-width: none; height: 44px; }
+    .filterSelect { flex: 1 1 130px; max-width: none; }
 }
-
+@media (max-width: 600px) {
+    .progress { flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+    .progress[data-guest='true'] { display: grid; grid-template-columns: 1fr auto; }
+    .progress[data-guest='true'] .count { text-align: right; }
+    .progress[data-guest='true'] .progressTrack { order: 1; grid-column: 1 / -1; }
+    .tools .mode { flex: 1; }
+    .tools .kind { flex-basis: 100%; }
+    .tools :is(.mode, .kind) button { padding-inline: 7px; font-size: 15px; }
+    .filterToggle { padding: 0; min-height: 52px; }
+    .filterToggle span { display: none; }
+    .filterResetButton { flex: 1; }
+}
 /* ========== Hint about dragging ========== */
 .swipeInstructionDesktop {
     display: inline;
@@ -75,5 +105,22 @@
 .wordTooltip { position: absolute; z-index: var(--z-popover); max-width: 90vw; padding: 6px 12px; background-color: var(--color-ink); color: var(--color-canvas); font-size: 16px; line-height: 1.3; transform: translateX(-50%); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .progressFill { transition: none; }
+    .tools :is(.mode, .kind, button), .progressFill { transition: none !important; }
 }
+
+.practiceNote {
+  text-align: center;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  margin: 0.5rem auto;
+  max-width: 44ch;
+}
+
+.morePractice { margin-top: 0.85em; }
+.morePractice summary {
+  cursor: pointer;
+  padding-block: 12px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.morePractice[open] > div { margin-top: 0.35em; }

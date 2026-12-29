@@ -261,7 +261,7 @@ func (r *pgWordSetRepository) ListGroupWordSets(ctx context.Context, groupID, re
 			SELECT
 				LOWER(TRIM(d.highlighted_text)) AS norm_word,
 				COUNT(DISTINCT d.user_id) AS adopted_count,
-				COUNT(DISTINCT d.user_id) FILTER (WHERE d.status != 'new' AND (d.status = 'mastered' OR COALESCE(d.repetition_level, 0) >= $3)) AS mastered_count,
+				COUNT(DISTINCT d.user_id) FILTER (WHERE d.status NOT IN ('new','learning') AND (d.status = 'mastered' OR COALESCE(d.repetition_level, 0) >= $3)) AS mastered_count,
 				COUNT(DISTINCT d.user_id) FILTER (WHERE d.lapses >= 2 OR d.hard_count >= 2) AS struggling_count
 			FROM dictionary d
 			WHERE d.card_type = 0
@@ -398,11 +398,14 @@ func (r *pgWordSetRepository) AdoptWordSet(ctx context.Context, wordSetID, userI
 			translated = it.definition
 		}
 		_, err = tx.Exec(ctx, `
-			INSERT INTO dictionary (
+			WITH primary_card AS (INSERT INTO dictionary (
 				user_id, resource_name, highlighted_text, translated_text, context, definition,
 				transcription, status, card_type, ease_factor
 			)
-			VALUES ($1, $2, $3, $4, $5, $6, '', 'new', 0, 2.5)
+			VALUES ($1, $2, $3, $4, $5, $6, '', 'new', 0, 2.5) RETURNING *)
+   INSERT INTO dictionary (user_id,resource_name,highlighted_text,translated_text,context,definition,transcription,status,card_type,ease_factor,recognition_id)
+   SELECT user_id,resource_name,highlighted_text,translated_text,context,definition,'','new',1,2.5,id
+   FROM primary_card WHERE trim(translated_text)<>''
 		`, userID, resourceName, it.text, translated, it.context, it.definition)
 		if err != nil {
 			_ = tx.Rollback(ctx)

@@ -42,6 +42,7 @@ export function enqueue(owner: string, batch: Review[]) {
 export async function deliver(owner: string, batch: Review[]) {
   const repeat = new Set<number>();
   let conflict = false;
+  let deadline: string | undefined;
   for (const { id, rating, responseTimeMs, reviewId, expectedReviews } of batch) {
     check(owner);
     if (navigator.onLine === false) throw Error('Offline');
@@ -49,7 +50,12 @@ export async function deliver(owner: string, batch: Review[]) {
       const receipt = await DictionaryService.reviewCard2Button(id, rating, responseTimeMs, { reviewId, expectedReviews });
       check(owner);
       AnalyticsService.trackReviewWord({ status: 'success', rating, reviewId });
-      if (rating === 'forgot' || receipt.repeatInSession) repeat.add(id);
+      if (receipt.learningDue) {
+        if (!deadline || Date.parse(receipt.learningDue) < Date.parse(deadline)) deadline = receipt.learningDue;
+      } else if (rating === 'forgot' || receipt.repeatInSession) {
+        // Older servers didn't supply a deadline.
+        repeat.add(id);
+      }
     } catch (error) {
       const response = (error as { response?: { status: number; data?: { code?: string } } })?.response;
       if (response?.status !== 409 || response.data?.code !== 'review_conflict') throw error;
@@ -61,5 +67,5 @@ export async function deliver(owner: string, batch: Review[]) {
     check(owner);
     storage(() => localStorage.removeItem(key(owner, batch)));
   };
-  return { repeat, conflict, remove };
+  return { repeat, conflict, remove, deadline };
 }

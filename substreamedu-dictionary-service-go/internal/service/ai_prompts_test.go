@@ -90,8 +90,8 @@ func TestPromptHelpers(t *testing.T) {
 	})
 
 	t.Run("calculateOptimalMaxTokens", func(t *testing.T) {
-		if svc.calculateOptimalMaxTokens("short") != 400 {
-			t.Errorf("expected 400 for short text")
+		if svc.calculateOptimalMaxTokens("short") != 740 {
+			t.Errorf("expected 740 for short text")
 		}
 		if svc.calculateOptimalMaxTokens("one two three four five six") != 500 {
 			t.Errorf("expected 500 for medium text")
@@ -100,4 +100,22 @@ func TestPromptHelpers(t *testing.T) {
 			t.Errorf("expected 600 for long text")
 		}
 	})
+}
+
+func TestVisualPlanPrompt(t *testing.T) {
+	for _, text := range []string{"bank", "take off", "The plane took off"} {
+		s := &AIService{}
+		_, got := s.createTranslationPrompt(text, "English", "Ukrainian", "We sat on the bank.", "", false)
+		for _, phrase := range []string{"\"visual\"", "1-5", "required_concepts", "photo", "null"} {
+			if !strings.Contains(got, phrase) {
+				t.Errorf("%s missing %s", text, phrase)
+			}
+		}
+		if strings.Contains(got, "single concrete English noun") {
+			t.Errorf("contradictory visual keyword rule for %s", text)
+		}
+		if len(strings.Fields(text)) < 4 && !strings.Contains(got, "\"senses\"") {
+			t.Errorf("%s missing separate definitions", text)
+		}
+	}
 }

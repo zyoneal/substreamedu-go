@@ -40,10 +40,13 @@ export const useFlashcardsKeyboard = (options: UseFlashcardsKeyboardOptions): vo
             const hasTrans = Boolean(currentCard.translatedText && currentCard.translatedText.trim());
             const maxLevel = hasDef ? (hasTrans ? 3 : 2) : (hasTrans ? 2 : 1);
 
+            if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
             if (event.repeat || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
             // A focused control keeps its own keys: Enter presses a button, arrows change a list.
-            const control = event.target instanceof Element ? event.target.closest('button, [role="button"], a, input, select, textarea') : null;
-            if (control && (event.key === ' ' || event.key === 'Enter' || control.matches('input, select, textarea'))) return;
+            if (event.target instanceof HTMLElement) {
+                if (event.target.isContentEditable || event.target.closest('input, select, textarea, [role="textbox"], [role="slider"]')) return;
+                if ((event.key === ' ' || event.key === 'Enter') && event.target.closest('button, [role="button"], a')) return;
+            }
 
             switch (event.key) {
                 case 'ArrowLeft':

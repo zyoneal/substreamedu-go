@@ -15,6 +15,7 @@ export interface DictionaryWordCardProps {
     /** The level the city shows; without it the level is taken from the word itself. */
     level?: WordLevel;
     isDuplicate?: boolean;
+    deleting?: boolean;
     onEdit: (word: DictionaryItem) => void;
     onDelete: (resourceName: string, id: number) => void;
     onListen: (text: string) => void;
@@ -25,6 +26,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
     index,
     level = levelOf(word),
     isDuplicate = false,
+    deleting,
     onEdit,
     onDelete,
     onListen,
@@ -51,6 +53,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
         <article
             key={word.id || `word-${index}`}
             className={`${styles.wordCard} ${isDuplicate ? styles.wordCardDuplicate : ''}`.trim()}
+            aria-label={word.highlightedText || undefined}
             data-duplicate={isDuplicate ? 'true' : undefined}
         >
             {/* Column 1: Headword, Phonetics, Meaning */}
@@ -61,7 +64,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                         onClick={() => onListen(word.highlightedText || '')}
                         className={styles.wordClickableTitle}
                         data-tip={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
-                        aria-label={intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}
+                        aria-label={`${word.highlightedText || ''} · ${intl.formatMessage({ id: 'dictionary.listenYouGlish', defaultMessage: 'Listen to pronunciation on YouGlish' })}`}
                     >
                         <span>{word.highlightedText || intl.formatMessage({ id: 'dictionary.untitledWord', defaultMessage: 'Untitled Word' })}</span>
                         <Volume2 className={styles.soundWaveIcon} aria-hidden="true" />
@@ -152,6 +155,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                     <button
                         type="button"
                         className={styles.actionIconBtn}
+                        disabled={deleting}
                         onClick={() => onEdit(word)}
                         data-tip={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.editWord', defaultMessage: 'Edit word' })}
@@ -161,6 +165,7 @@ export const DictionaryWordCard: React.FC<DictionaryWordCardProps> = ({
                     <button
                         type="button"
                         className={`${styles.actionIconBtn} ${styles.actionIconBtnDelete}`}
+                        disabled={deleting}
                         onClick={() => onDelete(word.resourceName, word.id)}
                         data-tip={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}
                         aria-label={intl.formatMessage({ id: 'dictionary.deleteWord', defaultMessage: 'Delete word' })}

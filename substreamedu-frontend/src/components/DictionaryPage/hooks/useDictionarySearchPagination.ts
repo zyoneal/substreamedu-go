@@ -1,27 +1,32 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { IntlShape } from 'react-intl';
-import { translateKnown } from '../../../locales/knownMessages';
-import { Play, Film, Music, Type, Users } from 'lucide-react';
+import { translateKnown, translateSource } from '../../../locales/knownMessages';
+import { levelOf, WordLevel } from '../city/plan';
 import {
     DictionaryItem,
     DictionaryResource,
-    SourceCategory,
     getSourceType,
     ITEMS_PER_PAGE,
     SEARCH_DEBOUNCE_MS,
 } from '../utils/dictionaryUtils';
+
+function matchesWord(word: DictionaryItem, query: string) {
+    return !query || [word.highlightedText, word.translatedText, word.definition, word.context, word.note]
+        .some(value => value?.toLowerCase().includes(query));
+}
 
 export interface UseDictionarySearchPaginationOptions {
     resources: DictionaryResource[];
     allWords: DictionaryItem[];
     categories: { categoryName: string; numberOfWords: number }[];
     categoryWords: DictionaryItem[];
+    levels: ReadonlyMap<number, WordLevel>;
     intl: IntlShape;
 }
 
 export interface UseDictionarySearchPaginationReturn {
     search: { query: string; debouncedQuery: string };
-    setSearchQuery: (query: string) => void;
+    setSearchQuery: (query: string, immediate?: boolean) => void;
     clearSearch: () => void;
     view: {
         mode: 'groups' | 'categories' | 'words';
@@ -33,7 +38,8 @@ export interface UseDictionarySearchPaginationReturn {
     handlePageChange: (newPage: number) => void;
     selectedCategory: string | null;
     setSelectedCategory: (cat: string | null) => void;
-    categorizedResources: SourceCategory[];
+    selectedLevel: WordLevel | null;
+    setSelectedLevel: (level: WordLevel | null) => void;
     displayedResources: DictionaryResource[];
     sortedFilteredWords: DictionaryItem[];
     duplicateWordKeys: Set<string>;
@@ -48,6 +54,7 @@ export const useDictionarySearchPagination = ({
     allWords,
     categories,
     categoryWords,
+    levels,
     intl,
 }: UseDictionarySearchPaginationOptions): UseDictionarySearchPaginationReturn => {
     const [search, setSearch] = useState<{ query: string; debouncedQuery: string }>({
@@ -65,33 +72,38 @@ export const useDictionarySearchPagination = ({
         currentPage: 1,
     });
 
-    const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-    const searchTimeoutRef = useRef<NodeJS.Timeout>();
+    const [selectedCategory, changeCategory] = useState<string | null>(null);
+    const [selectedLevel, changeLevel] = useState<WordLevel | null>(null);
+    const resetPage = useCallback(() => setView(prev => ({ ...prev, currentPage: 1 })), []);
+    const setSelectedCategory = useCallback((category: string | null) => {
+        changeCategory(category);
+        resetPage();
+    }, [resetPage]);
+    const setSelectedLevel = useCallback((level: WordLevel | null) => {
+        changeLevel(level);
+        resetPage();
+    }, [resetPage]);
 
     useEffect(() => {
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
-
-        searchTimeoutRef.current = setTimeout(() => {
-            setSearch(prev => ({ ...prev, debouncedQuery: search.query }));
-            setView(prev => ({ ...prev, currentPage: 1 }));
+        const query = search.query.trim();
+        if (query === search.debouncedQuery) return;
+        const timer = window.setTimeout(() => {
+            setSearch(prev => ({ ...prev, debouncedQuery: query }));
+            resetPage();
         }, SEARCH_DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+    }, [search.query, search.debouncedQuery, resetPage]);
 
-        return () => {
-            if (searchTimeoutRef.current) {
-                clearTimeout(searchTimeoutRef.current);
-            }
-        };
-    }, [search.query]);
+    const setSearchQuery = useCallback((query: string, immediate = false) => {
+        if (!immediate && query.trim()) {
+            setSearch(prev => ({ ...prev, query }));
+            return;
+        }
+        setSearch({ query, debouncedQuery: query.trim() });
+        resetPage();
+    }, [resetPage]);
 
-    const setSearchQuery = useCallback((query: string) => {
-        setSearch(prev => ({ ...prev, query }));
-    }, []);
-
-    const clearSearch = useCallback(() => {
-        setSearch({ query: '', debouncedQuery: '' });
-    }, []);
+    const clearSearch = useCallback(() => setSearchQuery(''), [setSearchQuery]);
 
     const setViewMode = useCallback((mode: 'groups' | 'categories' | 'words') => {
         setView(prev => ({ ...prev, mode, currentPage: 1 }));
@@ -105,104 +117,18 @@ export const useDictionarySearchPagination = ({
         setView(prev => ({ ...prev, currentPage: newPage }));
     }, []);
 
-    const filteredResources = useMemo(() => {
-        if (!Array.isArray(resources)) return [];
-        return resources.filter(r =>
-            (r.groupName || '').toLowerCase().includes(search.debouncedQuery.toLowerCase())
-        );
-    }, [resources, search.debouncedQuery]);
+    const query = search.debouncedQuery.toLowerCase();
+    const displayedResources = useMemo(() => resources.filter(({ groupName }) => {
+        const name = groupName || '';
+        if (selectedCategory && getSourceType(name) !== selectedCategory) return false;
+        return !query || name.toLowerCase().includes(query) || translateSource(intl, name).toLowerCase().includes(query);
+    }), [resources, selectedCategory, query, intl]);
 
-    const categorizedResources = useMemo(() => {
-        const cats: SourceCategory[] = [
-            {
-                type: 'youtube',
-                name: intl.formatMessage({ id: 'dictionary.categories.youtube', defaultMessage: 'YouTube' }),
-                icon: Play,
-                tag: '[YOUTUBE]',
-                color: '#ef4444',
-                resources: [],
-            },
-            {
-                type: 'movies',
-                name: intl.formatMessage({ id: 'dictionary.categories.movies', defaultMessage: 'Movies & Series' }),
-                icon: Film,
-                tag: '[MOVIES]',
-                color: '#a855f7',
-                resources: [],
-            },
-            {
-                type: 'text',
-                name: intl.formatMessage({ id: 'dictionary.categories.text', defaultMessage: 'Texts & Articles' }),
-                icon: Type,
-                tag: '[TEXTS]',
-                color: '#38bdf8',
-                resources: [],
-            },
-            {
-                type: 'songs',
-                name: intl.formatMessage({ id: 'dictionary.categories.songs', defaultMessage: 'Songs & Lyrics' }),
-                icon: Music,
-                tag: '[LYRICS]',
-                color: '#10b981',
-                resources: [],
-            },
-            {
-                type: 'groups',
-                name: intl.formatMessage({ id: 'dictionary.categories.groups', defaultMessage: 'Groups' }),
-                icon: Users,
-                tag: '[GROUPS]',
-                color: 'var(--color-accent)',
-                resources: [],
-            },
-        ];
-
-        filteredResources.forEach(resource => {
-            const sourceType = getSourceType(resource.groupName || '');
-            const category = cats.find(c => c.type === sourceType);
-            if (category) {
-                category.resources.push(resource);
-            }
-        });
-
-        return cats;
-    }, [filteredResources, intl]);
-
-    const displayedResources = useMemo(() => {
-        if (selectedCategory === null) {
-            return filteredResources;
-        }
-
-        const category = categorizedResources.find(cat => cat.type === selectedCategory);
-        return category ? category.resources : [];
-    }, [selectedCategory, categorizedResources, filteredResources]);
-
-    const filteredWords = useMemo(() => {
-        if (!Array.isArray(allWords)) return [];
-        let filtered = allWords;
-
-        if (search.debouncedQuery.trim()) {
-            const query = search.debouncedQuery.toLowerCase();
-            filtered = filtered.filter(word =>
-                (word.highlightedText?.toLowerCase() || '').includes(query) ||
-                (word.translatedText?.toLowerCase() || '').includes(query) ||
-                (word.definition?.toLowerCase() || '').includes(query)
-            );
-        }
-
-        return filtered;
-    }, [allWords, search.debouncedQuery]);
-
-    const filteredWordsByCategory = useMemo(() => {
-        if (selectedCategory === null) {
-            return filteredWords;
-        }
-
-        return filteredWords.filter(word => {
-            if (!word.resourceName) return false;
-            const sourceType = getSourceType(word.resourceName);
-            return sourceType === selectedCategory;
-        });
-    }, [filteredWords, selectedCategory]);
+    const filteredWordsByCategory = useMemo(() => allWords.filter(word => {
+        if (selectedCategory && (!word.resourceName || getSourceType(word.resourceName) !== selectedCategory)) return false;
+        if (selectedLevel && (levels.get(word.id) ?? levelOf(word)) !== selectedLevel) return false;
+        return matchesWord(word, query);
+    }), [allWords, selectedCategory, selectedLevel, levels, query]);
 
     const { sortedFilteredWords, duplicateWordKeys } = useMemo(() => {
         const groups = new Map<string, DictionaryItem[]>();
@@ -235,43 +161,31 @@ export const useDictionarySearchPagination = ({
         return { sortedFilteredWords: result, duplicateWordKeys: dupKeys };
     }, [filteredWordsByCategory]);
 
-    const displayedWords = useMemo(() => {
-        const startIndex = (view.currentPage - 1) * ITEMS_PER_PAGE;
-        const endIndex = startIndex + ITEMS_PER_PAGE;
-        return sortedFilteredWords.slice(startIndex, endIndex);
-    }, [sortedFilteredWords, view.currentPage]);
-
     const totalPages = Math.ceil(sortedFilteredWords.length / ITEMS_PER_PAGE);
+    // Removing the last result on a page should leave a visible page of words.
+    const currentPage = Math.min(view.currentPage, totalPages || 1);
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const displayedWords = sortedFilteredWords.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-    const filteredCategoryList = useMemo(() => {
-        if (!Array.isArray(categories)) return [];
-        if (!search.debouncedQuery.trim()) return categories;
-        const q = search.debouncedQuery.toLowerCase();
-        return categories.filter(c => translateKnown(intl, c.categoryName).toLowerCase().includes(q));
-    }, [categories, intl, search.debouncedQuery]);
+    const filteredCategoryList = useMemo(() => categories.filter(c =>
+        !query || translateKnown(intl, c.categoryName).toLowerCase().includes(query)
+    ), [categories, intl, query]);
 
-    const filteredCategoryWords = useMemo(() => {
-        if (!Array.isArray(categoryWords)) return [];
-        if (!search.debouncedQuery.trim()) return categoryWords;
-        const q = search.debouncedQuery.toLowerCase();
-        return categoryWords.filter(word =>
-            (word.highlightedText?.toLowerCase() || '').includes(q) ||
-            (word.translatedText?.toLowerCase() || '').includes(q) ||
-            (word.definition?.toLowerCase() || '').includes(q)
-        );
-    }, [categoryWords, search.debouncedQuery]);
+    const filteredCategoryWords = useMemo(() => categoryWords.filter(word => matchesWord(word, query)),
+        [categoryWords, query]);
 
     return {
         search,
         setSearchQuery,
         clearSearch,
-        view,
+        view: { ...view, currentPage },
         setViewMode,
         setLayout,
         handlePageChange,
         selectedCategory,
         setSelectedCategory,
-        categorizedResources,
+        selectedLevel,
+        setSelectedLevel,
         displayedResources,
         sortedFilteredWords,
         duplicateWordKeys,

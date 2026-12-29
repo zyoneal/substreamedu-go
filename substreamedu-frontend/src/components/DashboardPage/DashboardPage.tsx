@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { StreakShareModal } from './components/StreakShareModal';
 import { WelcomeModal } from './components/WelcomeModal';
@@ -8,8 +8,10 @@ import { Classes, MaterialRooms } from './components/MaterialRooms';
 import { useDashboardData } from './useDashboardData';
 import styles from './css/DashboardPage.module.css';
 
-const DashboardPage: React.FC = () => {
+const DashboardPage: React.FC<{ startedAt?: number }> = ({ startedAt }) => {
     usePixzenTheme();
+    const [entered, setEntered] = useState(false);
+    const enter = useCallback(() => setEntered(true), []);
     const {
         stats,
         statsLoading,
@@ -24,9 +26,10 @@ const DashboardPage: React.FC = () => {
 
     return (
         <div className={styles.page}>
-            <TodayScene stats={stats} loading={statsLoading} metrics={metrics} retry={retryStats} onShare={openStreakModal} />
+            <TodayScene stats={stats} loading={statsLoading} metrics={metrics} retry={retryStats}
+                startedAt={startedAt} entered={entered} onEnter={enter} onShare={openStreakModal} />
             <MaterialRooms />
-            {stats && metrics.totalWords > 0 && <DictionaryRooms stats={stats} metrics={metrics} />}
+            {entered && stats && metrics.totalWords > 0 && <DictionaryRooms stats={stats} metrics={metrics} />}
             <Classes />
 
             {!statsLoading && stats && (
@@ -44,7 +47,7 @@ const DashboardPage: React.FC = () => {
             )}
 
             <WelcomeModal
-                isOpen={isWelcomeModalOpen}
+                isOpen={entered && isWelcomeModalOpen}
                 onClose={closeWelcomeModal}
             />
         </div>

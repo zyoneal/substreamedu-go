@@ -235,8 +235,8 @@ func (r *pgGroupRepository) GetGroupDetail(ctx context.Context, groupID, request
 			SELECT
 				d.user_id,
 				COUNT(*) FILTER (WHERE d.card_type = 0) AS total_words,
-				COUNT(*) FILTER (WHERE d.status != 'new' AND (d.status = 'mastered' OR COALESCE(d.repetition_level, 0) >= $3) AND d.card_type = 0) AS mastered_words,
-				COUNT(*) FILTER (WHERE d.status NOT IN ('new', 'mastered') AND COALESCE(d.repetition_level, 0) < $3 AND d.card_type = 0) AS learning_words
+				COUNT(*) FILTER (WHERE d.status NOT IN ('new','learning') AND (d.status = 'mastered' OR COALESCE(d.repetition_level, 0) >= $3) AND d.card_type = 0) AS mastered_words,
+				COUNT(*) FILTER (WHERE d.status NOT IN ('new', 'mastered') AND (d.status='learning' OR COALESCE(d.repetition_level, 0) < $3) AND d.card_type = 0) AS learning_words
 			FROM dictionary d
 			WHERE d.user_id IN (SELECT user_id FROM target_members)
 			GROUP BY d.user_id

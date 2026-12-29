@@ -53,14 +53,20 @@ func (r *DictionaryRepository) FindExistingLexeme(ctx context.Context, userID uu
 	return &d, nil
 }
 
-func (r *DictionaryRepository) UpdateLexemeContent(ctx context.Context, id int64, translation, transcription, contextStr, definition, imageURL, category, note, extendedContext string) error {
+// UpdateLexemeContent applies a repeated save. An explicitly empty image removes
+// it, while an omitted image can be retained only for the same meaning.
+func (r *DictionaryRepository) UpdateLexemeContent(ctx context.Context, id int64, translation, transcription, contextStr, definition string, imageURL *string, category, note, extendedContext string) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE dictionary SET
 			translated_text = CASE WHEN $2 <> '' THEN $2 ELSE translated_text END,
 			transcription = CASE WHEN $3 <> '' THEN $3 ELSE transcription END,
 			context = CASE WHEN $4 <> '' THEN $4 ELSE context END,
-			definition = CASE WHEN $5 <> '' THEN $5 ELSE definition END,
-			image_url = CASE WHEN $6 <> '' THEN $6 ELSE image_url END,
+			definition = CASE WHEN $5 <> '' OR ($2 <> '' AND $2 IS DISTINCT FROM translated_text) THEN $5 ELSE definition END,
+			image_url = CASE
+				WHEN $6::text IS NOT NULL THEN $6
+				WHEN ($2 <> '' AND $2 IS DISTINCT FROM translated_text)
+					OR ($5 <> '' AND $5 IS DISTINCT FROM definition) THEN ''
+				ELSE image_url END,
 			category = CASE WHEN $7 <> '' THEN $7 ELSE category END,
 			note = CASE WHEN $8 <> '' THEN $8 ELSE note END,
 			extended_context = CASE WHEN $9 <> '' THEN $9 ELSE extended_context END
@@ -114,7 +120,7 @@ const cardSelect = `SELECT id, user_id, highlighted_text, translated_text, COALE
 		       created_on, difficulty_score, lapses, consecutive_success,
 		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
 		       COALESCE(definition, ''), COALESCE(image_url, ''), is_leech, stability, retrievability, rolling_retention, card_type, COALESCE(category, ''),
-		       timestamp_sec, COALESCE(source_url, ''), COALESCE(note, '')
+		       timestamp_sec, COALESCE(source_url, ''), COALESCE(note, ''), first_success
 		FROM dictionary`
 
 func scanDictionaryCard(row pgx.Row) (*model.Dictionary, error) {
@@ -125,7 +131,7 @@ func scanDictionaryCard(row pgx.Row) (*model.Dictionary, error) {
 		&d.CreatedAt, &d.DifficultyScore, &d.Lapses, &d.ConsecutiveSuccess,
 		&d.TotalReviews, &d.CorrectReviews, &d.HardCount, &d.LearningStep, &d.LearningDue, &d.Definition, &d.ImageUrl, &d.IsLeech,
 		&d.Stability, &d.Retrievability, &d.RollingRetention, &d.CardType, &d.Category,
-		&d.TimestampSec, &d.SourceUrl, &d.Note,
+		&d.TimestampSec, &d.SourceUrl, &d.Note, &d.FirstSuccess,
 	)
 	if err != nil {
 		return nil, err
@@ -143,10 +149,10 @@ func InvalidText(err error) bool {
 // SaveNewPair stores both cards of a word or none of them.
 func (r *DictionaryRepository) SaveNewPair(ctx context.Context, recognition, production *model.Dictionary) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		if err := insertCard(ctx, tx, recognition); err != nil {
+		if err := insertCard(ctx, tx, recognition, nil); err != nil {
 			return err
 		}
-		return insertCard(ctx, tx, production)
+		return insertCard(ctx, tx, production, recognition.ID)
 	})
 }
 
@@ -154,18 +160,18 @@ type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func insertCard(ctx context.Context, db rowQuerier, d *model.Dictionary) error {
+func insertCard(ctx context.Context, db rowQuerier, d *model.Dictionary, primary any) error {
 	return db.QueryRow(ctx, `
 		INSERT INTO dictionary (user_id, highlighted_text, translated_text, transcription, context, resource_name, status, 
 		       ease_factor, interval, repetition_level, last_reviewed, next_repetition_date, 
 		       created_on, difficulty_score, lapses, consecutive_success, 
-		       total_reviews, correct_reviews, hard_count, learning_step, learning_due, definition, image_url, is_leech, stability, retrievability, rolling_retention, card_type, category, timestamp_sec, source_url, note)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)
+		       total_reviews, correct_reviews, hard_count, learning_step, learning_due, definition, image_url, is_leech, stability, retrievability, rolling_retention, card_type, category, timestamp_sec, source_url, note, recognition_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33)
 		RETURNING id`,
 		d.UserID, d.Word, d.Translation, d.Transcription, d.Context, d.Source, d.Status,
 		d.EaseFactor, d.Interval, d.RepetitionLevel, d.LastReviewed, d.NextRepetitionDate,
 		time.Now(), d.DifficultyScore, d.Lapses, d.ConsecutiveSuccess,
-		d.TotalReviews, d.CorrectReviews, d.HardCount, d.LearningStep, d.LearningDue, d.Definition, d.ImageUrl, d.IsLeech, d.Stability, d.Retrievability, d.RollingRetention, d.CardType, d.Category, d.TimestampSec, d.SourceUrl, d.Note,
+		d.TotalReviews, d.CorrectReviews, d.HardCount, d.LearningStep, d.LearningDue, d.Definition, d.ImageUrl, d.IsLeech, d.Stability, d.Retrievability, d.RollingRetention, d.CardType, d.Category, d.TimestampSec, d.SourceUrl, d.Note, primary,
 	).Scan(&d.ID)
 }
 
@@ -200,21 +206,21 @@ func (r *DictionaryRepository) SaveTxOptimistic(ctx context.Context, tx DB, d *m
 			next_repetition_date=$6, difficulty_score=$7, lapses=$8, 
 			consecutive_success=$9, total_reviews=$10, correct_reviews=$11, hard_count=$12, 
 			learning_step=$13, learning_due=$14, definition=$15, image_url=$16, is_leech=$17,
-			stability=$18, retrievability=$19, rolling_retention=$20, card_type=$21
+			stability=$18, retrievability=$19, rolling_retention=$20, card_type=$21, first_success=$24
 		WHERE id = $22 AND total_reviews = $23`,
 		d.Status, d.EaseFactor, d.Interval, d.RepetitionLevel, d.LastReviewed,
 		d.NextRepetitionDate, d.DifficultyScore, d.Lapses,
 		d.ConsecutiveSuccess, d.TotalReviews, d.CorrectReviews, d.HardCount,
 		d.LearningStep, d.LearningDue, d.Definition, d.ImageUrl, d.IsLeech,
 		d.Stability, d.Retrievability, d.RollingRetention, d.CardType, d.ID,
-		expectedTotalReviews,
+		expectedTotalReviews, d.FirstSuccess,
 	)
 	if err != nil {
 		return err
 	}
 	rows := result.RowsAffected()
 	if rows == 0 {
-		return fmt.Errorf("concurrent modification detected for card %d: expected total_reviews=%d", d.ID, expectedTotalReviews)
+		return ErrReviewConflict
 	}
 	return nil
 }
@@ -266,11 +272,11 @@ func (r *DictionaryRepository) FindDueWordsSortedFiltered(ctx context.Context, u
 		FROM dictionary 
 		WHERE user_id = $1
 		  AND status != 'new'
-		  AND (last_reviewed IS NULL OR last_reviewed < $2)
+		  AND (status = 'learning' OR last_reviewed IS NULL OR last_reviewed < $2)
 		  AND (
 		      (status = 'review' AND next_repetition_date <= $3)
 		      OR 
-		      (status = 'learning' AND learning_due IS NOT NULL AND learning_due <= NOW())
+		      (status = 'learning' AND learning_due IS NOT NULL AND learning_due <= timezone('UTC',NOW()))
 		      OR
 		      (status = 'review' AND next_repetition_date IS NULL)
 		  )%s
@@ -338,7 +344,7 @@ const findNewRecognitionCardsSQL = `
 		LIMIT $2`
 
 // findUnlockedNewProductionCardsSQL selects new production cards whose recognition sibling
-// (same user and highlighted_text) is in 'review', was not reviewed today, and is not due
+// (same user and linked ID) is in 'review', was not reviewed today, and is not due
 // for review today (sibling burying). A production card without any recognition sibling
 // stays eligible so orphaned or legacy cards cannot get stuck.
 const findUnlockedNewProductionCardsSQL = `
@@ -353,7 +359,7 @@ const findUnlockedNewProductionCardsSQL = `
 		  AND NOT EXISTS (
 		      SELECT 1 FROM dictionary s
 		      WHERE s.user_id = d.user_id
-		        AND LOWER(s.highlighted_text) = LOWER(d.highlighted_text)
+		        AND s.id = d.recognition_id
 		        AND s.card_type = 0
 		        AND (
 		            s.status <> 'review'
@@ -754,9 +760,8 @@ func (r *DictionaryRepository) CountTotalWords(ctx context.Context, userID uuid.
 	return count, err
 }
 
-func (r *DictionaryRepository) UpdateImageUrl(ctx context.Context, wordID int64, imageUrl string) error {
-	_, err := r.db.Exec(ctx, "UPDATE dictionary SET image_url = $1 WHERE id = $2", imageUrl, wordID)
-	return err
+// StoreDownloadedImage cannot replace a picture selected after this download started.
+func (r *DictionaryRepository) StoreDownloadedImage(ctx context.Context, cardID, productionID int64, remoteURL, localURL string) (bool, error) {
+	tag, err := r.db.Exec(ctx, "UPDATE dictionary SET image_url = $1 WHERE id IN ($2, $3) AND image_url = $4", localURL, cardID, productionID, remoteURL)
+	return tag.RowsAffected() > 0, err
 }
-
-

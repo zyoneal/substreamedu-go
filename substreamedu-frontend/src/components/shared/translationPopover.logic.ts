@@ -1,3 +1,4 @@
+import type { TranslationProdResponse } from '../../services/SubtitleService';
 import type { TranslationOption } from '../VideoPage/types';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -13,6 +14,41 @@ export function meaningOptions(primary: string | null, meanings: string[] | null
         }
     });
     return options;
+}
+
+/** Keep a snapshot of every meaning from this lookup, including the original.
+ * A synonym can reuse its definition and picture. A different sense cannot. */
+export function translationChoices(answer: TranslationProdResponse, includeSynonyms = false): TranslationOption[] {
+    const options: TranslationOption[] = [];
+    const add = (option: TranslationOption) => {
+        const text = option.text?.trim();
+        if (text && !options.some(o => same(o.text, text))) options.push({ ...option, text });
+    };
+    const primary = { definition: answer.definition, imageUrl: answer.imageUrl };
+    add({ ...primary, text: answer.translation, source: 'primary', isPrimary: true,
+        register: answer.register || answer.style, usageNote: answer.usage_note });
+    for (const sense of answer.senses ?? []) {
+        add({ text: sense.text, definition: sense.definition, imageUrl: sense.imageUrl, source: 'also' });
+    }
+    if (includeSynonyms) {
+        for (const alt of answer.alternatives ?? []) {
+            add({ ...primary, text: alt.text, register: alt.register, usageNote: alt.usage_note, source: 'alternative' });
+        }
+    }
+    // Older services send only a translated label in parentheses.
+    const legacy = answer.other_meanings?.filter(label => label && !options.some(o => same(o.text, label)));
+    for (const other of meaningOptions(null, legacy)) add(other);
+    return options;
+}
+
+export function selectedMeaning(option: TranslationOption) {
+    return {
+        translation: option.text,
+        definition: option.definition || null,
+        imageUrl: option.imageUrl || null,
+        usageNote: option.usageNote || null,
+        register: option.register || null,
+    };
 }
 
 /** Phrases to translate instead of the chosen words: the longest one of this sentence, then the common ones. */

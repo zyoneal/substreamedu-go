@@ -32,6 +32,11 @@ it('hides the filters behind a button in narrow windows and keeps them open whil
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('region')).toHaveAttribute('data-open', 'true');
+    const kind = screen.getByRole('button', { name: 'Words' });
+    kind.focus();
+    fireEvent.keyDown(kind, { key: 'Escape' });
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     unmount();
     render(bar(true), 'en');
     expect(screen.getByRole('region')).toHaveAttribute('data-open', 'true');

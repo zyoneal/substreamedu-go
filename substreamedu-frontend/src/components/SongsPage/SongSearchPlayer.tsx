@@ -13,7 +13,7 @@ import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
 import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import { TranslationPopover } from '../shared/TranslationPopover';
 import { popoverPosition } from '../shared/popoverPosition';
-import { failureText } from '../shared/translationPopover.logic';
+import { failureText, selectedMeaning, translationChoices } from '../shared/translationPopover.logic';
 import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
 import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItems } from '../../hooks/useDictionary';
@@ -112,7 +112,7 @@ export default function SongSearchPlayer() {
     const [examples, setExamples] = useState<string[] | null>(null);
     const [synonyms, setSynonyms] = useState<string[] | null>(null);
     const [recommendedSelections, setRecommendedSelections] = useState<string[] | null>(null);
-    const [otherMeanings, setOtherMeanings] = useState<string[] | null>(null);
+    const [options, setOptions] = useState<ReturnType<typeof translationChoices>>([]);
     const [collocations, setCollocations] = useState<string[] | null>(null);
     const [note, setNote] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -575,7 +575,7 @@ export default function SongSearchPlayer() {
         setExamples(null);
         setSynonyms(null);
         setRecommendedSelections(null);
-        setOtherMeanings(null);
+        setOptions([]);
         setCollocations(null);
         setNote('');
         setIsLoading(false);
@@ -642,7 +642,7 @@ export default function SongSearchPlayer() {
                 setExamples(originalResult.examples || null);
                 setSynonyms(originalResult.synonyms || null);
                 setRecommendedSelections(originalResult.recommended_selections || null);
-                setOtherMeanings(originalResult.other_meanings || null);
+                setOptions(translationChoices(originalResult));
                 setCollocations(originalResult.context_analysis?.collocations || null);
             }
 
@@ -888,7 +888,7 @@ export default function SongSearchPlayer() {
                     setImageUrl(null);
                     setTranscription(null);
                     setRecommendedSelections(null);
-                    setOtherMeanings(null);
+                    setOptions([]);
                     setExamples(null);
                     setSynonyms(null);
                     setCollocations(null);
@@ -900,14 +900,19 @@ export default function SongSearchPlayer() {
                 imageUrl={imageUrl}
                 showImage={showImage}
                 synonyms={synonyms}
-                otherMeanings={otherMeanings}
+                translationOptions={options}
                 collocations={collocations}
                 examples={examples}
                 recommendedSelections={recommendedSelections}
                 isSaving={saveWordMutation.isPending}
                 showSubmitButton={showSubmitButton}
                 onSaveToDict={saveToDict}
-                onSelectMeaning={(meaning) => setTranslation(meaning)}
+                onSelectOption={option => {
+                    const choice = selectedMeaning(option);
+                    setTranslation(choice.translation);
+                    setDefinition(choice.definition);
+                    setImageUrl(choice.imageUrl);
+                }}
                 onClose={() => {
                     setIsPopoverOpen(false);
                     resetPopoverState();

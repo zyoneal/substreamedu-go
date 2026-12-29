@@ -1,6 +1,29 @@
-import { failureText, fitParts, meaningOptions, outcomeOf, phraseHints } from './translationPopover.logic';
+import { failureText, fitParts, meaningOptions, outcomeOf, phraseHints, selectedMeaning, translationChoices } from './translationPopover.logic';
 
 describe('translation popover logic', () => {
+    it('keeps a structured meaning with parentheses as a single option', () => {
+        const options = translationChoices({
+            translation: 'берег', transcription: '', definition: 'Land beside a river.', imageUrl: '',
+            senses: [{ text: 'банк (фінанси)', definition: 'A place to keep money.', imageUrl: 'bank.jpg' }],
+            other_meanings: ['банк (фінанси)'],
+        });
+        expect(options.map(o => o.text)).toEqual(['берег', 'банк (фінанси)']);
+    });
+
+    it('pairs each meaning with its own details and ignores duplicate labels from older clients', () => {
+        const primary = { translation: 'берег', definition: 'Land beside a river.', imageUrl: 'river.jpg' };
+        const options = translationChoices({
+            ...primary, transcription: '', alternatives: [{ text: 'узбережжя' }],
+            senses: [{ text: 'банк', definition: 'A place to keep money.' }],
+            other_meanings: ['БАНК (фінанси)', 'схил (біля дороги)'],
+        }, true);
+        expect(options.map(o => o.text)).toEqual(['берег', 'банк', 'узбережжя', 'схил']);
+        expect(selectedMeaning(options[1])).toMatchObject({ translation: 'банк', definition: 'A place to keep money.', imageUrl: null });
+        expect(selectedMeaning(options[2])).toMatchObject({ ...primary, translation: 'узбережжя' });
+        expect(selectedMeaning(options[3])).toMatchObject({ definition: 'біля дороги', imageUrl: null });
+        expect(selectedMeaning(options[0])).toMatchObject(primary);
+    });
+
     it('keeps the first translation among the meanings and takes notes out of them', () => {
         expect(meaningOptions('бежать', ['управлять (бизнесом)', 'Бежать', ''])).toEqual([
             { text: 'бежать', isPrimary: true, source: 'primary' },

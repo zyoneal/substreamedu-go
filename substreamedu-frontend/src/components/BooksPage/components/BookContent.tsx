@@ -13,7 +13,7 @@ import { SubtitleService, TranslationProdResponse } from '../../../services/Subt
 import { useSaveWord, SaveWordData, useUserDictionaryItemsLight } from '../../../hooks/useDictionary';
 import { TranslationPopover } from '../../shared/TranslationPopover';
 import { popoverPosition } from '../../shared/popoverPosition';
-import { failureText } from '../../shared/translationPopover.logic';
+import { failureText, selectedMeaning, translationChoices } from '../../shared/translationPopover.logic';
 import { WordTooltip } from '../../shared/WordTooltip';
 import { getSrsTier, SrsTier } from '../../../utils/srsStatusUtils';
 import { SelectionPosition, TranslationData, INITIAL_TRANSLATION_DATA } from '../../VideoPage/types';
@@ -244,7 +244,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                             examples: res.examples || [],
                             synonyms: res.synonyms || [],
                             recommendedSelections: res.recommended_selections || [],
-                            otherMeanings: res.other_meanings || [],
+                            translationOptions: translationChoices(res),
                             collocations: res.context_analysis?.collocations || [],
                         });
                     }
@@ -380,7 +380,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 note: '',
                 transcription: translationData?.transcription || '',
                 definition: translationData?.definition || '',
-                imageUrl: translationData?.imageUrl || '',
+                imageUrl: (translationData?.showImage && translationData.imageUrl) || '',
             };
 
             saveWordMutation.mutate(data);
@@ -641,7 +641,9 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     }}
                     translationData={translationData || undefined}
                     onSaveToDict={handleSaveToDict}
-                    onSelectMeaning={translation => setTranslationData(data => data && { ...data, translation })}
+                    translationOptions={translationData?.translationOptions}
+                    onRemoveImage={() => setTranslationData(data => data && { ...data, showImage: false })}
+                    onSelectOption={option => setTranslationData(data => data && { ...data, ...selectedMeaning(option) })}
                     onClose={() => setIsPopoverOpen(false)}
                     isSaving={saveWordMutation.isPending}
                     showSubmitButton={Boolean(translationData?.translation)}

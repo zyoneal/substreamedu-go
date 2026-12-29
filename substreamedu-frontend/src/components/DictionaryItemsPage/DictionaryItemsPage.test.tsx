@@ -13,6 +13,7 @@ jest.mock('../../services/DictionaryService', () => ({
     fetchDictionaryItemsPaginated: jest.fn(),
     fetchDictionaryItemsLight: jest.fn(),
     exportDictionaryByResourceAsAnki: jest.fn(),
+    updateDictionaryItem: jest.fn(),
     deleteDictionaryItem: jest.fn(),
   },
 }));
@@ -185,6 +186,18 @@ describe('DictionaryItemsPage', () => {
     open();
     expect(await screen.findByText('There are no words in this collection.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Videos' })).toHaveAttribute('href', '/videos');
+  });
+
+  it('lets keyboard users tab from the turned word to its controls and back with Escape', async () => {
+    open();
+    const first = await screen.findByRole('button', { name: 'word 1' });
+    first.focus();
+    fireEvent.click(first);
+    fireEvent.keyDown(first, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Previous word' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(first).toHaveFocus();
   });
 
   it('never runs markup saved in a context', async () => {
@@ -201,6 +214,102 @@ describe('DictionaryItemsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'word 1' }));
     fireEvent.error(container.querySelector('img')!);
     expect(container.querySelector('img')).not.toBeInTheDocument();
+  });
+
+  it('searches every saved field, combines levels and resets without revealing answers', async () => {
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce({ ...page(0, 3), items: [
+      word(1, { note: 'rare expression' }), word(2, { context: 'Rare birds' }), word(3, { definition: 'rare' }),
+    ] });
+    service.fetchDictionaryItemsLight.mockResolvedValue([1, 2, 3].map(id => ({ ...word(id), repetitionLevel: [0, 5, 1][id - 1] })));
+    open();
+    const input = await screen.findByRole('searchbox');
+    const find = (value: string) => fireEvent.change(input, { target: { value } });
+    find(' RARE  ');
+    expect(names()).toEqual(['word 1', 'word 2', 'word 3']);
+    fireEvent.click(screen.getByRole('button', { name: /Mastered/ }));
+    expect(names()).toEqual(['word 2']);
+    find('слово 3');
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(input).toHaveFocus();
+    find('СЛОВО 3');
+    expect(names()).toEqual(['word 3']);
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(screen.queryByRole('region', { name: 'word 3' })).not.toBeInTheDocument();
+    fireEvent.submit(screen.getByRole('search'));
+    expect(screen.getByRole('region', { name: 'word 3' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close the word' }));
+    expect(screen.getByRole('button', { name: 'word 3' })).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).toHaveValue('');
+    expect(names()).toHaveLength(3);
+  });
+
+  it('loads later matches, stops on failure and keeps the query through retry', async () => {
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce(page(0, 100, 150))
+      .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(page(100, 50, 150));
+    open();
+    const input = await screen.findByRole('searchbox');
+    expect(service.fetchDictionaryItemsPaginated).toHaveBeenCalledTimes(1);
+    fireEvent.change(input, { target: { value: 'word 129' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load more words');
+    expect(service.fetchDictionaryItemsPaginated).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('No matches for these filters')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'word 129' })).toBeInTheDocument();
+    expect(names()).toHaveLength(1);
+    expect(service.fetchDictionaryItemsPaginated).toHaveBeenLastCalledWith('Film 100%.srt', 100, 100);
+  });
+
+  it('takes a single step across a page boundary', async () => {
+    let resolve!: (value: ReturnType<typeof page>) => void;
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce(page(0, 3, 6))
+      .mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'word 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
+    await act(async () => resolve(page(3, 3, 6)));
+    expect(screen.getByRole('region', { name: 'word 4' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'word 4' })).not.toBeInTheDocument();
+  });
+
+  it('edits in place and uses the new translation on the turned wall', async () => {
+    service.updateDictionaryItem.mockResolvedValue({});
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'word 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit word' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Translation'), { target: { value: 'замена' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+    expect(await screen.findByRole('button', { name: 'замена', pressed: true })).toBeInTheDocument();
+    expect(service.updateDictionaryItem).toHaveBeenCalledWith(2, { translatedText: 'замена', definition: 'meaning 2', context: 'This is word 2.', note: '' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('cancels a pending step on dismiss and stops on a repeated cursor', async () => {
+    let resolve!: (value: ReturnType<typeof page>) => void;
+    service.fetchDictionaryItemsPaginated.mockResolvedValueOnce(page(0, 3, 6))
+      .mockImplementationOnce(() => new Promise(done => { resolve = done; }))
+      .mockResolvedValueOnce(page(0, 5, 6));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'word 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await act(async () => resolve(page(3, 2, 6)));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load more words');
+    expect(service.fetchDictionaryItemsPaginated).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('region', { name: 'word 4' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the practice link and export scoped to the collection while filtering', async () => {
+    service.exportDictionaryByResourceAsAnki.mockRejectedValueOnce(new Error('offline'));
+    open();
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'word 2' } });
+    expect(screen.getByRole('link', { name: 'Practice the whole collection' })).toHaveAttribute('href', '/learning?resource=Film%20100%25.srt');
+    fireEvent.click(screen.getByRole('button', { name: 'Export Anki' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not export the collection');
+    expect(service.exportDictionaryByResourceAsAnki).toHaveBeenCalledWith('Film 100%.srt');
   });
 
   it('takes its colors from the tokens and respects reduced motion', () => {

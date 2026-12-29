@@ -64,8 +64,10 @@ func TestReviewSyncPostgres(t *testing.T) {
 	for _, file := range files {
 		migrate(file)
 	}
+	migrate("../repository/migrations/000017_recall_plan.down.sql")
 	migrate("../repository/migrations/000014_review_receipts.down.sql")
 	migrate("../repository/migrations/000014_review_receipts.up.sql")
+	migrate("../repository/migrations/000017_recall_plan.up.sql")
 	logger := zap.NewNop()
 	repo := repository.NewDictionaryRepository(db)
 	svc := NewLearningService(repo, NewOutboxService(repository.NewOutboxRepository(db), logger), fsrs.NewEngine(fsrs.RealClock{}), db, nil, nil, logger)
@@ -120,7 +122,20 @@ func TestReviewSyncPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(1, 1)
-	// A second client (legacy Telegram endpoint) advances the same card.
+	// A new operation cannot bypass the schedule, even with the current version.
+	one := 1
+	premature := dto.SyncReviewRequest{ReviewID: uuid.New(), ExpectedReviews: &one, Rating: "remember", ResponseTimeMs: 400}
+	if _, err := svc.SyncReview(ctx, user, 1, premature, time.UTC); !errors.Is(err, repository.ErrReviewConflict) {
+		t.Fatal("tomorrow's card", err)
+	}
+	exec(`INSERT INTO dictionary(id,user_id,resource_name,highlighted_text,translated_text,transcription,context,card_type,recognition_id)
+ VALUES(3,$1,'book','rain','rain','','rain',1,1)`, user)
+	premature.ExpectedReviews = &zero
+	if _, err := svc.SyncReview(ctx, user, 3, premature, time.UTC); !errors.Is(err, repository.ErrReviewConflict) {
+		t.Fatal("early reverse", err)
+	}
+	// A second client (legacy Telegram endpoint) advances the same card on the next day.
+	exec(`UPDATE dictionary SET last_reviewed=current_date-1,next_repetition_date=current_date WHERE id=1`)
 	if _, err := svc.ReviewCardWithUserAndLocation(ctx, user, 1, "forgot", 450, time.UTC); err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +143,6 @@ func TestReviewSyncPostgres(t *testing.T) {
 	if err != nil || *replay != responses[0] {
 		t.Fatal(replay, err)
 	}
-	one := 1
 	changed.ExpectedReviews = &one
 	if _, err := svc.SyncReview(ctx, user, 1, changed, time.UTC); !errors.Is(err, repository.ErrReviewConflict) {
 		t.Fatal(err)
@@ -146,7 +160,27 @@ func TestReviewSyncPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(3, 2)
+	receipt, err := svc.SyncReview(ctx, user, 2, changed, time.UTC)
+	if err != nil || receipt.LearningDue == nil || time.Until(*receipt.LearningDue) < 9*time.Minute {
+		t.Fatal("lost deadline", receipt, err)
+	}
+	stats, err := repo.GetDictionaryStats(ctx, user, time.Now().UTC())
+	if err != nil || stats.NextLearningDue == nil || stats.SessionCards != 0 {
+		t.Fatal(stats, err)
+	}
 	card, err := svc.ReviewRepeat(ctx, user, 2, changed.ReviewID)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatal("early retry returned", card, err)
+	}
+	if _, err = svc.ReviewCardWithUserAndLocation(ctx, user, 2, "remember", 450, time.UTC); !errors.Is(err, repository.ErrReviewConflict) {
+		t.Fatal("early rating accepted", err)
+	}
+	exec("UPDATE dictionary SET learning_due=timezone('UTC',now())-interval '1 second' WHERE id=2")
+	daily, err := svc.GetDailyCards(ctx, user, time.UTC)
+	if err != nil || len(daily.Cards) != 1 || daily.Cards[0].ID != 2 {
+		t.Fatal("missing same-day retry", daily, err)
+	}
+	card, err = svc.ReviewRepeat(ctx, user, 2, changed.ReviewID)
 	if err != nil || card.ID != 2 || card.TotalReviews != 1 {
 		t.Fatal(card, err)
 	}
@@ -160,4 +194,14 @@ func TestReviewSyncPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(4, 2)
+	for _, age := range []int{7, 30} {
+		exec(`UPDATE dictionary SET first_success=current_date-$2::int,last_reviewed=current_date-2,next_repetition_date=current_date WHERE id=$1`, 2, age)
+		if _, err = svc.ReviewCardWithUserAndLocation(ctx, user, 2, "remember", 8500, time.UTC); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stats, err = repo.GetDictionaryStats(ctx, user, time.Now().UTC())
+	if err != nil || stats.Recognition.Day7.Correct != 1 || stats.Recognition.Day30.Attempts != 1 || stats.Production.Day30.Attempts != 0 {
+		t.Fatal(stats, err)
+	}
 }

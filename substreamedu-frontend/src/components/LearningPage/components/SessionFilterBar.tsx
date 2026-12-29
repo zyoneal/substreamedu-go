@@ -50,6 +50,8 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
 }) => {
     const intl = useIntl();
     /** Narrow windows hide the filters behind a button, so the phrase keeps the room. */
+    const toggle = React.useRef<HTMLButtonElement>(null);
+    const toggleLabel = intl.formatMessage({ id: 'flashcards.filter.toggle', defaultMessage: 'Filters' });
     const [open, setOpen] = useState(hasActiveFilters);
     const [failed, setFailed] = useState(false);
     const [retry, setRetry] = useState(0);
@@ -109,20 +111,28 @@ export const SessionFilterBar: React.FC<SessionFilterBarProps> = ({
 
     return (
         <>
-        <button type="button" className={styles.filterToggle} aria-expanded={open} aria-controls="session-filters" onClick={() => setOpen(value => !value)}>
+        <button ref={toggle} type="button" className={styles.filterToggle} aria-label={toggleLabel}
+            data-active={hasActiveFilters} aria-expanded={open} aria-controls="session-filters" onClick={() => setOpen(value => !value)}>
             <SlidersHorizontal size={18} aria-hidden="true" />
-            {intl.formatMessage({ id: 'flashcards.filter.toggle', defaultMessage: 'Filters' })}
+            <span>{toggleLabel}</span>
         </button>
         <div
             id="session-filters"
             className={styles.filterBar}
             data-open={open}
+            onKeyDown={event => {
+                if (event.key !== 'Escape' || !open) return;
+                event.preventDefault();
+                setOpen(false);
+                toggle.current?.focus();
+            }}
             role="region"
             aria-label={intl.formatMessage({ id: 'flashcards.filter.regionLabel', defaultMessage: 'Session filters' })}
         >
             {failed && <span role="alert">{intl.formatMessage({ id: 'flashcards.filter.loadFailed', defaultMessage: 'Could not load filters.' })} <button type="button"
                 className={styles.filterResetButton} onClick={() => setRetry(value => value + 1)}>{intl.formatMessage({ id: 'common.retry', defaultMessage: 'Retry' })}</button></span>}
             <SegmentedControl
+                className={styles.kind}
                 options={segmentedOptions}
                 value={activeKind}
                 onChange={(nextKind) => onApplyFilters({ ...filters, kind: nextKind })}

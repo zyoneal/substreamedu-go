@@ -5,13 +5,14 @@ import { ArrowLeft, ArrowRight, Download, Grid3X3, List, Search, Upload, X } fro
 
 import { Skeleton } from '../ui/Skeleton';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { LoadingToSuccessButton, LoadingButtonState } from '../ui/LoadingToSuccessButton';
+import { LoadingToSuccessButton } from '../ui/LoadingToSuccessButton';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { prefersReducedMotion } from '../PhraseStage/usePhraseStage';
 import { translateKnown } from '../../locales/knownMessages';
 import { useDictionaryData } from './hooks/useDictionaryData';
 import { useDictionarySearchPagination } from './hooks/useDictionarySearchPagination';
 import { DictionaryItem } from './utils/dictionaryUtils';
+import type { WordLevel } from './city/plan';
 import { CityScene } from './components/CityScene';
 import { DictionaryResourceCard } from './components/DictionaryResourceCard';
 import { DictionaryWordCard } from './components/DictionaryWordCard';
@@ -29,12 +30,13 @@ const DictionaryPage: React.FC = () => {
     const intl = useIntl();
     const library = React.useRef<HTMLElement>(null);
     const [isImportModalOpen, setIsImportModalOpen] = React.useState(false);
-    const [exportSuccess, setExportSuccess] = React.useState(false);
-    const wasExportingRef = React.useRef(false);
+    const librarySearch = React.useRef<HTMLInputElement>(null);
 
     const [viewMode, setViewModeState] = React.useState<ViewMode>('groups');
     const data = useDictionaryData({ viewMode });
-    const { status, cityWords, selectedCategoryName, handleSelectCategory, isExporting } = data;
+    const { status, cityWords, selectedCategoryName, handleSelectCategory, exportState } = data;
+    // The list and the city have to agree on how well a word is known.
+    const levels = React.useMemo(() => new Map((cityWords || []).map(({ id, level }) => [id, level])), [cityWords]);
     const {
         search,
         setSearchQuery,
@@ -45,6 +47,8 @@ const DictionaryPage: React.FC = () => {
         handlePageChange,
         selectedCategory,
         setSelectedCategory,
+        selectedLevel,
+        setSelectedLevel,
         displayedResources,
         sortedFilteredWords,
         duplicateWordKeys,
@@ -53,6 +57,7 @@ const DictionaryPage: React.FC = () => {
         filteredCategoryList,
         filteredCategoryWords,
     } = useDictionarySearchPagination({
+        levels,
         resources: data.resources,
         allWords: data.allWords,
         categories: data.categories,
@@ -60,23 +65,34 @@ const DictionaryPage: React.FC = () => {
         intl,
     });
     const query = search.debouncedQuery;
+    const resultCount = view.mode === 'words' ? sortedFilteredWords.length
+        : view.mode === 'groups' ? displayedResources.length : filteredCategoryList.length;
 
     const [themeLimit, setThemeLimit] = React.useState(100);
     React.useEffect(() => setThemeLimit(100), [selectedCategoryName, query]);
 
-    const toLibrary = () => library.current?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    const toLibrary = () => {
+        library.current?.focus({ preventScroll: true });
+        library.current?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    };
+    const resetFilters = () => {
+        clearSearch();
+        setSelectedCategory(null);
+        setSelectedLevel(null);
+    };
+    const filtered = Boolean(query || selectedCategory || selectedLevel);
 
     const handleSwitchViewMode = (mode: ViewMode) => {
         setViewModeState(mode);
         setViewMode(mode);
-        clearSearch();
-        setSelectedCategory(null);
+        resetFilters();
         handleSelectCategory(null);
     };
 
-    const showInList = (text: string) => {
+    const showInList = (text: string, level: WordLevel | null = null) => {
         handleSwitchViewMode('words');
-        setSearchQuery(text);
+        setSearchQuery(text, true);
+        setSelectedLevel(level);
         toLibrary();
     };
 
@@ -90,19 +106,6 @@ const DictionaryPage: React.FC = () => {
         const encodedText = encodeURIComponent(text);
         window.open(`https://youglish.com/pronounce/${encodedText}/english`, '_blank');
     };
-
-    React.useEffect(() => {
-        if (wasExportingRef.current && !isExporting) {
-            setExportSuccess(true);
-            const timer = window.setTimeout(() => setExportSuccess(false), 1800);
-            wasExportingRef.current = false;
-            return () => window.clearTimeout(timer);
-        }
-        wasExportingRef.current = isExporting;
-        return undefined;
-    }, [isExporting]);
-
-    const exportButtonState: LoadingButtonState = isExporting ? 'loading' : exportSuccess ? 'success' : 'idle';
 
     const viewModeOptions = [
         { value: 'groups' as const, label: intl.formatMessage({ id: 'groups', defaultMessage: 'Collections' }) },
@@ -119,8 +122,6 @@ const DictionaryPage: React.FC = () => {
         { value: 'groups', label: intl.formatMessage({ id: 'dictionary.categories.groups', defaultMessage: 'Groups' }) },
     ];
 
-    // The list and the city have to agree on how well a word is known.
-    const levels = React.useMemo(() => new Map((cityWords || []).map(({ id, level }) => [id, level])), [cityWords]);
     const wordRow = (word: DictionaryItem, index: number, isDuplicate = false) => (
         <DictionaryWordCard
             key={word.id || `word-${index}`}
@@ -128,6 +129,7 @@ const DictionaryPage: React.FC = () => {
             index={index}
             level={levels.get(word.id)}
             isDuplicate={isDuplicate}
+            deleting={data.deleting !== null}
             onEdit={data.handleQuickEdit}
             onDelete={data.handleDeleteWord}
             onListen={handleYouGlishClick}
@@ -139,8 +141,8 @@ const DictionaryPage: React.FC = () => {
         </div>
     );
     const clearButton = (
-        <button type="button" onClick={clearSearch} className={styles.lineButton}>
-            {intl.formatMessage({ id: 'dictionary.clearSearch', defaultMessage: 'Clear Search' })}
+        <button type="button" onClick={resetFilters} className={styles.lineButton}>
+            {intl.formatMessage({ id: 'city.reset', defaultMessage: 'Reset filters' })}
         </button>
     );
 
@@ -151,20 +153,22 @@ const DictionaryPage: React.FC = () => {
                     key={resource.groupName || `res-${i}`}
                     resource={resource}
                     layout={view.layout}
+                    deleting={data.deleting !== null}
                     onDelete={data.handleDelete}
                 />
             ))}
         </div>
     ) : (
         <EmptyNote
-            title={query
-                ? intl.formatMessage({ id: 'dictionary.noCollectionsFor', defaultMessage: 'No collections found for "{query}"' }, { query })
+            title={!query && filtered
+                ? intl.formatMessage({ id: 'city.noMatches', defaultMessage: 'No matches for these filters' })
+                : query ? intl.formatMessage({ id: 'dictionary.noCollectionsFor', defaultMessage: 'No collections found for "{query}"' }, { query })
                 : intl.formatMessage({ id: 'noGroupsFound', defaultMessage: 'No collections yet' })}
-            text={query
+            text={filtered
                 ? intl.formatMessage({ id: 'dictionary.tryOtherTerm', defaultMessage: 'Try searching with a different term.' })
                 : intl.formatMessage({ id: 'dictionary.emptyHint', defaultMessage: 'Save new words while watching videos, reading subtitles, or exploring songs.' })}
         >
-            {query ? clearButton : cityWords && cityWords.length > 0 && (
+            {!filtered && cityWords && cityWords.length > 0 && (
                 <Link to="/videos" className={styles.boxButton}>
                     {intl.formatMessage({ id: 'dictionary.exploreVideos', defaultMessage: 'Explore Videos' })}<ArrowRight size={22} aria-hidden="true" />
                 </Link>
@@ -220,15 +224,14 @@ const DictionaryPage: React.FC = () => {
         </>
     ) : (
         <EmptyNote
-            title={query
-                ? intl.formatMessage({ id: 'dictionary.noWordsFor', defaultMessage: 'No words found for "{query}"' }, { query })
+            title={!query && filtered
+                ? intl.formatMessage({ id: 'city.noMatches', defaultMessage: 'No matches for these filters' })
+                : query ? intl.formatMessage({ id: 'dictionary.noWordsFor', defaultMessage: 'No words found for "{query}"' }, { query })
                 : intl.formatMessage({ id: 'noWordsFound', defaultMessage: 'No words saved yet' })}
-            text={query
+            text={filtered
                 ? intl.formatMessage({ id: 'dictionary.adjustSearchOrFilter', defaultMessage: 'Try adjusting your search terms or category filters.' })
                 : intl.formatMessage({ id: 'dictionary.noWordsHint', defaultMessage: 'Start adding words to your vocabulary vault during your review sessions.' })}
-        >
-            {query && clearButton}
-        </EmptyNote>
+        />
     ));
 
     return (
@@ -238,7 +241,7 @@ const DictionaryPage: React.FC = () => {
                 failed={data.cityFailed}
                 retry={data.reloadCity}
                 onShowInList={showInList}
-                actions={<>
+                actions={data.isMember && <>
                     <button
                         type="button"
                         onClick={() => setIsImportModalOpen(true)}
@@ -249,8 +252,8 @@ const DictionaryPage: React.FC = () => {
                         <Upload size={18} aria-hidden="true" />
                         <span>{intl.formatMessage({ id: 'dictionary.import', defaultMessage: 'Import' })}</span>
                     </button>
-                    <LoadingToSuccessButton
-                        state={exportButtonState}
+                    {Boolean(cityWords?.length) && <LoadingToSuccessButton
+                        state={exportState === 'error' ? 'idle' : exportState}
                         onClick={data.handleExport}
                         idleIcon={<Download size={18} />}
                         idleLabel={intl.formatMessage({ id: 'dictionary.exportAnki', defaultMessage: 'Export Anki' })}
@@ -259,11 +262,15 @@ const DictionaryPage: React.FC = () => {
                         className={styles.actionButton}
                         title={intl.formatMessage({ id: 'dictionary.exportHint', defaultMessage: 'Export entire dictionary to Anki (.apkg)' })}
                         ariaLabel={intl.formatMessage({ id: 'dictionary.exportHint', defaultMessage: 'Export entire dictionary to Anki (.apkg)' })}
-                    />
+                    />}
+                    {exportState === 'error' && <p role="alert">
+                        {intl.formatMessage({ id: 'city.exportFailed', defaultMessage: 'Could not export to Anki. Try again.' })}
+                    </p>}
                 </>}
             />
 
-            <section ref={library} className={styles.library}>
+            <section ref={library} tabIndex={-1} className={styles.library}
+                aria-label={intl.formatMessage({ id: 'dictionary.viewMode', defaultMessage: 'View mode' })}>
                 <SegmentedControl
                     options={viewModeOptions}
                     value={view.mode}
@@ -273,8 +280,13 @@ const DictionaryPage: React.FC = () => {
                     className={styles.tabs}
                 />
 
-                <div className={styles.controlsContainer}>
-                    {view.mode !== 'categories' && (
+                <div className={styles.controlsContainer} data-view={view.mode}>
+                    {view.mode !== 'categories' && <>
+                        <select className={styles.sourceSelect} value={selectedCategory ?? 'all'}
+                            aria-label={intl.formatMessage({ id: 'dictionary.sourceFilter', defaultMessage: 'Source category filter' })}
+                            onChange={event => setSelectedCategory(event.target.value === 'all' ? null : event.target.value)}>
+                            {sourceOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                        </select>
                         <SegmentedControl
                             options={sourceOptions}
                             value={selectedCategory ?? 'all'}
@@ -284,6 +296,16 @@ const DictionaryPage: React.FC = () => {
                             size="sm"
                             className={styles.filter}
                         />
+                    </>}
+                    {view.mode === 'words' && (
+                        <select className={styles.levelSelect} value={selectedLevel ?? ''}
+                            aria-label={intl.formatMessage({ id: 'city.level', defaultMessage: 'Learning status' })}
+                            onChange={event => setSelectedLevel((event.target.value || null) as WordLevel | null)}>
+                            <option value="">{intl.formatMessage({ id: 'city.levelAll', defaultMessage: 'All levels' })}</option>
+                            <option value="new">{intl.formatMessage({ id: 'dictionary.levelNew', defaultMessage: 'New' })}</option>
+                            <option value="learning">{intl.formatMessage({ id: 'dictionary.levelLearning', defaultMessage: 'Learning' })}</option>
+                            <option value="mastered">{intl.formatMessage({ id: 'dictionary.levelMastered', defaultMessage: 'Mastered' })}</option>
+                        </select>
                     )}
                     <div className={styles.searchWrapper} role="search">
                         <Search size={20} aria-hidden="true" />
@@ -292,18 +314,20 @@ const DictionaryPage: React.FC = () => {
                             placeholder={
                                 view.mode === 'groups'
                                     ? intl.formatMessage({ id: 'searchGroupsPlaceholder', defaultMessage: 'Search collections...' })
-                                    : view.mode === 'categories'
+                                    : view.mode === 'categories' && !selectedCategoryName
                                     ? intl.formatMessage({ id: 'dictionary.searchThemes', defaultMessage: 'Search themes or words...' })
                                     : intl.formatMessage({ id: 'searchWordsPlaceholder', defaultMessage: 'Search words or context...' })
                             }
+                            ref={librarySearch}
                             value={search.query}
+                            onKeyDown={event => { if (event.key === 'Escape') clearSearch(); }}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             aria-label={intl.formatMessage({ id: 'dictionary.searchLabel', defaultMessage: 'Search dictionary' })}
                         />
                         {search.query && (
                             <button
                                 type="button"
-                                onClick={clearSearch}
+                                onClick={() => { clearSearch(); librarySearch.current?.focus(); }}
                                 aria-label={intl.formatMessage({ id: 'dictionary.clearSearch', defaultMessage: 'Clear Search' })}
                             >
                                 <X size={18} aria-hidden="true" />
@@ -320,6 +344,16 @@ const DictionaryPage: React.FC = () => {
                                     key={layout}
                                     type="button"
                                     onClick={() => setLayout(layout)}
+                                    tabIndex={view.layout === layout ? 0 : -1}
+                                    onKeyDown={event => {
+                                        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+                                        event.preventDefault();
+                                        const next = layout === 'grid' ? 'list' : 'grid';
+                                        setLayout(next);
+                                        const button = event.currentTarget;
+                                        const sibling = button.nextElementSibling || button.previousElementSibling;
+                                        if (sibling instanceof HTMLButtonElement) sibling.focus();
+                                    }}
                                     role="radio"
                                     aria-checked={view.layout === layout}
                                     data-tip={label}
@@ -332,7 +366,18 @@ const DictionaryPage: React.FC = () => {
                     )}
                 </div>
 
-                <div className={styles.mainContentArea}>
+                {data.deleteFailed && <p role="alert" className={styles.editErrorText}>
+                    {intl.formatMessage({ id: 'city.deleteFailed', defaultMessage: 'Could not delete this item. Try again.' })}
+                </p>}
+                {filtered && !selectedCategoryName && status === 'success' && (
+                    <div className={styles.results}>
+                        <span aria-live="polite">
+                            {intl.formatMessage({ id: 'city.results', defaultMessage: 'Results: {count}' }, { count: resultCount })}
+                        </span>
+                        {clearButton}
+                    </div>
+                )}
+                <div className={styles.mainContentArea} aria-busy={status === 'loading'}>
                     {status === 'loading' || (view.mode === 'words' && data.isLoadingWords) ? loadingRows
                         : status === 'error' ? (
                             <div role="alert" className={styles.emptyNote}>
@@ -343,6 +388,12 @@ const DictionaryPage: React.FC = () => {
                             </div>
                         ) : view.mode === 'groups' ? renderGroups()
                         : view.mode === 'words' ? renderWords()
+                        : !data.isMember ? (
+                            <EmptyNote
+                                title={intl.formatMessage({ id: 'dictionary.noThemes', defaultMessage: 'No themes yet' })}
+                                text={intl.formatMessage({ id: 'dictionary.emptyHint', defaultMessage: 'Save a word to get started.' })}
+                            />
+                        )
                         : selectedCategoryName !== null ? renderTheme(selectedCategoryName)
                         : (
                             <ThemesView

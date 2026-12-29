@@ -62,6 +62,19 @@ describe('P0-07 Guest local mini-session', () => {
         expect(screen.queryByText(/Повторить сцену/)).toBeNull();
     });
 
+    it('counts only recalled cards and exposes the current shortcut without changing button names', () => {
+        renderLearningPage(false, 'ru');
+        const progress = () => screen.getByRole('progressbar');
+        expect(progress()).toHaveAttribute('aria-valuemax', '3');
+        expect(screen.getByRole('button', { name: 'Показать ответ' })).toHaveAttribute('aria-keyshortcuts', 'Space Enter');
+        fireEvent.keyDown(document.body, { key: ' ' });
+        fireEvent.keyDown(document.body, { key: '1' });
+        expect(progress()).toHaveAttribute('aria-valuenow', '0');
+        fireEvent.keyDown(document.body, { key: ' ' });
+        fireEvent.keyDown(document.body, { key: '2' });
+        expect(progress()).toHaveAttribute('aria-valuetext', 'Вспомнили 1 из 3');
+    });
+
     it('uses Ukrainian for all demo answers, completion and the saved translation', () => {
         renderLearningPage(false, 'uk');
         expect(screen.getByRole('status')).toHaveTextContent('Згадано 0 із 3');

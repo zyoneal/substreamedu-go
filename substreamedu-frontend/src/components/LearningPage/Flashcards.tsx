@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import Layout from 'lucide-react/dist/esm/icons/layout';
@@ -23,6 +23,8 @@ import { useFlashcardsKeyboard } from './hooks/useFlashcardsKeyboard';
 import { highlightStoryText, decodeHtmlEntities } from './utils/storyHighlightUtils';
 import { selectCardPair } from './utils/pairSessionUtils';
 import type { Exit } from '../PhraseStage/journey';
+import { ReviewProgress } from './room/ReviewProgress';
+import { ReviewHint } from './room/ReviewHint';
 import { AnswerBar } from './room/AnswerBar';
 import { PhraseRoom } from './room/PhraseRoom';
 import { PlainRoom } from './room/PlainRoom';
@@ -49,7 +51,17 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     /** The rated phrase and the way out of its room, until the next one arrives. */
     const [exit, setExit] = useState<{ key: string; way: Exit } | null>(null);
     const [inDialogue, setInDialogue] = useState(false);
+    const [practiced, setPracticed] = useState<number[]>([]);
     const [studyMode, setStudyMode] = useState<StudyMode>('swipe');
+
+    // The two modes mount separate rooms, replacing the focused mode switch.
+    const toolbarRef = useRef<HTMLDivElement>(null);
+    const previousMode = useRef(studyMode);
+    React.useLayoutEffect(() => {
+        if (previousMode.current === studyMode) return;
+        previousMode.current = studyMode;
+        toolbarRef.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
+    }, [studyMode]);
 
     // 1. Session Domain Hook (Humble Object pattern)
     const {
@@ -60,19 +72,17 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         loading,
         loadFailed,
         totalDictionarySize,
-        initialCardsCount,
-        goodIds,
         sessionTotal,
         ratingsCount,
         showCheckpoint,
-        answeredIds,
+        goodIds, answeredIds,
         sessionWords,
         completionStage,
         filters,
         hasActiveFilters,
         sync,
         handleRating,
-        handleBatchRating,
+        firstGood, nextLearningDue, nextProductionDate, retryReady,
         revealNext,
         nextCard,
         prevCard,
@@ -82,7 +92,17 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         applyFilters,
         resetFilters,
         setCompletionStage,
-    } = useFlashcardsSession();
+    } = useFlashcardsSession(studyMode === 'sentence_pair');
+    const changeMode = (mode: StudyMode) => {
+        setPracticed([]);
+        setStudyMode(mode);
+    };
+    const practiceDeck = reviewWords.filter(word => !practiced.includes(word.id));
+    const currentPair = selectCardPair(practiceDeck, practiceDeck.findIndex(card => card.id === currentWord?.id));
+    const advancePractice = (ids: number[]) => {
+        if (practiceDeck.every(card => ids.includes(card.id))) changeMode('swipe');
+        else setPracticed(previous => [...previous, ...ids]);
+    };
 
     const nativeCode = nativeLanguage(fluentLanguage);
     const toPhrase = useCallback((card: DictionaryItem): RoomPhrase => roomPhrase({
@@ -97,6 +117,14 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     /** Loading waits in the room of the first or the last phrase instead of flashing another colour. */
     const lastRoom = useRef<RoomColor>(FIRST_ROOM);
     useEffect(() => { if (phrase) lastRoom.current = phrase.room; }, [phrase]);
+    const pausePhrase = useMemo(() => roomPhrase({
+        key: retryReady ? 'resume' : 'pause', room: 'open',
+        word: retryReady ? 'One more time' : 'Take a break',
+        translation: retryReady
+            ? intl.formatMessage({ id: 'recall.onceMore', defaultMessage: 'Once again' })
+            : intl.formatMessage({ id: 'recall.pausePhrase', defaultMessage: 'Rest a little' }),
+        definition: '', production: false,
+    }, intl.locale), [intl, retryReady]);
     const upcoming = reviewWords[currentIndex + 1];
     const nextPhrase = useMemo(() => (upcoming ? toPhrase(upcoming) : sayingPhrase('finish', 'open', 'film', intl.locale)), [upcoming, toPhrase, intl.locale]);
     const rate = (rating: Rating) => {
@@ -133,7 +161,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     }, [hasStarted]);
 
     useEffect(() => {
-        if (studyMode !== 'swipe') return;
+        if (studyMode !== 'swipe' || showCheckpoint) return;
         if (!loading && currentWord && currentWord.highlightedText && completionStage === 'learning' && hasStarted) {
             const isRecognition = !currentWord.cardType || currentWord.cardType === 0;
             const isProduction = currentWord.cardType === 1;
@@ -146,7 +174,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                 return () => clearTimeout(timer);
             }
         }
-    }, [studyMode, currentIndex, currentWord, loading, completionStage, revealLevel, learningLanguage, playTTS, hasStarted]);
+    }, [studyMode, showCheckpoint, currentIndex, currentWord, loading, completionStage, revealLevel, learningLanguage, playTTS, hasStarted]);
 
     // 4. AI Story Generation State
     const [generatedText, setGeneratedText] = useState<string | null>(null);
@@ -197,6 +225,14 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             setIsGeneratingText(false);
         }
     }, [sessionWords, loading, isGeneratingText, learningLanguage, nativeCode]);
+
+    useEffect(() => {
+        if (completionStage !== 'learning' || sessionWords.length) return;
+        hasTriggeredGeneration.current = false;
+        setGeneratedText(null);
+        setGenerationError(null);
+        setActiveStoryTab('original');
+    }, [completionStage, sessionWords.length]);
 
     const handleRetryGeneration = useCallback(() => {
         hasTriggeredGeneration.current = false;
@@ -324,8 +360,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         );
     }
 
-    const progressPercent = sessionTotal > 0 ? Math.min(100, (goodIds.size / sessionTotal) * 100) : 0;
-    const currentPair = selectCardPair(reviewWords, currentIndex);
+
 
     const studyModeOptions: { value: StudyMode; label: string }[] = [
         {
@@ -341,11 +376,12 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
     const sceneLabel = intl.formatMessage({ id: 'flashcards.room', defaultMessage: 'Practice' });
     const toolbar = (
         <>
-            <div className={room.toolbar}>
+            <div ref={toolbarRef} className={styles.tools}>
                 <SegmentedControl
+                    className={styles.mode}
                     options={studyModeOptions}
                     value={studyMode}
-                    onChange={setStudyMode}
+                    onChange={changeMode}
                     ariaLabel={intl.formatMessage({ id: 'flashcards.mode.label', defaultMessage: 'Study mode' })}
                     roleMode="group"
                     variant="light"
@@ -356,31 +392,20 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                     filters={filters}
                     hasActiveFilters={hasActiveFilters}
                     disabled={loading || isSyncingAnswer}
-                    onApplyFilters={applyFilters}
-                    onResetFilters={resetFilters}
+                    onApplyFilters={value => { setPracticed([]); applyFilters(value); }}
+                    onResetFilters={() => { setPracticed([]); resetFilters(); }}
                 />
             </div>
-            {currentWord && (
-                <div className={styles.progress}>
-                    <div
-                        className={styles.progressTrack}
-                        role="progressbar"
-                        aria-label={intl.formatMessage({ id: 'flashcards.progressLabel', defaultMessage: 'Session progress' })}
-                        aria-valuemin={0}
-                        aria-valuemax={sessionTotal}
-                        aria-valuenow={goodIds.size}
-                    >
-                        <div className={styles.progressFill} style={{ width: `${progressPercent}%` }} />
-                    </div>
-                    <span className={room.count} aria-hidden="true">{goodIds.size} / {sessionTotal}</span>
-                </div>
-            )}
+            {currentWord && studyMode === 'swipe' && <ReviewProgress count={goodIds.size} total={sessionTotal} />}
+            {studyMode === 'sentence_pair' && <p className={styles.practiceNote}>
+                {intl.formatMessage({ id: 'recall.practice', defaultMessage: 'Writing practice leaves your review dates unchanged.' })}
+            </p>}
         </>
     );
 
     if (showCheckpoint) {
         return (
-            <PhraseRoom key="scene" phrase={sayingPhrase('checkpoint', 'open', 'film', intl.locale)} next={phrase} answered={false} label={sceneLabel}>
+            <PhraseRoom key="scene" phrase={pausePhrase} next={phrase} answered={false} label={sceneLabel}>
                 <h2 className={room.title}>
                     {intl.formatMessage({ id: 'flashcards.checkpointTitle', defaultMessage: '{count} cards done' }, { count: ratingsCount })}
                 </h2>
@@ -411,6 +436,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                 answered={answered}
                 leaving={isSyncingAnswer && exit?.key === phrase.key ? exit.way : null}
                 toolbar={toolbar}
+                footer={answered && <ReviewHint pending={isSyncingAnswer} />}
                 onReveal={revealNext}
                 onRate={pullRate}
                 label={sceneLabel}
@@ -445,24 +471,6 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                         resourceName={currentWord.resourceName} sourceUrl={currentWord.sourceUrl}
                         timestampSec={currentWord.timestampSec} />
                 )}
-                <p className={room.hint} aria-live="polite">
-                    {answered && (
-                        <>
-                            <span className={styles.swipeInstructionDesktop}>
-                                {intl.formatMessage({
-                                    id: 'flashcards.dragInstruction',
-                                    defaultMessage: 'Drag the phrase left if you forgot it, right if you remember. Keys: 1 and 2',
-                                })}
-                            </span>
-                            <span className={styles.swipeInstructionMobile}>
-                                {intl.formatMessage({
-                                    id: 'flashcards.swipeInstruction',
-                                    defaultMessage: 'Swipe left if you forgot, right if you remember',
-                                })}
-                            </span>
-                        </>
-                    )}
-                </p>
             </PhraseRoom>
         );
     }
@@ -479,13 +487,21 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                     pending={isSyncingAnswer}
                     onPlayPronunciation={(text, id) => playTTS(text, id, learningLanguage || 'en')}
                     onWordClick={redirectToYouglish}
-                    onCompletePair={handleBatchRating}
+                    onCompletePair={advancePractice}
                 />
             </PlainRoom>
         );
     }
 
-    if (reviewWords.length === 0 && answeredIds.size === 0 && hasActiveFilters) {
+    const nextReview = nextLearningDue && (
+        <p role="status" className={room.lead}>
+            {retryReady ? intl.formatMessage({ id: 'recall.ready', defaultMessage: 'Your next review is ready.' })
+                : intl.formatMessage({ id: 'recall.wait', defaultMessage: 'Next review at {time}. You can leave now.' },
+                    { time: intl.formatTime(new Date(nextLearningDue), { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}
+        </p>
+    );
+
+    if (reviewWords.length === 0 && answeredIds.size === 0 && hasActiveFilters && !nextLearningDue && !nextProductionDate) {
         return (
             <PlainRoom center>
                 <h2 className={room.title}>
@@ -514,9 +530,15 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
                     {intl.formatMessage({ id: 'flashcards.emptyDictionaryDescription', defaultMessage: 'Your dictionary is currently empty. Add some words from movies, songs, or texts to start practicing with flashcards.' })}
                 </p>
                 <div className={room.actions}>
-                    <button type="button" onClick={() => navigate('/')} className={room.boxButton}>
+                    <Link to="/videos" className={room.boxButton}>
+                        {intl.formatMessage({ id: 'nav.Videos', defaultMessage: 'Videos' })}
+                    </Link>
+                    <Link to="/books" className={room.lineButton}>
+                        {intl.formatMessage({ id: 'nav.Books', defaultMessage: 'Books' })}
+                    </Link>
+                    <Link to="/dashboard" className={room.lineButton}>
                         {intl.formatMessage({ id: 'flashcards.backToDashboard', defaultMessage: 'Back to Dashboard' })}
-                    </button>
+                    </Link>
                 </div>
             </SayingRoom>
         );
@@ -532,6 +554,10 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         return (
             <PlainRoom room="open">
                 <div className={styles.story}>
+                    {nextReview}
+                    {retryReady && <button type="button" className={room.boxButton} onClick={handleRefresh}>
+                        {intl.formatMessage({ id: 'flashcards.studyMore' })}
+                    </button>}
                     <div className={styles.storyHeader}>
                         <div className={styles.storyTabs} role="tablist">
                             {storyTabs.map(({ id, label }) => (
@@ -615,39 +641,69 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
         return <SessionDialogue words={sessionWords} language={learningLanguage || 'en'} onExit={() => setInDialogue(false)} />;
     }
 
+    const caughtUp = answeredIds.size === 0;
+    const title = retryReady ? 'recall.ready' : nextLearningDue ? 'recall.break' : caughtUp ? 'flashcards.caughtUp'
+        : answeredIds.size < sessionTotal ? 'flashcards.sessionEnd' : 'flashcards.allCardsReviewed';
     const canPractice = Boolean(onStartActivePractice && sessionWords.length > 0);
+    const primaryDashboard = nextLearningDue ? !retryReady : !canPractice;
+    const practiceActions = <>
+        {nextLearningDue && sessionWords.length > 0 && (
+            <button type="button" className={room.lineButton} onClick={() => setCompletionStage('story')}>
+                {intl.formatMessage({ id: 'flashcards.originalStory', defaultMessage: 'Story' })}
+            </button>
+        )}
+        {sessionWords.length > 0 && (
+            <button type="button" className={nextLearningDue ? room.lineButton : room.boxButton} onClick={() => setInDialogue(true)}>
+                <MessageSquare size={18} aria-hidden="true" />
+                {intl.formatMessage({ id: 'dialogue.title', defaultMessage: 'Short dialogue' })}
+            </button>
+        )}
+        {canPractice && (
+            <button type="button" onClick={() => onStartActivePractice?.(sessionWords)} className={room.lineButton}>
+                <Lightbulb size={18} aria-hidden="true" />
+                {intl.formatMessage({ id: 'flashcards.practiceActively', defaultMessage: 'Practice these {count} words actively' }, { count: sessionWords.length })}
+            </button>
+        )}
+    </>;
     return (
-        <SayingRoom key="scene" from={lastRoom.current} phrase={sayingPhrase('finish', 'open', 'film', intl.locale)} label={sceneLabel}>
+        <SayingRoom key={retryReady ? 'resume' : 'scene'} from={lastRoom.current}
+            phrase={nextLearningDue ? pausePhrase : sayingPhrase('finish', 'open', 'film', intl.locale)} label={sceneLabel}>
             <h2 className={room.title}>
-                {intl.formatMessage({ id: 'flashcards.allCardsReviewed' })}
+                {intl.formatMessage({ id: title })}
             </h2>
-            <p className={room.lead}>
-                {Math.max(initialCardsCount, answeredIds.size) > 0 && sessionWords.length > 0
-                    ? intl.formatMessage({ id: 'flashcards.sessionSummary', defaultMessage: "Great job today! You've reviewed {cards} cards across {words} unique words." }, { cards: Math.max(initialCardsCount, answeredIds.size), words: sessionWords.length })
-                    : intl.formatMessage({ id: 'flashcards.greatJob' })}
-            </p>
+            {!retryReady && nextReview}
+            {hasActiveFilters && <button type="button" className={room.lineButton} onClick={resetFilters}>
+                {intl.formatMessage({ id: 'flashcards.filter.resetAction', defaultMessage: 'Reset filters' })}
+            </button>}
+            {!nextLearningDue && nextProductionDate && <p className={room.lead}>
+                {intl.formatMessage({ id: 'recall.reverse', defaultMessage: 'Reverse practice from {date}' },
+                    { date: intl.formatDate(new Date(nextProductionDate + 'T12:00:00'), { month: 'short', day: 'numeric' }) })}
+            </p>}
+            {answeredIds.size > 0 && (!nextLearningDue || firstGood > 0) && <p className={room.lead}>
+                {intl.formatMessage({ id: 'recall.first', defaultMessage: 'Recalled on the first try · {count}' }, { count: firstGood })}
+            </p>}
+            {!nextLearningDue && <p className={room.lead}>
+                {sessionWords.length > 0
+                    ? intl.formatMessage({ id: 'flashcards.sessionSummary', defaultMessage: "Great job today! You've reviewed {cards} cards across {words} unique words." }, { cards: answeredIds.size, words: sessionWords.length })
+                    : intl.formatMessage({ id: caughtUp ? 'flashcards.nothingDue' : 'flashcards.greatJob' })}
+            </p>}
             <div className={room.actions}>
-                {sessionWords.length > 0 && (
-                    <button type="button" className={room.boxButton} onClick={() => setInDialogue(true)}>
-                        <MessageSquare size={18} aria-hidden="true" />
-                        {intl.formatMessage({ id: 'dialogue.title', defaultMessage: 'Short dialogue' })}
-                    </button>
-                )}
-                {canPractice && (
-                    <button type="button" onClick={() => onStartActivePractice?.(sessionWords)} className={room.lineButton}>
-                        <Lightbulb size={18} aria-hidden="true" />
-                        {intl.formatMessage({ id: 'flashcards.practiceActively', defaultMessage: 'Practice these {count} words actively' }, { count: sessionWords.length })}
-                    </button>
-                )}
-                <button type="button" onClick={() => navigate('/')} className={canPractice ? room.lineButton : room.boxButton}>
+                {!nextLearningDue && practiceActions}
+                <button type="button" onClick={() => navigate('/dashboard')} className={primaryDashboard ? room.boxButton : room.lineButton}>
                     <Layout size={18} aria-hidden="true" />
                     {intl.formatMessage({ id: 'flashcards.backToDashboard', defaultMessage: 'Back to Dashboard' })}
                 </button>
-                <button type="button" onClick={handleRefresh} className={room.lineButton}>
+                {(!nextLearningDue || retryReady) && <button type="button" onClick={handleRefresh} className={retryReady ? room.boxButton : room.lineButton}>
                     <RefreshCw size={18} aria-hidden="true" />
                     {intl.formatMessage({ id: 'flashcards.studyMore' })}
-                </button>
+                </button>}
             </div>
+            {nextLearningDue && sessionWords.length > 0 && (
+                <details className={styles.morePractice}>
+                    <summary>{intl.formatMessage({ id: 'recall.more', defaultMessage: 'More exercises' })}</summary>
+                    <div className={room.actions}>{practiceActions}</div>
+                </details>
+            )}
         </SayingRoom>
     );
 };

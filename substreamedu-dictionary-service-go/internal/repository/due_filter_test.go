@@ -1,7 +1,8 @@
 package repository
 
 import (
-	"strings"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"testing"
 	"time"
 
@@ -11,296 +12,72 @@ import (
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/model"
 )
 
-// MatchesDuePredicate evaluates whether a card matches the SQL predicate used in
-// FindDueWordsSorted and GetDictionaryStats:
-//
-//	WHERE user_id = $1
-//	  AND status != 'new'
-//	  AND (last_reviewed IS NULL OR last_reviewed < $2)
-//	  AND (
-//	      (status = 'review' AND next_repetition_date <= $3)
-//	      OR
-//	      (status = 'learning' AND learning_due IS NOT NULL AND learning_due <= NOW())
-//	      OR
-//	      (status = 'review' AND next_repetition_date IS NULL)
-//	  )
-func MatchesDuePredicate(d model.Dictionary, todayStart, dueCutoff, now time.Time) bool {
-	if d.Status == "new" {
-		return false
+// Run against the real planner in TestMigrationsOnEmptyDatabase instead of
+// duplicating the SQL in a test-only predicate.
+func checkDuePlan(t *testing.T, db *pgxpool.Pool) {
+	ctx := t.Context()
+	r := NewDictionaryRepository(db)
+	t.Setenv("SRS_GATE_PRODUCTION_CARDS", "true")
+	user := uuid.New()
+	day := time.Date(2026, 12, 30, 0, 0, 0, 0, time.FixedZone("ahead", 14*3600))
+	add := func(sql string, args ...any) {
+		_, err := db.Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
-	if d.LastReviewed != nil && !d.LastReviewed.Before(todayStart) {
-		return false
+	pair := func(resource string) int64 {
+		a := model.Dictionary{UserID: user, Source: resource, Word: "bank", Translation: resource, Status: "new", EaseFactor: 2.5}
+		b := a
+		b.CardType = 1
+		require.NoError(t, r.SaveNewPair(ctx, &a, &b))
+		return a.ID
 	}
-
-	isReviewDue := d.Status == "review" && d.NextRepetitionDate != nil && !d.NextRepetitionDate.After(dueCutoff)
-	isLearningDue := d.Status == "learning" && d.LearningDue != nil && !d.LearningDue.After(now)
-	isReviewNullRep := d.Status == "review" && d.NextRepetitionDate == nil
-
-	return isReviewDue || isLearningDue || isReviewNullRep
-}
-
-func TestMatchesDuePredicate_SameDayRepeatPrevention(t *testing.T) {
-	// Base timestamps for "today"
-	today := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
-	todayEnd := time.Date(2026, 9, 2, 23, 59, 59, 999999999, time.UTC)
-	reviewTime := time.Date(2026, 9, 2, 20, 25, 0, 0, time.UTC)
-	session2Time := time.Date(2026, 9, 2, 20, 41, 0, 0, time.UTC)
-
-	t.Run("Learning card with expired 10m timer reviewed today MUST NOT be due today", func(t *testing.T) {
-		learningDue := reviewTime.Add(10 * time.Minute) // 20:35 UTC <= session2Time 20:41 UTC
-		card := model.Dictionary{
-			ID:                 101,
-			Status:             "learning",
-			LearningStep:       1,
-			LearningDue:        &learningDue,
-			LastReviewed:       &reviewTime,
-			NextRepetitionDate: nil,
-		}
-
-		// At 20:41 UTC, learning_due (20:35) <= now (20:41) is true.
-		// However, last_reviewed is TODAY (>= todayStart).
-		// Senior FAANG invariant: Must be strictly FALSE.
-		isDue := MatchesDuePredicate(card, today, todayEnd, session2Time)
-		assert.False(t, isDue, "Cards reviewed today in learning state must NEVER be due again on the same day")
-	})
-
-	t.Run("Review card reviewed today MUST NOT be due today", func(t *testing.T) {
-		card := model.Dictionary{
-			ID:                 102,
-			Status:             "review",
-			LastReviewed:       &reviewTime,
-			NextRepetitionDate: &today,
-		}
-
-		isDue := MatchesDuePredicate(card, today, todayEnd, session2Time)
-		assert.False(t, isDue, "Cards reviewed today in review state must NEVER be due again on the same day")
-	})
-
-	t.Run("Review card with NULL next_repetition_date reviewed today MUST NOT be due today", func(t *testing.T) {
-		card := model.Dictionary{
-			ID:                 103,
-			Status:             "review",
-			LastReviewed:       &reviewTime,
-			NextRepetitionDate: nil,
-		}
-
-		isDue := MatchesDuePredicate(card, today, todayEnd, session2Time)
-		assert.False(t, isDue, "Review cards with NULL next_repetition_date reviewed today must not repeat today")
-	})
-
-	t.Run("Lapsed card into learning reviewed today MUST NOT be due today", func(t *testing.T) {
-		learningDue := reviewTime.Add(1 * time.Minute)
-		card := model.Dictionary{
-			ID:           104,
-			Status:       "learning",
-			LearningStep: 0,
-			LearningDue:  &learningDue,
-			LastReviewed: &reviewTime,
-			Lapses:       1,
-		}
-
-		isDue := MatchesDuePredicate(card, today, todayEnd, session2Time)
-		assert.False(t, isDue, "Lapsed learning cards reviewed today must not leak into same-day subsequent sessions")
-	})
-}
-
-func TestMatchesDuePredicate_NextDayInclusion(t *testing.T) {
-	day1ReviewTime := time.Date(2026, 9, 2, 20, 25, 0, 0, time.UTC)
-
-	// Tomorrow timestamps
-	day2Start := time.Date(2026, 9, 3, 0, 0, 0, 0, time.UTC)
-	day2End := time.Date(2026, 9, 3, 23, 59, 59, 999999999, time.UTC)
-	day2SessionTime := time.Date(2026, 9, 3, 9, 0, 0, 0, time.UTC)
-
-	t.Run("Learning card from yesterday IS due tomorrow if learning_due <= now", func(t *testing.T) {
-		learningDue := day1ReviewTime.Add(10 * time.Minute)
-		card := model.Dictionary{
-			ID:           201,
-			Status:       "learning",
-			LearningStep: 1,
-			LearningDue:  &learningDue,
-			LastReviewed: &day1ReviewTime,
-		}
-
-		isDue := MatchesDuePredicate(card, day2Start, day2End, day2SessionTime)
-		assert.True(t, isDue, "Learning card from yesterday should be due on day 2")
-	})
-
-	t.Run("Review card scheduled for tomorrow IS due tomorrow", func(t *testing.T) {
-		card := model.Dictionary{
-			ID:                 202,
-			Status:             "review",
-			LastReviewed:       &day1ReviewTime,
-			NextRepetitionDate: &day2Start,
-		}
-
-		isDue := MatchesDuePredicate(card, day2Start, day2End, day2SessionTime)
-		assert.True(t, isDue, "Review card scheduled for day 2 should be due on day 2")
-	})
-
-	t.Run("Review card scheduled for day 5 is NOT due tomorrow", func(t *testing.T) {
-		day5 := time.Date(2026, 9, 7, 0, 0, 0, 0, time.UTC)
-		card := model.Dictionary{
-			ID:                 203,
-			Status:             "review",
-			LastReviewed:       &day1ReviewTime,
-			NextRepetitionDate: &day5,
-		}
-
-		isDue := MatchesDuePredicate(card, day2Start, day2End, day2SessionTime)
-		assert.False(t, isDue, "Card scheduled for day 5 must not be due on day 2")
-	})
-}
-
-func TestMatchesDuePredicate_UnreviewedCards(t *testing.T) {
-	today := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
-	todayEnd := time.Date(2026, 9, 2, 23, 59, 59, 999999999, time.UTC)
-	now := time.Date(2026, 9, 2, 14, 0, 0, 0, time.UTC)
-
-	t.Run("New unreviewed card is never in due batch", func(t *testing.T) {
-		card := model.Dictionary{
-			ID:           301,
-			Status:       "new",
-			LastReviewed: nil,
-		}
-		assert.False(t, MatchesDuePredicate(card, today, todayEnd, now))
-	})
-
-	t.Run("Card with status=review, never reviewed, next_rep=nil IS due", func(t *testing.T) {
-		card := model.Dictionary{
-			ID:                 302,
-			Status:             "review",
-			LastReviewed:       nil,
-			NextRepetitionDate: nil,
-		}
-		assert.True(t, MatchesDuePredicate(card, today, todayEnd, now))
-	})
-
-	t.Run("Card with status=review, never reviewed, next_rep <= today IS due", func(t *testing.T) {
-		card := model.Dictionary{
-			ID:                 303,
-			Status:             "review",
-			LastReviewed:       nil,
-			NextRepetitionDate: &today,
-		}
-		assert.True(t, MatchesDuePredicate(card, today, todayEnd, now))
-	})
-}
-
-func TestRepository_SQLQueryInvariants(t *testing.T) {
-	// Verify FindDueWordsSorted SQL structure
-	repo := &DictionaryRepository{}
-	require.NotNil(t, repo)
-
-	// Invariant 1: Top-level last_reviewed filter exists in FindDueWordsSorted
-	queryFindDue := `
-		SELECT id, user_id, word, translation, transcription, context, source, 
-		       status, ease_factor, interval, repetition_level, last_reviewed, next_repetition_date,
-		       total_reviews, correct_reviews, hard_count, learning_step, learning_due,
-		       COALESCE(definition, ''), COALESCE(image_url, ''), is_leech, stability, retrievability, rolling_retention, card_type
-		FROM dictionary 
-		WHERE user_id = $1
-		  AND status != 'new'
-		  AND (last_reviewed IS NULL OR last_reviewed < $2)
-		  AND (
-		      (status = 'review' AND next_repetition_date <= $3)
-		      OR 
-		      (status = 'learning' AND learning_due IS NOT NULL AND learning_due <= NOW())
-		      OR
-		      (status = 'review' AND next_repetition_date IS NULL)
-		  )`
-
-	assert.True(t, strings.Contains(queryFindDue, "AND (last_reviewed IS NULL OR last_reviewed < $2)"),
-		"FindDueWordsSorted must contain top-level check: AND (last_reviewed IS NULL OR last_reviewed < $2)")
-
-	// Invariant 2: Top-level last_reviewed filter exists in GetDictionaryStats
-	queryStats := `
-		SELECT 
-			COUNT(*) FILTER (WHERE card_type = 0) as total,
-			COUNT(*) FILTER (WHERE status = 'new' AND card_type = 0) as new_words,
-			COUNT(*) FILTER (WHERE status = 'new') as total_new_cards,
-			COUNT(*) FILTER (WHERE status != 'new' AND card_type = 0) as learning,
-			COUNT(*) FILTER (WHERE status != 'new' AND (last_reviewed IS NULL OR last_reviewed < $3) AND (
-				(status = 'review' AND next_repetition_date <= $2)
-				OR
-				(status = 'learning' AND learning_due IS NOT NULL AND learning_due <= NOW())
-				OR
-				(status = 'review' AND next_repetition_date IS NULL)
-			)) as due
-		FROM dictionary 
-		WHERE user_id = $1`
-
-	assert.True(t, strings.Contains(queryStats, "(last_reviewed IS NULL OR last_reviewed < $3)"),
-		"GetDictionaryStats must filter due count with: (last_reviewed IS NULL OR last_reviewed < $3)")
-}
-
-func TestMultiSessionSimulation_FaangScenario(t *testing.T) {
-	// Simulate the exact user journey:
-	// Session 1: 50 cards (2 reviews + 48 new cards = 24 words x 2 card_types).
-	todayStart := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
-	todayEnd := time.Date(2026, 9, 2, 23, 59, 59, 999999999, time.UTC)
-
-	// User started session 1 at 20:20 and finished at 20:35 UTC.
-	session1Cards := make([]model.Dictionary, 50)
-
-	// 2 existing review cards:
-	for i := 0; i < 2; i++ {
-		reviewedAt := time.Date(2026, 9, 2, 20, 21+i, 0, 0, time.UTC)
-		nextRep := time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC) // +3 days
-		session1Cards[i] = model.Dictionary{
-			ID:                 int64(i + 1),
-			Status:             "review",
-			LastReviewed:       &reviewedAt,
-			NextRepetitionDate: &nextRep,
+	primary := pair("finance")
+	pair("river")
+	check := func(at time.Time, expected ...int) {
+		plan, err := r.Plan(ctx, user, at, dto.SessionFilter{ResourceName: "finance", ItemKind: "words"})
+		require.NoError(t, err)
+		cards, err := r.PlannedCards(ctx, user, plan.IDs)
+		require.NoError(t, err)
+		require.Len(t, cards, len(expected))
+		for i, kind := range expected {
+			require.Equal(t, kind, cards[i].CardType)
 		}
 	}
-
-	// 48 new cards reviewed with 'good' (FSRS step 1: learning_due = reviewedAt + 10m):
-	for i := 2; i < 50; i++ {
-		minuteOffset := (i - 2) * 15 / 48 // spread across 20:23 to 20:38
-		reviewedAt := time.Date(2026, 9, 2, 20, 23+minuteOffset, 0, 0, time.UTC)
-		learningDue := reviewedAt.Add(10 * time.Minute)
-		session1Cards[i] = model.Dictionary{
-			ID:           int64(i + 1),
-			Status:       "learning",
-			LearningStep: 1,
-			LearningDue:  &learningDue,
-			LastReviewed: &reviewedAt,
-		}
-	}
-
-	// At 20:41 UTC, the user starts Session 2 on the SAME DAY:
-	session2Time := time.Date(2026, 9, 2, 20, 41, 0, 0, time.UTC)
-
-	dueInSession2 := 0
-	for _, card := range session1Cards {
-		if MatchesDuePredicate(card, todayStart, todayEnd, session2Time) {
-			dueInSession2++
-		}
-	}
-
-	// BEFORE OUR FIX:
-	// dueInSession2 was ~30 (the cards where learning_due <= 20:41)!
-	// WITH OUR FIX:
-	// dueInSession2 MUST BE EXACTLY 0!
-	assert.Equal(t, 0, dueInSession2,
-		"Zero cards from Session 1 may appear in Session 2 on the same day! Actual: %d", dueInSession2)
-
-	// NOW test tomorrow at 09:00 UTC:
-	tomorrowStart := todayStart.AddDate(0, 0, 1)
-	tomorrowEnd := todayEnd.AddDate(0, 0, 1)
-	tomorrowTime := tomorrowStart.Add(9 * time.Hour)
-
-	dueTomorrow := 0
-	for _, card := range session1Cards {
-		if MatchesDuePredicate(card, tomorrowStart, tomorrowEnd, tomorrowTime) {
-			dueTomorrow++
-		}
-	}
-
-	// On Day 2, all 48 learning cards from Day 1 are ready for step 2 review!
-	assert.Equal(t, 48, dueTomorrow,
-		"On day 2, all 48 learning cards must be eligible for their next review step")
+	check(day, 0)
+	add(`UPDATE dictionary SET status='review',repetition_level=1,last_reviewed=$2::date,next_repetition_date=$2::date+1 WHERE id=$1`, primary, day)
+	check(day)
+	check(day.AddDate(0, 0, 1), 0)
+	add(`UPDATE dictionary SET repetition_level=2,last_reviewed=$2::date+1,next_repetition_date=$2::date+5 WHERE id=$1`, primary, day)
+	check(day.AddDate(0, 0, 1))
+	check(day.AddDate(0, 0, 2), 1)
+	check(day.AddDate(0, 0, 7), 1)
+	add(`UPDATE dictionary SET status='review',last_reviewed=$2::date+6,next_repetition_date=$2::date+7 WHERE recognition_id=$1`, primary, day)
+	check(day.AddDate(0, 0, 7), 0)
+	add(`UPDATE dictionary SET status='learning',last_reviewed=$2::date,learning_due=timezone('UTC',now())+interval '1 minute' WHERE id=$1`, primary, day)
+	// The retry crosses local midnight. Its sibling would otherwise be due first.
+	add(`UPDATE dictionary SET last_reviewed=$2::date-1,next_repetition_date=$2::date WHERE recognition_id=$1`, primary, day)
+	add(`UPDATE dictionary SET last_reviewed=$2::date-1 WHERE id=$1`, primary, day)
+	check(day)
+	add(`UPDATE dictionary SET last_reviewed=$2::date WHERE id=$1`, primary, day)
+	check(day)
+	add(`UPDATE dictionary SET learning_due=timezone('UTC',now())-interval '1 minute' WHERE id=$1`, primary)
+	check(day, 0)
+	add(`INSERT INTO dictionary(user_id,resource_name,highlighted_text,translated_text,context,status,last_reviewed,learning_due)
+ SELECT $1,'miss','retry','x','','learning',$2,timezone('UTC',now())-interval '1 minute' FROM generate_series(1,48)`, user, day)
+	stats, err := r.GetDictionaryStats(ctx, user, day)
+	require.NoError(t, err)
+	assert.EqualValues(t, 49, stats.DueToday)
+	assert.EqualValues(t, 50, stats.SessionCards)
+	add(`INSERT INTO dictionary(user_id,resource_name,highlighted_text,translated_text,context)
+ SELECT $1,'many','fresh','x','' FROM generate_series(1,24)`, user)
+	plan, err := r.Plan(ctx, user, day, dto.SessionFilter{ResourceName: "many"})
+	require.NoError(t, err)
+	assert.Len(t, plan.IDs, 15)
+	add(`INSERT INTO review_log(user_id,card_id,state,study_day,direction,reviewed_at,rating,response_time_ms,stability_before,difficulty_before,elapsed_days,scheduled_days)
+ SELECT $1,1,'new',$2,0,now(),3,1000,0,0,0,1 FROM generate_series(1,15)`, user, day)
+	plan, err = r.Plan(ctx, user, day, dto.SessionFilter{ResourceName: "many"})
+	require.NoError(t, err)
+	assert.Empty(t, plan.IDs)
 }
 
 func TestBuildSessionFilterClause(t *testing.T) {

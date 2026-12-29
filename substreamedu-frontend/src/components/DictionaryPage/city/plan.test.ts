@@ -7,6 +7,7 @@ const word = (id: number, level: WordLevel, text = 'word ' + id, meaning = 'mean
 describe('levels', () => {
   it('follows the repetitions', () => {
     expect(levelOf({ status: 'new', repetitionLevel: 0 })).toBe('new');
+    expect(levelOf({ status: 'learning', repetitionLevel: 6 })).toBe('learning');
     expect(levelOf({ status: 'learning' })).toBe('learning');
     expect(levelOf({ status: 'review', repetitionLevel: 4 })).toBe('learning');
     expect(levelOf({ status: 'review', repetitionLevel: 5 })).toBe('mastered');

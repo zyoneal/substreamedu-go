@@ -61,7 +61,7 @@ func checkAdoptedWords(t *testing.T, dsn string) {
 	list, err = words.FindNewRecognitionCards(ctx, student, 10)
 	count("new cards", 2, len(list), err)
 	list, err = words.FindRandomNewWordsFiltered(ctx, student, 10, dto.SessionFilter{})
-	count("random new words", 2, len(list), err)
+	count("random new words", 3, len(list), err)
 	_, err = db.Exec(ctx, `UPDATE dictionary SET note = 'a note', definition = 'a definition' WHERE user_id = $1`, student)
 	require.NoError(t, err)
 	random, err := words.FindRandomWord(ctx, student)
@@ -73,7 +73,7 @@ func checkAdoptedWords(t *testing.T, dsn string) {
 	assert.NoError(t, err, "one word")
 
 	var id int64
-	require.NoError(t, db.QueryRow(ctx, `UPDATE dictionary SET category = 'Travel' WHERE user_id = $1 AND highlighted_text = 'wander' RETURNING id`, student).Scan(&id))
+	require.NoError(t, db.QueryRow(ctx, `UPDATE dictionary SET category = 'Travel' WHERE user_id = $1 AND highlighted_text = 'wander' AND card_type=0 RETURNING id`, student).Scan(&id))
 	list, _, err = words.FindLexemesByCategoryPaginated(ctx, student, "Travel", 0, 10)
 	count("page of a category", 1, len(list), err)
 	_, err = words.FindByID(ctx, id)
@@ -88,7 +88,7 @@ func checkAdoptedWords(t *testing.T, dsn string) {
 	require.NoError(t, err)
 	list, err = words.FindDueWordsSorted(ctx, student, today, today.AddDate(0, 0, 1), 10)
 	count("due", 1, len(list), err)
-	_, err = db.Exec(ctx, `UPDATE dictionary SET card_type = 1, status = 'new' WHERE id = $1`, id)
+	_, err = db.Exec(ctx, `UPDATE dictionary SET next_repetition_date = CURRENT_DATE + 1 WHERE id = $1`, id)
 	require.NoError(t, err)
 	list, err = words.FindUnlockedNewProductionCards(ctx, student, 10)
 	count("new production cards", 1, len(list), err)
