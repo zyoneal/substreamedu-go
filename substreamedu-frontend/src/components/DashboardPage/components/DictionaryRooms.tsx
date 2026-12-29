@@ -73,7 +73,7 @@ export function DictionaryRooms({ stats, metrics }: Props) {
       </section>
       {upcomingDue.slice(1).some(count => count > 0) && <Forecast counts={upcomingDue} />}
       {stats.recognition && stats.production && (stats.recognition.started > 0 || stats.production.started > 0) && (
-        <section className={styles.recall}>
+        <section className={styles.progress}>
           <h2><FormattedMessage id="recall.progress" defaultMessage="Recall in both directions" /></h2>
           <table>
             <thead><tr>

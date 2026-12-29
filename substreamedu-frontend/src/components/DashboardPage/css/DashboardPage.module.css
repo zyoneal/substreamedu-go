@@ -255,7 +255,8 @@
   .page *, .page *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
 
-.recall {
+/* --- Dictionary: recall in both directions --- */
+.progress {
   --rule: color-mix(in srgb, var(--ink) 32%, transparent);
   flex: 1 0 100%;
   min-width: 0;
@@ -263,9 +264,9 @@
   background: var(--scene-memory-room);
   border-top: 1px solid var(--rule);
 }
-.page .recall h2 { font-size: clamp(26px, 3vw, 48px); }
-.recall table { width: 100%; table-layout: fixed; margin-block: 1.4em 1em; font-size: clamp(14px, 1.5vw, 20px); }
-.recall th, .recall td { padding: 0.8em 0.2em; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
-.recall th:first-child { text-align: left; width: 32%; }
-.recall th { overflow-wrap: anywhere; font-weight: 650; line-height: 1.2; }
-.recall p { max-width: 65ch; line-height: 1.4; }
+.page .progress h2 { font-size: clamp(26px, 3vw, 48px); }
+.progress table { width: 100%; table-layout: fixed; margin-block: 1.4em 1em; font-size: clamp(14px, 1.5vw, 20px); }
+.progress th, .progress td { padding: 0.8em 0.2em; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+.progress th:first-child { text-align: left; width: 32%; }
+.progress th { overflow-wrap: anywhere; font-weight: 650; line-height: 1.2; }
+.progress p { max-width: 65ch; line-height: 1.4; }

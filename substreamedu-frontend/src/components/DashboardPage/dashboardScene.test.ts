@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { buildCity } from './city.logic';
 import { exampleCards, pickCards, shuffleCards } from './recall.logic';
 
@@ -47,4 +49,12 @@ describe('dictionary city', () => {
     expect(count(city, 'new')).toBe(1);
     expect(new Set(city.blocks.map(block => `${block.column} ${block.row}`)).size).toBe(city.blocks.length);
   });
+});
+
+it('keeps the sculpture visible: the first screen and the dictionary rooms share only the button style', () => {
+  const classes = (file: string) => new Set(
+    Array.from(readFileSync(join(__dirname, 'components', file), 'utf8').matchAll(/styles\.(\w+)/g), match => match[1]),
+  );
+  const rooms = classes('DictionaryRooms.tsx');
+  expect(Array.from(classes('TodayScene.tsx')).filter(name => rooms.has(name))).toEqual(['boxButton']);
 });
