@@ -119,3 +119,24 @@ func TestVisualPlanPrompt(t *testing.T) {
 		}
 	}
 }
+
+func TestContextualVerbForm(t *testing.T) {
+	svc := &AIService{}
+	for _, word := range []string{"love", "loved"} {
+		_, prompt := svc.createTranslationPrompt(word, "English", "Russian", "She loved him.", "", word == "love")
+		for _, rule := range []string{"part of speech", "infinitive", `"linguistic"`, `"lemma"`, `[Used in: "She loved him."]`} {
+			if !strings.Contains(prompt, rule) {
+				t.Errorf("missing %q for %q", rule, word)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		text  string
+		exact bool
+	}{{"loved", true}, {"loved him", false}, {"She loved him dearly.", false}} {
+		_, prompt := svc.createTranslationPromptWithOptions(tc.text, "English", "Russian", "She loved him.", "", false, tc.exact)
+		if strings.Contains(prompt, `"linguistic"`) {
+			t.Errorf("unexpected lemma for %q", tc.text)
+		}
+	}
+}

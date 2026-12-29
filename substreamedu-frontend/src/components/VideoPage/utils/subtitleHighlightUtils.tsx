@@ -6,6 +6,7 @@ import {
     findPhraseMatch,
     findWordMatch,
     getCanonicalLemmas,
+    indexCueCandidates,
 } from '../../../utils/englishMorphology';
 import { DictionaryItem } from '../types';
 import styles from '../css/VideoPlayerPopover.module.css';
@@ -57,21 +58,29 @@ function mergeTranslations(existing: string[], incoming: string[], prepend = fal
     return result;
 }
 
+type CueWord = Pick<DictionaryItem, 'highlightedText' | 'translatedText' | 'definition' | 'status' | 'repetitionLevel'>;
+
+export const indexSubtitleWords = (items: readonly CueWord[]) =>
+    indexCueCandidates(items, item => item.highlightedText || '');
+
 /**
  * Highlights dictionary words within subtitle text with tooltips and styling.
  */
 export const renderHighlightedSubtitle = (
     text: string,
-    highlightedWords: DictionaryItem[],
+    dictionary: DictionaryItem[] | ReturnType<typeof indexSubtitleWords>,
     customWordClass?: string,
-    onboardingUnderlineWords?: string[]
+    onboardingUnderlineWords?: string[],
+    local: CueWord[] = []
 ): React.ReactNode => {
     if (!text) return null;
 
+    const lookup = Array.isArray(dictionary) ? indexSubtitleWords(dictionary) : dictionary;
+    const highlightedWords = [...lookup(text), ...local];
     const wordMap = new Map<string, { translations: string[]; srsTier: SrsTier }>();
 
     for (const item of highlightedWords) {
-        const searchTerm = item.highlightedText.trim().replace(EDGE_PUNCT_RE, '').toLowerCase();
+        const searchTerm = item.highlightedText?.trim().replace(EDGE_PUNCT_RE, '').toLowerCase();
         if (!searchTerm) continue;
 
         const tier = getSrsTier(item.status, item.repetitionLevel);

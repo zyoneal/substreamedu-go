@@ -16,6 +16,7 @@ export interface TranslationProdResponse {
     synonyms?: string[];
     style?: string;
     partOfSpeech?: string;
+    linguistic?: { lemma?: string };
     
     other_meanings?: string[];
     senses?: Array<{ text: string; definition: string; imageUrl?: string }>;

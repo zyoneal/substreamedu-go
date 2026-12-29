@@ -19,9 +19,7 @@ const MOCK_DICTIONARY_ITEMS = [
 ];
 
 jest.mock('../../hooks/useDictionary', () => ({
-    useUserDictionaryItems: () => ({
-        data: MOCK_DICTIONARY_ITEMS,
-    }),
+    useUserDictionaryItemsLight: () => ({ data: MOCK_DICTIONARY_ITEMS }),
     useSaveWord: () => ({
         mutate: jest.fn(),
         isPending: false,
@@ -198,6 +196,7 @@ describe('SongSearchPlayer', () => {
             },
         ]);
 
+        const wordMatchSpy = jest.spyOn(englishMorphology, 'findAllDictionaryMatches');
         const { container } = renderSongsPage();
 
         search('Adele Hello');
@@ -210,7 +209,7 @@ describe('SongSearchPlayer', () => {
         expect(screen.getByTitle('YouTube player for Hello').getAttribute('src')).toContain('/embed/YQHsXMglC9A?');
 
         const highlightedWord = container.querySelector('.highlightedText') as HTMLElement;
-        const wordMatchSpy = jest.spyOn(englishMorphology, 'findWordMatch');
+        expect(wordMatchSpy).toHaveBeenCalled();
         const addListenerSpy = jest.spyOn(document, 'addEventListener');
         wordMatchSpy.mockClear();
         addListenerSpy.mockClear();

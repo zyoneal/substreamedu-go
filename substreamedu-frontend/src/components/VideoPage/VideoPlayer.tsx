@@ -24,11 +24,12 @@ import { useVideoModalsState } from './hooks/useVideoModalsState';
 import { useVideoSubtitles } from './hooks/useVideoSubtitles';
 import {
     formatSubtitleForDisplay,
+    indexSubtitleWords,
     renderHighlightedSubtitle,
 } from './utils/subtitleHighlightUtils';
 import { evaluateSilenceSpeedup } from './utils/subtitlePlaybackModes';
 import { getExtendedSubtitleContext } from './utils/subtitleTranslationUtils';
-import { phraseSize, roomFrame, savedMoments } from './room/room.logic';
+import { createTimeline, phraseSize, roomFrame } from './room/room.logic';
 import { usePhraseTurn } from './room/usePhraseTurn';
 import { useRoomLight } from './room/useRoomLight';
 import styles from './css/VideoPlayerPopover.module.css';
@@ -395,7 +396,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         saveToDict,
         isSaving,
     } = useSubtitleTranslation({
-        disableLemmatization: true,
         videoUrl,
         currentCueStartMs,
         currentSubtitle,
@@ -458,26 +458,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             fetchDictionaryItemsForCards(videoId ? `yt:${videoId}` : fileName);
         }
     }, [fileName, videoId, fetchDictionaryItemsForCards]);
-
-    // Cached dictionary items sync
-    useEffect(() => {
-        if (userDictionaryItems) {
-            const actualItems = Array.isArray(userDictionaryItems)
-                ? userDictionaryItems
-                : ((userDictionaryItems as any).items || []);
-            const normalizedItems = actualItems.map((item: any) => ({
-                id: item.id,
-                resourceName: item.resourceName || '',
-                highlightedText: item.highlightedText || '',
-                translatedText: item.translatedText,
-                context: item.context || '',
-                definition: item.definition,
-                status: item.status,
-                repetitionLevel: item.repetitionLevel,
-            }));
-            setHighlightedWords(normalizedItems);
-        }
-    }, [userDictionaryItems]);
 
     // Context menu prevention on video container
     useEffect(() => {
@@ -554,19 +534,25 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const compactPlayer = isMobile || viewport.width <= 768 || frame.landscape;
     const [studyBar, setStudyBar] = useState<HTMLDivElement | null>(null);
     const [deck, setDeck] = useState<HTMLDivElement | null>(null);
+    // Keep confirmed words visible until the dictionary actually contains them, even during its first load.
+    useEffect(() => {
+        if (!userDictionaryItems) return;
+        setHighlightedWords(local => {
+            if (!local.length) return local;
+            const ids = new Set(userDictionaryItems.map(item => item.id));
+            return local.filter(item => !ids.has(item.id));
+        });
+    }, [userDictionaryItems]);
+
+    // A cue change only queries the prepared dictionary.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const subtitleWords = useMemo(() => indexSubtitleWords(userDictionaryItems ?? []), [userDictionaryItems, lexiconReady]);
+    const phrase = formatSubtitleForDisplay(currentSubtitle || '');
     const renderedSubtitleNode = useMemo(
-        () =>
-            renderHighlightedSubtitle(
-                formatSubtitleForDisplay(currentSubtitle || ''),
-                highlightedWords,
-                undefined,
-                onboardingUnderlineWords
-            ),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [currentSubtitle, highlightedWords, onboardingUnderlineWords, lexiconReady]
+        () => renderHighlightedSubtitle(phrase, subtitleWords, undefined, onboardingUnderlineWords, highlightedWords),
+        [phrase, subtitleWords, onboardingUnderlineWords, highlightedWords]
     );
 
-    const phrase = formatSubtitleForDisplay(currentSubtitle || '');
     const { turned, busy: isTurning, back, turn } = usePhraseTurn({
         phrase: showSubtitles ? phrase.replace(/\s+/g, ' ') : '',
         resourceName: getResourceName,
@@ -595,7 +581,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const title = videoId ? (youtubeTitle?.id === videoId ? youtubeTitle.title : '') : videoFileName;
     const roomColor = videoId ? 'video' : 'film';
     const { isLit, isIdle, wake } = useRoomLight(roomColor, !isPlaying && (!isPeeking || isPopoverOpen || turned), isPlaying);
-    const marks = useMemo(() => savedMoments(subtitlesForVideo, dictionaryItems, duration), [subtitlesForVideo, dictionaryItems, duration]);
+    const timeline = useMemo(() => createTimeline(subtitlesForVideo), [subtitlesForVideo]);
+    const marks = useMemo(() => timeline(dictionaryItems, duration), [timeline, dictionaryItems, duration]);
     // A narrow video keeps a readable phrase under it.
     const available = Math.max(1, viewport.width - frame.horizontal);
     const screenWidth = Math.min(playerWidth, available,

@@ -1,3 +1,4 @@
+import { isInflectionOf } from '../../../utils/englishMorphology';
 import { cleanSubtitleText } from '../../../utils/subtitleCleaner';
 
 /** The page header, the side of the screen above it and the gaps between the parts of the room. */
@@ -49,30 +50,51 @@ const plain = (text: string) => cleanSubtitleText(text).replace(/\s+/g, ' ').tri
 
 interface Cue { readonly text: string; readonly startTimeMs: number }
 
-const wordsOf = (text: string) => plain(text).split(/[^\p{L}\p{N}'’]+/u).filter(Boolean);
+const wordsOf = (text: string) => new Set(text.split(/[^\p{L}\p{N}'’]+/u).filter(Boolean));
 
-/** How much of the shorter text has to match: a saved sentence may take in the neighbouring cues or only a part of one. */
+/** A saved sentence may take in the neighbouring cues or only a part of one. */
 const MIN_SHARED = 0.6;
+interface SavedWord { readonly highlightedText?: string; readonly context?: string }
 
-/** Where on the timeline the phrases with saved words sound, in percent. */
-export function savedMoments(
-  cues: readonly Cue[] | null,
-  saved: readonly { highlightedText?: string; context?: string }[],
-  duration: number,
-): number[] {
-  if (!cues?.length || !saved.length || !(duration > 0)) return [];
-  const phrases = cues.map(({ text, startTimeMs }) => ({ text: plain(text), words: new Set(wordsOf(text)), place: startTimeMs / 10 / duration }));
-  const moments = new Set<number>();
-  for (const { highlightedText = '', context = '' } of saved) {
-    const word = plain(highlightedText);
-    const sentence = new Set(wordsOf(context));
-    if (!word || !sentence.size) continue;
-    const phrase = phrases.find(({ text, words }) => {
-      if (!text.includes(word)) return false;
+/** A new cue list gets its own lookup. An immutable card keeps its first matching time across saves and seeks. */
+export function createTimeline(cues: readonly Cue[] | null) {
+  const times = new WeakMap<SavedWord, number | null>();
+  const prepare = () => (cues ?? []).map(cue => {
+    const text = plain(cue.text);
+    return { text, words: wordsOf(text), time: cue.startTimeMs };
+  });
+  let phrases: ReturnType<typeof prepare> | undefined;
+
+  function firstTime(card: SavedWord) {
+    const cached = times.get(card);
+    if (cached !== undefined) return cached;
+    const word = plain(card.highlightedText ?? '');
+    const context = plain(card.context ?? '');
+    const sentence = wordsOf(context);
+    if (!word || !sentence.size) return null;
+    phrases ??= prepare();
+    const spellings = [word];
+    if (!context.includes(word) && /^[a-z]+$/.test(word)) {
+      sentence.forEach(token => { if (isInflectionOf(token, word)) spellings.push(token); });
+    }
+    const match = phrases.find(({ text, words }) => {
+      if (!spellings.some(form => text.includes(form))) return false;
       const shared = Array.from(words).filter(each => sentence.has(each)).length;
       return shared >= Math.min(words.size, sentence.size) * MIN_SHARED;
     });
-    if (phrase && phrase.place <= 100) moments.add(Math.round(phrase.place * 100) / 100);
+    const time = match?.time ?? null;
+    times.set(card, time);
+    return time;
   }
-  return Array.from(moments).sort((a, b) => a - b);
+
+  return (saved: readonly SavedWord[], duration: number): number[] => {
+    if (!cues?.length || !(duration > 0)) return [];
+    const moments = new Set<number>();
+    for (const item of saved) {
+      const time = firstTime(item);
+      if (time === null || time > duration * 1000) continue;
+      moments.add(Math.round(time * 10 / duration) / 100);
+    }
+    return Array.from(moments).sort((a, b) => a - b);
+  };
 }

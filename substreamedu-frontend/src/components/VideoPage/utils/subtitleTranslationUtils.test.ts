@@ -53,6 +53,21 @@ describe('subtitleTranslationUtils', () => {
             expect(sentence).toBe('The bridge is collapsing soon!');
         });
 
+        it('uses the verb in this cue when an adjacent cue contains the noun', () => {
+            const cues = [{ text: 'Their love was real.' }, { text: 'She loved him.' }];
+            expect(findSentenceForSubtitle('love', cues[1].text, cues)).toBe('She loved him.');
+        });
+
+        it('keeps the whole sentence of the selected occurrence when it runs over several cues', () => {
+            const cues = [
+                { text: 'Real love hurts. I knew that', startTimeMs: 0 },
+                { text: 'she loved him and', startTimeMs: 2000 },
+                { text: 'he loved her. Then it ended.', startTimeMs: 4000 },
+            ];
+            expect(findSentenceForSubtitle('love', cues[1].text, cues, 2000, 4)).toBe('I knew that she loved him and he loved her.');
+            expect(findSentenceForSubtitle('loved him', cues[1].text, cues, 2000, 4)).toBe('I knew that she loved him and he loved her.');
+        });
+
         it('extracts sentence across adjacent subtitle boundaries', () => {
             const sentence = findSentenceForSubtitle('move', 'The bridge is collapsing soon!', mockSubtitles);
             expect(sentence).toBe('We need to move quickly.');

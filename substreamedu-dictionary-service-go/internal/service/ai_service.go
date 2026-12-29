@@ -85,7 +85,12 @@ func (s *AIService) TranslateWithContext(ctx context.Context, req dto.Dictionary
 		resolvedSource = val
 	}
 
-	cacheKey := fmt.Sprintf("ai:translation:v5:%s:%s:%s:%s:%s:%t", req.LearningLanguage, req.FluentLanguage, req.HighlightedText, req.Context, req.ExtendedContext, req.DisableLemmatization)
+	wordCount := len(strings.Fields(req.HighlightedText))
+	version := "v5"
+	if useVerbLemma(resolvedSource, wordCount, req.DisableLemmatization) {
+		version = "v6"
+	}
+	cacheKey := fmt.Sprintf("ai:translation:%s:%s:%s:%s:%s:%s:%t", version, req.LearningLanguage, req.FluentLanguage, req.HighlightedText, req.Context, req.ExtendedContext, req.DisableLemmatization)
 	if s.redis != nil {
 		if val, err := s.redis.Get(ctx, cacheKey).Result(); err == nil {
 			s.logger.Info("AI Cache Hit", zap.String("key", cacheKey))
@@ -98,7 +103,6 @@ func (s *AIService) TranslateWithContext(ctx context.Context, req dto.Dictionary
 	}
 
 	isPartial := false
-	wordCount := len(strings.Split(strings.TrimSpace(req.HighlightedText), " "))
 
 	if req.Context != "" && req.HighlightedText != "" && wordCount == 1 {
 

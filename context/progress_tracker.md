@@ -37,6 +37,9 @@
 
 ## Architectural Decisions Log (Recent)
 
+### Specs 233–234 · Word saves
+Index highlights, render open pages and merge confirmed saves. Keep the selected range and sentence. Check contextual verb lemmas against English morphology.
+
 ### Spec 226 · Word pictures
 Return a definition and ranked picture per sense so switching is local and saves a coherent pair.
 

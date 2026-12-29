@@ -1,12 +1,11 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useSaveWord, SaveWordData } from '../../hooks/useDictionary';
 import { SubtitleService } from '../../services/SubtitleService';
-import { readWordSelection } from '../../utils/wordSelection';
+import { readWordSelection, selectionOffset, sentenceOf, studyWord } from '../../utils/wordSelection';
 import { LanguageContext } from '../LanguageContext';
 import { popoverPosition } from '../shared/popoverPosition';
 import { failureText, selectedMeaning, translationChoices } from '../shared/translationPopover.logic';
 import type { SelectionPosition, TranslationOption } from '../VideoPage/types';
-import { sentenceOf } from './text.logic';
 
 const RESOURCE = 'Pasted text';
 /** On a phone the handles of the selection come a moment after the finger. */
@@ -83,6 +82,7 @@ export function useWordTranslation({ isMobile, readText, onNoLanguage, onSaving,
         close();
         return;
       }
+      setSelected({ text: studyWord(text, result, learningLanguage || 'en'), sentence });
       setAnswer({
         translation: result.translation || ' ',
         definition: result.definition,
@@ -109,7 +109,7 @@ export function useWordTranslation({ isMobile, readText, onNoLanguage, onSaving,
     }
   };
 
-  const handleSelection = () => {
+  const handleSelection = ({ currentTarget }: { currentTarget: HTMLElement }) => {
     const selection = readWordSelection();
     const text = selection?.toString().trim() ?? '';
     if (!selection || text.length < 2) {
@@ -118,7 +118,7 @@ export function useWordTranslation({ isMobile, readText, onNoLanguage, onSaving,
     }
     const chosen = selection.getRangeAt(0);
     const open = () => {
-      const sentence = sentenceOf(readText(), text);
+      const sentence = sentenceOf(readText(), text, selectionOffset(currentTarget, chosen));
       const place = popoverPosition(chosen.getBoundingClientRect());
       if (!sentence || !place) return;
       range.current = chosen;

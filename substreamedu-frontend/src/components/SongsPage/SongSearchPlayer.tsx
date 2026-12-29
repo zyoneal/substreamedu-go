@@ -6,7 +6,7 @@ import { useIntl } from 'react-intl';
 import { translateKnown } from '../../locales/knownMessages';
 import { debugLog, debugError } from '../../utils/debug';
 import { parseDoTags } from '../../utils/textUtils';
-import { readWordSelection } from '../../utils/wordSelection';
+import { readWordSelection, selectionOffset, sentenceOf, studyWord } from '../../utils/wordSelection';
 import styles from "./Songs.module.css";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { useRoomHeader } from '../LearningPage/room/useRoomHeader';
@@ -16,37 +16,17 @@ import { popoverPosition } from '../shared/popoverPosition';
 import { failureText, selectedMeaning, translationChoices } from '../shared/translationPopover.logic';
 import { WordTooltip } from '../shared/WordTooltip';
 import type { SelectionPosition } from '../VideoPage/types';
-import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItems } from '../../hooks/useDictionary';
-import { useQueryClient } from '@tanstack/react-query';
+import { useSaveWord, SaveWordData } from '../../hooks/useDictionary';
+import { useWordHighlights } from '../../hooks/useWordHighlights';
+import { highlightedText } from '../shared/HighlightedText';
 import { SongKeys } from './SongKeys';
 import { SongRoom, Track } from './SongRoom';
 import { SongSearch } from './SongSearch';
 import { foundSet, Level, LEVELS, levelSet, selectWordAt, SongKey, SongSet, videoIdOf } from './songs.logic';
 import { EnhancedSong, EnhancedSongSearchService } from '../../services/EnhancedSongSearchService';
-import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
-import { useEnglishLexicon } from '../../utils/englishLexicon';
 
 /** The pressed key leaves the hall before the room of its song opens. */
 const LEAVE_MS = 460;
-
-interface DictionaryItem {
-    id: number;
-    resourceName: string;
-    highlightedText: string;
-    translatedText: string;
-    context: string;
-    definition: string;
-    normalizedText?: string;
-}
-
-interface RawSongDictionaryItem {
-    id: number;
-    resourceName?: string;
-    highlightedText?: string;
-    translatedText?: string;
-    context?: string;
-    definition?: string;
-}
 
 interface MutationError {
     status?: number;
@@ -71,7 +51,7 @@ export default function SongSearchPlayer() {
 
     const learningLanguage = contextLearningLanguage || 'en';
 
-    const { data: userDictionaryItems } = useUserDictionaryItems();
+    const { index, onMutate, onSettled } = useWordHighlights();
 
     const [notification, setNotification] = useState<string | null>(null);
 
@@ -85,6 +65,7 @@ export default function SongSearchPlayer() {
     }, [learningLanguage, fluentLanguage]);
 
     const [track, setTrack] = useState<Track | null>(null);
+    const lyricsRef = useRef<HTMLDivElement>(null);
     const [lyrics, setLyrics] = useState('');
 
     const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
@@ -116,8 +97,6 @@ export default function SongSearchPlayer() {
     const [collocations, setCollocations] = useState<string[] | null>(null);
     const [note, setNote] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
-    const lexiconReady = useEnglishLexicon();
 
 
     const [selectedText, setSelectedText] = useState<string | null>(null);
@@ -126,7 +105,6 @@ export default function SongSearchPlayer() {
     const [selectionPosition, setSelectionPosition] = useState<SelectionPosition | null>(null);
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
-    const [dictionaryItems, setDictionaryItems] = useState<DictionaryItem[]>([]);
 
     const [activeSelection, setActiveSelection] = useState<{ text: string; range: Range } | null>(null);
 
@@ -154,130 +132,7 @@ export default function SongSearchPlayer() {
         };
     }, []);
 
-    useEffect(() => {
-        if (!track?.name) return;
-
-        if (userDictionaryItems) {
-            const rawContainer = userDictionaryItems as unknown as { items?: RawSongDictionaryItem[] } | RawSongDictionaryItem[];
-            const actualItems: RawSongDictionaryItem[] = Array.isArray(rawContainer)
-                ? rawContainer
-                : (rawContainer && Array.isArray(rawContainer.items) ? rawContainer.items : []);
-            const normalizedItems: DictionaryItem[] = actualItems.map((item: RawSongDictionaryItem) => ({
-                id: item.id,
-                resourceName: item.resourceName || '',
-                highlightedText: item.highlightedText || '',
-                translatedText: item.translatedText || '',
-                context: item.context || '',
-                definition: item.definition || '',
-                normalizedText: item.highlightedText?.toLowerCase().trim() || ''
-            }));
-            setDictionaryItems(normalizedItems);
-            setHighlightedWords(normalizedItems.map((item: DictionaryItem) => item.normalizedText || ''));
-        }
-    }, [userDictionaryItems, track?.name]);
-
-    const highlightText = useCallback((text: string) => {
-        if (!text) return text;
-
-        const wordMap = new Map<string, { translations: string[], definitions: string[] }>();
-
-        for (const item of dictionaryItems) {
-            const searchTerm = item.normalizedText?.trim().toLowerCase() || item.highlightedText?.trim().toLowerCase();
-            if (!searchTerm) continue;
-
-            if (!wordMap.has(searchTerm)) {
-                wordMap.set(searchTerm, { translations: [], definitions: [] });
-            }
-
-            const entry = wordMap.get(searchTerm)!;
-
-            const translation = item.translatedText && item.translatedText.trim()
-                ? item.translatedText.trim()
-                : item.definition && item.definition.trim()
-                    ? item.definition.trim()
-                    : null;
-
-            if (translation) {
-                entry.translations.push(translation);
-            }
-        }
-
-        const sortedSearchTerms = Array.from(wordMap.keys()).sort((a, b) => b.length - a.length);
-
-        const allMatches: Array<{
-            start: number;
-            end: number;
-            translation: string;
-            definition: string;
-            originalText: string;
-        }> = [];
-
-        for (const searchTerm of sortedSearchTerms) {
-            const entry = wordMap.get(searchTerm)!;
-
-            const filteredTranslations = entry.translations.filter(t => t && t.trim().length > 0);
-            const uniqueTranslations = Array.from(new Set(filteredTranslations));
-
-            const translations = uniqueTranslations.join(', ');
-
-            const isPhrase = searchTerm.includes(' ');
-            let searchIndex = 0;
-
-            while (searchIndex < text.length) {
-                const matchResult = isPhrase
-                    ? findPhraseMatch(text, searchTerm, searchIndex)
-                    : findWordMatch(text, searchTerm, searchIndex);
-
-                if (!matchResult.found) break;
-
-                if (matchResult.isValid && matchResult.start !== undefined && matchResult.end !== undefined && !isRangeOverlapping(matchResult.start, matchResult.end, allMatches)) {
-                    const originalWord = text.slice(matchResult.start, matchResult.end);
-                    allMatches.push({
-                        start: matchResult.start,
-                        end: matchResult.end,
-                        translation: translations,
-                        definition: '',
-                        originalText: originalWord
-                    });
-                }
-
-                searchIndex = matchResult.nextSearchIndex;
-            }
-        }
-
-        allMatches.sort((a, b) => a.start - b.start);
-
-        // The words come from outside services, so everything that is not our own markup is escaped.
-        const escapeHtml = (str: string) => str
-            .replace(/&/g, '&amp;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#x27;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-
-        let result = '';
-        let end = 0;
-        for (const match of allMatches) {
-            result += `${escapeHtml(text.slice(end, match.start))}<span class="${styles.highlightedText}" data-translation="${escapeHtml(match.translation)}">${escapeHtml(match.originalText)}</span>`;
-            end = match.end;
-        }
-        result += escapeHtml(text.slice(end));
-
-        return result;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dictionaryItems, lexiconReady]);
-
-    const highlightedLyricsHtml = useMemo(() => highlightText(lyrics), [lyrics, highlightText]);
-
-    function isRangeOverlapping(
-        start: number,
-        end: number,
-        existingRanges: Array<{ start: number, end: number }>
-    ): boolean {
-        return existingRanges.some(range =>
-            start < range.end && end > range.start
-        );
-    }
+    const highlightedLyrics = useMemo(() => highlightedText(lyrics, index, styles.highlightedText), [lyrics, index]);
 
     const search = async (text: string) => {
         const request = ++songRequest.current;
@@ -373,62 +228,6 @@ export default function SongSearchPlayer() {
 
     useEffect(() => () => { songRequest.current++; }, []);
 
-    const findSentenceForText = (text: string, selected: string) => {
-        if (!selected || !text) return null;
-
-        const lines = text.split('\n');
-
-        for (const line of lines) {
-            if (line.includes(selected)) {
-                return line.trim();
-            }
-        }
-
-        const cleanedText = text.replace(/\s+/g, ' ').trim();
-        const regex = new RegExp(`[^.!?]*${selected}[^.!?]*[.!?]*`, 'g');
-        const sentences = cleanedText.match(regex);
-
-        if (sentences && sentences.length > 0) {
-            return sentences[0].trim();
-        }
-
-        const textIndex = cleanedText.indexOf(selected);
-        if (textIndex >= 0) {
-            const startIndex = Math.max(0, textIndex - 40);
-            const endIndex = Math.min(cleanedText.length, textIndex + selected.length + 40);
-            return cleanedText.substring(startIndex, endIndex).trim();
-        }
-
-        return null;
-    };
-
-    // Get extended context (previous + current + next line) for better translation quality
-    const getExtendedContext = (text: string, selected: string): string => {
-        if (!text || !selected) return '';
-
-        const lines = text.split('\n').filter(line => line.trim());
-        const currentLineIndex = lines.findIndex(line => line.includes(selected));
-
-        if (currentLineIndex === -1) return selected;
-
-        const contextParts: string[] = [];
-
-        // Add previous line
-        if (currentLineIndex > 0) {
-            contextParts.push(lines[currentLineIndex - 1].trim());
-        }
-
-        // Add current line
-        contextParts.push(lines[currentLineIndex].trim());
-
-        // Add next line
-        if (currentLineIndex < lines.length - 1) {
-            contextParts.push(lines[currentLineIndex + 1].trim());
-        }
-
-        return contextParts.join(' ');
-    };
-
     /** The selection that already has its translation: a finger lifted over another word still finds it here. */
     const handledRange = useRef<Range | null>(null);
     const justSelected = useRef(false);
@@ -500,11 +299,13 @@ export default function SongSearchPlayer() {
         setSelectedText(selectedText);
 
         showSelectionTooltip(range);
-        const sentence = findSentenceForText(lyrics, selectedText);
+        const offset = selectionOffset(lyricsRef.current, range);
+        const sentence = sentenceOf(lyrics, selectedText, offset);
         debugLog('Found sentence:', sentence);
         if (sentence) {
             setSelectedSentence(sentence);
-            const extendedCtx = getExtendedContext(lyrics, selectedText);
+            const line = lyrics.slice(0, offset).split('\n').length - 1;
+            const extendedCtx = lyrics.split('\n').slice(Math.max(0, line - 1), line + 2).join(' ').trim();
             fetchTranslation(selectedText, sentence, isSingleWord, extendedCtx);
         }
     };
@@ -633,6 +434,7 @@ export default function SongSearchPlayer() {
 
             if (originalResult) {
                 debugLog('Original translation result:', originalResult);
+                setSelectedText(studyWord(text, originalResult, learningLanguage));
                 setTranslation(originalResult.translation || ' ');
                 setDefinition(originalResult.definition);
                 setTranscription(originalResult.transcription);
@@ -675,45 +477,17 @@ export default function SongSearchPlayer() {
         }
     }, [isPopoverOpen]);
 
-    const queryClient = useQueryClient();
 
     const saveWordMutation = useSaveWord({
-        onMutate: (newData: SaveWordData) => {
-            void queryClient.cancelQueries({ queryKey: ['dictionaryItems', 'user'] });
-
-            const previousItems = dictionaryItems;
-            const previousHighlightedWords = highlightedWords;
-
-            const optimisticItem: DictionaryItem = {
-                id: Date.now(),
-                resourceName: newData.resourceName,
-                highlightedText: newData.highlightedText,
-                translatedText: newData.translation || '',
-                context: newData.context,
-                definition: newData.definition || '',
-                normalizedText: newData.highlightedText.toLowerCase().trim()
-            };
-
-            React.startTransition(() => {
-                setDictionaryItems((prevItems) => [...prevItems, optimisticItem]);
-                setHighlightedWords((prev) => [...prev, newData.highlightedText]);
-            });
-
-            return { previousItems, previousHighlightedWords };
-        },
+        onMutate,
+        onSettled,
         onSuccess: (_saved: unknown, word: SaveWordData) => {
             // Another word may have been chosen while this one was being saved.
             if (word.highlightedText !== selectedText) return;
             setIsPopoverOpen(false);
             resetPopoverState();
         },
-        onError: (err: unknown, _variables: SaveWordData, context: SaveWordContext | undefined) => {
-            if (context?.previousItems) {
-                setDictionaryItems(context.previousItems);
-            }
-            if (context?.previousHighlightedWords) {
-                setHighlightedWords(context.previousHighlightedWords);
-            }
+        onError: (err: unknown) => {
             const mutErr = err as MutationError;
             const status = mutErr?.status || mutErr?.response?.status;
             const message = (mutErr?.message || mutErr?.response?.data?.message || '').toLowerCase();
@@ -834,14 +608,16 @@ export default function SongSearchPlayer() {
                         <h2 className="sr-only">{intl.formatMessage({ id: 'songs.lyrics', defaultMessage: 'Lyrics' })}</h2>
                         <p className={styles.hint}>{intl.formatMessage({ id: 'keys.wordHint', defaultMessage: 'Press a word or select a phrase to see its translation.' })}</p>
                         <div
+                            ref={lyricsRef}
                             className={styles.lyrics}
                             lang="en"
                             onMouseUp={handleTextSelection}
                             onTouchEnd={handleTextSelection}
                             onClick={handleWordPress}
                             onContextMenu={(e) => e.preventDefault()}
-                            dangerouslySetInnerHTML={{ __html: highlightedLyricsHtml }}
-                        />
+                        >
+                            {highlightedLyrics}
+                        </div>
                     </> : (
                         <p className={styles.hint} role="status">{intl.formatMessage({ id: 'songs.loadingLyrics', defaultMessage: 'Loading lyrics...' })}</p>
                     )}

@@ -1,3 +1,4 @@
+import * as morphology from '../../../utils/englishMorphology';
 import { render } from '@testing-library/react';
 import {
     formatSubtitleForDisplay,
@@ -126,6 +127,18 @@ describe('subtitleHighlightUtils', () => {
                 ['looking up', 'налаживаются'],
                 ['stemmed from', 'походити з'],
             ]);
+        });
+
+        it('skips unrelated entries when matching a cue against a large dictionary', () => {
+            const items = Array.from({ length: 1000 }, (_, id) => ({ ...mockItems[0], id, highlightedText: `unknown${id}` }));
+            const scan = jest.spyOn(morphology, 'findWordMatch');
+            try {
+                const { container } = render(<>{renderHighlightedSubtitle('An apple.', [...items, ...mockItems])}</>);
+                expect(container.querySelector('[data-translation]')).toHaveTextContent('apple');
+                expect(scan.mock.calls.length).toBeLessThan(5);
+            } finally {
+                scan.mockRestore();
+            }
         });
 
         it('returns null if text is empty', () => {

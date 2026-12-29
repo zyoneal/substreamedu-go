@@ -1,4 +1,4 @@
-import { readWordSelection } from '../../../utils/wordSelection';
+import { readWordSelection, selectionOffset, studyWord } from '../../../utils/wordSelection';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { persistentVideoUrl, videoSeconds } from '../../../utils/videoTimestampUtils';
 import { useIntl } from 'react-intl';
@@ -263,6 +263,7 @@ export const useSubtitleTranslation = ({
                 if (!isMountedRef.current || request !== translationRequest.current) return;
 
                 if (originalResult) {
+                    if (!disableLemmatizationRef.current) setSelectedText(studyWord(text, originalResult, learningLanguage));
                     debugLog('Original translation result:', originalResult);
                     setTranslationData(prev => ({
                         ...prev,
@@ -361,7 +362,8 @@ export const useSubtitleTranslation = ({
                 source: getResourceName(),
             });
 
-            const sentence = findSentenceForSubtitle(text, currentSubtitle, subtitlesForVideo, currentCueStartMs);
+            const block = range.startContainer?.parentElement?.closest('p') ?? null;
+            const sentence = findSentenceForSubtitle(text, currentSubtitle, subtitlesForVideo, currentCueStartMs, selectionOffset(block, range));
             if (sentence) {
                 setSelectedSentence(sentence);
                 selectedSource.current = captureSource();

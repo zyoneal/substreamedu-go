@@ -10,7 +10,7 @@ import { AuthService } from '../../services/AuthService';
 import { DictionaryService } from '../../services/DictionaryService';
 import { SubtitleService } from '../../services/SubtitleService';
 
-jest.mock('../../services/DictionaryService', () => ({ DictionaryService: { fetchDictionaryItemsByUser: jest.fn() } }));
+jest.mock('../../services/DictionaryService', () => ({ DictionaryService: { fetchDictionaryItemsLight: jest.fn() } }));
 jest.mock('../../services/AuthService', () => ({ AuthService: { getUserEmail: jest.fn() } }));
 jest.mock('../../services/SubtitleService', () => ({ SubtitleService: { getTranslationProd: jest.fn(), generateTextByLevel: jest.fn() } }));
 jest.mock('../shared/TranslationPopover', () => ({
@@ -34,7 +34,7 @@ const type = (text: string) => {
 };
 const select = (text: string) => {
   const node = paper().firstChild as Text;
-  const start = node.data.indexOf(text);
+  const start = node.data.lastIndexOf(text);
   const range = document.createRange();
   range.setStart(node, start);
   range.setEnd(node, start + text.length);
@@ -50,7 +50,7 @@ describe('own texts on the typewriter', () => {
   beforeEach(() => {
     window.scrollTo = jest.fn();
     (AuthService.getUserEmail as jest.Mock).mockReturnValue('a@b.c');
-    (DictionaryService.fetchDictionaryItemsByUser as jest.Mock).mockReset().mockResolvedValue([{ highlightedText: 'flat', translatedText: 'квартира' }]);
+    (DictionaryService.fetchDictionaryItemsLight as jest.Mock).mockReset().mockResolvedValue([{ highlightedText: 'flat', translatedText: 'квартира' }]);
     (SubtitleService.generateTextByLevel as jest.Mock).mockReset();
     (SubtitleService.getTranslationProd as jest.Mock).mockReset();
   });
@@ -62,7 +62,7 @@ describe('own texts on the typewriter', () => {
     type('A flat and a flat');
     await waitFor(() => expect(paper().querySelectorAll('[data-translation]')).toHaveLength(2));
     expect(screen.getByText('1 known word')).toBeInTheDocument();
-    expect(DictionaryService.fetchDictionaryItemsByUser).toHaveBeenCalledTimes(1);
+    expect(DictionaryService.fetchDictionaryItemsLight).toHaveBeenCalledTimes(1);
   });
 
   it('prints a text of the pressed level about the topic and gives the old one back', async () => {
@@ -143,6 +143,17 @@ describe('own texts on the typewriter', () => {
     type('It rained. We left at dawn.');
     act(() => select('dawn'));
     expect(await screen.findByText('світанок / We left at dawn.')).toBeInTheDocument();
+  });
+
+  it('translates the chosen part of a verb in the sentence that contains the selection', async () => {
+    (SubtitleService.getTranslationProd as jest.Mock).mockResolvedValue({ translation: 'любить', partOfSpeech: 'verb' });
+    show('ru');
+    type('Their love was real. She loved him.');
+    select('love');
+    expect(SubtitleService.getTranslationProd).toHaveBeenCalledWith(expect.objectContaining({
+      highlightedText: 'love', context: 'She loved him.', fluentLanguage: 'ru',
+    }));
+    expect(await screen.findByText('любить / She loved him.')).toBeInTheDocument();
   });
 
   it('tells a guest that the translations of the day are over', async () => {

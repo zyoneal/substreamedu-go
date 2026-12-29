@@ -17,6 +17,10 @@ func (s *AIService) createTranslationPrompt(text, sourceLang, targetLang, contex
 	return s.createTranslationPromptWithOptions(text, sourceLang, targetLang, context, extendedContext, isPartial, false)
 }
 
+func useVerbLemma(sourceLang string, wordCount int, exact bool) bool {
+	return !exact && wordCount == 1 && (sourceLang == "English" || sourceLang == "en")
+}
+
 func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetLang, context, extendedContext string, isPartial bool, disableLemmatization bool) (string, string) {
 	words := strings.Fields(strings.TrimSpace(text))
 	wordCount := len(words)
@@ -26,6 +30,7 @@ func (s *AIService) createTranslationPromptWithOptions(text, sourceLang, targetL
 	}
 
 	isSentenceMode := wordCount >= 4
+	studyWord := useVerbLemma(sourceLang, wordCount, disableLemmatization)
 
 	systemPrompt := "You are an ultra-fast, production-grade linguistic analysis and translation engine.\n" +
 		"Your mission is to provide accurate contextual translations, base dictionary lemmas, visual keywords, and rich contextual explanations for language learners.\n" +
@@ -87,9 +92,19 @@ If an object and its material share a name, describe its shape and purpose witho
 			sb.WriteString("!!! LEMMA PRIORITY: ON !!!\n")
 			sb.WriteString("1. BASE FORM REQUIREMENT: The highlight is a SINGLE WORD or ROOT. You MUST return the absolute BASE DICTIONARY FORM in 'translation' (Infinitive for verbs, Nominative Singular for nouns/adjectives).\n")
 			sb.WriteString("2. CONTEXT IS ONLY FOR MEANING: Use sentence context strictly to resolve semantic meaning (word sense disambiguation), but NEVER inflect the translation into the grammatical case, tense, or number of the sentence.\n")
+			if studyWord {
+				sb.WriteString("Determine the part of speech and sense from the word as used in the sentence, including when the learner selected only its base inside an inflection. Use this same sense for translation, definition and partOfSpeech.\n")
+				sb.WriteString("For a verb supply its bare English infinitive in linguistic.lemma, the IPA of that infinitive in transcription, and the target-language infinitive in translation. For other parts of speech leave lemma empty. Keep nouns and adjectives ending in -ing distinct from verbs.\n")
+				sb.WriteString("Example: 'love' or 'loved' in 'She loved him.' is the verb love. 'Love' in 'Their love was real.' is a noun.\n")
+				if targetLang == "Russian" || targetLang == "ru" {
+					sb.WriteString("For the verb in that example use любить, never любовь or любила.\n")
+				}
+			}
 		}
 		sb.WriteString("3. LITERAL MATCH: Match characters exactly. If highlight is 'idiot' in 'idiots', translate 'idiot' (singular). If 'want' in 'wanted', translate 'want' (infinitive).\n")
-		sb.WriteString("4. TRANSCRIPTION: Provide exact, accurate IPA for the highlighted " + sourceLang + " text.\n")
+		if !studyWord {
+			sb.WriteString("4. TRANSCRIPTION: Provide exact, accurate IPA for the highlighted " + sourceLang + " text.\n")
+		}
 		sb.WriteString("6. RECOMMENDED SELECTIONS: If <untrusted_input>" + safeText + "</untrusted_input> is part of a phrasal verb, idiom or common collocation, copy the complete expression from the sentence. Otherwise return [].\n\n")
 	} else {
 		sb.WriteString("!!! PHRASE MODE !!!\n")
@@ -105,7 +120,12 @@ Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude
 	sb.WriteString("{\n")
 	fmt.Fprintf(&sb, "  \"translation\": \"string\",  // Natural %s translation of the contextual meaning (MUST match 'definition'; NEVER an uncontextual literal translation)\n", targetLang)
 	fmt.Fprintf(&sb, "  \"definition\": \"string\",   // Plain %s explanation of the selected sense, following the rules above\n", sourceLang)
-	fmt.Fprintf(&sb, "  \"transcription\": \"string\",  // IPA transcription of original %s text\n", sourceLang)
+	if studyWord {
+		sb.WriteString("  \"linguistic\": {\"lemma\":\"string\"}, // English verb base or empty string\n")
+		sb.WriteString("  \"transcription\": \"string\", // IPA of the verb base or otherwise the selected word\n")
+	} else {
+		fmt.Fprintf(&sb, "  \"transcription\": \"string\",  // IPA transcription of original %s text\n", sourceLang)
+	}
 	sb.WriteString("  \"partOfSpeech\": \"string\",   // noun|verb|adjective|adverb|preposition|conjunction|pronoun|interjection|phrase|idiom\n")
 	sb.WriteString("  \"register\": \"string\",       // formal|informal|slang|neutral|academic|literary\n")
 	sb.WriteString("  \"recommended_selections\": [\"string\"], // One larger expression from the input or []\n")

@@ -555,6 +555,13 @@ function isFormOfBase(candidate: string, base: string, allowDerivational: boolea
     return false;
 }
 
+/** Validate a proposed headword in one direction only (loved → love). */
+export function isInflectionOf(word: string, base: string): boolean {
+    if (IRREGULAR_TO_BASES.get(word)?.has(base)) return true;
+    const lemmas = lookupLexiconLemmas(word);
+    return lemmas ? lemmas.includes(base) : isFormOfBase(word, base, false);
+}
+
 /**
  * Returns canonical lemma(s) for a word using the loaded lexicon and irregular paradigms.
  * Closed-class function words and non-ASCII words always return only themselves.
@@ -926,6 +933,34 @@ function getFirstCharBucketsForWord(word: string): Set<string> {
     }
 
     return chars;
+}
+
+/**
+ * A video cue needs every matching sense, including alternatives that the non-overlapping
+ * matcher would discard. Shortlist entries by their first token, preserving dictionary order.
+ */
+export function indexCueCandidates<T>(entries: readonly T[], termOf: (entry: T) => string) {
+    const buckets = new Map<string, { first: string; position: number }[]>();
+    entries.forEach((entry, position) => {
+        const first = tokenizeText(termOf(entry))[0]?.text;
+        if (!first) return;
+        getFirstCharBucketsForWord(first).forEach(ch => {
+            const bucket = buckets.get(ch) ?? [];
+            bucket.push({ first, position });
+            buckets.set(ch, bucket);
+        });
+    });
+    return (text: string) => {
+        const positions = new Set<number>();
+        for (const token of tokenizeText(text)) {
+            const candidates = buckets.get(token.text.toLowerCase()[0]);
+            if (!candidates) continue;
+            for (const { first, position } of candidates) {
+                if (matchesEnglishWord(token.text, first)) positions.add(position);
+            }
+        }
+        return Array.from(positions).sort((a, b) => a - b).map(i => entries[i]);
+    };
 }
 
 /**
