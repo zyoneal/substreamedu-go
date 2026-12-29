@@ -47,7 +47,7 @@ docker compose -f docker-compose.yml -f ops/production.yml ps
 ```bash
 cd /var/backups/substreamedu/daily/<дата> && sha256sum -c SHA256SUMS
 docker stop iam-service dictionary-service media-service notification-service
-docker exec -i substreamedu-postgres pg_restore -U postgres --role=substream_app --no-owner --no-acl --clean --if-exists --single-transaction -d sse_iam < sse_iam.dump
+docker exec -i substreamedu-postgres pg_restore -U postgres --clean --if-exists --single-transaction -d sse_iam < sse_iam.dump
 docker start iam-service dictionary-service media-service notification-service
 ```
 

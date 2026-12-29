@@ -16,6 +16,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+Environment=HOME=/root
 ExecStart=$3
 TimeoutStartSec=1h
 Nice=10
