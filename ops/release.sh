@@ -31,7 +31,7 @@ build() {
     log "Building $svc"
     compose build -q "$svc" || return 1
   done
-  compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile </dev/null
 }
 
 # The page must be the build from this release's image, not the previous one still in the volume.
