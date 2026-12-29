@@ -1,4 +1,5 @@
-substreamedu.com, www.substreamedu.com {
+# :8088 is published on the server's loopback only (ops/production.yml).
+substreamedu.com, www.substreamedu.com, http://:8088 {
     # Automatic SSL is handled by Caddy by default
 
     # SECURITY: Block internal, debug, and pprof endpoints at the reverse proxy edge

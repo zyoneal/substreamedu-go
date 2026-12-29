@@ -1,87 +1,60 @@
-# Запуск на новом сервере и автоматический деплой
+# Продакшен: автодеплой, бэкапы и восстановление
 
-После настройки каждый push в `main` проходит CI. Если он успешен, GitHub подключается к серверу по SSH и запускает `deploy.sh`. Скрипт проверяет `.env`, собирает изменённые сервисы на сервере, делает дамп баз, обновляет контейнеры и проверяет их состояние. Если проверка не прошла, он возвращает предыдущие образы. При первой установке возвращать нечего.
+Сервер сам забирает `main`. Таймер раз в две минуты проверяет, прошёл ли CI именно на последнем коммите, собирает образы, делает бэкап баз, обновляет контейнеры и проверяет страницу и API. Если новая версия не поднялась, возвращаются образы предыдущей. Ключа от сервера в GitHub нет. `deploy.sh` на этом сервере не используется.
 
-## 1. Подготовить сервер
-
-Нужны Linux, Docker с плагином Compose, `git`, `curl`, `flock` (util-linux) и `fuser` (psmisc). Лимиты памяти контейнеров в сумме около 3 ГБ, сборка идёт на этом же сервере, поэтому берите не меньше 4 ГБ RAM, добавьте swap и оставьте хотя бы 20 ГБ свободного диска. С 5 ГБ сборка с нуля не прошла.
-
-```bash
-docker compose version && git --version && flock --version && fuser -V
-```
-
-- Пользователь SSH должен иметь право запускать `docker` (`root` или участник группы `docker`).
-- Снаружи открыты порты 80, 443 (TCP и UDP) и порт SSH.
-- A-записи `substreamedu.com` и `www.substreamedu.com` указывают на IP сервера. Сделайте это до запуска: Caddy получает сертификат при старте.
-
-## 2. Клонировать проект и заполнить `.env`
-
-```bash
-git clone https://github.com/zyoneal/substreamedu-go.git ~/substreamedu-go
-```
-
-```bash
-cd ~/substreamedu-go && cp .env.example .env && chmod 600 .env
-```
-
-Обязательные переменные. Для каждой свой секрет, `openssl rand -hex 32` создаёт подходящий.
-
-| Переменная | Для чего |
+| Что | Где на сервере |
 |---|---|
-| `SECRET_KEY` | Подпись токенов входа. После замены всем нужно войти заново |
-| `INTERNAL_SERVICE_KEY` | Запросы между сервисами |
-| `REDIS_PASSWORD` | Redis |
-| `POSTGRES_PASSWORD` | Суперпользователь PostgreSQL |
-| `POSTGRES_PASSWORD_APP` | Роль `substream_app`, под которой работают сервисы |
+| Код | `/srv/substreamedu/repo` (руками не править) |
+| Настройки и секреты | `/etc/substreamedu/runtime.conf`, доступ только у root |
+| Медиафайлы | `/srv/substreamedu/shared_media` |
+| Текущий, предыдущий и неудачный коммит | `/var/lib/substreamedu/{current,previous,failed}` |
+| Бэкапы | `/var/backups/substreamedu/{daily,release}`, по 14 последних |
 
-`POSTGRES_USER_APP=substream_app` оставьте как есть. В `ALLOWED_ORIGINS` укажите `https://substreamedu.com,https://www.substreamedu.com`.
+Вход с Mac: `ssh substreamedu-prod`. Вход по паролю отключён. Аварийный пароль для консоли хостинга лежит в Связке ключей под именем `substreamedu-prod console`.
 
-Ключи провайдеров:
-
-- **Вход:** `GOOGLE_OAUTH_CLIENT_ID` и `GOOGLE_OAUTH_CLIENT_SECRET` для Google, `SPRING_MAIL_USERNAME` и `SPRING_MAIL_PASSWORD` для кода по почте. Нужен хотя бы один способ.
-- **AI:** `DEEPSEEK_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`.
-- **Медиа:** `YOUTUBE_API_KEY`, `SUBDL_API_KEY`, `PIXABAY_API_KEY`.
-- **Бот:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`. С одним токеном может работать только один сервер.
-
-Для копий баз вне сервера задайте `BACKUP_S3_URI` или `BACKUP_RCLONE_REMOTE`. Без них дампы лежат на том же диске.
+## Ежедневная работа
 
 ```bash
-./check-env.sh
+journalctl -u substreamedu-release -n 50 --no-pager   # что происходило с выкладкой
+systemctl start substreamedu-release                  # проверить main сейчас
+/usr/local/lib/substreamedu/release.sh retry          # повторить неудачный коммит
+systemctl disable --now substreamedu-release.timer    # пауза автодеплоя, переживает перезагрузку
+systemctl enable --now substreamedu-release.timer     # включить или продолжить
 ```
 
-Скрипт показывает имена переменных с ошибками и не печатает значения. `deploy.sh` запускает его сам и без обязательных настроек не продолжает.
+Неудачный коммит сам не повторяется: нужен `retry` или новый коммит. Миграции баз при откате не отменяются, поэтому они должны оставаться совместимыми с предыдущей версией.
 
-## 3. Первый запуск
+Сайт в обход DNS и TLS, с Mac: `ssh -L 8088:127.0.0.1:8088 substreamedu-prod`, затем http://localhost:8088. Публичный статус: https://substreamedu.com/.well-known/release.txt.
+
+После изменения файлов в `ops/` обновите установленные копии: `bash /srv/substreamedu/repo/ops/install.sh`. Скрипт запускает ежедневный бэкап, а автодеплой оставляет в том состоянии, в каком он был: на новом сервере его включают отдельно.
+
+## Команды compose на сервере
 
 ```bash
-PROJECT_DIR="$HOME/substreamedu-go" ./deploy.sh
+cd /srv/substreamedu/repo
+export COMPOSE_PROJECT_NAME=substreamedu COMPOSE_ENV_FILES=/etc/substreamedu/runtime.conf SSE_RELEASE=$(cat /var/lib/substreamedu/current)
+docker compose -f docker-compose.yml -f ops/production.yml ps
 ```
 
-Базы, роль и таблицы создаются сами. В конце должно быть `Enterprise Deployment Rollout Successful!`. Затем проверьте сайт снаружи: недоступность домена `deploy.sh` отмечает только предупреждением.
+После правки `runtime.conf` проверьте файл командой `./check-env.sh /etc/substreamedu/runtime.conf` и выполните `up -d --no-build` с теми же параметрами. Значения фронтенда попадают в него при сборке, поэтому для них нужен и `build frontend`. Пароли PostgreSQL сначала меняются в самой базе командой `\password`.
+
+`YOUTUBE_API_KEY` нужен только медиасервису. Для выбора файлов из Google Drive заведите отдельный ключ `REACT_APP_GOOGLE_API_KEY`: он виден в браузере, ограничьте его в Google Cloud доменом сайта и Drive/Picker API.
+
+## Восстановление данных
+
+Автоматически данные не восстанавливаются. Сохраните текущее состояние (`/usr/local/lib/substreamedu/backup.sh manual`), проверьте копию и восстановите нужную базу:
 
 ```bash
-curl -fsS https://substreamedu.com/api/health
+cd /var/backups/substreamedu/daily/<дата> && sha256sum -c SHA256SUMS
+docker stop iam-service dictionary-service media-service notification-service
+docker exec -i substreamedu-postgres pg_restore -U postgres --clean --if-exists --single-transaction -d sse_iam < sse_iam.dump
+docker start iam-service dictionary-service media-service notification-service
 ```
 
-## 4. Включить автоматический деплой
+Бэкапы лежат на том же диске, что и базы. Для защиты от потери сервера копируйте `/var/backups/substreamedu` в другое место.
 
-GitHub → Settings → Secrets and variables → Actions:
+## DNS и GitHub
 
-| Секрет | Значение |
-|---|---|
-| `SSH_HOST` | IP сервера |
-| `SSH_USER` | Пользователь SSH |
-| `SSH_PRIVATE_KEY` | Закрытый ключ, созданный для деплоя. Открытый добавьте в `~/.ssh/authorized_keys` на сервере |
-| `SSH_PORT` | Если порт не 22 |
-| `PROJECT_DIR` | Не нужен, если проект лежит в `~/substreamedu-go` |
-
-Затем на вкладке Variables создайте переменную репозитория `CD_ENABLED` со значением `true`. Без неё CD пропускает деплой. Чтобы приостановить деплой, например пока сервера нет, удалите переменную.
-
-После следующего слияния в `main` результат виден в Actions → Continuous Delivery (CD).
-
-## Если нужно изменить настройки
-
-- Изменили `.env`: снова запустите `deploy.sh`, как в шаге 3. Без новых коммитов он пересобирает все сервисы, в том числе фронтенд, куда ключи Google попадают при сборке.
-- `POSTGRES_PASSWORD_APP` и `POSTGRES_PASSWORD` применяются при создании пустой базы. Позже сначала смените пароль командой `\password substream_app` или `\password postgres` в `docker compose exec postgres psql -U postgres`, затем значение в `.env` и запустите `deploy.sh`. Пока он не закончит, новые подключения к базе не работают.
-- Если база создана раньше и сервисы работают под `postgres`, не меняйте `POSTGRES_USER_APP`: таблицы принадлежат старой роли. `deploy.sh` в этом случае только предупреждает.
-- Состояние и журналы: `docker compose ps`, `docker compose logs --tail=100 <сервис>`.
+- A-записи `substreamedu.com` и `www.substreamedu.com` должны указывать на IP сервера. Caddy сам получит сертификат. Если запись сменили позже запуска, выполните `docker restart substreamedu-caddy`, чтобы не ждать следующей попытки.
+- Переменная репозитория `CD_ENABLED=true` включает в GitHub Actions проверку, что сайт показывает выложенный коммит. На саму выкладку она не влияет.
+- С одним `TELEGRAM_BOT_TOKEN` может работать только один бот. Не запускайте локальный `notification-service` с рабочим токеном.
