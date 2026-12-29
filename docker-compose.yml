@@ -351,7 +351,8 @@ services:
       context: ./substreamedu-frontend
       args:
         - REACT_APP_GOOGLE_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID}
-        - REACT_APP_GOOGLE_API_KEY=${YOUTUBE_API_KEY}
+        # Public key for the Google Drive picker. Never pass YOUTUBE_API_KEY: this value ends up in the browser.
+        - REACT_APP_GOOGLE_API_KEY=${REACT_APP_GOOGLE_API_KEY:-}
         - REACT_APP_API_URL=${REACT_APP_API_URL:-/api}
         - REACT_APP_ENABLE_PRICING=${REACT_APP_ENABLE_PRICING:-false}
         - REACT_APP_ENFORCE_USAGE_LIMITS=${REACT_APP_ENFORCE_USAGE_LIMITS:-false}

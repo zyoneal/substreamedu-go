@@ -3,7 +3,7 @@
 ## Status Board
 
 - **Current Phase**: Phase 2: Product Feature Expansion & Engineering Excellence
-- **In Progress**: None
+- **In Progress**: Spec 232, production release (DNS switch by the owner)
 - **Backlog**: None
 - **Recent Completed**:
   - **Spec 231**: One daily plan for review and dashboard. Linked directions, timed retries, independent writing, validated per-direction FSRS scaling, day 7/30 checks. Migration 17 before SPA.
