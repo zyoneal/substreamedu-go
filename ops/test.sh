@@ -19,6 +19,7 @@ docker compose --env-file /dev/null -f docker-compose.yml -f ops/production.yml 
   jq -e --arg sha "$sha" '
     (.services.frontend.build.args.REACT_APP_GOOGLE_API_KEY != "server-only-probe") and
     (.services["media-service"].environment.YOUTUBE_API_KEY == "server-only-probe") and
+    ([.services[] | .volumes[]? | select(.target == "/var/www/shared_media") | .source] == ["/srv/substreamedu/shared_media", "/srv/substreamedu/shared_media"]) and
     (.services.frontend.image == "sse/frontend:"+$sha) and
     ([.services[] | .ports[]? | select(.host_ip != "127.0.0.1") | .target] | unique == [80,443])' >/dev/null
 echo "Release policy and production configuration OK"
@@ -37,20 +38,22 @@ case $url in
   *) echo page ;;
 esac
 SH
+printf '#!/bin/sh\n[ -z "$BAD_ENV" ]\n' >"$work/seed/check-env.sh"
 cat >"$work/bin/docker" <<'SH'
 #!/bin/sh
 echo "$SSE_RELEASE docker $*" >>"$CALLS"
 case "$*" in
+  *"build -q frontend"*) [ -z "$MOVE_MAIN" ] || git -C "$MOVE_MAIN" commit -q --allow-empty -m moved ;;
   *"build -q gateway"*) [ "$SSE_RELEASE" != "$BAD_BUILD" ] ;;
   *" up "*) [ "$SSE_RELEASE" != "$BAD_ROLLOUT" ] ;;
   *index.html*) echo page ;;
   *"cat /etc/caddy/Caddyfile"*) cat Caddyfile ;;
 esac
 SH
-chmod +x "$work"/bin/* "$work"/lib/*.sh
+chmod +x "$work"/bin/* "$work"/lib/*.sh "$work/seed/check-env.sh"
 (
   export PATH="$work/bin:$PATH" CALLS="$work/calls" SSE_STATE="$work/state" SSE_REPO="$work/repo" SSE_LIB="$work/lib"
-  export CI_RESULT=success BAD_BUILD='' BAD_ROLLOUT='' SSE_HEALTH_DELAY=0
+  export CI_RESULT=success MOVE_MAIN='' BAD_BUILD='' BAD_ROLLOUT='' BAD_ENV='' SSE_HEALTH_DELAY=0
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
   unset SSE_RELEASE
   seed() { git -C "$work/seed" "$@"; }
@@ -76,7 +79,14 @@ chmod +x "$work"/bin/* "$work"/lib/*.sh
   expect "rollback state" "$(current)" "$one"
   expect "rollback checkout" "$(git -C "$work/repo" rev-parse HEAD)" "$one"
   expect "rollback containers" "$(grep ' up ' "$CALLS" | tail -1 | cut -d' ' -f1)" "$one"
+  if BAD_ENV=1 release retry; then echo "Released with incomplete settings" >&2; exit 1; fi
+  expect "incomplete settings stop before containers" "$(grep -c ' up ' "$CALLS" || true)" 0
   release retry; expect "manual retry" "$(current)" "$two"
   expect "previous release is kept" "$(cat "$work/state/previous")" "$one"
+
+  commit three >/dev/null
+  MOVE_MAIN="$work/seed" release; expect "main moved during the build" "$(current)" "$two"
+  expect "checkout matches the running release" "$(git -C "$work/repo" rev-parse HEAD)" "$two"
+  release; expect "the newer commit ships next" "$(current)" "$(seed rev-parse HEAD)"
 )
 echo "Release flow OK"

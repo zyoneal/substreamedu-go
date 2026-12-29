@@ -12,7 +12,8 @@ for db in sse_iam substreamedu_dictionary substreamedu_media; do
   docker exec substreamedu-postgres pg_dump -U postgres -Fc "$db" >"$tmp/$db.dump"
   docker exec -i substreamedu-postgres pg_restore --list <"$tmp/$db.dump" | grep -c 'TABLE DATA' >/dev/null
 done
-tar -C "${SSE_MEDIA:-/srv/substreamedu/shared_media}" -czf "$tmp/media.tar.gz" .
+# Exit code 1 only means that a file changed while it was read; the site keeps running.
+tar -C "${SSE_MEDIA:-/srv/substreamedu/shared_media}" -czf "$tmp/media.tar.gz" . || [ $? -eq 1 ]
 (cd "$tmp" && sha256sum -- *.dump media.tar.gz >SHA256SUMS)
 mv "$tmp" "$root/$label/$(date -u +%Y%m%dT%H%M%SZ)"
 trap - EXIT

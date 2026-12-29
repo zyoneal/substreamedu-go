@@ -18,15 +18,15 @@
 journalctl -u substreamedu-release -n 50 --no-pager   # что происходило с выкладкой
 systemctl start substreamedu-release                  # проверить main сейчас
 /usr/local/lib/substreamedu/release.sh retry          # повторить неудачный коммит
-systemctl stop substreamedu-release.timer             # пауза автодеплоя
-systemctl start substreamedu-release.timer            # продолжить
+systemctl disable --now substreamedu-release.timer    # пауза автодеплоя, переживает перезагрузку
+systemctl enable --now substreamedu-release.timer     # включить или продолжить
 ```
 
 Неудачный коммит сам не повторяется: нужен `retry` или новый коммит. Миграции баз при откате не отменяются, поэтому они должны оставаться совместимыми с предыдущей версией.
 
 Сайт в обход DNS и TLS, с Mac: `ssh -L 8088:127.0.0.1:8088 substreamedu-prod`, затем http://localhost:8088. Публичный статус: https://substreamedu.com/.well-known/release.txt.
 
-После изменения файлов в `ops/` обновите установленные копии: `bash /srv/substreamedu/repo/ops/install.sh`.
+После изменения файлов в `ops/` обновите установленные копии: `bash /srv/substreamedu/repo/ops/install.sh`. Скрипт запускает ежедневный бэкап, а автодеплой оставляет в том состоянии, в каком он был: на новом сервере его включают отдельно.
 
 ## Команды compose на сервере
 

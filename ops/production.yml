@@ -1,12 +1,16 @@
 # Production overlay for docker-compose.yml, used by ops/release.sh. Every release has its own image tag.
 services:
   iam-service: { image: "sse/iam-service:${SSE_RELEASE:?}" }
-  dictionary-service: { image: "sse/dictionary-service:${SSE_RELEASE:?}" }
+  dictionary-service:
+    image: "sse/dictionary-service:${SSE_RELEASE:?}"
+    # Outside the checkout: the same directory ops/backup.sh saves.
+    volumes: [ "${SSE_MEDIA:-/srv/substreamedu/shared_media}:/var/www/shared_media" ]
   media-service: { image: "sse/media-service:${SSE_RELEASE:?}" }
   notification-service: { image: "sse/notification-service:${SSE_RELEASE:?}" }
   gateway: { image: "sse/gateway:${SSE_RELEASE:?}" }
   frontend: { image: "sse/frontend:${SSE_RELEASE:?}" }
   caddy:
+    volumes: [ "${SSE_MEDIA:-/srv/substreamedu/shared_media}:/var/www/shared_media" ]
     ports:
       # Plain HTTP for health checks and an SSH tunnel; works before DNS and TLS do.
       - "127.0.0.1:8088:8088"

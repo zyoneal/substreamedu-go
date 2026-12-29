@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs or updates the release and backup timers. Run as root on the VPS after changing ops/.
+# Installs or updates the release and backup units. Run as root on the VPS after changing ops/.
+# The backup timer starts at once. The release timer keeps its state: turning it on is a separate decision.
 set -euo pipefail
 cd "$(dirname "$0")"
 lib=/usr/local/lib/substreamedu
@@ -35,4 +36,6 @@ EOF
 unit substreamedu-release "SubStreamEdu release of the approved main commit" "$lib/release.sh" $'OnBootSec=2min\nOnUnitInactiveSec=2min'
 unit substreamedu-backup "SubStreamEdu daily backup" "$lib/backup.sh daily" $'OnCalendar=*-*-* 03:30:00\nPersistent=true'
 systemctl daemon-reload
-systemctl enable --now substreamedu-release.timer substreamedu-backup.timer
+systemctl enable --now substreamedu-backup.timer
+systemctl is-enabled --quiet substreamedu-release.timer ||
+  echo "Automatic releases are off. To turn them on: systemctl enable --now substreamedu-release.timer"

@@ -26,6 +26,8 @@ ci_passed() {
 # Called from a condition, where bash ignores set -e: every step needs its own check.
 build() {
   local svc
+  # Compose would fill a missing password with the default published in the repository.
+  ./check-env.sh "$COMPOSE_ENV_FILES" || return 1
   bash ops/test.sh || return 1
   for svc in "${SERVICES[@]}"; do
     log "Building $svc"
@@ -66,6 +68,9 @@ prune_images() {
   docker builder prune -f --keep-storage 6GB >/dev/null || true
 }
 
+# Containers bind-mount files from the checkout, so it must match what is running.
+restore_checkout() { [ -z "$1" ] || git checkout -q --force --detach "$1"; }
+
 fail() {
   log "Release $1 failed: $2"
   echo "$1" >"$STATE/failed"
@@ -89,13 +94,17 @@ main() {
   export SSE_RELEASE=$target
   git checkout -q --force --detach "$target"
   build || {
-    [ -z "$previous" ] || git checkout -q --force --detach "$previous"
+    restore_checkout "$previous"
     fail "$target" "build"
   }
-  [ "$(tip)" = "$target" ] || { log "main moved on, the next run ships the newer commit"; exit 0; }
+  [ "$(tip)" = "$target" ] || {
+    restore_checkout "$previous"
+    log "main moved on or is unreachable, the next run decides again"
+    exit 0
+  }
 
   "$LIB/backup.sh" release || {
-    [ -z "$previous" ] || git checkout -q --force --detach "$previous"
+    restore_checkout "$previous"
     fail "$target" "backup"
   }
 
@@ -112,7 +121,7 @@ main() {
   compose logs --tail 30 "${SERVICES[@]}" 2>&1 | tail -n 120 || true
   if [ -n "$previous" ]; then
     log "Rolling back to $previous"
-    git checkout -q --force --detach "$previous"
+    restore_checkout "$previous"
     rollout "$previous" || fail "$target" "rollout, and the rollback to $previous is not healthy"
     log "Rolled back to $previous"
   fi

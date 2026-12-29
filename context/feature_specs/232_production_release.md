@@ -23,6 +23,7 @@ B. Chosen. A systemd timer fetches main over HTTPS from the public repository, r
 - `ops/*.jq`
 - `ops/production.yml`
 - `Caddyfile`
+- `.env.example`
 - `docker-compose.yml`
 - `.github/workflows/cd.yml`
 - `substreamedu-frontend/src/components/LearningPage/Flashcards.test.tsx`
