@@ -142,7 +142,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.click(screen.getByRole('button', { name: enMessages['flashcards.again'] }));
     await screen.findByText(/next review at/i);
-    expect(screen.getByText(/take a break/i)).toBeVisible();
+    expect(await screen.findByText(/take a break/i)).toBeVisible();
     expect(screen.queryByText(/show answer/i)).toBeNull();
     expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(1);
   });
