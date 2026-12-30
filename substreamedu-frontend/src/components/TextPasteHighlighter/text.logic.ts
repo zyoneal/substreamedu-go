@@ -1,13 +1,9 @@
-import { findPhraseMatch, findWordMatch } from '../../utils/englishMorphology';
+import { HighlightItem, indexHighlights, orderedMatches } from '../../utils/dictionaryHighlights';
 
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'] as const;
 export type Level = typeof LEVELS[number];
 
-export interface KnownItem {
-  readonly highlightedText?: string;
-  readonly translatedText?: string;
-  readonly definition?: string;
-}
+export type KnownItem = HighlightItem;
 
 /** A word of the dictionary where it stands in the text. */
 export interface KnownWord {
@@ -20,47 +16,13 @@ export interface KnownWord {
   readonly translation: string;
 }
 
-const isEnd = (letter: string) => letter === '.' || letter === '!' || letter === '?';
-
-/** The sentence around the first place where the selected words stand. */
-export function sentenceOf(text: string, selected: string): string | null {
-  const index = selected ? text.indexOf(selected) : -1;
-  if (index === -1) return null;
-  let start = index;
-  while (start > 0 && !isEnd(text[start - 1])) start -= 1;
-  let end = index + selected.length;
-  while (end < text.length && !isEnd(text[end])) end += 1;
-  return text.slice(start, end + 1).trim();
-}
+export { sentenceOf } from '../../utils/wordSelection';
 
 /** Words of the dictionary in the text. A phrase wins over the words it is made of. */
-export function findKnownWords(text: string, items: readonly KnownItem[]): KnownWord[] {
-  if (!text.trim()) return [];
-  const translations = new Map<string, Set<string>>();
-  items.forEach(({ highlightedText, translatedText, definition }) => {
-    const term = highlightedText?.trim().toLowerCase();
-    if (!term) return;
-    const own = translations.get(term) ?? new Set<string>();
-    const translation = translatedText?.trim() || definition?.trim();
-    if (translation) own.add(translation);
-    translations.set(term, own);
-  });
-
-  const found: KnownWord[] = [];
-  Array.from(translations.keys()).sort((a, b) => b.length - a.length).forEach(term => {
-    const find = term.includes(' ') ? findPhraseMatch : findWordMatch;
-    let from = 0;
-    while (from < text.length) {
-      const match = find(text, term, from);
-      if (!match.found) break;
-      const { start, end } = match;
-      if (match.isValid && start !== undefined && end !== undefined && !found.some(other => start < other.end && end > other.start)) {
-        found.push({ start, end, text: text.slice(start, end), term, translation: Array.from(translations.get(term) ?? []).join(', ') });
-      }
-      from = match.nextSearchIndex;
-    }
-  });
-  return found.sort((a, b) => a.start - b.start);
+export function findKnownWords(text: string, items: readonly KnownItem[], select = indexHighlights): KnownWord[] {
+  if (!items.length || !text.trim()) return [];
+  return orderedMatches(text, select(items))
+    .map(({ originalText, ...match }) => ({ ...match, text: originalText }));
 }
 
 export const countTerms = (known: readonly KnownWord[]) => new Set(known.map(({ term }) => term)).size;

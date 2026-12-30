@@ -125,6 +125,25 @@ describe('useSubtitleTranslation hook', () => {
         expect(mockPauseVideo).toHaveBeenCalled();
     });
 
+    it('saves an inflected verb in dictionary form with its original sentence and contextual meaning', async () => {
+        (SubtitleService.getTranslationProd as jest.Mock).mockResolvedValueOnce({
+            translation: 'любить', definition: 'To care deeply for someone.', transcription: '/lʌv/',
+            partOfSpeech: 'verb', linguistic: { lemma: 'love' },
+        });
+        const { result } = renderHook(() => useSubtitleTranslation(createParams()));
+        await act(async () => {
+            result.current.setSelectedSentence('She loved him.');
+            await result.current.fetchTranslation('loved', 'She loved him.', true);
+        });
+        expect(result.current.selectedText).toBe('love');
+        act(() => result.current.saveToDict());
+        expect(mockSaveWordMutation.mutate).toHaveBeenCalledWith(expect.objectContaining({
+            highlightedText: 'love', context: 'She loved him.', translation: 'любить',
+            definition: 'To care deeply for someone.', transcription: '/lʌv/',
+        }));
+        expect(SubtitleService.getTranslationProd).toHaveBeenCalledTimes(1);
+    });
+
     it('submits vocabulary entry via saveToDict', () => {
         const { result } = renderHook(() => useSubtitleTranslation(createParams()));
 

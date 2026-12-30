@@ -5,6 +5,7 @@ import { translateKnown } from '../../locales/knownMessages';
 import { AuthService } from '../../services/AuthService';
 import { DictionaryService } from '../../services/DictionaryService';
 import { SubtitleService } from '../../services/SubtitleService';
+import { createHighlightSelector } from '../../utils/dictionaryHighlights';
 import { useEnglishLexicon } from '../../utils/englishLexicon';
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
 import { LanguageContext } from '../LanguageContext';
@@ -82,7 +83,7 @@ const TextPasteHighlighter: React.FC = () => {
     let isGone = false;
     if (AuthService.getUserEmail()) {
       // Without the dictionary the text is still there to read.
-      DictionaryService.fetchDictionaryItemsByUser().then(own => { if (!isGone) setItems(current => [...own, ...current]); }).catch(() => undefined);
+      DictionaryService.fetchDictionaryItemsLight().then(own => { if (!isGone) setItems(current => [...own, ...current]); }).catch(() => undefined);
     }
     return () => { isGone = true; };
   }, []);
@@ -93,7 +94,8 @@ const TextPasteHighlighter: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [text, settled]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the matcher reads the lexicon itself
-  const known = useMemo(() => findKnownWords(settled.text, items), [settled, items, isLexiconReady]);
+  const select = useMemo(createHighlightSelector, [isLexiconReady]);
+  const known = useMemo(() => findKnownWords(settled.text, items, select), [settled, items, select]);
   useLayoutEffect(() => {
     const page = editor.current;
     if (!page || latest.current !== settled.text || isMarked(page, known)) return;

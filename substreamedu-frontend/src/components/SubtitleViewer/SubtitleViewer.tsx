@@ -1,12 +1,11 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useWordHighlights } from '../../hooks/useWordHighlights';
+import { highlightedText } from '../shared/HighlightedText';
 import { Link, useParams } from 'react-router-dom';
 import { SubtitleService } from '../../services/SubtitleService';
 import { cleanSubtitleText, cleanSubtitleSelection } from '../../utils/subtitleCleaner';
-import { buildDictionaryMatchIndex, findAllDictionaryMatches } from '../../utils/englishMorphology';
-import { useEnglishLexicon } from '../../utils/englishLexicon';
 
-import { readWordSelection } from '../../utils/wordSelection';
+import { readWordSelection, selectionOffset, sentenceOf, studyWord } from '../../utils/wordSelection';
 import styles from './css/SubtitleViewer.module.css';
 import { LanguageContext } from "../LanguageContext";
 import { usePixzenTheme } from '../HomePage/pixzen/usePixzenTheme';
@@ -25,26 +24,7 @@ import { useIntl } from 'react-intl';
 import { debugLog, debugError } from '../../utils/debug';
 import MobileHint from '../shared/MobileHint';
 import { MOBILE_HINT_STEPS } from '../shared/MobileHint.types';
-import { useSaveWord, SaveWordData, SaveWordContext, useUserDictionaryItemsLight } from '../../hooks/useDictionary';
-
-interface DictionaryItem {
-    id: number;
-    resourceName: string;
-    highlightedText: string;
-    translatedText: string;
-    context: string;
-    definition: string;
-    normalizedText?: string;
-}
-
-interface RawSubtitleDictionaryItem {
-    id: number;
-    resourceName?: string;
-    highlightedText?: string;
-    translatedText?: string;
-    context?: string;
-    definition?: string;
-}
+import { useSaveWord, SaveWordData } from '../../hooks/useDictionary';
 
 interface CaretPosition {
     offsetNode: Node;
@@ -69,17 +49,14 @@ interface MutationError {
 const SubtitleViewer: React.FC = () => {
     usePixzenTheme();
     useRoomHeader('city');
-    const lexiconReady = useEnglishLexicon();
     const intl = useIntl();
     const { learningLanguage: contextLearningLanguage, fluentLanguage } = useContext(LanguageContext);
     const learningLanguage = contextLearningLanguage || 'en';
     const { fileId } = useParams<{ fileId: string }>();
 
-    const { data: userDictionaryItems } = useUserDictionaryItemsLight();
+    const { index, onMutate, onSettled } = useWordHighlights();
 
     const [subtitles, setSubtitles] = useState<string[]>([]);
-    const [dictionaryItems, setDictionaryItems] = useState<DictionaryItem[]>([]);
-    const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
     const [isLoadingSubtitles, setIsLoadingSubtitles] = useState<boolean>(true);
     const [error, setError] = useState<string>('');
     const [notification, setNotification] = useState<string | null>(null);
@@ -140,83 +117,14 @@ const SubtitleViewer: React.FC = () => {
     };
 
     useEffect(() => {
-        if (userDictionaryItems) {
-            const rawItems = (Array.isArray(userDictionaryItems) ? userDictionaryItems : []) as RawSubtitleDictionaryItem[];
-            const normalizedItems: DictionaryItem[] = rawItems.map((item: RawSubtitleDictionaryItem) => ({
-                id: item.id,
-                resourceName: item.resourceName || '',
-                highlightedText: item.highlightedText || '',
-                translatedText: item.translatedText || '',
-                context: item.context || '',
-                definition: item.definition || '',
-                normalizedText: (item.highlightedText || '').toLowerCase().trim()
-            }));
-            setDictionaryItems(normalizedItems);
-            setHighlightedWords(normalizedItems.map(item => item.normalizedText || ''));
-        }
-    }, [userDictionaryItems]);
-
-    useEffect(() => {
         fetchSubtitles();
     }, [fetchSubtitles]);
 
-    // Memoize wordMap creation to avoid re-computation
-    const wordMap = React.useMemo((): Map<string, { translations: string[], definitions: string[] }> | null => {
-        if (!dictionaryItems || dictionaryItems.length === 0) return null;
-
-        const map = new Map<string, { translations: string[], definitions: string[] }>();
-
-        for (const item of dictionaryItems) {
-            const searchTerm = item.normalizedText?.trim().toLowerCase() || item.highlightedText?.trim().toLowerCase();
-            if (!searchTerm) continue;
-
-            if (!map.has(searchTerm)) {
-                map.set(searchTerm, { translations: [], definitions: [] });
-            }
-
-            const entry = map.get(searchTerm)!;
-            const translation = item.translatedText && item.translatedText.trim()
-                ? item.translatedText.trim()
-                : item.definition && item.definition.trim()
-                    ? item.definition.trim()
-                    : null;
-
-            if (translation) {
-                entry.translations.push(translation);
-            }
-        }
-
-        return map;
-    }, [dictionaryItems]);
-
-    // Pre-index dictionary entries once so highlighting thousands of subtitle lines runs in <15ms
-    const dictionaryMatchIndex = React.useMemo(() => {
-        if (!wordMap || wordMap.size === 0) return null;
-        const entries = Array.from(wordMap.entries()).map(([term, entry]) => {
-            const uniqueTranslations = Array.from(
-                new Set(entry.translations.filter((t: string) => t && t.trim().length > 0))
-            );
-            return { term, translation: uniqueTranslations.join(', ') };
-        });
-        return buildDictionaryMatchIndex(entries);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [wordMap, lexiconReady]);
-
-    // Lines are text, never markup: a file from the internet may hold tags of its own.
-    const highlightedSubtitles = React.useMemo((): React.ReactNode[] => subtitles.map((text) => {
-        if (!text || !dictionaryMatchIndex) return text;
-        const matches = findAllDictionaryMatches(text, dictionaryMatchIndex).sort((a, b) => a.start - b.start);
-        const parts: React.ReactNode[] = [];
-        let read = 0;
-        for (const { start, end, translation } of matches) {
-            if (start < read) continue;
-            parts.push(text.slice(read, start), (
-                <span key={start} className={styles.highlightedText} data-translation={translation}>{text.slice(start, end)}</span>
-            ));
-            read = end;
-        }
-        return matches.length ? [...parts, text.slice(read)] : text;
-    }), [subtitles, dictionaryMatchIndex]);
+    const highlightedSubtitles = React.useMemo(() => subtitles.map((line, idx) => (
+        <p key={idx} data-index={idx} data-number={idx === 0 || (idx + 1) % 10 === 0 ? idx + 1 : undefined}>
+            {highlightedText(line, index, styles.highlightedText)}
+        </p>
+    )), [subtitles, index]);
 
     const findSentenceForText = (text: string, selected: string) => {
         if (!selected || !text) return null;
@@ -323,6 +231,7 @@ const SubtitleViewer: React.FC = () => {
 
             if (originalResult) {
                 debugLog('Original translation result:', originalResult);
+                setSelectedText(studyWord(text, originalResult, learningLanguage));
                 setTranslation(originalResult.translation || ' ');
                 setDefinition(originalResult.definition);
                 setTranscription(originalResult.transcription);
@@ -536,30 +445,10 @@ const SubtitleViewer: React.FC = () => {
         }
     };
 
-    const queryClient = useQueryClient();
 
     const saveWordMutation = useSaveWord({
-        onMutate: async (newData: SaveWordData) => {
-            await queryClient.cancelQueries({ queryKey: ['dictionaryItems', 'user'] });
-
-            const previousItems = dictionaryItems;
-            const previousHighlightedWords = highlightedWords;
-
-            const optimisticItem: DictionaryItem = {
-                id: Date.now(),
-                resourceName: newData.resourceName,
-                highlightedText: newData.highlightedText,
-                translatedText: newData.translation || '',
-                context: newData.context,
-                definition: newData.definition || '',
-                normalizedText: newData.highlightedText.toLowerCase().trim()
-            };
-
-            setDictionaryItems(prev => [...prev, optimisticItem]);
-            setHighlightedWords(prev => [...prev, optimisticItem.normalizedText!]);
-
-            return { previousItems, previousHighlightedWords };
-        },
+        onMutate,
+        onSettled,
         onSuccess: (_saved: unknown, word: SaveWordData) => {
             showNotification(intl.formatMessage({ id: 'common.wordAdded', defaultMessage: 'The word has been added to the dictionary' }));
             // Another word may have been chosen while this one was being saved.
@@ -567,13 +456,7 @@ const SubtitleViewer: React.FC = () => {
             setIsPopoverOpen(false);
             resetPopoverState();
         },
-        onError: (err: unknown, _variables: SaveWordData, context: SaveWordContext | undefined) => {
-            if (context?.previousItems) {
-                setDictionaryItems(context.previousItems);
-            }
-            if (context?.previousHighlightedWords) {
-                setHighlightedWords(context.previousHighlightedWords);
-            }
+        onError: (err: unknown) => {
             const mutErr = err as MutationError;
             const status = mutErr?.status || mutErr?.response?.status;
             const message = (mutErr?.message || mutErr?.response?.data?.message || '').toLowerCase();
@@ -641,14 +524,13 @@ const SubtitleViewer: React.FC = () => {
 
         showSelectionTooltip(range);
 
-        const fullText = subtitles.join('\n');
-        const sentence = (lineIndex !== null && lineIndex !== undefined && lineIndex >= 0 && lineIndex < subtitles.length)
-            ? subtitles[lineIndex]
+        const hasLine = lineIndex != null && lineIndex >= 0 && lineIndex < subtitles.length;
+        const fullText = hasLine ? '' : subtitles.join('\n');
+        const line = range.startContainer.parentElement?.closest('[data-index]') ?? null;
+        const sentence = hasLine
+            ? sentenceOf(subtitles[lineIndex], selectedText, selectionOffset(line, range)) ?? subtitles[lineIndex]
             : findSentenceForText(fullText, selectedText);
-
-        const extendedCtx = (lineIndex !== null && lineIndex !== undefined && lineIndex >= 0 && lineIndex < subtitles.length)
-            ? getExtendedContextAtIndex(subtitles, lineIndex)
-            : getExtendedContext(fullText, selectedText);
+        const extendedCtx = hasLine ? getExtendedContextAtIndex(subtitles, lineIndex) : getExtendedContext(fullText, selectedText);
 
         debugLog('Found sentence:', sentence);
         debugLog('Extended context:', extendedCtx);
@@ -682,18 +564,13 @@ const SubtitleViewer: React.FC = () => {
                 setTooltipState(null);
             }
         };
-        const handleMouseMove = (e: MouseEvent) => {
-            if (tooltipState) showTranslation(e);
-        };
         document.addEventListener('mouseover', showTranslation);
         document.addEventListener('mouseout', handleMouseOut);
-        document.addEventListener('mousemove', handleMouseMove);
         return () => {
             document.removeEventListener('mouseover', showTranslation);
             document.removeEventListener('mouseout', handleMouseOut);
-            document.removeEventListener('mousemove', handleMouseMove);
         };
-    }, [dictionaryItems, highlightedWords, tooltipState, intl]);
+    }, [intl]);
 
     const hasLines = !isLoadingSubtitles && !error && subtitles.length > 0;
 
@@ -743,11 +620,7 @@ const SubtitleViewer: React.FC = () => {
                             onClick={handleWordTap}
                             onContextMenu={(e) => e.preventDefault()}
                         >
-                            {highlightedSubtitles.map((subtitle, idx) => (
-                                <p key={idx} data-index={idx} data-number={idx === 0 || (idx + 1) % 10 === 0 ? idx + 1 : undefined}>
-                                    {subtitle}
-                                </p>
-                            ))}
+                            {highlightedSubtitles}
                         </div>
                     </div>
                 </>

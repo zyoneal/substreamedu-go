@@ -1,3 +1,4 @@
+import { createHighlightSelector } from '../../utils/dictionaryHighlights';
 import { changeEnd, countTerms, countWords, createHistory, findKnownWords, isMarked, markedText, placeCaret, sentenceOf, splitAtCaret } from './text.logic';
 
 const page = (text: string, items: Parameters<typeof findKnownWords>[1]) => {
@@ -31,6 +32,43 @@ describe('own texts', () => {
     expect(countTerms(known)).toBe(2);
     expect(countWords('  one\n two ')).toBe(2);
     expect(countWords(' ')).toBe(0);
+  });
+
+  it('updates a 707-word page within 300 ms when saving into a large dictionary', () => {
+    const items = Array.from({ length: 10000 }, (_, i) => ({ highlightedText: `term${i}`, translatedText: `meaning ${i}` }));
+    const text = ['Dawn', ...Array.from({ length: 706 }, (_, i) => `term${items.length - 66 + i}`)].join(' ');
+    items.push({ highlightedText: 'dawn', translatedText: 'світанок' });
+
+    const start = performance.now();
+    const known = findKnownWords(text, items);
+    const elapsed = performance.now() - start;
+
+    expect(known).toHaveLength(67);
+    expect(known[0]).toEqual({ start: 0, end: 4, text: 'Dawn', term: 'dawn', translation: 'світанок' });
+    expect(elapsed).toBeLessThan(300);
+  });
+
+  it('keeps inflected words and phrases in reading order when a phrase is saved', () => {
+    const known = findKnownWords('We went. We gave up. We went again.', [
+      { highlightedText: 'go', translatedText: 'іти' },
+      { highlightedText: 'give', translatedText: 'давати' },
+      { highlightedText: 'give up', translatedText: 'здатися' },
+    ]);
+    expect(known.map(({ text, term }) => [text, term])).toEqual([
+      ['went', 'go'], ['gave up', 'give up'], ['went', 'go'],
+    ]);
+  });
+
+  it('updates cached misses on an append and restores earlier phrases and translations on rollback', () => {
+    const select = createHighlightSelector();
+    const text = 'We went and gave up. We go again.';
+    const original = [{ highlightedText: 'give up', translatedText: 'здатися' }];
+    const saved = [...original, { highlightedText: 'go', translatedText: 'іти' }];
+    const changed = [...saved, { highlightedText: 'GO', translatedText: 'їхати' }];
+    const phrase = [...saved, { highlightedText: 'go again', translatedText: 'повторити' }];
+    for (const items of [original, saved, changed, saved, phrase, original]) {
+      expect(findKnownWords(text, items, select)).toEqual(findKnownWords(text, items));
+    }
   });
 
   it('never turns a text or a translation into markup', () => {

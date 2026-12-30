@@ -7,7 +7,6 @@ import React, {
     useImperativeHandle,
 } from 'react';
 import { useIntl } from 'react-intl';
-import { useQueryClient } from '@tanstack/react-query';
 import { Check, RotateCcw } from 'lucide-react';
 import { SubtitleService, TranslationProdResponse } from '../../../services/SubtitleService';
 import { useSaveWord, SaveWordData, useUserDictionaryItemsLight } from '../../../hooks/useDictionary';
@@ -24,7 +23,9 @@ import { BookCover, shadeClass } from '../shelf/BookCover';
 import { shadeOf } from '../shelf/shelf.logic';
 import { Book } from '../types/book.types';
 import { BookChapterPageItem, paginateBook } from '../utils/paginateBook';
-import { readWordSelection } from '../../../utils/wordSelection';
+import { getCanonicalLemmas } from '../../../utils/englishMorphology';
+import { useEnglishLexicon } from '../../../utils/englishLexicon';
+import { readWordSelection, selectionOffset, sentenceOf, studyWord } from '../../../utils/wordSelection';
 import { translateKnown } from '../../../locales/knownMessages';
 import room from '../../shared/RoomPage.module.css';
 import styles from '../css/BookReader.module.css';
@@ -53,6 +54,9 @@ interface BookContentProps {
     navEnd?: React.ReactNode;
 }
 
+// PageFlip mounts only the current spread and the sheets involved in a turn.
+const ChapterPage = ({ item, render }: { item: BookChapterPageItem; render: (item: BookChapterPageItem) => React.ReactElement }) => render(item);
+
 export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>(
     (
         {
@@ -75,7 +79,6 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         ref
     ) => {
         const intl = useIntl();
-        const queryClient = useQueryClient();
         const { data: userDictionaryItems } = useUserDictionaryItemsLight();
 
         const pageFlipRef = useRef<PageFlipHandle>(null);
@@ -91,11 +94,6 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         const [isLoadingTranslation, setIsLoadingTranslation] = useState(false);
         const [translationData, setTranslationData] = useState<TranslationData | null>(null);
         const [notification, setNotification] = useState<string | null>(null);
-
-        // Map of word -> translation for optimistic instant feedback on save
-        const [optimisticSavedWords, setOptimisticSavedWords] = useState<Map<string, string>>(
-            new Map()
-        );
 
         // Floating hover tooltip for underlined words
         const [tooltipState, setTooltipState] = useState<{
@@ -191,32 +189,23 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     }
                 );
             }
-            optimisticSavedWords.forEach((val, key) => {
-                map.set(key, { text: val, tier: 'new' });
-            });
             return map;
-        }, [userDictionaryItems, optimisticSavedWords]);
+        }, [userDictionaryItems]);
+
+        const ready = useEnglishLexicon();
+        const dictionaryEntry = useCallback((token: string) => {
+            const exact = dictionaryMap.get(token);
+            if (exact || !ready || learningLanguage !== 'en') return exact;
+            for (const lemma of getCanonicalLemmas(token)) {
+                const entry = dictionaryMap.get(lemma);
+                if (entry) return entry;
+            }
+            return undefined;
+        }, [dictionaryMap, learningLanguage, ready]);
 
         const showNotification = (msg: string) => {
             setNotification(msg);
             setTimeout(() => setNotification(null), 3000);
-        };
-
-        const findSentenceForText = (text: string, selected: string): string => {
-            if (!text || !selected) return '';
-            const lines = text.split('\n');
-            for (const line of lines) {
-                if (line.includes(selected)) {
-                    return line.trim();
-                }
-            }
-            const index = text.indexOf(selected);
-            if (index >= 0) {
-                const start = Math.max(0, index - 60);
-                const end = Math.min(text.length, index + selected.length + 60);
-                return text.substring(start, end).trim();
-            }
-            return selected;
         };
 
         const translationRequest = useRef(0);
@@ -235,6 +224,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     });
 
                     if (request === translationRequest.current && res) {
+                        setSelectedText(studyWord(text, res, learningLanguage || 'en'));
                         setTranslationData({
                             ...INITIAL_TRANSLATION_DATA,
                             translation: res.translation,
@@ -260,7 +250,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     if (request === translationRequest.current) setIsLoadingTranslation(false);
                 }
             },
-            [book.title, fluentLanguage, intl, learningLanguage]
+            [book.title, fluentLanguage, learningLanguage]
         );
 
         // Text drag/selection lookup
@@ -276,7 +266,9 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 const position = popoverPosition(range.getBoundingClientRect());
                 if (!position) return;
 
-                const sentence = findSentenceForText(chapterContent, rawSelected);
+                const paragraph = range.startContainer.parentElement?.closest('p') ?? null;
+                const sentence = sentenceOf(paragraph?.textContent ?? '', rawSelected, selectionOffset(paragraph, range))
+                    ?? sentenceOf(chapterContent, rawSelected) ?? rawSelected;
                 setSelectedText(rawSelected);
                 setSelectedSentence(sentence);
                 setSelectionPosition(position);
@@ -307,7 +299,9 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 const position = popoverPosition(target.getBoundingClientRect());
                 if (!position) return;
 
-                const sentence = findSentenceForText(paragraphText || chapterContent, cleanWord);
+                const start = document.createRange();
+                start.selectNodeContents(target);
+                const sentence = sentenceOf(paragraphText || chapterContent, cleanWord, selectionOffset(target.closest('p'), start)) ?? cleanWord;
                 setSelectedText(cleanWord);
                 setSelectedSentence(sentence);
                 setSelectionPosition(position);
@@ -322,7 +316,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         const handleWordMouseEnter = useCallback(
             (e: React.MouseEvent, word: string) => {
                 const clean = word.toLowerCase().trim();
-                const entry = dictionaryMap.get(clean);
+                const entry = dictionaryEntry(clean);
 
                 if (entry) {
                     const target = e.currentTarget as HTMLElement;
@@ -335,7 +329,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     });
                 }
             },
-            [dictionaryMap]
+            [dictionaryEntry]
         );
 
         const handleWordMouseLeave = useCallback(() => {
@@ -343,14 +337,9 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
         }, []);
 
         const saveWordMutation = useSaveWord({
-            onSuccess: () => {
-                if (selectedText) {
-                    const norm = selectedText.toLowerCase().trim();
-                    const trans = translationData?.translation || '';
-                    setOptimisticSavedWords((prev) => new Map(prev).set(norm, trans));
-                    onWordSaved?.(selectedText);
-                }
-                queryClient.invalidateQueries({ queryKey: ['dictionaryItems', 'user'] });
+            onSuccess: (_saved, word) => {
+                onWordSaved?.(word.highlightedText);
+                if (word.highlightedText !== selectedText || word.context !== selectedSentence) return;
                 showNotification(
                     intl.formatMessage({
                         id: 'books.wordSaved',
@@ -468,7 +457,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                                                 const clean = token.toLowerCase().trim();
                                                 const entry =
                                                     clean.length >= 2
-                                                        ? dictionaryMap.get(clean)
+                                                        ? dictionaryEntry(clean)
                                                         : undefined;
                                                 const isWord =
                                                     clean.length >= 2 && /\p{L}/u.test(clean);
@@ -541,7 +530,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                 book.author,
                 book.isCustom,
                 book.level,
-                dictionaryMap,
+                dictionaryEntry,
                 fontSize,
                 handleTextSelection,
                 handleWordClick,
@@ -598,7 +587,7 @@ export const BookContent = React.forwardRef<BookContentHandle, BookContentProps>
                     );
                 }
 
-                return renderChapterPage(item);
+                return <ChapterPage key={item.pageIndex} item={item} render={renderChapterPage} />;
             });
         }, [book, intl, onFinishBook, paginated.pages, renderChapterPage]);
 

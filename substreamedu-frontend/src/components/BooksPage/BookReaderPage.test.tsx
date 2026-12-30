@@ -4,6 +4,7 @@ import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import BookReaderPage from './BookReaderPage';
+import * as pagination from './utils/paginateBook';
 import { BookStorage } from './services/bookStorage';
 import { LanguageContext } from '../LanguageContext';
 import enMessages from '../../locales/en.json';
@@ -238,6 +239,26 @@ describe('BookReaderPage', () => {
                 screen.getByRole('heading', { level: 2, name: /The Tortoise and the Hare/i })
             ).toBeInTheDocument();
         });
+    });
+
+    it('does not tokenize hidden pages when rendering the first spread', async () => {
+        const paginate = pagination.paginateBook;
+        const read = jest.fn();
+        const observe = jest.fn();
+        jest.spyOn(pagination, 'paginateBook').mockImplementation((...args) => {
+            const book = paginate(...args);
+            const hidden = book.pages.find(page => page.kind === 'chapter-page' && page.chapterIndex === 2);
+            if (hidden?.kind === 'chapter-page') {
+                observe();
+                const paragraphs = hidden.paragraphs;
+                Object.defineProperty(hidden, 'paragraphs', { get: () => { read(); return paragraphs; } });
+            }
+            return book;
+        });
+        renderReader();
+        expect(await screen.findByText('Sahara')).toBeInTheDocument();
+        expect(observe).toHaveBeenCalled();
+        expect(read).not.toHaveBeenCalled();
     });
 
     it('restores the last spread inside a long chapter', async () => {

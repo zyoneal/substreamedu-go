@@ -1,9 +1,13 @@
 import { cleanSubtitleText, cleanSubtitleSelection } from '../../../utils/subtitleCleaner';
+import { sentenceOf } from '../../../utils/wordSelection';
 import { popoverPosition } from '../../shared/popoverPosition';
 import { SelectionPosition } from '../types';
 
 /** The upper side of the subtitle bar. */
 const SUBTITLE_DEPTH = 14;
+
+const cueIndex = (cues: Array<{ text: string; startTimeMs?: number }>, text: string, startMs?: number) =>
+    cues.findIndex(cue => cue.text === text && (startMs === undefined || cue.startTimeMs === startMs));
 
 /**
  * Gets extended subtitle context by combining previous, current, and next subtitles.
@@ -17,9 +21,7 @@ export const getExtendedSubtitleContext = (
         return cleanSubtitleSelection(currentSubtitle || '');
     }
 
-    const currentIndex = subtitlesForVideo.findIndex(sub =>
-        sub.text === currentSubtitle && (cueStartMs === undefined || sub.startTimeMs === cueStartMs)
-    );
+    const currentIndex = cueIndex(subtitlesForVideo, currentSubtitle, cueStartMs);
     if (currentIndex === -1) {
         return cleanSubtitleSelection(currentSubtitle);
     }
@@ -44,7 +46,8 @@ export const findSentenceForSubtitle = (
     selected: string | null,
     currentSubtitle: string | null,
     subtitlesForVideo: Array<{ text: string; [key: string]: any }> | null,
-    cueStartMs?: number
+    cueStartMs?: number,
+    offset = 0
 ): string | null => {
     if (!selected || !currentSubtitle) {
         return null;
@@ -53,6 +56,15 @@ export const findSentenceForSubtitle = (
     try {
         const fullExtendedContext = getExtendedSubtitleContext(subtitlesForVideo, currentSubtitle, cueStartMs);
         const cleanedContext = cleanSubtitleSelection(fullExtendedContext);
+        // Match a selected stem in this cue before looking for a whole word in its neighbours.
+        // The sentence itself may start in the previous cue and end in the next one.
+        const current = cleanSubtitleSelection(currentSubtitle);
+        const place = current.startsWith(selected, offset) ? offset : current.indexOf(selected);
+        if (place !== -1) {
+            const cues = Array.isArray(subtitlesForVideo) ? subtitlesForVideo : [];
+            const before = cleanSubtitleSelection(cues[cueIndex(cues, currentSubtitle, cueStartMs) - 1]?.text);
+            return sentenceOf(cleanedContext, selected, before ? before.length + 1 + place : place);
+        }
         const escapedSelection = selected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
         const selectionIndex = cleanedContext.toLowerCase().indexOf(selected.toLowerCase());
