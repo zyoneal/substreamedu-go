@@ -684,7 +684,7 @@ const FlashcardsGame: React.FC<FlashcardsProps> = ({ onStartActivePractice }) =>
             <h2 className={room.title}>
                 {intl.formatMessage({ id: title })}
             </h2>
-            {Boolean(remaining) && <p role="status" className={room.lead}>
+            {!retryReady && Boolean(remaining) && <p role="status" className={room.lead}>
                 {intl.formatMessage({ id: 'flashcards.left', defaultMessage: '{count, plural, one {# card} other {# cards}} left for today' }, { count: remaining })}
             </p>}
             {!retryReady && nextReview}

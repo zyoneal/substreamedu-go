@@ -245,7 +245,7 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
         setReviewWords(cards);
         setNextLearningDue(nextLearningDue);
         setNextProductionDate(nextProductionDate);
-        setOutlook(cards.length ? null : left);
+        setOutlook(cards.length ? null : { ...left, remainingToday: left.remainingToday ?? 0 });
         setRetryReady(false);
         setTotalDictionarySize(totalDictionarySize);
         initialCardsCount.current = cards.length;
