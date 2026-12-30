@@ -3,7 +3,7 @@ import type { World } from '../HomePage/scene/timeline.logic';
 import { getLocaleMessages, HomeLocale } from '../../locales/homeTranslations';
 import { sesameFor } from '../LoginPage/openSesame';
 import { createSpring, stepSpring } from './spring';
-import { crumbleAt, dawn, OPEN_SECONDS, openAt } from './stage';
+import { crumbleAt, dawn, OPEN_SECONDS, openAt, readingView } from './stage';
 
 const world = (value: number): World => {
   const rgb = [value, value, value] as const;
@@ -11,6 +11,17 @@ const world = (value: number): World => {
 };
 
 describe('phrase stage', () => {
+  it('keeps the projected sides narrower than the gaps between letters at both pointer extremes', () => {
+    for (const x of [-1, 1]) {
+      const view = readingView(0.116, x, 0);
+      expect(view.depth).toBeGreaterThan(0);
+      expect(view.depth * Math.abs(Math.sin(view.angle))).toBeLessThan(0.1 / 14);
+      expect(view.elevation).toBeGreaterThan(0);
+      expect(readingView(0.4, x, 0).depth).toBeGreaterThan(view.depth);
+      expect(readingView(0.116, x, 1)).toMatchObject({ angle: 0, elevation: 0, zoom: 1 });
+    }
+  });
+
   it('lands exactly on the target even with slow frames', () => {
     const spring = createSpring(1, 34, 10.5);
     spring.target = 0;

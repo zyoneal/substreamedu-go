@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight, CalendarDays, CirclePlay, Flame, RotateCcw, Shar
 import { formatTimestampSec } from '../../../utils/videoTimestampUtils';
 import { Button } from '../../ui/button';
 import { LetterBlocks } from '../../LoadingPage/LetterBlocks';
+import { flatWordLimit } from '../../PhraseStage/compose';
 import { usePhraseStage } from '../../PhraseStage/usePhraseStage';
 import type { DashboardStats, DerivedDashboardMetrics } from '../dashboardUtils';
 import { useRecall } from '../useRecall';
@@ -206,7 +207,11 @@ export function TodayScene({ stats, loading, metrics, retry, onShare, startedAt,
           <div ref={place} className={styles.place} aria-hidden="true">
             {drawing === false && card && (
               <div className={styles.flat} data-turned={revealed}>
-                {[card.pair.front, card.pair.side].map((lines, i) => <span key={i}>{lines[0]}<br />{lines[1]}</span>)}
+                {[card.pair.front, card.pair.side].map((lines, i) => (
+                  <span key={i} style={{ fontSize: `min(1em, ${flatWordLimit(lines.join(' '))}cqw)` }}>
+                    {lines[0]}<br />{lines[1]}
+                  </span>
+                ))}
               </div>
             )}
           </div>

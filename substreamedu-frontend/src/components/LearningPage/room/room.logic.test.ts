@@ -41,6 +41,13 @@ describe('rooms of a practice session', () => {
     expect(flatText('…', 'en').text).toBe('…');
   });
 
+  it('leaves enough room for the full translation when WebGL is unavailable', () => {
+    const word = flatText('финансирование', 'ru');
+    expect(word.text).toBe('ФИНАНСИРОВАНИЕ');
+    expect(word.width * word.text.length).toBeLessThanOrEqual(160);
+    expect(flatText('odd', 'en').width).toBe(24);
+  });
+
   it('never cuts the phrase or its flat answer at a comma', () => {
     expect(roomPhrase({ ...card, word: 'Well, I never' }, 'uk')).toMatchObject({ pair: null, turns: [0, 1] });
     expect(flatText('Якщо хочеш, їдь зараз.', 'uk').text).toBe('ЯКЩО ХОЧЕШ, ЇДЬ ЗАРАЗ');
