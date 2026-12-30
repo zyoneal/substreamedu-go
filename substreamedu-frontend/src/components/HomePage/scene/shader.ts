@@ -9,6 +9,9 @@ export const FRAGMENT_SHADER = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 uniform sampler2DArray T; uniform vec2 R; uniform vec2 off; uniform float aa,zoom,th,el,dist,mph,ero,city,wall,tm; uniform vec2 ph; uniform vec3 C[4]; uniform vec3 tgt;
 out vec4 o;
+uniform float depth; // Half-depth of a readable card. Full-size scenes keep the whole cube.
+vec2 slab;
+float facing;
 const float H=1., S=3.3;  // half the cube edge and the city step
 vec2 cel; vec2 lay; float mm, ey; vec2 fill=vec2(0.); // fill: seen face-on, gaps between layers close and letters become solid
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
@@ -17,6 +20,7 @@ float A(vec2 q){ float a=tx(q.x,q.y,lay.x*2.); return mm>0.?mix(a,tx(q.x,q.y,lay
 float B(vec2 q){ float a=tx(q.x,q.y,lay.x*2.+1.); return mm>0.?mix(a,tx(q.x,q.y,lay.y*2.+1.),mm):a; }
 // English reads along -z, the meaning along -x (mirrored so that it reads left to right)
 float map(vec3 p){ float d=max(A(p.xy)-fill.y,B(vec2(-p.z,p.y))-fill.x);
+  if(depth<1.) d=max(d,max(abs(p.z)-slab.x,abs(p.x)-slab.y));
   if(ey>0.){ vec3 q=p*5.3; float g=dot(sin(q),cos(q.zxy*1.27))*.5+dot(sin(q*2.7),cos(q.yzx*2.9))*.28; d=d+ey*(.17+.2*g); }
   return d; }
 float mapn(vec3 p){ vec3 b=abs(p)-1.; return max(map(p),max(b.x,max(b.y,b.z))); }
@@ -50,22 +54,34 @@ vec3 room(vec3 ro,vec3 rd){ // floor and two walls; the walls carry exact shadow
     float cr=max(0.,min(p.x+wall,p.z+wall)); k*=1.-.22*exp(-cr*1.1)*open; }
   else { vec2 q=t==tb?p.xy:vec2(-p.z,p.y); float d=max(abs(q.x),abs(q.y))<1.?(t==tb?A(q):B(q)):.2; 
     if(ey>0.) d+=ey*.12; float s=smoothstep(-.035,.03,d); float seen=smoothstep(.1,.35,t==tb?abs(cos(th)):abs(sin(th))); // edge-on, a shadow shrinks to noisy stripes
+    if(depth<1.) seen*=1.-facing; // No duplicate lettering behind the card at rest.
     k=mix(mix(1.,.36,open*seen),1.,s)*(t==tb?.93:.84);
     k*=1.-.22*exp(-(p.y+H)*1.1)*open; float o2=max(0.,t==tb?p.x+wall:p.z+wall); k*=1.-.2*exp(-o2*1.1)*open; }
   vec3 col=c*k; return mix(col,c,city*(1.-exp(-t*.012))); }
 vec3 px(vec2 fc){
   vec2 uv=(fc*2.-R)/min(R.x,R.y)-off; uv/=zoom;
   float ct=cos(th),st=sin(th),ce=cos(el),se=sin(el);
-  float kz=smoothstep(.9,.985,ct)*(1.-city), kx=smoothstep(.9,.985,st)*(1.-city); fill=vec2(kz,kx)*.5*(1.-min(ero*4.,1.));
+  float kz=smoothstep(.9,.985,ct)*(1.-city), kx=smoothstep(.9,.985,st)*(1.-city);
+  // Near either reading angle, close the cuts from the hidden text and shorten the extrusion.
+  vec2 face=vec2(kz,kx)*(1.-min(ero*4.,1.));
+  facing=max(face.x,face.y);
+  slab=mix(vec2(1.),vec2(depth),face);
+  fill=face*(depth<1.?1.5:.5);
   vec3 f=-vec3(st*ce,se,ct*ce), r=vec3(ct,0.,-st), u=cross(r,f);
   vec3 ro=tgt-f*dist, rd=normalize(f*dist+(r*uv.x+u*uv.y));
   vec2 hc; float t=trace(ro,rd,hc); vec3 col;
-  if(t>0.){ float y=rise(hc); cell(hc); vec3 g=ro+rd*t, p=g-vec3(hc.x*S,y,hc.y*S); vec2 e=vec2(.012,0.);
+  if(t>0.){ float y=rise(hc); cell(hc); vec3 g=ro+rd*t, p=g-vec3(hc.x*S,y,hc.y*S); vec2 e=vec2(depth<1.?.004:.012,0.);
     float d0=mapn(p); vec3 n=normalize(vec3(mapn(p+e.xyy)-d0,mapn(p+e.yxy)-d0,mapn(p+e.yyx)-d0)+1e-6);
     // Facing one language, slices of the other one merge into a single clean surface
-    float kf=max(kz,kx)*(1.-min(ero*4.,1.));
+    float kf=facing;
     float flat_=0.; vec3 a=n*n, base=C[1];
-    if(kf>0.){ bool F=kz>kx; vec2 q=F?p.xy:vec2(-p.z,p.y), h=vec2(.012,0.); float own=F?A(q):B(q), oth=F?B(vec2(-p.z,p.y)):A(p.xy);
+    if(depth<1.){
+      // Let the true slab normals light the edges without bevels filling small counters.
+      vec3 ink=kz>kx?C[1]:C[2];
+      vec3 edge=mix(ink*.18,ink*1.12+vec3(.03),max(n.y,0.));
+      base=mix(edge,ink,smoothstep(.25,.92,abs(kz>kx?n.z:n.x)));
+      flat_=kf;
+    }else if(kf>0.){ bool F=kz>kx; vec2 q=F?p.xy:vec2(-p.z,p.y), h=vec2(.012,0.); float own=F?A(q):B(q), oth=F?B(vec2(-p.z,p.y)):A(p.xy);
       vec2 g2=F?vec2(A(q+h.xy)-A(q-h.xy),A(q+h.yx)-A(q-h.yx)):vec2(B(q+h.xy)-B(q-h.xy),B(q+h.yx)-B(q-h.yx)); g2/=max(length(g2),1e-4);
       float wallF=smoothstep(.35,.75,abs(F?n.x:n.z))*step(-.012,own); // a real side wall of the letter
       float bev=smoothstep(-.03,-.002,own)*.55; vec3 nf=F?vec3(g2*bev,1.):vec3(1.,g2.y*bev,-g2.x*bev);

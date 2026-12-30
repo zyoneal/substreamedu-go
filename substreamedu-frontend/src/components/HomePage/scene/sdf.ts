@@ -2,9 +2,12 @@
 export const FIELD_SIZE = 512;
 const N = FIELD_SIZE;
 const PAD = 22;
+/** The usable part of each axis, after the border needed for distance sampling. */
+export const INK_SPAN = (N - 2 * PAD) / N;
 const GAP = 14;
-const ROW = (N - 2 * PAD - GAP) / 2;
 const FAMILIES = ['Sofia Sans Extra Condensed', 'Sofia Sans Condensed', 'Sofia Sans'];
+const DISPLAY_FONTS = FAMILIES.map(family => `900 200px "${family}"`);
+const CARD_FONTS = ['750 200px "Sofia Sans"'];
 /** Letters whose meaning is lost if the part above or below the capital height is cut off. */
 const MARK_ABOVE = /[\u0300-\u0304\u0306-\u030C]/;
 const MARK_BELOW = /[\u0327\u0328ЦЩ]/;
@@ -16,35 +19,40 @@ export const loadSceneFonts = (text: string): Promise<unknown> =>
 const OTHER_SCRIPT = /[^\u0020-\u052F\u1E00-\u20CF]/;
 
 /**
- * Stretches each line over the full width, picking the font that needs the least distortion.
- * Two lines share the square; a single one (the second is empty) takes `height` of it, counted from the bottom.
+ * The hand-set, full-height scenes fill a square. Vocabulary cards use a shorter block
+ * and a lighter weight so the counters in small letters stay open.
  */
 function drawLines(ctx: CanvasRenderingContext2D, lines: readonly [string, string], height: number): Float32Array {
   const single = !lines[1];
-  const row = single ? (N - 2 * PAD) * height : ROW;
-  const top = single ? N - PAD - row : PAD;
+  const card = height < 1;
+  const block = Math.round((N - 2 * PAD) * height);
+  const row = single ? block : Math.floor((block - GAP) / 2);
+  const top = N - PAD - block;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = 'black';
   ctx.fillRect(0, 0, N, N);
   ctx.fillStyle = 'white';
+  if (card && 'letterSpacing' in ctx) ctx.letterSpacing = '9px';
   lines.forEach((line, index) => {
     if (!line) return;
     const letters = line.normalize('NFD');
-    const fits = FAMILIES.map(family => {
-      const font = `900 200px "${family}"`;
+    const fits = (card ? CARD_FONTS : DISPLAY_FONTS).map(font => {
       ctx.font = font;
       const box = ctx.measureText(line);
       const cap = ctx.measureText('H').actualBoundingBoxAscent;
-      const above = MARK_ABOVE.test(letters) || OTHER_SCRIPT.test(line) ? Math.max(cap, box.actualBoundingBoxAscent) : cap;
-      const below = MARK_BELOW.test(letters) || OTHER_SCRIPT.test(line) ? Math.max(0, box.actualBoundingBoxDescent) : 0;
+      const above = card || MARK_ABOVE.test(letters) || OTHER_SCRIPT.test(line) ? Math.max(cap, box.actualBoundingBoxAscent) : cap;
+      const below = card || MARK_BELOW.test(letters) || OTHER_SCRIPT.test(line) ? Math.max(0, box.actualBoundingBoxDescent) : 0;
       const scaleY = row / (above + below);
       const scaleX = (N - 2 * PAD) / (box.actualBoundingBoxLeft + box.actualBoundingBoxRight);
       return { font, below, scaleX, scaleY, left: box.actualBoundingBoxLeft, stretch: Math.abs(Math.log(scaleX / scaleY)) };
     });
     const best = fits.reduce((a, b) => (b.stretch < a.stretch ? b : a));
     ctx.font = best.font;
-    ctx.setTransform(best.scaleX, 0, 0, best.scaleY,
-      PAD + best.left * best.scaleX, top + row + index * (row + GAP) - best.below * best.scaleY);
+    // Centre a shorter translation instead of stretching it across the whole face.
+    const scaleX = card ? Math.min(best.scaleX, best.scaleY * 1.15) : best.scaleX;
+    const inset = (N - 2 * PAD) * (1 - scaleX / best.scaleX) / 2;
+    ctx.setTransform(scaleX, 0, 0, best.scaleY,
+      PAD + inset + best.left * scaleX, top + row + index * (row + GAP) - best.below * best.scaleY);
     ctx.fillText(line, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   });
@@ -52,7 +60,7 @@ function drawLines(ctx: CanvasRenderingContext2D, lines: readonly [string, strin
   const ink = new Float32Array(N * N);
   for (let y = 0; y < N; y += 1) {
     // Round letters overshoot the row; both texts must occupy exactly the same rows.
-    if (y < top || y >= N - PAD || (!single && y >= PAD + ROW && y < PAD + ROW + GAP)) continue;
+    if (y < top || y >= N - PAD || (!single && y >= top + row && y < top + row + GAP)) continue;
     for (let x = 0; x < N; x += 1) ink[y * N + x] = pixels[(y * N + x) * 4] / 255;
   }
   return ink;
@@ -94,8 +102,7 @@ function distanceTransform(field: Float64Array): void {
 }
 
 /** Two box blurs remove stair steps on slanted strokes and leave a soft bevel. */
-function soften(field: Float32Array): void {
-  const radius = 3;
+function soften(field: Float32Array, radius: number): void {
   const temp = new Float32Array(N * N);
   const blur = (from: Float32Array, to: Float32Array, stride: number, next: number) => {
     for (let l = 0; l < N; l += 1) {
@@ -139,6 +146,7 @@ export function textField(lines: readonly [string, string], height = 1): Float32
       field[(N - 1 - y) * N + x] = (Math.sqrt(outside[i]) - Math.sqrt(inside[i])) / N;
     }
   }
-  soften(field);
+  const rowHeight = height / (lines[1] ? 2 : 1);
+  soften(field, rowHeight < 0.35 ? 1 : 3);
   return field;
 }

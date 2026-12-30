@@ -1,7 +1,7 @@
 import { cssColor, readWorld } from '../HomePage/scene/engine';
 import { clamp, easeInOut, mix, smooth } from '../HomePage/scene/math';
 import { createRenderer, SceneRenderer } from '../HomePage/scene/renderer';
-import { loadSceneFonts } from '../HomePage/scene/sdf';
+import { INK_SPAN, loadSceneFonts } from '../HomePage/scene/sdf';
 import { Frame, mixWorld, turnedCamera, World } from '../HomePage/scene/timeline.logic';
 import type { StagePair } from './compose';
 import { Exit, journeyView, leave, plainWorld, startJourney, stepJourney } from './journey';
@@ -69,6 +69,17 @@ export const crumbleAt = (seconds: number): number =>
 
 /** How far the phrase still is from being whole `seconds` after it appeared. */
 export const gatherAt = (seconds: number): number => 1 - easeInOut(0, GATHER_SECONDS, seconds);
+
+/** Show a narrow top and side edge while reading. Give the orbit its full space during a turn. */
+export function readingView(rowHeight: number, pointerX: number, turning: number) {
+  const facing = 1 - turning;
+  return {
+    depth: Math.min(0.22, rowHeight * 0.6),
+    angle: (0.055 + 0.025 * clamp(pointerX, -1, 1)) * facing,
+    elevation: 0.12 * facing,
+    zoom: 1 + 0.14 * facing,
+  };
+}
 
 /** Camera zoom factor and the share of the opened room's colour `seconds` after opening. */
 export function openAt(seconds: number): { zoom: number; light: number } {
@@ -243,20 +254,25 @@ export function startStage(elements: StageElements, options: StageOptions): Phra
     const morph = easeInOut(0, 1, swap);
     const erosion = reducedMotion ? 0 : Math.max(crumbleAt(crumbled), gather * 0.68, trip ? trip.erosion : 0);
     const block = mix(blockAt(shown[0]), blockAt(shown[1]), morph);
+    const card = slots[active]?.pair;
+    const reading = card && card.height < 1
+      ? readingView(block / (card.front[1] || card.side[1] ? 2 : 1), eased.x * sway, Math.max(camera.between, turned))
+      : null;
     const zoom = Math.min(slot.width / 2.6, slot.height / (2 * block + 0.55));
     const frame: Frame = {
       ...camera, chapter: 0, progress: 0, world: colors, angle: turn.value, zoom, offset: [slot.x, slot.y],
-      target: [0, block - 1, 0], phrases: [shown[0], shown[1]], morph, erosion, city: 0, wall: 3.4, day: 0, review: 0,
+      target: [0, (block - 1) * INK_SPAN, 0], phrases: [shown[0], shown[1]], morph, erosion, city: 0, wall: 3.4, day: 0, review: 0,
     };
     const view = {
-      angle: turn.value * Math.PI / 2 + orbit.value + eased.x * 0.06 * sway,
-      elevation: Math.max(0, camera.elevation + eased.y * 0.05 * camera.between * sway, 0.3 * turned, 0.55 * gather),
+      depth: reading?.depth,
+      angle: turn.value * Math.PI / 2 + orbit.value + (reading?.angle ?? eased.x * 0.06 * sway),
+      elevation: Math.max(0, camera.elevation + eased.y * 0.05 * camera.between * sway + (reading?.elevation ?? 0), 0.3 * turned, 0.55 * gather),
       distance: mix(camera.distance, Math.min(camera.distance, 6.6), Math.max(turned, Math.min(1, gather * 4))),
-      zoom: zoom * mix(1, 0.8, Math.max(camera.between, turned * 0.8, gather)) * doors.zoom * (trip ? trip.zoom : 1),
+      zoom: zoom * (reading?.zoom ?? 1) * mix(1, 0.8, Math.max(camera.between, turned * 0.8, gather)) * doors.zoom * (trip ? trip.zoom : 1),
     };
 
     // Moving: one fast frame. Resting: a single sharp antialiased frame, then the GPU idles.
-    const key = [view.angle, view.elevation, view.distance, view.zoom, erosion, morph, shown, colors, slot.x, slot.y, width, height].join();
+    const key = [view.angle, view.elevation, view.distance, view.zoom, view.depth, erosion, morph, shown, colors, slot.x, slot.y, width, height].join();
     const resting = key === drawn;
     if (resting) {
       still += 1;

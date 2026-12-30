@@ -2,10 +2,10 @@ import { FIELD_SIZE, textField } from './sdf';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './shader';
 import type { Frame } from './timeline.logic';
 
-const UNIFORMS = ['R', 'off', 'zoom', 'th', 'el', 'dist', 'mph', 'ero', 'city', 'wall', 'tm', 'ph', 'C', 'tgt', 'aa'] as const;
+const UNIFORMS = ['R', 'off', 'zoom', 'th', 'el', 'dist', 'mph', 'ero', 'city', 'wall', 'tm', 'ph', 'C', 'tgt', 'aa', 'depth'] as const;
 type Uniform = typeof UNIFORMS[number];
 
-export interface Camera { angle: number; elevation: number; distance: number; zoom: number }
+export interface Camera { angle: number; elevation: number; distance: number; zoom: number; depth?: number }
 
 export interface SceneRenderer {
   /** Replaces one text of the sculpture. */
@@ -84,6 +84,7 @@ export async function createRenderer(
       gl.uniform1f(at.th, camera.angle);
       gl.uniform1f(at.el, camera.elevation);
       gl.uniform1f(at.dist, camera.distance);
+      gl.uniform1f(at.depth, camera.depth ?? 1);
       gl.uniform1f(at.mph, frame.morph);
       gl.uniform1f(at.ero, frame.erosion);
       gl.uniform1f(at.city, frame.city);

@@ -9,7 +9,9 @@ describe('recall cards', () => {
     expect(phrase.pair.front).toEqual(['TAKE YOUR TIME', '']);
     expect(phrase.pair.height).toBeLessThan(0.4);
     const [split] = pickCards([{ word: 'take into account', answer: 'брати до уваги' }], 'uk');
-    expect(split.pair.height).toBe(1);
+    expect(split.pair.front).toEqual(['TAKE INTO', 'ACCOUNT']);
+    expect(split.pair.height).toBeGreaterThan(phrase.pair.height * 2);
+    expect(split.pair.height).toBeLessThan(0.5);
   });
 
   it('drops repeats and phrases that are too long, without truncating the deck', () => {

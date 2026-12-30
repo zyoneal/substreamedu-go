@@ -1,4 +1,4 @@
-import { composePair, composeWord } from '../../PhraseStage/compose';
+import { composePair, composeWord, flatWordLimit } from '../../PhraseStage/compose';
 import type { StageRoom } from '../../PhraseStage/stage';
 import { meaningsFor, PHRASES } from '../../HomePage/scene/phrases';
 
@@ -75,9 +75,8 @@ export function flatText(text: string, language: string): FlatText {
   const capitals = text.trim().replace(/\s+/g, ' ').replace(/(?!^)[.…]+$/, '').toLocaleUpperCase(language === 'tr' ? 'tr' : undefined);
   const letters = Array.from(capitals).length;
   const rows = letters <= 12 ? 1 : letters <= 40 ? 2 : 3;
-  const longest = Math.max(...capitals.split(' ').map(word => Array.from(word).length));
-  const row = Math.max(longest, Math.ceil(letters / rows * 1.25));
-  return { text: capitals, width: Math.min(24, 190 / row), height: 100 / rows };
+  const row = Math.ceil(letters / rows * 1.25);
+  return { text: capitals, width: Math.min(24, 190 / row, flatWordLimit(capitals)), height: 100 / rows };
 }
 
 /** How far a dragged phrase has to go to count as an answer, in pixels. */
