@@ -68,16 +68,38 @@ func checkDuePlan(t *testing.T, db *pgxpool.Pool) {
 	require.NoError(t, err)
 	assert.EqualValues(t, 49, stats.DueToday)
 	assert.EqualValues(t, 50, stats.SessionCards)
+	// 80 overdue cards: the session holds 50, the count shows them all.
+	add(`INSERT INTO dictionary(user_id,resource_name,highlighted_text,translated_text,context,status,last_reviewed,next_repetition_date)
+ SELECT $1,'backlog','late','x','','review',$2::date-9,$2::date-1 FROM generate_series(1,80)`, user, day)
+	backlog, err := r.Plan(ctx, user, day, dto.SessionFilter{ResourceName: "backlog"})
+	require.NoError(t, err)
+	assert.Len(t, backlog.IDs, 50)
+	assert.EqualValues(t, 80, backlog.Remaining)
+	assert.Zero(t, backlog.Forgotten)
+	// Two forgotten words wait; both sides of one pair are one word.
+	add(`UPDATE dictionary SET status='learning',last_reviewed=$2::date,learning_due=timezone('UTC',now())+interval '10 minutes'
+ WHERE id IN (SELECT id FROM dictionary WHERE user_id=$1 AND resource_name='backlog' ORDER BY id LIMIT 1)
+    OR (user_id=$1 AND resource_name='river')`, user, day)
+	backlog, err = r.Plan(ctx, user, day, dto.SessionFilter{ResourceName: "backlog"})
+	require.NoError(t, err)
+	assert.EqualValues(t, 79, backlog.Remaining)
+	assert.EqualValues(t, 1, backlog.Forgotten)
+	all, err := r.Plan(ctx, user, day, dto.SessionFilter{})
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, all.Forgotten)
+	add(`DELETE FROM dictionary WHERE user_id=$1 AND resource_name='backlog'`, user)
 	add(`INSERT INTO dictionary(user_id,resource_name,highlighted_text,translated_text,context)
  SELECT $1,'many','fresh','x','' FROM generate_series(1,24)`, user)
 	plan, err := r.Plan(ctx, user, day, dto.SessionFilter{ResourceName: "many"})
 	require.NoError(t, err)
 	assert.Len(t, plan.IDs, 15)
+	assert.EqualValues(t, 15, plan.Remaining, "new words beyond the daily budget are not open today")
 	add(`INSERT INTO review_log(user_id,card_id,state,study_day,direction,reviewed_at,rating,response_time_ms,stability_before,difficulty_before,elapsed_days,scheduled_days)
  SELECT $1,1,'new',$2,0,now(),3,1000,0,0,0,1 FROM generate_series(1,15)`, user, day)
 	plan, err = r.Plan(ctx, user, day, dto.SessionFilter{ResourceName: "many"})
 	require.NoError(t, err)
 	assert.Empty(t, plan.IDs)
+	assert.Zero(t, plan.Remaining)
 }
 
 func TestBuildSessionFilterClause(t *testing.T) {

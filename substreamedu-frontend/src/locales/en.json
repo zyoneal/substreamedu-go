@@ -540,7 +540,10 @@
   "flashcards.recallWord": "Recall the word or phrase",
   "flashcards.checkAnswer": "Check your answer",
   "flashcards.caughtUp": "No cards due today",
-  "flashcards.nothingDue": "Come back later or start an extra session.",
+  "flashcards.nothingDue": "Come back later.",
+  "flashcards.packDone": "Set complete",
+  "flashcards.left": "{count, plural, one {# card} other {# cards}} left for today",
+  "recall.forgotten": "{count, plural, one {# forgotten word comes back at {time}} other {# forgotten words come back, the first at {time}}}",
   "flashcards.sessionEnd": "Session complete",
   "flashcards.room": "Practice",
   "flashcards.filter.toggle": "Filters"

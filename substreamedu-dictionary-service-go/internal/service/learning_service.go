@@ -110,6 +110,8 @@ func (s *LearningService) GetDailyCardsWithFilter(ctx context.Context, userID uu
 		ReviewTiming:        plan.ReviewTiming,
 		Cards:			cards,
 		TotalDictionarySize:	totalCount,
+		RemainingToday:      plan.Remaining,
+		ForgottenWords:      plan.Forgotten,
 	}
 
 	return result, nil

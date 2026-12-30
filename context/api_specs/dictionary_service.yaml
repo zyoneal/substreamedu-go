@@ -189,6 +189,8 @@ paths:
                         type: array
                         items: {$ref: '#/components/schemas/Flashcard'}
                       totalDictionarySize: {type: integer}
+                      remainingToday: {type: integer, description: 'All cards open today for this filter, including the returned ones (at most 50 per session)'}
+                      forgottenWords: {type: integer, description: 'Words waiting for nextLearningDue or a later short step'}
                       nextLearningDue: {type: string, format: date-time}
                       nextProductionDate: {type: string, format: date}
 

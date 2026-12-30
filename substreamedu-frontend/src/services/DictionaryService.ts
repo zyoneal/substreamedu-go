@@ -79,6 +79,12 @@ export interface ReviewTiming {
   nextProductionDate?: string;
 }
 
+/** What is left after a session. Older servers send neither count. */
+export interface ReviewOutlook {
+  remainingToday?: number;
+  forgottenWords?: number;
+}
+
 export interface DirectionProgress {
   started: number;
   mastered: number;
@@ -339,7 +345,7 @@ const DictionaryService = {
     }
   },
 
-  async fetchSRSToday(filters?: SRSSessionFilters): Promise<ReviewTiming & { cards: any[]; totalDictionarySize: number }> {
+  async fetchSRSToday(filters?: SRSSessionFilters): Promise<ReviewTiming & ReviewOutlook & { cards: any[]; totalDictionarySize: number }> {
     try {
       const params: Record<string, string> = {};
       if (filters?.resource && filters.resource.trim()) {

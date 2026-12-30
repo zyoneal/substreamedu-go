@@ -1,5 +1,5 @@
 import type { SessionWord } from '../utils/storyHighlightUtils';
-import { DictionaryService, ReviewTiming, SRSSessionFilters } from '../../../services/DictionaryService';
+import { DictionaryService, ReviewOutlook, ReviewTiming, SRSSessionFilters } from '../../../services/DictionaryService';
 import { account, AccountChanged } from '../../../services/reviewQueue';
 import type { DictionaryItem } from './useFlashcardsSession';
 import type { RepeatRef } from './useReviewSync';
@@ -52,7 +52,7 @@ export function readSavedSession(user: string | null, filters: SRSSessionFilters
     return isToday && saved.filterKey === getFilterKey(filters) ? saved : undefined;
 }
 
-export interface OpenDeck extends ReviewTiming {
+export interface OpenDeck extends ReviewTiming, ReviewOutlook {
     cards: DictionaryItem[];
     totalDictionarySize: number;
     /** Cards to repeat in this session, confirmed by the server. */
@@ -86,6 +86,7 @@ export async function openDeck(
         cards: cards.length ? [...due, ...cards] : Array.from(words.values()),
         totalDictionarySize: data.totalDictionarySize, repeats,
         nextLearningDue: data.nextLearningDue, nextProductionDate: data.nextProductionDate,
+        remainingToday: data.remainingToday, forgottenWords: data.forgottenWords,
     };
 }
 

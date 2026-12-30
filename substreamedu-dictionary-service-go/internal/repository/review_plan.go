@@ -20,6 +20,10 @@ type ReviewPlan struct {
 	Due      int64
 	NewCards int64
 	NewWords int64
+	// Remaining counts every card open today, beyond the 50 of one session.
+	Remaining int64
+	// Forgotten counts words waiting for their short step.
+	Forgotten int64
 }
 
 // Count introductions across all sessions and filters. The workload includes
@@ -94,7 +98,11 @@ const reviewPlanSQL = eligibleSQL + `, selected AS (
    (SELECT min(l.learning_due) FROM linked l JOIN dictionary d ON d.id=l.id
     WHERE l.status='learning' AND l.learning_due>timezone('UTC',now()) /*filter*/),
    (SELECT min(l.unlock) FROM linked l JOIN dictionary d ON d.id=l.id
-    WHERE l.unlock>$2::date /*filter*/)`
+    WHERE l.unlock>$2::date /*filter*/),
+   (SELECT count(*) FILTER (WHERE priority<>3)
+      + least(count(*) FILTER (WHERE priority=3),(SELECT remaining FROM budget)) FROM eligible),
+   (SELECT count(DISTINCT l.pair) FROM linked l JOIN dictionary d ON d.id=l.id
+    WHERE l.status='learning' AND l.learning_due>timezone('UTC',now()) /*filter*/)`
 
 // Plan computes a filtered daily queue for the learner’s calendar day.
 func (r *DictionaryRepository) Plan(ctx context.Context, user uuid.UUID, day time.Time, filter dto.SessionFilter) (ReviewPlan, error) {
@@ -103,7 +111,7 @@ func (r *DictionaryRepository) Plan(ctx context.Context, user uuid.UUID, day tim
 	clause, args := buildSessionFilterClause("d.", filter, 4)
 	query := strings.ReplaceAll(reviewPlanSQL, "/*filter*/", clause)
 	args = append([]any{user, day, os.Getenv("SRS_GATE_PRODUCTION_CARDS") != "false"}, args...)
-	err := r.db.QueryRow(ctx, query, args...).Scan(&plan.IDs, &plan.Due, &plan.NewCards, &plan.NewWords, &plan.NextLearningDue, &unlock)
+	err := r.db.QueryRow(ctx, query, args...).Scan(&plan.IDs, &plan.Due, &plan.NewCards, &plan.NewWords, &plan.NextLearningDue, &unlock, &plan.Remaining, &plan.Forgotten)
 	if unlock != nil {
 		plan.NextProductionDate = unlock.Format(time.DateOnly)
 	}
