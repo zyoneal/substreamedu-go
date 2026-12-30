@@ -991,7 +991,10 @@
   "flashcards.recallWord": "Згадайте слово або фразу",
   "flashcards.checkAnswer": "Перевірте себе",
   "flashcards.caughtUp": "На сьогодні повторень немає",
-  "flashcards.nothingDue": "Завітайте пізніше або почніть додаткове заняття.",
+  "flashcards.nothingDue": "Завітайте пізніше.",
+  "flashcards.packDone": "Пачку пройдено",
+  "flashcards.left": "На сьогодні {count, plural, one {залишилася # картка} few {залишилися # картки} other {залишилося # карток}}",
+  "recall.forgotten": "{count, plural, one {# забуте слово повернеться о {time}} few {# забуті слова повернуться, перше о {time}} other {# забутих слів повернуться, перше о {time}}}",
   "flashcards.sessionEnd": "Заняття завершено",
   "flashcards.room": "Практика",
   "flashcards.filter.toggle": "Фільтри"

@@ -82,6 +82,10 @@ type DailySessionDto struct {
 	ReviewTiming
 	Cards               []DictionaryItemDto `json:"cards"`
 	TotalDictionarySize int64               `json:"totalDictionarySize"`
+	// RemainingToday counts all cards open today, including Cards.
+	RemainingToday int64 `json:"remainingToday"`
+	// ForgottenWords counts words that wait until NextLearningDue or later.
+	ForgottenWords int64 `json:"forgottenWords"`
 }
 
 // SessionFilter narrows an SRS daily session by resource, category, or item granularity.

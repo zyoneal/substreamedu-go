@@ -6,6 +6,7 @@
 - **In Progress**: Spec 232, production release (DNS switch by the owner)
 - **Backlog**: None
 - **Recent Completed**:
+  - **Spec 235**: A session ends with the cards left today.
   - **Spec 231**: One daily plan for review and dashboard. Linked directions, timed retries, independent writing, validated per-direction FSRS scaling, day 7/30 checks. Migration 17 before SPA.
   - **Spec 198**: Practice as a walk through rooms: every card of `/learning` and `/review-demo` is a sculpture that turns to its answer; «Remember» leads through it, «Again» turns it to dust.
   - **Spec 199**: Dictionary as a city: every saved word is a building with English and its translation on the walls; the search flies to the word, collections, themes and the word list stand below.

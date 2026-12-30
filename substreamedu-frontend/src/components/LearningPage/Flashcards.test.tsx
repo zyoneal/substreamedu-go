@@ -142,9 +142,49 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.click(screen.getByText(/show answer/i));
     fireEvent.click(screen.getByRole('button', { name: enMessages['flashcards.again'] }));
     await screen.findByText(/next review at/i);
-    expect(await screen.findByText(/take a break/i)).toBeVisible();
     expect(screen.queryByText(/show answer/i)).toBeNull();
     expect(DictionaryService.reviewCard2Button).toHaveBeenCalledTimes(1);
+  });
+
+  describe('after a session', () => {
+    const today = DictionaryService.fetchSRSToday as jest.Mock;
+    const due = '2030-01-05T15:31:20Z';
+    const forgetOnly = async (left: () => Promise<unknown>) => {
+      today.mockResolvedValueOnce({ cards: [mockCards[0]], totalDictionarySize: 200, remainingToday: 151 }).mockImplementationOnce(left);
+      (DictionaryService.reviewCard2Button as jest.Mock).mockResolvedValueOnce({ repeatInSession: true, learningDue: due });
+      renderComponent();
+      await screen.findByRole('heading', { name: 'tenure' });
+      fireEvent.click(screen.getByText(/show answer/i));
+      fireEvent.click(screen.getByRole('button', { name: enMessages['flashcards.again'] }));
+      await screen.findByRole('heading', { name: enMessages['flashcards.packDone'] });
+    };
+    const more = () => screen.queryByRole('button', { name: enMessages['flashcards.studyMore'] });
+
+    it('shows what is left and opens the next cards while forgotten words wait', async () => {
+      await forgetOnly(async () => ({ cards: [mockCards[1]], totalDictionarySize: 200, remainingToday: 150, forgottenWords: 3, nextLearningDue: due }));
+      expect(await screen.findByText('150 cards left for today')).toBeVisible();
+      // 15:31:20 is shown as the next full minute, when the word is ready for sure.
+      const time = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date('2030-01-05T15:32:00Z'));
+      expect(screen.getByText((_, node) => node?.tagName === 'P'
+        && node.textContent!.replace(/\s/g, ' ') === `3 forgotten words come back, the first at ${time}`.replace(/\s/g, ' '))).toBeVisible();
+      expect(screen.queryByText(enMessages['recall.break'])).toBeNull();
+      today.mockResolvedValueOnce({ cards: [mockCards[1]], totalDictionarySize: 200, remainingToday: 150 });
+      fireEvent.click(more()!);
+      expect(await screen.findByRole('heading', { name: 'serendipity' })).toBeVisible();
+    });
+
+    it('offers no more cards when only forgotten words are left', async () => {
+      await forgetOnly(async () => ({ cards: [], totalDictionarySize: 200, remainingToday: 0, forgottenWords: 1, nextLearningDue: due }));
+      expect(await screen.findByText(/1 forgotten word comes back at/)).toBeVisible();
+      expect(more()).toBeNull();
+      expect(screen.queryByText(/left for today/)).toBeNull();
+    });
+
+    it('keeps the way on when the count fails', async () => {
+      await forgetOnly(() => Promise.reject(Error('offline')));
+      await waitFor(() => expect(more()).toBeVisible());
+      expect(screen.getByText(/next review at/i)).toBeVisible();
+    });
   });
 
   it('explains when the reverse direction unlocks in an otherwise empty deck', async () => {
@@ -500,6 +540,8 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     renderComponent();
     expect(await screen.findByRole('heading', { name: 'No cards due today' })).toBeInTheDocument();
     expect(screen.queryByText(enMessages['flashcards.allCardsReviewed'])).toBeNull();
+    // The next request would return the same empty deck.
+    expect(screen.queryByRole('button', { name: enMessages['flashcards.studyMore'] })).toBeNull();
   });
 
   it('waits for the cards in the colour of the first one', async () => {
@@ -667,6 +709,7 @@ describe('Flashcards SRS Session Queue Invariants', () => {
     fireEvent.keyDown(window, { key: '2' });
     await screen.findByRole('heading', { level: 1, name: 'serendipity' });
     fireEvent.click(screen.getByText(/show answer/i));
+    (DictionaryService.fetchSRSToday as jest.Mock).mockResolvedValueOnce({ cards: [], totalDictionarySize: 2, remainingToday: 0 });
     fireEvent.keyDown(window, { key: '2' });
 
     fireEvent.click(await screen.findByRole('button', { name: /skip/i }));

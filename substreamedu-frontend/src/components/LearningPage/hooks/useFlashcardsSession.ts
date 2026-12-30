@@ -1,7 +1,7 @@
 import { RepeatRef, reviewId, useReviewSync } from './useReviewSync';
 import { account, Review } from '../../../services/reviewQueue';
 import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
-import { DictionaryService, SRSSessionFilters, SRSItemKind } from '../../../services/DictionaryService';
+import { DictionaryService, ReviewOutlook, SRSSessionFilters, SRSItemKind } from '../../../services/DictionaryService';
 import { SessionWord } from '../utils/storyHighlightUtils';
 import {
     DEFAULT_SRS_FILTERS, getFilterKey, hasActiveSrsFilters, openDeck, readSavedSession,
@@ -99,6 +99,8 @@ export interface UseFlashcardsSessionReturn {
     nextLearningDue?: string;
     nextProductionDate?: string;
     firstGood: number;
+    /** What is left for today, or null until the server has counted it after the last answer. */
+    outlook: ReviewOutlook | null;
     retryReady: boolean;
     revealNext: () => void;
     changeCard: (index: number) => void;
@@ -131,6 +133,7 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
     const [nextProductionDate, setNextProductionDate] = useState<string>();
     const [nextLearningDue, setNextLearningDue] = useState<string>();
     const [retryReady, setRetryReady] = useState(false);
+    const [outlook, setOutlook] = useState<ReviewOutlook | null>(null);
     const [firstGood, setFirstGood] = useState(0);
     const [ratingsCount, setRatingsCount] = useState(0);
     const [showCheckpoint, setShowCheckpoint] = useState(false);
@@ -190,6 +193,7 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
             setFirstGood(0);
             setNextLearningDue(data.nextLearningDue);
             setNextProductionDate(data.nextProductionDate);
+            setOutlook(cards.length ? null : data);
             setRetryReady(false);
             setRatingsCount(0);
             setShowCheckpoint(false);
@@ -233,7 +237,7 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
         for (const item of recovered || []) {
             if ((refs.get(item.id)?.expectedReviews ?? -1) < item.expectedReviews) refs.set(item.id, item);
         }
-        const { cards, totalDictionarySize, repeats, nextLearningDue, nextProductionDate } = await openDeck(user, filters, recovered ? undefined : state?.wordIds, refs.values());
+        const { cards, totalDictionarySize, repeats, nextLearningDue, nextProductionDate, ...left } = await openDeck(user, filters, recovered ? undefined : state?.wordIds, refs.values());
         repeatRefs.current = repeats;
         const index = Math.max(0, Math.min(state?.currentIndex || 0, cards.length - 1));
         const good = new Set(state?.goodIds || []);
@@ -241,6 +245,7 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
         setReviewWords(cards);
         setNextLearningDue(nextLearningDue);
         setNextProductionDate(nextProductionDate);
+        setOutlook(cards.length ? null : { ...left, remainingToday: left.remainingToday ?? 0 });
         setRetryReady(false);
         setTotalDictionarySize(totalDictionarySize);
         initialCardsCount.current = cards.length;
@@ -294,6 +299,20 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
         }, Math.max(500, Date.parse(nextLearningDue) - Date.now() + 300));
         return () => { active = false; window.clearTimeout(timer); };
     }, [nextLearningDue, loading, practicing, sync.status, filters, reviewWords, answeredIds, retryReady]);
+
+    // The deck was counted before its cards were answered, so ask again at the end.
+    const sessionDone = completionStage !== 'learning';
+    useEffect(() => {
+        if (!sessionDone) return;
+        let active = true;
+        DictionaryService.fetchSRSToday(filters).then(data => {
+            if (!active) return;
+            setOutlook({ remainingToday: data.remainingToday ?? data.cards.length, forgottenWords: data.forgottenWords });
+            setNextLearningDue(data.nextLearningDue);
+            setNextProductionDate(data.nextProductionDate);
+        }, () => { if (active) setOutlook({}); });
+        return () => { active = false; };
+    }, [sessionDone, filters]);
 
     // Start counting when a card is visible. Switching exercise or pausing
     // after a block must not become part of the next recall time.
@@ -518,7 +537,7 @@ export const useFlashcardsSession = (practicing = false): UseFlashcardsSessionRe
         hasActiveFilters: hasActiveSrsFilters(filters),
         sync,
         handleRating,
-        firstGood, nextLearningDue, nextProductionDate, retryReady,
+        firstGood, nextLearningDue, nextProductionDate, outlook, retryReady,
         revealNext,
         changeCard,
         nextCard,
