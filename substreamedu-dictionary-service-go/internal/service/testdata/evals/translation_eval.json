@@ -220,5 +220,46 @@
     "mock_response": "{\"translation\":\"гра до першого очка\",\"definition\":\"A way to settle a tied game where the first player or team to score wins.\"}",
     "must_contain_any": ["перш", "золот", "вирішаль"],
     "definition_patterns": ["first|next", "score|point|goal", "wins?|decide|ends?|settle"]
+  },
+  {
+    "id": "tr-18-boundary-let-me-down",
+    "category": "selection_boundary",
+    "request": {
+      "highlightedText": "let me down",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "Don't let me down"
+    },
+    "mock_response": "{\"translation\":\"підвести мене\",\"definition\":\"To disappoint me by failing to do what I expected.\"}",
+    "must_contain_any": ["підв", "розчар"],
+    "must_not_contain": [" не "],
+    "definition_patterns": ["disappoint|fail|expect|hope|trust|rel"]
+  },
+  {
+    "id": "tr-19-boundary-long-phrase",
+    "category": "selection_boundary",
+    "request": {
+      "highlightedText": "let me down like that",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "Please never let me down like that again."
+    },
+    "mock_response": "{\"translation\":\"так мене підвести\",\"definition\":\"To disappoint someone by failing to help in such a way.\"}",
+    "must_contain_any": ["підв", "розчар"],
+    "must_not_contain": [" не ", "ніколи"],
+    "definition_patterns": ["disappoint|fail|expect|hope|trust|rel"]
+  },
+  {
+    "id": "tr-20-boundary-keeps-negation",
+    "category": "selection_boundary",
+    "request": {
+      "highlightedText": "don't let me down",
+      "learningLanguage": "en",
+      "fluentLanguage": "uk",
+      "context": "Please, don't let me down"
+    },
+    "mock_response": "{\"translation\":\"не підведи мене\",\"definition\":\"The speaker asks someone to keep a promise and not disappoint them.\"}",
+    "must_contain_any": [" не "],
+    "definition_patterns": ["disappoint|fail|expect|hope|trust|rel"]
   }
 ]
