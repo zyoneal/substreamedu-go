@@ -58,6 +58,7 @@ func (c *YouTubeClient) GetVideoInfo(ctx context.Context, videoID string) (*dto.
 		ID:		item.Id,
 		Title:		item.Snippet.Title,
 		Description:	item.Snippet.Description,
+		ChannelTitle:	item.Snippet.ChannelTitle,
 		ThumbnailURL:	item.Snippet.Thumbnails.High.Url,
 		ViewCount:	fmt.Sprintf("%d", item.Statistics.ViewCount),
 		LikeCount:	fmt.Sprintf("%d", item.Statistics.LikeCount),
@@ -81,6 +82,7 @@ func (c *YouTubeClient) SearchVideos(ctx context.Context, query string) ([]dto.Y
 			ID:		item.Id.VideoId,
 			Title:		item.Snippet.Title,
 			Description:	item.Snippet.Description,
+			ChannelTitle:	item.Snippet.ChannelTitle,
 			ThumbnailURL:	item.Snippet.Thumbnails.High.Url,
 		})
 	}

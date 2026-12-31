@@ -129,7 +129,7 @@ describe('SongSearchPlayer', () => {
         expect(await screen.findByRole('heading', { name: 'Roar' })).toBeInTheDocument();
         expect((await screen.findByTitle('YouTube player for Roar')).getAttribute('src')).toContain('/embed/aaaaaaaaaaa?');
         expect(await screen.findByText('Some words')).toBeInTheDocument();
-        expect(mockLyrics).toHaveBeenCalledWith('Katy Perry', 'Roar');
+        expect(mockLyrics).toHaveBeenCalledWith('Katy Perry', 'Roar', undefined);
 
         fireEvent.click(screen.getByRole('button', { name: 'Other versions' }));
         expect(await screen.findByRole('button', { name: 'Play Roar (Live) by Katy Perry' })).toBeInTheDocument();
@@ -173,6 +173,23 @@ describe('SongSearchPlayer', () => {
         renderSongsPage();
         fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
         expect(await screen.findByText(/couldn't find lyrics for "Happy"/i)).toBeInTheDocument();
+    });
+
+    it('says that lyrics failed to load instead of missing', async () => {
+        mockSearch.mockResolvedValue([video('aaaaaaaaaaa')]);
+        mockLyrics.mockRejectedValue(new Error('503'));
+        renderSongsPage();
+        fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
+        expect(await screen.findByText(/error loading song/i)).toBeInTheDocument();
+        expect(screen.queryByText(/couldn't find lyrics/i)).not.toBeInTheDocument();
+    });
+
+    it('looks for the lyrics of a found song with the words of the visitor', async () => {
+        mockSearch.mockResolvedValue([{ ...video('aaaaaaaaaaa'), searchQuery: 'adel hello' }]);
+        renderSongsPage();
+        search('adel hello');
+        fireEvent.click(await screen.findByRole('button', { name: 'Play Hello by Adele' }));
+        await waitFor(() => expect(mockLyrics).toHaveBeenCalledWith('Adele', 'Hello', 'adel hello'));
     });
 
     it('shows markup from a lyrics service as plain text', async () => {

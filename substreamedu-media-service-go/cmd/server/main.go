@@ -94,7 +94,7 @@ func main() {
 	subtitleService := service.NewSubtitleService(subtitleRepo, transcriptClient, rdb, logger)
 	externalSubtitleService := service.NewExternalSubtitleService(subDLClient, logger)
 	aiService := service.NewAiMediaService(deepSeekClient, logger)
-	lyricsService := service.NewLyricsService(logger)
+	lyricsService := service.NewLyricsService(rdb, logger)
 
 	mediaHandler := handler.NewMediaHandler(ytService, subtitleService, externalSubtitleService, aiService, lyricsService)
 	adminHandler := handler.NewAdminHandler(subtitleService)

@@ -46,6 +46,7 @@ type YoutubeVideoDto struct {
 	ID		string	`json:"id"`
 	Title		string	`json:"title"`
 	Description	string	`json:"description"`
+	ChannelTitle	string	`json:"channelTitle"`
 	ThumbnailURL	string	`json:"thumbnailUrl"`
 	ViewCount	string	`json:"viewCount"`
 	LikeCount	string	`json:"likeCount"`

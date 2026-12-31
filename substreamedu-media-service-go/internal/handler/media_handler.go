@@ -243,10 +243,23 @@ func (h *MediaHandler) GenerateAiText(c *gin.Context) {
 	h.respondSuccess(c, gin.H{"text": text})
 }
 
+const maxLyricsQueryBytes = 2048
+
 func (h *MediaHandler) GetLyrics(c *gin.Context) {
-	artist := c.Query("artist")
-	title := c.Query("title")
-	res, _ := h.lyricsService.GetLyrics(c.Request.Context(), artist, title)
+	artist, title, query := c.Query("artist"), c.Query("title"), c.Query("query")
+	if title == "" {
+		h.respondError(c, http.StatusBadRequest, "title is required")
+		return
+	}
+	if len(artist)+len(title)+len(query) > maxLyricsQueryBytes {
+		h.respondError(c, http.StatusBadRequest, "song name is too long")
+		return
+	}
+	res, err := h.lyricsService.GetLyrics(c.Request.Context(), artist, title, query)
+	if err != nil {
+		h.respondError(c, http.StatusServiceUnavailable, "lyrics are temporarily unavailable")
+		return
+	}
 	if res == nil {
 		h.respondError(c, http.StatusNotFound, "lyrics not found")
 		return
