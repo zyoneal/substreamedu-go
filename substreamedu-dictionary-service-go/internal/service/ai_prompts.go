@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 var untrustedTagRE = regexp.MustCompile(`(?i)</?untrusted_(?:input|topic)\s*>`)
@@ -119,8 +120,14 @@ Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude
 `)
 	sb.WriteString("OUTPUT SCHEMA:\n")
 	sb.WriteString("{\n")
+	// The definition of a phrase stays inside the highlight, so it goes first and leads the translation.
+	if wordCount > 1 {
+		writeDefinitionField(&sb, sourceLang)
+	}
 	fmt.Fprintf(&sb, "  \"translation\": \"string\",  // Natural %s translation of ONLY the highlighted text in its contextual meaning (MUST match 'definition'; NEVER an uncontextual literal translation)\n", targetLang)
-	fmt.Fprintf(&sb, "  \"definition\": \"string\",   // Plain %s explanation of the selected sense, following the rules above\n", sourceLang)
+	if wordCount == 1 {
+		writeDefinitionField(&sb, sourceLang)
+	}
 	if studyWord {
 		sb.WriteString("  \"linguistic\": {\"lemma\":\"string\"}, // English verb base or empty string\n")
 		sb.WriteString("  \"transcription\": \"string\", // IPA of the verb base or otherwise the selected word\n")
@@ -152,7 +159,17 @@ Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude
 	if safeContext != "" {
 		fmt.Fprintf(&sb, "[Used in: %q]\n", safeContext)
 	}
+	rest := ""
+	if wordCount > 1 {
+		rest = outsideSelection(safeText, safeContext)
+	}
+	if rest != "" {
+		fmt.Fprintf(&sb, "Not highlighted: %q\n", rest)
+	}
 	sb.WriteString("</untrusted_input>\n\n")
+	if rest != "" {
+		sb.WriteString("Final check: 'translation' and 'alternatives' must say the same as 'definition' and contain nothing from the 'Not highlighted' words. If a negation, modal or auxiliary there governs a highlighted base verb, translate that verb with an infinitive, not an imperative.\n")
+	}
 	if wordCount == 1 {
 		sb.WriteString("Final check: the highlighted word must be absent from 'definition'. Rewrite it in simpler words if it appears there.\n")
 	}
@@ -161,11 +178,28 @@ Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude
 	return systemPrompt, sb.String()
 }
 
+func writeDefinitionField(sb *strings.Builder, sourceLang string) {
+	fmt.Fprintf(sb, "  \"definition\": \"string\",   // Plain %s explanation of the selected sense, following the rules above\n", sourceLang)
+}
+
+// outsideSelection returns the sentence with the highlight cut out, or "" when nothing else is left.
+func outsideSelection(text, sentence string) string {
+	at := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(strings.TrimSpace(text))).FindStringIndex(sentence)
+	if at == nil {
+		return ""
+	}
+	before, after := sentence[:at[0]], sentence[at[1]:]
+	if !strings.ContainsFunc(before+after, unicode.IsLetter) {
+		return ""
+	}
+	return before + "___" + after
+}
+
 // Without this rule "let me down" in "Don't let me down" came back negated.
 func writeSelectionBoundary(sb *strings.Builder, sourceLang string) {
 	sb.WriteString("SELECTION BOUNDARY: the sentence only shows WHICH sense is meant. 'translation' and 'definition' must cover the highlighted words and nothing else. Never bring in the meaning of words outside the highlight, such as a negation, subject, modal verb or object. Keep a negation that is inside the highlight.\n")
 	if sourceLang == "English" || sourceLang == "en" {
-		sb.WriteString("Example: 'let me down' in 'Don't let me down' means to disappoint me, NOT 'do not disappoint me'.\n")
+		sb.WriteString("Example: 'wake him up' in 'Don't wake him up' means to make him stop sleeping, NOT 'do not make him stop sleeping'.\n")
 	}
 }
 
