@@ -150,6 +150,7 @@ func TestPhrasePromptSeparatesTheRestOfTheSentence(t *testing.T) {
 	p := prompt("Let me down", "Don't let me down")
 	assert.Contains(t, p, `Not highlighted: "Don't ___"`)
 	assert.Contains(t, p, "with an infinitive, not an imperative")
+	assert.Contains(t, p, "affirmative meaning")
 	assert.Less(t, strings.Index(p, `"definition": "string"`), strings.Index(p, `"translation": "string"`))
 
 	for _, tc := range [][2]string{
