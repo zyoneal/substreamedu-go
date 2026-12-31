@@ -49,7 +49,7 @@ export function UserRow({ user, failed, onUpdate }: Props) {
 
   return (
     <li ref={row} className={styles.user}>
-      <p className={styles.who}>
+      <p className={styles.who} data-private>
         <strong>{user.email}</strong>
         <small>{user.id}</small>
       </p>

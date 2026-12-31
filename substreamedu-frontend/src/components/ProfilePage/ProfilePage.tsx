@@ -182,7 +182,7 @@ const ProfilePage: React.FC = () => {
                     ) : draft ? (
                         <EditProfile user={user} draft={draft} onChange={setDraft} onSave={handleSaveProfile} onClose={() => setDraft(null)} />
                     ) : <>
-                        {user.displayName && <p className={styles.email}>{user.email}</p>}
+                        {user.displayName && <p className={styles.email} data-private>{user.email}</p>}
                         <p className={styles.strong}>
                             {isPremium
                                 ? intl.formatMessage({ id: 'profile.planPremium', defaultMessage: 'Premium' })

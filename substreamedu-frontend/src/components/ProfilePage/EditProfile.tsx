@@ -89,7 +89,7 @@ export function EditProfile({ user, draft, onChange, onSave, onClose }: Props) {
             onKeyDown={event => { if (event.key === 'Escape' && !busy && !event.nativeEvent.isComposing) onClose(); }}>
             <label htmlFor="profile-display-name">{intl.formatMessage({ id: 'profile.displayName', defaultMessage: 'Display name' })}</label>
             <div className={base.field} data-invalid={Boolean(error)}>
-                <input id="profile-display-name" ref={nameInput} type="text" value={draft.name} maxLength={MAX_DISPLAY_NAME_LENGTH}
+                <input data-private id="profile-display-name" ref={nameInput} type="text" value={draft.name} maxLength={MAX_DISPLAY_NAME_LENGTH}
                     autoComplete="name" readOnly={saving} placeholder={user.email}
                     aria-invalid={Boolean(error)} aria-describedby={error ? 'profile-error' : 'profile-name-hint'}
                     onChange={event => { onChange({ ...draft, name: event.target.value }); setError(null); }} />

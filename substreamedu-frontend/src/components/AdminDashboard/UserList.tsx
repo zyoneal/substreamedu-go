@@ -119,7 +119,7 @@ export function UserList() {
             ? intl.formatMessage({ id: 'admin.usersLoading', defaultMessage: 'Loading users' })
             : intl.formatMessage({ id: 'admin.usersNone', defaultMessage: 'Nobody found' })}</p>
         ) : tab === 'top' ? (
-          <ol className={styles.top}>
+          <ol className={styles.top} data-private>
             {top.map(({ user, wordCount }) => (
               <li key={user.id}><span>{user.email}</span><strong aria-label={`${wordsLabel}: ${intl.formatNumber(wordCount)}`}>{intl.formatNumber(wordCount)}</strong></li>
             ))}

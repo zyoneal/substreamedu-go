@@ -274,7 +274,7 @@ const GroupDetailPage: React.FC = () => {
             {code && (
               <div>
                 <h2 className={styles.label}>{intl.formatMessage({ id: 'group.inviteTitle', defaultMessage: 'Student invite code' })}</h2>
-                <div className={`${base.field} ${styles.code}`}>
+                <div className={`${base.field} ${styles.code}`} data-private>
                   <code>{code}</code>
                   <CopyButton text={code} className={styles.copy} ariaLabel={intl.formatMessage({ id: 'group.copyCode', defaultMessage: 'Copy code' })} copiedLabel={intl.formatMessage({ id: 'common.copied', defaultMessage: 'Copied' })} />
                 </div>
@@ -344,7 +344,7 @@ const GroupDetailPage: React.FC = () => {
         message={<>
           {(question?.about === 'task' || question?.about === 'group') && <strong>{group.name}{question.about === 'task' && <> · {question.task.title}</>}</strong>}
           {task && <div>{intl.formatMessage({ id: 'class.submitted', defaultMessage: 'Submitted' })}: {task.completedCount ?? 0}</div>}
-          {blocked ? <div role="alert">{refusal || protectedText}</div> : <div>{words.text}</div>}
+          {blocked ? <div role="alert">{refusal || protectedText}</div> : <div data-private>{words.text}</div>}
         </>}
         confirmText={words.confirm}
         cancelText={blocked ? intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' }) : intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}

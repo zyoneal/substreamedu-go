@@ -169,7 +169,7 @@ function Handed({ assignment: { id, title, attempts = [], completedCount = 0, to
       </button>
     </div>
     {open && (
-      <ul id={`handed-${id}`} className={styles.attempts}>
+      <ul id={`handed-${id}`} className={styles.attempts} data-private>
         {attempts.map(attempt => (
           <li key={attempt.userId}>
             <span>{nameOf(intl, attempt)}</span>

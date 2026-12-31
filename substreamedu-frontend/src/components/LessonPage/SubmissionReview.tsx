@@ -70,7 +70,7 @@ export function SubmissionReview({ assignmentId, attempt, lesson, draft, updateD
             if (!expanded && !work && status !== 'loading') void load();
         }}>
             {expanded ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
-            <strong>{nameOf(intl, attempt)}</strong>
+            <strong data-private>{nameOf(intl, attempt)}</strong>
             {draft !== undefined && <small>{t.draft}</small>}
             {attempt.maxScore ? <span>{attempt.score ?? 0} / {attempt.maxScore}</span> : null}
         </button>
