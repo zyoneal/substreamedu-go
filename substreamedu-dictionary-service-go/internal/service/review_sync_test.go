@@ -204,4 +204,5 @@ func TestReviewSyncPostgres(t *testing.T) {
 	if err != nil || stats.Recognition.Day7.Correct != 1 || stats.Recognition.Day30.Attempts != 1 || stats.Production.Day30.Attempts != 0 {
 		t.Fatal(stats, err)
 	}
+	t.Run("streak days", func(t *testing.T) { checkStreakDays(t, db) })
 }

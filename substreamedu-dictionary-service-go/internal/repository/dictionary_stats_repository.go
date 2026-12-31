@@ -63,15 +63,16 @@ func (r *DictionaryRepository) SaveReviewLog(ctx context.Context, tx DB, l *mode
 	return err
 }
 
-func (r *DictionaryRepository) GetUserReviewDates(ctx context.Context, userID uuid.UUID, tz string) ([]time.Time, error) {
-	if tz == "" {
-		tz = "UTC"
-	}
+// GetUserReviewDates returns the learner's calendar days with a review, newest first.
+// Go finds the day: PostgreSQL rejects zone names that its own tzdata lacks, such as
+// Europe/Kiev, which browsers still send. SQL only groups the reviews into quarters of an
+// hour, because the modern offset of every zone is a multiple of 15 minutes.
+func (r *DictionaryRepository) GetUserReviewDates(ctx context.Context, userID uuid.UUID, loc *time.Location) ([]time.Time, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT DISTINCT CAST(((reviewed_at AT TIME ZONE 'UTC') AT TIME ZONE $2) AS DATE) as review_date
+		SELECT DISTINCT date_bin('15 minutes', reviewed_at, TIMESTAMP '2000-01-01') AS quarter
 		FROM review_log
 		WHERE user_id = $1
-		ORDER BY review_date DESC`, userID, tz)
+		ORDER BY quarter DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -79,13 +80,17 @@ func (r *DictionaryRepository) GetUserReviewDates(ctx context.Context, userID uu
 
 	var dates []time.Time
 	for rows.Next() {
-		var d time.Time
-		if err := rows.Scan(&d); err != nil {
+		var quarter time.Time
+		if err := rows.Scan(&quarter); err != nil {
 			return nil, err
 		}
-		dates = append(dates, d)
+		y, m, d := quarter.In(loc).Date()
+		date := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+		if len(dates) == 0 || !dates[len(dates)-1].Equal(date) {
+			dates = append(dates, date)
+		}
 	}
-	return dates, nil
+	return dates, rows.Err()
 }
 
 // masteredRepetitions is how many repetitions make a word learned: on the dashboard, in learning groups
