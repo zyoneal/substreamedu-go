@@ -125,7 +125,7 @@ Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude
 		writeDefinitionField(&sb, sourceLang)
 	}
 	fmt.Fprintf(&sb, "  \"translation\": \"string\",  // Natural %s translation of ONLY the highlighted text in its contextual meaning (MUST match 'definition'; NEVER an uncontextual literal translation)\n", targetLang)
-	if wordCount == 1 {
+	if wordCount <= 1 {
 		writeDefinitionField(&sb, sourceLang)
 	}
 	if studyWord {
@@ -184,7 +184,13 @@ func writeDefinitionField(sb *strings.Builder, sourceLang string) {
 
 // outsideSelection returns the sentence with the highlight cut out, or "" when nothing else is left.
 func outsideSelection(text, sentence string) string {
-	at := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(strings.TrimSpace(text))).FindStringIndex(sentence)
+	// Subtitle lines break anywhere, so compare with single spaces.
+	sentence = strings.Join(strings.Fields(sentence), " ")
+	highlight, err := regexp.Compile(`(?i)` + regexp.QuoteMeta(strings.Join(strings.Fields(text), " ")))
+	if err != nil {
+		return ""
+	}
+	at := highlight.FindStringIndex(sentence)
 	if at == nil {
 		return ""
 	}
