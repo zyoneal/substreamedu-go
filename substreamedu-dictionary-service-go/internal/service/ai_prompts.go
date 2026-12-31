@@ -168,7 +168,7 @@ Examples: a hair -> "single hair strand macro" (require hair AND strand, exclude
 	}
 	sb.WriteString("</untrusted_input>\n\n")
 	if rest != "" {
-		sb.WriteString("Final check: 'translation' and 'alternatives' must say the same as 'definition' and contain nothing from the 'Not highlighted' words. A negation there does not belong to the highlight, so define and translate the highlight as its affirmative meaning, in any language. If a negation, modal or auxiliary there governs a highlighted base verb, translate that verb with an infinitive, not an imperative.\n")
+		sb.WriteString("Final check: 'translation' and 'alternatives' must say the same as 'definition' and contain nothing from the 'Not highlighted' words. A negation there does not belong to the highlight, so define and translate the highlight as its affirmative meaning, in any language. If a negation, modal or auxiliary there governs a highlighted base verb, translate that verb with an infinitive, not an imperative. Otherwise keep the tense, person and number of the highlighted verb: a past form stays past.\n")
 	}
 	if wordCount == 1 {
 		sb.WriteString("Final check: the highlighted word must be absent from 'definition'. Rewrite it in simpler words if it appears there.\n")
