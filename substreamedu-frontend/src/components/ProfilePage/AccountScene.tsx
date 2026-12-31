@@ -51,11 +51,11 @@ export function AccountScene({ name, photo, onPhotoError, counts, onEdit }: Prop
                     <span className={bench.end} />
                     <span className={bench.seat} />
                     <div className={bench.front}>
-                        <span className={bench.name} data-lines={lines} style={{ '--size': size.toFixed(4) } as CSSProperties}>{name}</span>
+                        <span data-private className={bench.name} data-lines={lines} style={{ '--size': size.toFixed(4) } as CSSProperties}>{name}</span>
                     </div>
                     {name && (
                         <Figure person={YOU} place={0}>
-                            {photo && <img src={photo} alt="" className={styles.photo} onError={onPhotoError} />}
+                            {photo && <img data-private src={photo} alt="" className={styles.photo} onError={onPhotoError} />}
                             {onEdit && (
                                 <button type="button" className={styles.press} onClick={onEdit}
                                     aria-label={intl.formatMessage({ id: 'profile.editLabel', defaultMessage: 'Edit profile photo and name' })} />

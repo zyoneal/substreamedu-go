@@ -74,13 +74,13 @@ export function ClassScene({ members, me, isTeacher, inviteCode, drawing, openin
               <button type="button" className={styles.press} onClick={onOpenBoard} disabled={opening}
                 aria-label={intl.formatMessage({ id: 'group.board', defaultMessage: 'Whiteboard' })} />
             </div>
-            <div className={`${bench.front} ${styles.plaque}`} data-about={person ? 'person' : 'class'} aria-live="polite">
+            <div className={`${bench.front} ${styles.plaque}`} data-private data-about={person ? 'person' : 'class'} aria-live="polite">
               <span className={bench.name} data-lines={lines} style={{ '--size': size.toFixed(4) } as CSSProperties}>{plaque.name}</span>
               <span className={`${bench.facts} ${styles.facts}`}>{plaque.facts}</span>
             </div>
             {people.map(({ member, ...figure }, place) => (
               <Figure key={member.userId} person={figure} place={place} asleep={isTeacher && member.isAtRisk} chosen={member.userId === chosen}>
-                <button type="button" data-person className={`${styles.press} ${styles.who}`} tabIndex={place === Math.min(active, people.length - 1) ? 0 : -1}
+                <button type="button" data-person data-private className={`${styles.press} ${styles.who}`} tabIndex={place === Math.min(active, people.length - 1) ? 0 : -1}
                   aria-label={nameOf(intl, member)} aria-pressed={member.userId === chosen}
                   onFocus={() => setActive(place)} onKeyDown={walk}
                   onClick={() => setChosen(member.userId === chosen ? null : member.userId)} />

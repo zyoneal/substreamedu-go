@@ -49,7 +49,7 @@ export function MemberTable({ students, me, isTeacher, onRemove, onExport }: Pro
           ? intl.formatMessage({ id: 'group.noStudentsTeacher', defaultMessage: 'Share the invite code above so students can join this group.' })
           : intl.formatMessage({ id: 'group.noStudentsStudent', defaultMessage: 'No other students have joined this group yet.' })}</p>
       ) : isTeacher ? (
-        <table className={styles.members}>
+        <table className={styles.members} data-private>
           <thead>
             <tr>
               <th scope="col">{intl.formatMessage({ id: 'groups.roleStudent', defaultMessage: 'Student' })}</th>
@@ -84,7 +84,7 @@ export function MemberTable({ students, me, isTeacher, onRemove, onExport }: Pro
           </tbody>
         </table>
       ) : (
-        <ul className={styles.people}>
+        <ul className={styles.people} data-private>
           {students.map(member => (
             <li key={member.userId} className={styles.member}>
               {face(member)}
