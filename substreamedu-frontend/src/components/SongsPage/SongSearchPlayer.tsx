@@ -161,8 +161,8 @@ export default function SongSearchPlayer() {
         setLevel(next);
     };
 
-    const loadLyrics = async (request: number, song: { title: string; artist: string }, known?: string) => {
-        const text = known || (await EnhancedSongSearchService.getLyrics(song.artist, song.title))?.text;
+    const loadLyrics = async (request: number, song: { title: string; artist: string }, found?: EnhancedSong) => {
+        const text = found?.lyrics?.text || (await EnhancedSongSearchService.getLyrics(song.artist, song.title, found?.searchQuery))?.text;
         if (request !== songRequest.current) return;
         if (text) setLyrics(text);
         else setProblem('missing');
@@ -202,7 +202,7 @@ export default function SongSearchPlayer() {
                 setSearchProblem(intl.formatMessage({ id: 'songs.searchFailed', defaultMessage: 'Error searching for songs. Please try again.' }));
             });
         }
-        loadLyrics(request, key, key.found?.lyrics?.text).catch(error => {
+        loadLyrics(request, key, key.found).catch(error => {
             if (request !== songRequest.current) return;
             debugError('Song lyrics error:', error);
             setProblem('failed');

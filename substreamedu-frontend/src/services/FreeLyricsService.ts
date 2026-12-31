@@ -3,10 +3,10 @@ import { baseURL, urls } from '../constants/urls';
 import { debugLog, debugError } from '../utils/debug';
 
 export class FreeLyricsService {
-    private static readonly MAX_RETRIES = 2;
+    private static readonly MAX_RETRIES = 1;
     private static readonly BASE_DELAY = 1000; 
 
-        static async getLyrics(artist: string, title: string): Promise<{ text: string; source: string } | null> {
+        static async getLyrics(artist: string, title: string, query?: string): Promise<{ text: string; source: string } | null> {
         debugLog(`\n=== FreeLyricsService: Requesting from backend for "${artist}" - "${title}" ===`);
 
         let lastError: any = null;
@@ -22,7 +22,8 @@ export class FreeLyricsService {
                 const response = await axiosService.get(`${baseURL}${urls.lyrics}`, {
                     params: {
                         artist,
-                        title
+                        title,
+                        query
                     },
                     timeout: 15000
                 });
@@ -54,14 +55,15 @@ export class FreeLyricsService {
                     debugError(`✗ Backend request failed on attempt ${attempt + 1}:`, error.message);
                     
                     if (error.response?.status >= 400 && error.response?.status < 500) {
-                        return null;
+                        // Repeating a refused request at once does not help.
+                        throw error;
                     }
                 }
             }
         }
 
         debugError(`✗ All ${this.MAX_RETRIES + 1} attempts failed. Last error:`, lastError?.message);
-        return null;
+        throw lastError;
     }
 
         private static sleep(ms: number): Promise<void> {

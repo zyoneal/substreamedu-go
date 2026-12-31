@@ -11,6 +11,8 @@ export interface EnhancedSong {
     year?: number;
     genre?: string[];
     difficulty?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+    /** What the visitor typed to find the song: it often names the artist better than the video does. */
+    searchQuery?: string;
 
     lyrics?: {
         text: string;
@@ -54,124 +56,14 @@ export class EnhancedSongSearchService {
         debugLog('Starting song search for:', options.query);
         const results = await YouTubeMusicService.searchMusic(options.query, 20);
         debugLog(`YouTube search successful: ${results.length} results`);
-        return this.applyFilters(results, options.filters).slice(0, options.limit || 50);
+        return this.applyFilters(results, options.filters)
+            .slice(0, options.limit || 50)
+            .map(song => ({ ...song, searchQuery: options.query }));
     }
 
-    static async getLyrics(artist: string, title: string): Promise<{ text: string; source: string } | null> {
-        debugLog(`\n=== Multi-Source Lyrics Search ===`);
-        debugLog(`Song: "${artist}" - "${title}"`);
-        const startTime = Date.now();
-
-        
-        debugLog('\n🌐 Step 2: Fetching from external sources in parallel...');
-
-        const fetchPromises = [
-            
-            FreeLyricsService.getLyrics(artist, title)
-                .then(result => ({ service: 'Backend', result }))
-                .catch(err => ({ service: 'Backend', result: null, error: err }))
-        ];
-
-        
-        const racePromise = new Promise<{ text: string; source: string } | null>((resolve) => {
-            let completed = 0;
-            const total = fetchPromises.length;
-
-            fetchPromises.forEach((promise) => {
-                promise.then((fetchResult) => {
-                    if (fetchResult.result) {
-                        
-                        debugLog(`✓ ${fetchResult.service}: Found (${fetchResult.result.text?.length || 0} chars)`);
-                        const elapsed = Date.now() - startTime;
-                        debugLog(`\n✓ SUCCESS: Lyrics from ${fetchResult.service} (${elapsed}ms total)`);
-                        debugLog(`=== End Lyrics Search ===\n`);
-                        resolve(fetchResult.result);
-                    } else {
-                        completed++;
-                        if ('error' in fetchResult && fetchResult.error) {
-                            debugLog(`✗ ${fetchResult.service}: Error - ${fetchResult.error.message}`);
-                        } else {
-                            debugLog(`✗ ${fetchResult.service}: Not found`);
-                        }
-
-                        
-                        if (completed === total) {
-                            resolve(null);
-                        }
-                    }
-                });
-            });
-        });
-
-        const firstResult = await racePromise;
-        if (firstResult) {
-            return firstResult;
-        }
-
-        
-        debugLog('\n🔄 Step 3: Retrying with cleaned search terms...');
-        const cleanedArtist = this.cleanArtistName(artist);
-        const cleanedTitle = this.cleanSongTitle(title);
-
-        if (cleanedArtist !== artist || cleanedTitle !== title) {
-            debugLog(`Original: "${artist}" - "${title}"`);
-            debugLog(`Cleaned:  "${cleanedArtist}" - "${cleanedTitle}"`);
-
-            const retryPromises = [
-                FreeLyricsService.getLyrics(cleanedArtist, cleanedTitle)
-                    .then(result => ({ service: 'Backend (retry)', result }))
-                    .catch(() => ({ service: 'Backend (retry)', result: null }))
-            ];
-
-            const retryResults = await Promise.allSettled(retryPromises);
-
-            
-            retryResults.forEach((promiseResult) => {
-                if (promiseResult.status === 'fulfilled') {
-                    const { service, result } = promiseResult.value;
-                    if (result) {
-                        debugLog(`✓ ${service}: Found (${result.text?.length || 0} chars)`);
-                    } else {
-                        debugLog(`✗ ${service}: Not found`);
-                    }
-                }
-            });
-
-            
-            for (const promiseResult of retryResults) {
-                if (promiseResult.status === 'fulfilled' && promiseResult.value.result) {
-                    const elapsed = Date.now() - startTime;
-                    debugLog(`\n✓ SUCCESS: Lyrics from ${promiseResult.value.service} (${elapsed}ms total)`);
-                    debugLog(`=== End Lyrics Search ===\n`);
-                    return promiseResult.value.result;
-                }
-            }
-        } else {
-            debugLog('No cleaning needed, skipping retry');
-        }
-
-        const elapsed = Date.now() - startTime;
-        debugLog(`\n✗ FAILED: No lyrics found from any source (${elapsed}ms total)`);
-        debugLog(`=== End Lyrics Search ===\n`);
-        return null;
-    }
-
-    private static cleanArtistName(artist: string): string {
-        return artist
-            .replace(/\s*&\s*The\s+.*/i, '')
-            .replace(/\s*feat\.?.*/i, '')
-            .replace(/\s*ft\.?.*/i, '')
-            .trim();
-    }
-
-    private static cleanSongTitle(title: string): string {
-        return title
-            .replace(/\s*\(.*?\)/g, '')
-            .replace(/\s*\[.*?\]/g, '')
-            .replace(/\s*-\s*Remastered.*$/i, '')
-            .replace(/\s*-\s*\d{4}\s*Remaster.*$/i, '')
-            .replace(/\s*-\s*From.*$/i, '')
-            .trim();
+    /** Null means that the song has no known lyrics; a failed source is an error. */
+    static getLyrics(artist: string, title: string, query?: string): Promise<{ text: string; source: string } | null> {
+        return FreeLyricsService.getLyrics(artist, title, query);
     }
 
     private static async getMusixmatchLyrics(artist: string, title: string): Promise<string | null> {

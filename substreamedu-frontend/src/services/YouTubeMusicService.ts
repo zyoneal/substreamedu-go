@@ -12,6 +12,7 @@ interface InternalYoutubeVideoDto {
     id: string;
     title: string;
     description: string;
+    channelTitle?: string;
     thumbnailUrl: string;
 }
 
@@ -75,7 +76,7 @@ export class YouTubeMusicService {
             debugLog(`Found ${response.data.length} YouTube videos`);
 
             return response.data.slice(0, limit).map(item => {
-                const { title, artist } = this.parseMusicTitle(decodeHtmlEntities(item.title));
+                const { title, artist } = this.parseMusicTitle(decodeHtmlEntities(item.title), decodeHtmlEntities(item.channelTitle ?? ''));
 
                 return {
                     id: `youtube-${item.id}`,
@@ -120,7 +121,10 @@ export class YouTubeMusicService {
         }
     }
 
-        private static parseMusicTitle(fullTitle: string): { title: string; artist: string | null } {
+        private static parseMusicTitle(fullTitle: string, channel: string): { title: string; artist: string | null } {
+        // YouTube names the channels it makes for artists "Artist - Topic"; their videos carry only the song title.
+        const topic = channel.match(/^(.+) - Topic$/);
+        if (topic) return { artist: topic[1], title: fullTitle.trim() };
         
         const cleaned = fullTitle
             .replace(/\(Official\s*(Music\s*)?Video\)/gi, '')

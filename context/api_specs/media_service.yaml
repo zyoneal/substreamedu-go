@@ -101,6 +101,51 @@ paths:
         '201':
           description: Subtitle uploaded and indexed successfully
 
+  /lyrics:
+    get:
+      summary: Find Lyrics of a Song
+      description: Searches LRCLIB and returns only lyrics whose title and artist match the request. Found lyrics are cached for a day.
+      parameters:
+        - name: artist
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: title
+          in: query
+          required: true
+          description: Song title or the whole video title
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          description: What the visitor searched for, helps when the video title does not name the artist
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lyrics with the source, artist and title they were found under
+        '400':
+          description: The title is missing or the parameters are too long
+        '404':
+          description: The song has no known lyrics
+        '503':
+          description: The lyrics source did not answer, the request can be repeated
+
+  /youtube/search:
+    get:
+      summary: Search YouTube Videos
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Videos with id, title, description, channelTitle and thumbnailUrl
+
   /youtube/clip/{videoId}:
     get:
       summary: Stream Short HD Video Clip
