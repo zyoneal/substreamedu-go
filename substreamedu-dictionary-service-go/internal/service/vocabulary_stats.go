@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/substreamedu/substreamedu-dictionary-service/internal/dto"
+	"go.uber.org/zap"
 )
 
 func (s *VocabularyService) GetDictionaryStats(ctx context.Context, userID uuid.UUID, loc *time.Location) (*dto.DictionaryStatsDto, error) {
@@ -33,7 +34,7 @@ func (s *VocabularyService) GetDictionaryStats(ctx context.Context, userID uuid.
 		return nil, err
 	}
 
-	streak, reviewedToday, weekDays := s.CalculateStreakInfo(ctx, userID, loc)
+	streak, reviewedToday, weekDays, streakErr := s.CalculateStreakInfo(ctx, userID, loc)
 	stats.StreakDays = streak
 	stats.ReviewedToday = reviewedToday
 	stats.WeekDays = weekDays
@@ -44,7 +45,8 @@ func (s *VocabularyService) GetDictionaryStats(ctx context.Context, userID uuid.
 	}
 	stats.UpcomingDue = upcomingDue
 
-	if s.redis != nil {
+	// A failed streak looks like an empty week, so do not keep it.
+	if s.redis != nil && streakErr == nil {
 		if data, err := json.Marshal(stats); err == nil {
 			ttl := 2 * time.Minute
 			if stats.NextLearningDue != nil {
@@ -74,11 +76,15 @@ func (s *VocabularyService) GetTopUsersByWordCount(ctx context.Context, limit in
 }
 
 func (s *VocabularyService) CalculateStreak(ctx context.Context, userID uuid.UUID, loc *time.Location) int {
-	streak, _, _ := s.CalculateStreakInfo(ctx, userID, loc)
+	streak, _, _, err := s.CalculateStreakInfo(ctx, userID, loc)
+	if err != nil {
+		return 0 // already logged
+	}
 	return streak
 }
 
-func (s *VocabularyService) CalculateStreakInfo(ctx context.Context, userID uuid.UUID, loc *time.Location) (int, bool, []bool) {
+// CalculateStreakInfo logs a failure and returns an empty week with the error.
+func (s *VocabularyService) CalculateStreakInfo(ctx context.Context, userID uuid.UUID, loc *time.Location) (int, bool, []bool, error) {
 	if loc == nil {
 		loc = time.UTC
 	}
@@ -91,9 +97,13 @@ func (s *VocabularyService) CalculateStreakInfo(ctx context.Context, userID uuid
 	mondayDate := today.AddDate(0, 0, -daysSinceMonday)
 	weekDays := make([]bool, 7)
 
-	dates, err := s.repo.GetUserReviewDates(ctx, userID, loc.String())
-	if err != nil || len(dates) == 0 {
-		return 0, false, weekDays
+	dates, err := s.repo.GetUserReviewDates(ctx, userID, loc)
+	if err != nil {
+		s.logger.Error("Failed to load review dates for the streak", zap.Error(err), zap.String("timezone", loc.String()))
+		return 0, false, weekDays, err
+	}
+	if len(dates) == 0 {
+		return 0, false, weekDays, nil
 	}
 
 	reviewedMap := make(map[string]bool, len(dates))
@@ -119,7 +129,7 @@ func (s *VocabularyService) CalculateStreakInfo(ctx context.Context, userID uuid
 	isYesterday := latestYear == yesterdayYear && latestMonth == yesterdayMonth && latestDay == yesterdayDay
 
 	if !isToday && !isYesterday {
-		return 0, false, weekDays
+		return 0, false, weekDays, nil
 	}
 
 	streak := 0
@@ -137,5 +147,5 @@ func (s *VocabularyService) CalculateStreakInfo(ctx context.Context, userID uuid
 		}
 	}
 
-	return streak, isToday, weekDays
+	return streak, isToday, weekDays, nil
 }
