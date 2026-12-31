@@ -3,11 +3,13 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/substreamedu/substreamedu-media-service/internal/config"
@@ -76,14 +78,14 @@ func (c *SubDLClient) SearchSubtitles(ctx context.Context, filmName, languages, 
 
 	req, err := http.NewRequestWithContext(ctx, "GET", searchURL, nil)
 	if err != nil {
-		return nil, err
+		return nil, withoutRequestURL(err)
 	}
 	req.Header.Set("User-Agent", "SubStreamEdu/1.0 (+https://substreamedu.com)")
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := sharedSubDLClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, withoutRequestURL(err)
 	}
 	defer resp.Body.Close()
 
@@ -96,5 +98,26 @@ func (c *SubDLClient) SearchSubtitles(ctx context.Context, filmName, languages, 
 		return nil, err
 	}
 
+	for i := range result.Subtitles {
+		result.Subtitles[i].URL = linkPath(result.Subtitles[i].URL)
+	}
+
 	return &result, nil
+}
+
+// linkPath drops the query and fragment: downloads need only the path.
+func linkPath(link string) string {
+	if i := strings.IndexAny(link, "?#"); i >= 0 {
+		return link[:i]
+	}
+	return link
+}
+
+// withoutRequestURL shortens the error of a failed request to its cause.
+func withoutRequestURL(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return fmt.Errorf("subdl request failed: %w", urlErr.Err)
+	}
+	return err
 }

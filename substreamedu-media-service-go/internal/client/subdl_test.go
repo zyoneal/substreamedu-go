@@ -3,8 +3,10 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,5 +102,58 @@ func TestSubDLClient_TimeoutAndHeaders(t *testing.T) {
 	}
 	if gotAccept != "application/json" {
 		t.Errorf("expected Accept: application/json, got %q", gotAccept)
+	}
+}
+
+func TestSubDLClient_KeepsOnlyLinkPath(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"status":true,"results":[],"subtitles":[
+			{"name":"a","url":"/subtitle/1-2.zip?x=test-value"},
+			{"name":"b","url":"https://dl.subdl.com/subtitle/3-4.zip?x=test-value#test-value"},
+			{"name":"c","url":"/subtitle/5-6.zip"}
+		]}`))
+	}))
+	defer srv.Close()
+
+	c := NewSubDLClient(&config.SubDLConfig{APIKey: "test-value", BaseURL: srv.URL}, zap.NewNop())
+	res, err := c.SearchSubtitles(context.Background(), "Inception", "EN", "movie", nil, nil, nil, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	want := []string{"/subtitle/1-2.zip", "https://dl.subdl.com/subtitle/3-4.zip", "/subtitle/5-6.zip"}
+	if len(res.Subtitles) != len(want) {
+		t.Fatalf("expected %d subtitles, got %d", len(want), len(res.Subtitles))
+	}
+	for i, link := range want {
+		if res.Subtitles[i].URL != link {
+			t.Errorf("subtitle %d: expected link %q, got %q", i, link, res.Subtitles[i].URL)
+		}
+	}
+}
+
+func TestSubDLClient_ErrorsOmitRequestURL(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	unreachable := srv.URL
+	srv.Close()
+
+	for name, baseURL := range map[string]string{"unreachable": unreachable, "malformed": "http://bad host"} {
+		t.Run(name, func(t *testing.T) {
+			c := NewSubDLClient(&config.SubDLConfig{APIKey: "test-value", BaseURL: baseURL}, zap.NewNop())
+			_, err := c.SearchSubtitles(context.Background(), "Inception", "EN", "movie", nil, nil, nil, nil, nil, nil)
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if strings.Contains(err.Error(), "test-value") {
+				t.Errorf("error contains the request URL")
+			}
+		})
+	}
+
+	c := NewSubDLClient(&config.SubDLConfig{APIKey: "test-value", BaseURL: unreachable}, zap.NewNop())
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := c.SearchSubtitles(ctx, "Inception", "EN", "movie", nil, nil, nil, nil, nil, nil); !errors.Is(err, context.Canceled) {
+		t.Errorf("expected the cause to stay in the error chain, got %v", err)
 	}
 }
