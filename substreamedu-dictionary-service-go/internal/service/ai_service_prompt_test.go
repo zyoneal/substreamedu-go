@@ -118,3 +118,24 @@ func TestTranslationPromptHasNoTextInAnotherLanguage(t *testing.T) {
 		}
 	}
 }
+
+// "let me down" in "Don't let me down" was translated together with "Don't".
+func TestTranslationStaysInsideSelection(t *testing.T) {
+	s := &AIService{}
+	for _, tc := range []struct {
+		text, source, sentence string
+		exact                  bool
+	}{
+		{"let me down", "English", "Don't let me down", false},
+		{"let me down like that", "English", "Never let me down like that.", false},
+		{"down", "en", "Don't let me down", false},
+		{"down", "English", "Don't let me down", true},
+		{"me gusta", "Spanish", "No me gusta", false},
+	} {
+		_, prompt := s.createTranslationPromptWithOptions(tc.text, tc.source, "Ukrainian", tc.sentence, "", false, tc.exact)
+		assert.Contains(t, prompt, "SELECTION BOUNDARY", tc.text)
+		assert.Contains(t, prompt, "translation of ONLY the highlighted text", tc.text)
+		assert.Contains(t, prompt, tc.sentence, "context still picks the sense")
+		assert.Equal(t, tc.source != "Spanish", strings.Contains(prompt, "NOT 'do not disappoint me'"), tc.text)
+	}
+}

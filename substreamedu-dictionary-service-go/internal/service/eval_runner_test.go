@@ -184,7 +184,8 @@ func evaluateTranslationOutput(tc translationEvalCase, output string, err error)
 		if json.Unmarshal([]byte(trimmed), &answer) != nil || strings.TrimSpace(answer.Definition) == "" || strings.TrimSpace(answer.Translation) == "" {
 			return false, false, []string{evalTagSchemaInvalid}, "expected translation and definition"
 		}
-		lower = strings.ToLower(answer.Translation)
+		// The leading space lets a fixture match a whole word: " не " but not "мене".
+		lower = " " + strings.ToLower(answer.Translation)
 		definition := strings.ToLower(answer.Definition)
 		term := regexp.QuoteMeta(strings.ToLower(tc.Request.HighlightedText))
 		if regexp.MustCompile(`\b` + term + `\b`).MatchString(definition) {
