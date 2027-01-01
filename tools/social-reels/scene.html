@@ -1,0 +1,143 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../substreamedu-frontend/src/styles/homeScene.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1080px; height: 1920px; overflow: hidden; font-family: 'Sofia Sans'; color: var(--ink);
+    --ink: #111518; --cream: #fcefd9; --yellow: #fbc925; --red: #d33419; --blue: #0f35d2; --green: #086945;
+    --orange: #ff7840; --violet: #6b7bfa; --pink: #eb9dbf; --brick: #8a200d; }
+  .scene { position: absolute; inset: 0; padding: 230px 130px 440px 90px; visibility: hidden; }
+  h1 { font: 900 128px/1.02 'Sofia Sans Extra Condensed'; white-space: pre-line; }
+  h1.sub { margin-top: 24px; }
+  .light { color: #fff; }
+  /* A block is a front face plus a lit top and a dark left side, offset by --d. */
+  .block { --d: 34px; --face: var(--cream); --side: var(--ink); --top: #fff; position: relative; display: inline-block;
+    margin: var(--d) 0 0 var(--d); background: var(--face); color: var(--ink); padding: 40px 44px; font-weight: 800; font-size: 70px; line-height: 1.12; }
+  .block::before, .block::after { content: ''; position: absolute; }
+  .block::before { left: calc(-1 * var(--d)); right: 0; bottom: 100%; height: var(--d); background: var(--top);
+    clip-path: polygon(0 0, calc(100% - var(--d)) 0, 100% 100%, var(--d) 100%); }
+  .block::after { right: 100%; top: calc(-1 * var(--d)); bottom: 0; width: var(--d); background: var(--side);
+    clip-path: polygon(0 0, 100% var(--d), 100% 100%, 0 calc(100% - var(--d))); }
+  .words { margin-top: 50px; }
+  .row { display: flex; gap: 4px; }
+  .row .block { font: 900 var(--size)/.86 'Sofia Sans Extra Condensed'; padding: .2em .14em .16em; text-align: center; flex: 1 0 auto; white-space: nowrap; }
+  .wide { display: block; margin-top: 84px; }
+  .option + .option { margin-top: 64px; }
+  .option { display: flex; gap: 32px; align-items: center; }
+  .option b { font: 900 104px/1 'Sofia Sans Extra Condensed'; }
+  #count { position: absolute; left: 400px; top: 1250px; width: 220px; padding: 10px 0 0; text-align: center; font: 900 190px/1 'Sofia Sans Extra Condensed'; }
+  #saved { margin-top: 84px; }
+  #cta { font-size: 64px; white-space: nowrap; }
+  #end { padding-top: 420px; }
+  .hl { background: linear-gradient(var(--yellow), var(--yellow)) no-repeat 0 0 / var(--p, 0%) 100%; }
+  #logo { width: 190px; display: block; margin-bottom: 50px; }
+</style>
+<body>
+<section class="scene" id="hook"><h1></h1><h1 class="sub"></h1><div class="words"></div></section>
+<section class="scene" id="talk"><h1>У розмові:</h1><div class="block wide" id="lineA"></div><div class="block wide" id="lineB"></div></section>
+<section class="scene" id="quiz"><h1>Що це означає?</h1><div id="options"></div><div class="block" id="count"></div></section>
+<section class="scene" id="answer"><div class="words"></div><h1 class="sub"></h1><p></p></section>
+<section class="scene" id="save"><h1></h1><div class="block wide" id="subtitle"></div><div class="block wide" id="translation"></div><div class="block" id="saved"></div></section>
+<section class="scene" id="end"><img id="logo" src="../../substreamedu-frontend/public/logo512.png"><h1></h1><div class="block" id="cta">Спробуй безкоштовно</div><p>substreamedu.com</p></section>
+<script type="module">
+  import { CUES, PALETTES } from './timeline.mjs';
+  const $ = (s) => document.querySelector(s);
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ease = (x) => 1 - (1 - clamp(x)) ** 3;
+  const FACES = [['cream', 'ink'], ['orange', 'brick'], ['violet', 'ink'], ['cream', 'brick']];
+  const paint = (el, [face, side]) => { el.style.setProperty('--face', `var(--${face})`); el.style.setProperty('--side', `var(--${side})`); };
+
+  // Picks the line breaks that let the phrase be set largest within the safe area.
+  function setWords(box, phrase, maxHeight) {
+    const words = phrase.toUpperCase().split(' ');
+    let best = { size: 0 };
+    for (let mask = 0; mask < 2 ** (words.length - 1); mask++) {
+      const rows = [[words[0]]];
+      words.slice(1).forEach((w, i) => (mask >> i) & 1 ? rows.push([w]) : rows.at(-1).push(w));
+      box.replaceChildren(...rows.map((r) => {
+        const row = Object.assign(document.createElement('div'), { className: 'row' });
+        row.append(...r.map((w) => Object.assign(document.createElement('span'), { className: 'block', textContent: w })));
+        return row;
+      }));
+      box.style.setProperty('--size', '100px');
+      box.style.width = 'max-content';
+      const size = Math.min(430, (100 * (860 - 40 * Math.max(...rows.map((r) => r.length)))) / (box.offsetWidth - 40),
+        (100 * (maxHeight - 34 * rows.length)) / (122 * rows.length));
+      if (size > best.size) best = { size, html: box.innerHTML };
+    }
+    box.innerHTML = best.html;
+    box.style.width = '860px';
+    box.style.setProperty('--size', `${Math.floor(best.size)}px`);
+    box.querySelectorAll('.block').forEach((b, i) => paint(b, FACES[i % FACES.length]));
+  }
+
+  const split = (line, phrase, cls) => {
+    const at = line.toLowerCase().indexOf(phrase.toLowerCase());
+    if (at < 0) throw new Error(`"${phrase}" is not in "${line}"`);
+    const mark = Object.assign(document.createElement('span'), { className: cls, textContent: line.slice(at, at + phrase.length) });
+    return [line.slice(0, at), mark, line.slice(at + phrase.length)];
+  };
+  const appear = (el, t, at, dy = 60) => { const k = ease((t - at) / 0.35); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * dy}px)`; };
+
+  window.setup = async (p, index) => {
+    const colors = PALETTES[index % PALETTES.length];
+    for (const [id, [bg, fg]] of Object.entries(colors)) Object.assign($(`#${id}`).style, { background: `var(--${bg})`, color: fg === 'light' ? '#fff' : 'var(--ink)' });
+    await Promise.all(['900 99px "Sofia Sans Extra Condensed"', '800 70px "Sofia Sans"'].map((f) => document.fonts.load(f, 'AaЯї')));
+    const [hook, sub] = $('#hook').querySelectorAll('h1');
+    hook.textContent = p.hook; sub.textContent = p.hook2;
+    setWords($('#hook .words'), p.en, 1250 - $('#hook .words').offsetTop + 180);
+    $('#lineA').textContent = p.dialogue[0];
+    $('#lineB').replaceChildren(...split(p.dialogue[1], p.used ?? p.en, 'mark'));
+    $('#options').replaceChildren(...p.options.map((text, i) => {
+      const el = Object.assign(document.createElement('div'), { className: 'block wide option' });
+      el.append(Object.assign(document.createElement('b'), { textContent: 'ABC'[i] }), text);
+      return el;
+    }));
+    setWords($('#answer .words'), p.en, 720);
+    $('#answer h1').textContent = p.uk;
+    Object.assign($('#answer p').style, { font: "700 60px/1.2 'Sofia Sans'", marginTop: '30px' });
+    $('#answer p').textContent = p.meaning;
+    $('#save h1').textContent = 'Почув у відео?\nЗбережи фразу';
+    $('#subtitle').replaceChildren(...split(p.dialogue[1], p.used ?? p.en, 'hl'));
+    $('#translation').textContent = p.uk; paint($('#translation'), ['orange', 'brick']);
+    Object.assign($('#end p').style, { font: "800 70px/1 'Sofia Sans'", marginTop: '60px' });
+    $('#end h1').textContent = 'Вчи англійську\nз улюблених відео';
+    Object.assign($('#cta').style, { color: '#fff', marginTop: '90px' }); paint($('#cta'), ['ink', 'red']);
+    paint($('#count'), ['yellow', 'brick']);
+    document.querySelectorAll('.scene').forEach((s) => {
+      const low = Math.max(...[...s.children].map((c) => c.offsetTop + c.offsetHeight));
+      const wide = Math.max(...[...s.querySelectorAll('h1,.block')].map((c) => c.scrollWidth + c.getBoundingClientRect().left));
+      if (low > 1500 || wide > 990) throw new Error(`${p.id}: #${s.id} leaves the safe area (bottom ${low}, right ${wide})`);
+    });
+  };
+
+  window.seek = (t, p) => {
+    const ids = Object.keys(CUES.scenes);
+    const now = ids.findLast((id) => t >= CUES.scenes[id]);
+    ids.forEach((id) => ($(`#${id}`).style.visibility = id === now ? 'visible' : 'hidden'));
+    const s = CUES.scenes;
+    appear($('#hook .sub'), t, CUES.hookSub);
+    $('#hook .words').querySelectorAll('.block').forEach((b, i) => {
+      const k = ease((t - CUES.word(i)) / 0.22);
+      b.style.opacity = clamp(k * 3); b.style.transform = `translateY(${(1 - k) * -500}px) rotate(${(1 - k) * (i % 2 ? 9 : -9)}deg)`;
+    });
+    appear($('#lineA'), t, s.talk + 0.25); appear($('#lineB'), t, CUES.lineB);
+    const mark = $('#lineB .mark'); mark.style.background = t > CUES.mark ? 'var(--yellow)' : 'none';
+    document.querySelectorAll('.option').forEach((o, i) => {
+      appear(o, t, s.quiz + 0.3 + i * 0.25);
+      const reveal = clamp((t - CUES.reveal) / 0.2);
+      paint(o, i === p.correct && reveal ? ['yellow', 'brick'] : ['cream', 'ink']);
+      if (reveal && i !== p.correct) o.style.opacity = 1 - reveal * 0.7;
+      if (reveal && i === p.correct) o.style.transform = `translateX(${Math.sin(reveal * Math.PI) * 30}px)`;
+    });
+    const left = CUES.reveal - t, n = Math.ceil(left);
+    Object.assign($('#count').style, { opacity: n >= 1 && n <= 3 ? 1 : 0, transform: `scale(${1 + 0.18 * clamp((left - n + 1) * 4 - 3)})` });
+    if (n >= 1 && n <= 3) $('#count').textContent = n;
+    appear($('#answer .words'), t, s.answer, -80); appear($('#answer h1'), t, s.answer + 0.35); appear($('#answer p'), t, s.answer + 0.7);
+    $('#subtitle .hl').style.setProperty('--p', `${clamp((t - CUES.select) / 0.6) * 100}%`);
+    appear($('#translation'), t, CUES.select + 0.75); appear($('#saved'), t, CUES.select + 1.1);
+    const done = t > CUES.saved;
+    $('#saved').textContent = done ? 'Збережено' : 'Зберегти'; paint($('#saved'), done ? ['green', 'ink'] : ['ink', 'brick']); $('#saved').style.color = '#fff';
+    appear($('#end h1'), t, s.end); appear($('#cta'), t, s.end + 0.4); appear($('#end p'), t, s.end + 0.7);
+  };
+</script>
