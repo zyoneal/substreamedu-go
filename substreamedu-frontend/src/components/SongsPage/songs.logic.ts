@@ -1,5 +1,6 @@
 import recommendedSongs from '../../data/recommendedSongs.json';
 import type { EnhancedSong } from '../../services/EnhancedSongSearchService';
+import type { TimedLyrics } from '../../services/FreeLyricsService';
 
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'] as const;
 export type Level = typeof LEVELS[number];
@@ -91,4 +92,23 @@ export function selectWordAt(x: number, y: number): boolean {
   selection?.removeAllRanges();
   selection?.addRange(range);
   return true;
+}
+
+/** A video that is longer or shorter has another intro, so its lines would come at the wrong moment. */
+const SAME_LENGTH_SECONDS = 2;
+/** The player tells its time a little late, and eyes need a moment too. */
+const LEAD_SECONDS = 0.2;
+
+/** The timed text whose recording is as long as the video. */
+export function versionFor(versions: readonly TimedLyrics[], length: number): TimedLyrics | null {
+  const off = (version: TimedLyrics) => Math.abs(version.duration - length);
+  const nearest = versions.reduce<TimedLyrics | null>((best, version) => best && off(best) <= off(version) ? best : version, null);
+  return nearest && off(nearest) <= SAME_LENGTH_SECONDS ? nearest : null;
+}
+
+/** The last line that has begun, -1 before the first one. */
+export function lineAt(lines: TimedLyrics['lines'], seconds: number): number {
+  let line = -1;
+  while (line + 1 < lines.length && lines[line + 1].at <= seconds + LEAD_SECONDS) line++;
+  return line;
 }

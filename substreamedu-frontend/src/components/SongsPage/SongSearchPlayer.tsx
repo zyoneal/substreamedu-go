@@ -3,6 +3,7 @@ import { StatusNotification } from '../VideoPage/components/StatusNotification';
 import { SubtitleService } from '../../services/SubtitleService';
 import { LanguageContext } from "../LanguageContext";
 import { useIntl } from 'react-intl';
+import type { YouTubePlayer } from 'react-youtube';
 import { translateKnown } from '../../locales/knownMessages';
 import { debugLog, debugError } from '../../utils/debug';
 import { parseDoTags } from '../../utils/textUtils';
@@ -20,10 +21,13 @@ import { useSaveWord, SaveWordData } from '../../hooks/useDictionary';
 import { useWordHighlights } from '../../hooks/useWordHighlights';
 import { highlightedText } from '../shared/HighlightedText';
 import { SongKeys } from './SongKeys';
+import { SongLines } from './SongLines';
 import { SongRoom, Track } from './SongRoom';
 import { SongSearch } from './SongSearch';
 import { foundSet, Level, LEVELS, levelSet, selectWordAt, SongKey, SongSet, videoIdOf } from './songs.logic';
+import { useTimedLyrics } from './useTimedLyrics';
 import { EnhancedSong, EnhancedSongSearchService } from '../../services/EnhancedSongSearchService';
+import type { FoundLyrics } from '../../services/FreeLyricsService';
 
 /** The pressed key leaves the hall before the room of its song opens. */
 const LEAVE_MS = 460;
@@ -66,7 +70,11 @@ export default function SongSearchPlayer() {
 
     const [track, setTrack] = useState<Track | null>(null);
     const lyricsRef = useRef<HTMLDivElement>(null);
-    const [lyrics, setLyrics] = useState('');
+    const [words, setWords] = useState<Pick<FoundLyrics, 'text' | 'synced'> | null>(null);
+    const [player, setPlayer] = useState<YouTubePlayer | null>(null);
+    /** The lines as this very video sings them, when they are known. */
+    const timed = useTimedLyrics(player, words?.synced);
+    const lyrics = useMemo(() => timed ? timed.lines.map(line => line.text).join('\n') : words?.text ?? '', [timed, words]);
 
     const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
 
@@ -132,7 +140,7 @@ export default function SongSearchPlayer() {
         };
     }, []);
 
-    const highlightedLyrics = useMemo(() => highlightedText(lyrics, index, styles.highlightedText), [lyrics, index]);
+    const highlightedLyrics = useMemo(() => timed ? null : highlightedText(lyrics, index, styles.highlightedText), [timed, lyrics, index]);
 
     const search = async (text: string) => {
         const request = ++songRequest.current;
@@ -162,9 +170,9 @@ export default function SongSearchPlayer() {
     };
 
     const loadLyrics = async (request: number, song: { title: string; artist: string }, found?: EnhancedSong) => {
-        const text = found?.lyrics?.text || (await EnhancedSongSearchService.getLyrics(song.artist, song.title, found?.searchQuery))?.text;
+        const answer = found?.lyrics?.text ? found.lyrics : await EnhancedSongSearchService.getLyrics(song.artist, song.title, found?.searchQuery);
         if (request !== songRequest.current) return;
-        if (text) setLyrics(text);
+        if (answer?.text) setWords(answer);
         else setProblem('missing');
     };
 
@@ -176,7 +184,8 @@ export default function SongSearchPlayer() {
         setVersions(null);
         setSearchProblem(null);
         setProblem(null);
-        setLyrics('');
+        setWords(null);
+        setPlayer(null);
         setTrack({ id: videoIdOf(key.found?.audio?.youtubeUrl) ?? '', name: title, artist });
         window.setTimeout(() => {
             if (request !== songRequest.current) return;
@@ -214,7 +223,8 @@ export default function SongSearchPlayer() {
         setLeaving(null);
         setInRoom(false);
         setTrack(null);
-        setLyrics('');
+        setWords(null);
+        setPlayer(null);
         setTooltipState(null);
     };
 
@@ -595,6 +605,7 @@ export default function SongSearchPlayer() {
                 <SongRoom
                     track={track}
                     onBack={backToHall}
+                    onPlayer={setPlayer}
                     onVersions={versions ? () => { backToHall(); setFound(versions); } : undefined}
                 >
                     {problem ? (
@@ -616,7 +627,7 @@ export default function SongSearchPlayer() {
                             onClick={handleWordPress}
                             onContextMenu={(e) => e.preventDefault()}
                         >
-                            {highlightedLyrics}
+                            {timed && player ? <SongLines lines={timed.lines} player={player} index={index} hold={isPopoverOpen} /> : highlightedLyrics}
                         </div>
                     </> : (
                         <p className={styles.hint} role="status">{intl.formatMessage({ id: 'songs.loadingLyrics', defaultMessage: 'Loading lyrics...' })}</p>

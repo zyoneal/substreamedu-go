@@ -2,11 +2,29 @@ import { axiosService } from './AxiosService';
 import { baseURL, urls } from '../constants/urls';
 import { debugLog, debugError } from '../utils/debug';
 
+/** One line of a song and the second it is sung at. An empty text is a pause. */
+export interface TimedLine {
+    readonly at: number;
+    readonly text: string;
+}
+
+/** The lines as they are sung in a recording of this length in seconds. */
+export interface TimedLyrics {
+    readonly duration: number;
+    readonly lines: readonly TimedLine[];
+}
+
+export interface FoundLyrics {
+    text: string;
+    source: string;
+    synced?: readonly TimedLyrics[];
+}
+
 export class FreeLyricsService {
     private static readonly MAX_RETRIES = 1;
     private static readonly BASE_DELAY = 1000; 
 
-        static async getLyrics(artist: string, title: string, query?: string): Promise<{ text: string; source: string } | null> {
+        static async getLyrics(artist: string, title: string, query?: string): Promise<FoundLyrics | null> {
         debugLog(`\n=== FreeLyricsService: Requesting from backend for "${artist}" - "${title}" ===`);
 
         let lastError: any = null;
@@ -32,7 +50,8 @@ export class FreeLyricsService {
                     debugLog(`✓ Lyrics received from backend via ${response.data.source} (${response.data.lyrics.length} chars)`);
                     return {
                         text: response.data.lyrics,
-                        source: response.data.source
+                        source: response.data.source,
+                        synced: response.data.synced
                     };
                 }
 

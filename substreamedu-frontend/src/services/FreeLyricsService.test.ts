@@ -12,8 +12,8 @@ beforeEach(() => {
 });
 
 it('sends the words of the visitor with the song', async () => {
-    get.mockResolvedValue({ data: { lyrics: 'words', source: 'lrclib' } });
-    await expect(FreeLyricsService.getLyrics('Adele', 'Hello', 'adel hello')).resolves.toEqual({ text: 'words', source: 'lrclib' });
+    get.mockResolvedValue({ data: { lyrics: 'words', source: 'lrclib', synced: [{ duration: 200, lines: [{ at: 1, text: 'words' }] }] } });
+    await expect(FreeLyricsService.getLyrics('Adele', 'Hello', 'adel hello')).resolves.toEqual({ text: 'words', source: 'lrclib', synced: [{ duration: 200, lines: [{ at: 1, text: 'words' }] }] });
     expect(get.mock.calls[0][1].params).toEqual({ artist: 'Adele', title: 'Hello', query: 'adel hello' });
 });
 

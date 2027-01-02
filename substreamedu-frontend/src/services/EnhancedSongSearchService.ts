@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { FreeLyricsService } from './FreeLyricsService';
+import { FoundLyrics, FreeLyricsService } from './FreeLyricsService';
 import { YouTubeMusicService } from './YouTubeMusicService';
 import { debugLog, debugError } from '../utils/debug';
 
@@ -62,7 +62,7 @@ export class EnhancedSongSearchService {
     }
 
     /** Null means that the song has no known lyrics; a failed source is an error. */
-    static getLyrics(artist: string, title: string, query?: string): Promise<{ text: string; source: string } | null> {
+    static getLyrics(artist: string, title: string, query?: string): Promise<FoundLyrics | null> {
         return FreeLyricsService.getLyrics(artist, title, query);
     }
 

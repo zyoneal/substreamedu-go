@@ -126,6 +126,33 @@ paths:
       responses:
         '200':
           description: Lyrics with the source, artist and title they were found under
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lyrics, source, artist, title]
+                properties:
+                  lyrics: { type: string }
+                  source: { type: string, enum: [lrclib, lyrics.ovh] }
+                  artist: { type: string }
+                  title: { type: string }
+                  synced:
+                    type: array
+                    description: Lines with their times, one text for every recording of another length. Missing when no times are known.
+                    maxItems: 8
+                    items:
+                      type: object
+                      required: [duration, lines]
+                      properties:
+                        duration: { type: number, description: Length of the recording in seconds }
+                        lines:
+                          type: array
+                          items:
+                            type: object
+                            required: [at, text]
+                            properties:
+                              at: { type: number, description: Second the line begins at }
+                              text: { type: string, description: Empty for a pause }
         '400':
           description: The title is missing or the parameters are too long
         '404':

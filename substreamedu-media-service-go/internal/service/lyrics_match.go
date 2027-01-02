@@ -2,6 +2,7 @@ package service
 
 import (
 	"regexp"
+	"sort"
 	"strings"
 	"unicode"
 
@@ -167,15 +168,17 @@ func contains(list []string, text string) bool {
 }
 
 type lyricsCandidate struct {
-	TrackName    string `json:"trackName"`
-	ArtistName   string `json:"artistName"`
-	PlainLyrics  string `json:"plainLyrics"`
-	Instrumental bool   `json:"instrumental"`
+	TrackName    string  `json:"trackName"`
+	ArtistName   string  `json:"artistName"`
+	PlainLyrics  string  `json:"plainLyrics"`
+	SyncedLyrics string  `json:"syncedLyrics"`
+	Duration     float64 `json:"duration"`
+	Instrumental bool    `json:"instrumental"`
 }
 
-// best returns the candidate that is the requested song, or nil when none is:
-// no lyrics are better than the lyrics of another song.
-func (r lyricsRequest) best(candidates []lyricsCandidate) *lyricsCandidate {
+// matching returns the candidates that are the requested song, the most exact
+// first. It may be empty: no lyrics are better than the lyrics of another song.
+func (r lyricsRequest) matching(candidates []lyricsCandidate) []lyricsCandidate {
 	video, query, named := wordsOf(r.artist+" "+r.title), wordsOf(r.query), wordsOf(r.artist)
 	name := wordsOf(plainName(r.artist) + " " + plainName(r.title))
 	if rest := name.without(noiseWords); len(rest) > 0 {
@@ -184,10 +187,12 @@ func (r lyricsRequest) best(candidates []lyricsCandidate) *lyricsCandidate {
 
 	asked := query.without(noiseWords)
 
-	var best *lyricsCandidate
-	bestScore := 0.0
-	for i := range candidates {
-		c := &candidates[i]
+	type scored struct {
+		lyricsCandidate
+		score float64
+	}
+	var matched []scored
+	for _, c := range candidates {
 		if c.Instrumental || strings.TrimSpace(c.PlainLyrics) == "" {
 			continue
 		}
@@ -209,11 +214,14 @@ func (r lyricsRequest) best(candidates []lyricsCandidate) *lyricsCandidate {
 		if !wordsOf(c.TrackName).within(video, artist) {
 			score -= otherVersionPenalty
 		}
-		if best == nil || score > bestScore {
-			best, bestScore = c, score
-		}
+		matched = append(matched, scored{c, score})
 	}
-	return best
+	sort.SliceStable(matched, func(i, j int) bool { return matched[i].score > matched[j].score })
+	songs := make([]lyricsCandidate, len(matched))
+	for i, m := range matched {
+		songs[i] = m.lyricsCandidate
+	}
+	return songs
 }
 
 // shareOf tells which part of the given words is in the set, all of nothing being 1.

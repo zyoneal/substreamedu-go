@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
+import YouTube, { YouTubePlayer } from 'react-youtube';
 import { ArrowLeft, ListMusic } from 'lucide-react';
 import { translateKnown } from '../../locales/knownMessages';
 import styles from './Songs.module.css';
@@ -14,13 +15,18 @@ export interface Track {
 interface Props {
   track: Track;
   onBack: () => void;
+  /** The player tells where the song is now. */
+  onPlayer: (player: YouTubePlayer) => void;
   /** Given when the search has found this song more than once. */
   onVersions?: () => void;
   children: ReactNode;
 }
 
+/** The visitor has just pressed the song, so it starts by itself. */
+const PLAYER = { width: '100%', height: '100%', playerVars: { autoplay: 1, playsinline: 1, rel: 0 } } as const;
+
 /** The chosen song: its video stands beside the words and stays there while they are read (Spec 203). */
-export function SongRoom({ track, onBack, onVersions, children }: Props) {
+export function SongRoom({ track, onBack, onPlayer, onVersions, children }: Props) {
   const intl = useIntl();
   return (
     <section className={styles.room} aria-labelledby="song-title">
@@ -30,11 +36,10 @@ export function SongRoom({ track, onBack, onVersions, children }: Props) {
           <span className={styles.screenEdge} />
           <div className={styles.screen}>
             {track.id && (
-              // The visitor has just pressed the song, so it starts by itself.
-              <iframe
-                src={`https://www.youtube.com/embed/${track.id}?autoplay=1&playsinline=1&rel=0`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
+              <YouTube
+                videoId={track.id}
+                opts={PLAYER}
+                onReady={event => onPlayer(event.target)}
                 title={intl.formatMessage({ id: 'songs.playerTitle', defaultMessage: 'YouTube player for {name}' }, { name: track.name })}
               />
             )}

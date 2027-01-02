@@ -103,6 +103,7 @@
 .screenBox { position: relative; width: min(100%, 92vh); animation: arrive 620ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes arrive { from { transform: translateY(100vh); } }
 .screen { position: relative; aspect-ratio: 16 / 9; background: var(--side); }
+.screen > div { position: absolute; inset: 0; }
 .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
 .screenLid { position: absolute; bottom: 100%; left: calc(-1 * var(--dx)); width: calc(100% + var(--dx)); height: var(--dy); background: var(--top); clip-path: polygon(0 0, calc(100% - 2 * var(--dx)) 0, 100% 100%, var(--dx) 100%); }
 .screenEdge { position: absolute; top: calc(-1 * var(--dy)); left: calc(-1 * var(--dx)); width: calc(var(--dx) + 1px); height: calc(100% + var(--dy)); background: var(--front); clip-path: polygon(0 0, 100% var(--dy), 100% 100%, 0 calc(100% - var(--dy))); }
@@ -116,6 +117,9 @@
 .words { min-width: 0; padding: 26px 0 18vh; }
 .hint { font-weight: 600; }
 .lyrics { margin-top: clamp(14px, 3vh, 28px); font-weight: 700; font-size: clamp(22px, 2.1vw, 36px); line-height: 1.42; letter-spacing: -0.005em; white-space: pre-wrap; overflow-wrap: break-word; cursor: pointer; user-select: text; -webkit-user-select: text; }
+/* The sung line keeps the full ink, the others step back. The size never changes, so nothing moves under the eyes. */
+.line { --video: 0px; scroll-margin-top: calc(var(--app-header-height) + var(--video)); transition: color var(--duration-fast) linear; }
+[data-singing='true'] > .line:not([aria-current]) { color: color-mix(in srgb, var(--ink) 58%, transparent); }
 .lyrics ::selection { background: var(--side); color: var(--top); }
 /* A saved word: known by its line, not by a colour alone. */
 .highlightedText { background: color-mix(in srgb, var(--top) 62%, transparent); text-decoration: underline 0.1em var(--front); text-underline-offset: 0.16em; text-decoration-skip-ink: none; }
@@ -161,6 +165,7 @@
   /* The video stays in sight while the words are read. */
   .screenBox { position: sticky; top: calc(var(--app-header-height) + var(--dy)); z-index: 2; box-sizing: border-box; width: min(calc(100% - var(--dx)), 62vh); margin: var(--dy) 0 0 var(--dx); }
   .screenBox::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--dy) - 60px) -100vw -10px; background: var(--room); }
+  .line { --video: calc(var(--dy) + min(100vw - 2 * var(--pad) - var(--dx), 62vh) * 9 / 16); }
   .words { padding-top: 14px; }
   .hint { font-size: 16px; line-height: 1.3; }
 }
