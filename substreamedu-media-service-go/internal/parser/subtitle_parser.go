@@ -32,6 +32,9 @@ func ParseSrt(lines []string) []dto.SubtitleResponseDto {
 }
 
 func ParseVtt(lines []string) []dto.SubtitleResponseDto {
+	if hasRollingCaptions(lines) {
+		return parseRollingVtt(lines)
+	}
 	return parse(lines, true)
 }
 
