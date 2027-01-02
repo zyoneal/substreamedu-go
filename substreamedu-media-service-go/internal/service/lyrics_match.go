@@ -18,9 +18,10 @@ const (
 )
 
 var (
-	bracketsRegex  = regexp.MustCompile(`\([^()]*\)|\[[^\[\]]*\]|【[^】]*】`)
-	featuringRegex = regexp.MustCompile(`(?i)\s(?:feat|ft|featuring)(?:\.|\s).*$`)
-	versionRegex   = regexp.MustCompile(`(?i)\s[-–—]\s(?:\d{4}\s)?remaster.*$`)
+	bracketsRegex   = regexp.MustCompile(`\([^()]*\)|\[[^\[\]]*\]|【[^】]*】`)
+	featuringRegex  = regexp.MustCompile(`(?i)\s(?:feat|ft|featuring)(?:\.|\s).*$`)
+	nextArtistRegex = regexp.MustCompile(`(?i)\s*[,;，、].*$|\s+(?:[/&+•×]|x|feat\.?|ft\.?|featuring)\s.*$`)
+	versionRegex    = regexp.MustCompile(`(?i)\s[-–—]\s(?:\d{4}\s)?remaster.*$`)
 )
 
 // noiseWords describe a video, not a song. They may still belong to a title
@@ -122,15 +123,28 @@ func newLyricsRequest(artist, title, query string) lyricsRequest {
 
 // searches lists the texts to look for, the most exact first.
 func (r lyricsRequest) searches() []string {
-	name := splitWords(plainName(r.artist) + " " + plainName(r.title))
+	title := plainName(r.title)
+	name := splitWords(plainName(r.artist) + " " + title)
+	query := splitWords(r.query)
+	// LRCLIB wants every word, and a record rarely names all the artists.
+	first := splitWords(firstArtist(r.artist) + " " + title)
 	var list []string
-	for _, words := range [][]string{name, withoutNoise(name), withoutNoise(splitWords(r.query))} {
+	for _, words := range [][]string{name, first, withoutNoise(first), query, withoutNoise(query)} {
 		text := strings.Join(words, " ")
 		if text != "" && !contains(list, text) {
 			list = append(list, text)
 		}
 	}
 	return list
+}
+
+// firstArtist names the one the song is most often listed under.
+func firstArtist(artist string) string {
+	first := strings.TrimSpace(nextArtistRegex.ReplaceAllString(artist, ""))
+	if len(splitWords(first)) == 0 {
+		return plainName(artist)
+	}
+	return plainName(first)
 }
 
 func withoutNoise(words []string) []string {
@@ -186,7 +200,7 @@ func (r lyricsRequest) best(candidates []lyricsCandidate) *lyricsCandidate {
 		// A long video name may hide the song, but then the visitor has named it too.
 		if score < minCoverage {
 			wanted := asked.without(artist)
-			if len(wanted) == 0 || !title.within(asked) || title.shareOf(wanted) < minCoverage {
+			if len(wanted) == 0 || !title.within(query) || title.shareOf(wanted) < minCoverage {
 				continue
 			}
 		}

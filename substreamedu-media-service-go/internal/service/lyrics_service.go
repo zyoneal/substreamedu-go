@@ -21,6 +21,7 @@ const (
 	lyricsCacheTTL       = 24 * time.Hour
 	lrclibTimeout        = 3 * time.Second
 	lrclibTotalTimeout   = 8 * time.Second
+	lrclibAttempts       = 3
 	lrclibMinPause       = 700 * time.Millisecond
 	lrclibMaxPause       = 2 * time.Second
 	lyricsOvhTimeout     = 1500 * time.Millisecond
@@ -127,21 +128,20 @@ func (s *LyricsService) remember(ctx context.Context, key string, res *LyricsRes
 
 func (s *LyricsService) searchLrcLib(ctx context.Context, text string) ([]lyricsCandidate, error) {
 	address := s.lrclibURL + "/api/search?q=" + url.QueryEscape(text)
-	var candidates []lyricsCandidate
-	err := s.getJSON(ctx, lrclibTimeout, address, &candidates)
-	var refused *statusError
-	if !errors.As(err, &refused) || !refused.temporary() {
-		return candidates, err
+	for attempt := 1; ; attempt++ {
+		var candidates []lyricsCandidate
+		err := s.getJSON(ctx, lrclibTimeout, address, &candidates)
+		var refused *statusError
+		if !errors.As(err, &refused) || !refused.temporary() || attempt == lrclibAttempts {
+			return candidates, err
+		}
+		// LRCLIB limits frequent requests, a short pause is usually enough.
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(refused.pause()):
+		}
 	}
-	// LRCLIB limits frequent requests, a short pause is usually enough.
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-time.After(refused.pause()):
-	}
-	candidates = nil
-	err = s.getJSON(ctx, lrclibTimeout, address, &candidates)
-	return candidates, err
 }
 
 // statusError is an answer other than 200.
