@@ -344,6 +344,7 @@ sections), §3 (Geist only) and §7 (250 ms ceiling, no loops) do not apply **in
   out while the video plays and comes on when it is stopped; nothing is ever drawn over the video. Full screen keeps §2.3.
 - `/songs` (Spec 203): an equalizer in the `song` room, every key is a song. It rises like a wave under the hand; the wave repeats only while a
   search runs. The chosen song stands beside its words as a solid screen. CSS 3D without WebGL.
+  While it plays the sung line keeps the full ink and the others step back (Spec 241); sizes never change.
 - `/groups` (Spec 206): a class is a bench in the `class` room, its name is on the front and its members stand on it, the yellow one is the visitor.
   A new class is written on its bench while the form is filled in. CSS 3D without WebGL.
 - `/groups/:groupId` (Spec 207): the people of the class stand on their bench before a solid whiteboard, as in a class photo; the pressed one is

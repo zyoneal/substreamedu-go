@@ -37,6 +37,8 @@ type LyricsResponse struct {
 	Source string `json:"source"`
 	Artist string `json:"artist"`
 	Title  string `json:"title"`
+	// Synced holds the lines with their times, one text for every known recording.
+	Synced []TimedLyrics `json:"synced,omitempty"`
 }
 
 type LyricsService struct {
@@ -83,8 +85,9 @@ func (s *LyricsService) GetLyrics(ctx context.Context, artist, title, query stri
 			}
 			return nil, fmt.Errorf("%w: %w", ErrLyricsUnavailable, err)
 		}
-		if found := req.best(candidates); found != nil {
-			res := &LyricsResponse{Lyrics: found.PlainLyrics, Source: "lrclib", Artist: found.ArtistName, Title: found.TrackName}
+		if songs := req.matching(candidates); len(songs) > 0 {
+			found := songs[0]
+			res := &LyricsResponse{Lyrics: found.PlainLyrics, Source: "lrclib", Artist: found.ArtistName, Title: found.TrackName, Synced: timedVersions(songs)}
 			s.remember(ctx, key, res)
 			return res, nil
 		}
@@ -95,7 +98,7 @@ func (s *LyricsService) GetLyrics(ctx context.Context, artist, title, query stri
 
 func (r lyricsRequest) cacheKey() string {
 	parts := strings.ToLower(strings.Join([]string{r.artist, r.title, r.query}, "\x00"))
-	return fmt.Sprintf("lyrics:v1:%x", sha256.Sum256([]byte(parts)))
+	return fmt.Sprintf("lyrics:v2:%x", sha256.Sum256([]byte(parts)))
 }
 
 func (s *LyricsService) cached(ctx context.Context, key string) *LyricsResponse {

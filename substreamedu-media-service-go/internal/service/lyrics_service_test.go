@@ -19,7 +19,7 @@ func song(artist, title string) lyricsCandidate {
 	return lyricsCandidate{ArtistName: artist, TrackName: title, PlainLyrics: "words of " + artist + " in " + title}
 }
 
-func TestLyricsRequestBest(t *testing.T) {
+func TestLyricsRequestMatching(t *testing.T) {
 	silent := lyricsCandidate{ArtistName: "John Lennon", TrackName: "Imagine", Instrumental: true}
 	empty := lyricsCandidate{ArtistName: "John Lennon", TrackName: "Imagine"}
 	tests := []struct {
@@ -47,13 +47,13 @@ func TestLyricsRequestBest(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := newLyricsRequest(tt.artist, tt.title, tt.query).best(tt.candidates)
+			got := newLyricsRequest(tt.artist, tt.title, tt.query).matching(tt.candidates)
 			if tt.want < 0 {
-				assert.Nil(t, got)
+				assert.Empty(t, got)
 				return
 			}
-			require.NotNil(t, got)
-			assert.Equal(t, tt.candidates[tt.want], *got)
+			require.NotEmpty(t, got)
+			assert.Equal(t, tt.candidates[tt.want], got[0])
 		})
 	}
 }

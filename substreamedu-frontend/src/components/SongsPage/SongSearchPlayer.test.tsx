@@ -39,6 +39,16 @@ jest.mock('../../services/EnhancedSongSearchService', () => ({
     },
 }));
 
+const mockPlayer = { getDuration: jest.fn(() => 0), getCurrentTime: jest.fn(() => 0) };
+jest.mock('react-youtube', () => ({
+    __esModule: true,
+    default: function MockYouTube({ videoId, title, onReady }: { videoId: string; title: string; onReady: (event: { target: unknown }) => void }) {
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        jest.requireActual('react').useEffect(() => { onReady({ target: mockPlayer }); }, []);
+        return <div title={title} data-video={videoId} />;
+    },
+}));
+
 jest.mock('../shared/TranslationPopover', () => ({
     TranslationPopover: () => null,
 }));
@@ -84,6 +94,8 @@ describe('SongSearchPlayer', () => {
     beforeEach(() => {
         mockSearch.mockReset().mockResolvedValue([]);
         mockLyrics.mockReset().mockResolvedValue(null);
+        mockPlayer.getDuration.mockReturnValue(0);
+        mockPlayer.getCurrentTime.mockReturnValue(0);
     });
     afterEach(() => {
         document.body.classList.remove('pixzen');
@@ -127,7 +139,7 @@ describe('SongSearchPlayer', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Play Roar by Katy Perry' }));
 
         expect(await screen.findByRole('heading', { name: 'Roar' })).toBeInTheDocument();
-        expect((await screen.findByTitle('YouTube player for Roar')).getAttribute('src')).toContain('/embed/aaaaaaaaaaa?');
+        expect((await screen.findByTitle('YouTube player for Roar'))).toHaveAttribute('data-video', 'aaaaaaaaaaa');
         expect(await screen.findByText('Some words')).toBeInTheDocument();
         expect(mockLyrics).toHaveBeenCalledWith('Katy Perry', 'Roar', undefined);
 
@@ -223,7 +235,7 @@ describe('SongSearchPlayer', () => {
             expect(container.querySelector('.highlightedText')).toBeInTheDocument();
         });
 
-        expect(screen.getByTitle('YouTube player for Hello').getAttribute('src')).toContain('/embed/YQHsXMglC9A?');
+        expect(screen.getByTitle('YouTube player for Hello')).toHaveAttribute('data-video', 'YQHsXMglC9A');
 
         const highlightedWord = container.querySelector('.highlightedText') as HTMLElement;
         expect(wordMatchSpy).toHaveBeenCalled();
@@ -248,6 +260,60 @@ describe('SongSearchPlayer', () => {
 
         wordMatchSpy.mockRestore();
         addListenerSpy.mockRestore();
+    });
+
+    describe('with the times of the lines', () => {
+        const synced = [{ duration: 200, lines: [{ at: 5, text: 'First hello' }, { at: 9, text: '' }, { at: 10, text: 'Second line' }] }];
+        const scroll = jest.fn();
+        beforeEach(() => {
+            scroll.mockReset();
+            Element.prototype.scrollIntoView = scroll;
+            mockSearch.mockResolvedValue([video('aaaaaaaaaaa')]);
+            mockLyrics.mockResolvedValue({ text: 'Plain words', source: 'x', synced });
+        });
+        const open = () => {
+            const page = renderSongsPage();
+            fireEvent.click(screen.getByRole('button', { name: /play happy/i }));
+            return page;
+        };
+        const sungLine = (container: HTMLElement) => container.querySelector('[aria-current="true"]');
+
+        it('marks the line that is sung and follows it', async () => {
+            mockPlayer.getDuration.mockReturnValue(201.4);
+            const { container } = open();
+            await waitFor(() => expect(container.querySelector('.lyrics')?.textContent).toBe('First hello\n\nSecond line'));
+            expect(sungLine(container)).toBeNull();
+            expect(container.querySelector('.highlightedText')).toHaveTextContent('hello');
+
+            mockPlayer.getCurrentTime.mockReturnValue(6);
+            await waitFor(() => expect(sungLine(container)).toHaveTextContent('First hello'));
+            expect(scroll).toHaveBeenCalledTimes(1);
+            mockPlayer.getCurrentTime.mockReturnValue(11);
+            await waitFor(() => expect(sungLine(container)).toHaveTextContent('Second line'));
+            expect(scroll).toHaveBeenCalledTimes(2);
+        });
+
+        it('leaves the page alone after the reader has scrolled away', async () => {
+            mockPlayer.getDuration.mockReturnValue(200);
+            mockPlayer.getCurrentTime.mockReturnValue(6);
+            const { container } = open();
+            await waitFor(() => expect(sungLine(container)).toHaveTextContent('First hello'));
+            expect(scroll).toHaveBeenCalledTimes(1);
+            jest.spyOn(sungLine(container)!, 'getBoundingClientRect').mockReturnValue({ top: -500, bottom: -460 } as DOMRect);
+            fireEvent.wheel(window);
+            fireEvent.scroll(window);
+            mockPlayer.getCurrentTime.mockReturnValue(11);
+            await waitFor(() => expect(sungLine(container)).toHaveTextContent('Second line'));
+            expect(scroll).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the plain words when the video is another recording', async () => {
+            mockPlayer.getDuration.mockReturnValue(214);
+            mockPlayer.getCurrentTime.mockReturnValue(6);
+            const { container } = open();
+            expect(await screen.findByText('Plain words')).toBeInTheDocument();
+            expect(sungLine(container)).toBeNull();
+        });
     });
 
     it('reports a failed search instead of an empty result', async () => {
