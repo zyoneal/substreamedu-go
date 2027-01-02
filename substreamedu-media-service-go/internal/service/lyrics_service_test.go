@@ -40,6 +40,7 @@ func TestLyricsRequestBest(t *testing.T) {
 		{"accepts one artist of a duet", "Jason Mraz & Colbie Caillat", "Lucky", "", []lyricsCandidate{song("Jason Mraz", "Lucky")}, 0},
 		{"ignores accents and apostrophes", "Beyonce", "Dont Hurt Yourself", "", []lyricsCandidate{song("Beyoncé", "Don’t Hurt Yourself")}, 0},
 		{"keeps noise words of a real title", "Lana Del Rey", "Video Games (Official Video)", "", []lyricsCandidate{song("Lana Del Rey", "Games"), song("Lana Del Rey", "Video Games")}, 1},
+		{"finds a title with noise words in a long name", "Lana Del Rey", "Video Games Live On BBC's Radio 1", "lana del rey video games", []lyricsCandidate{song("Lana Del Rey", "Video Games")}, 0},
 		{"prefers the plain song to a remix", "Daft Punk", "Get Lucky (Official Audio)", "", []lyricsCandidate{song("Daft Punk", "Get Lucky (Club Remix)"), song("Daft Punk", "Get Lucky")}, 1},
 		{"compares Cyrillic names", "Океан Ельзи", "Обійми (Official Video)", "", []lyricsCandidate{song("Океан Ельзи", "Обійми")}, 0},
 		{"finds nothing for a name without words", "", "🎵", "", []lyricsCandidate{song("Adele", "Hello")}, -1},
@@ -58,14 +59,35 @@ func TestLyricsRequestBest(t *testing.T) {
 }
 
 func TestLyricsRequestSearches(t *testing.T) {
-	assert.Equal(t, []string{"queen bohemian rhapsody 1981 live video full hd", "queen bohemian rhapsody 1981", "bohemian rhapsody queen"},
+	assert.Equal(t, []string{"queen bohemian rhapsody 1981 live video full hd", "queen bohemian rhapsody 1981", "bohemian rhapsody queen official video", "bohemian rhapsody queen"},
 		newLyricsRequest("Queen", "Bohemian Rhapsody 1981 Live Video Full HD", "bohemian rhapsody queen official video").searches())
 	assert.Equal(t, []string{"eminem love the way you lie"},
 		newLyricsRequest("Eminem", "Love The Way You Lie ft. Rihanna", "").searches())
 	assert.Equal(t, []string{"yesterday"}, newLyricsRequest("Unknown Artist", "Yesterday (Remastered 2009)", "").searches())
+	// A record rarely names all the artists.
+	assert.Equal(t, []string{"girl in red marie ulven girls", "girl in red girls"}, newLyricsRequest("girl in red, Marie Ulven", "girls", "").searches())
+	// A word of the title that looks like noise is kept while the visitor's words are tried.
+	assert.Contains(t, newLyricsRequest("Lana Del Rey", "Video Games Live On BBC Radio 1", "lana del rey video games").searches(), "lana del rey video games")
 	// LRCLIB does not find a word whose letters were changed.
 	assert.Equal(t, []string{"океан ельзи обійми"}, newLyricsRequest("Океан Ельзи", "Обійми", "океан ельзи обійми").searches())
 	assert.Empty(t, newLyricsRequest("", "🎵", "").searches())
+}
+
+func TestFirstArtist(t *testing.T) {
+	for artist, want := range map[string]string{
+		"Simon & Garfunkel":           "Simon",
+		"Rammstein x Океан Ельзи":     "Rammstein",
+		"Ayase / YOASOBI":             "Ayase",
+		"The Script feat. will.i.am":  "The Script",
+		"Cedric Gervais,Chris Willis": "Cedric Gervais",
+		"AC/DC":                       "AC/DC",
+		"Charli xcx":                  "Charli xcx",
+		"Florence + The Machine":      "Florence",
+		"& Friends":                   "& Friends",
+		"Jain":                        "Jain",
+	} {
+		assert.Equal(t, want, firstArtist(artist))
+	}
 }
 
 // lyricsSources stands for both sources; each handler may be nil.
@@ -102,7 +124,7 @@ func TestGetLyricsNotFoundIsNotAnError(t *testing.T) {
 func TestGetLyricsRetriesALimitedRequest(t *testing.T) {
 	var calls atomic.Int32
 	s := lyricsSources(t, nil, func(w http.ResponseWriter, r *http.Request) {
-		if calls.Add(1) == 1 {
+		if calls.Add(1) < lrclibAttempts {
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
